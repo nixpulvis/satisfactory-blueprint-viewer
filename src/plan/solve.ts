@@ -1,0 +1,147 @@
+// Works out how many copies of each blueprint a plan needs, and what each connection carries.
+import type { Piece } from "./piece.js";
+
+export interface Stop {
+  id: string;
+  piece: Pick<Piece, "net">;
+  /** The most copies. Without it, the plan takes as many as it needs. */
+  limit?: number;
+  /** What must be left of an item after the connections took their part, in a minute. */
+  goal?: { item: string; rate: number };
+  /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
+  open?: string[];
+}
+export interface Link {
+  id: string;
+  from: string;
+  to: string;
+  item: string;
+}
+export interface Solution {
+  /** How much of each blueprint works: 1.5 is one and a half copies. */
+  runs: Record<string, number>;
+  /** What each connection carries in a minute. */
+  flows: Record<string, number>;
+  /** What each blueprint takes from outside the plan. */
+  needs: Record<string, Record<string, number>>;
+  /** What is left of each item that a blueprint makes. */
+  spare: Record<string, Record<string, number>>;
+  /** The part of each goal that the plan makes: 1 is all of it. */
+  reached: Record<string, number>;
+}
+
+const EPS = 1e-9;
+
+/**
+ * Find x ≥ 0 with rows · x ≤ limits that makes the first objective as large as possible, then the second without a loss in the first, and so on.
+ * All limits are 0 or more, thus x = 0 is a start. This is the simplex method, with the rule of Bland, so that it always ends.
+ */
+export function maximize(objectives: number[][], rows: number[][], limits: number[]): number[] {
+  const n = objectives[0].length,
+    m = rows.length,
+    T = rows.map((r, i) => [...r, ...rows.map((_, j) => +(i === j)), limits[i]]),
+    base = rows.map((_, i) => n + i),
+    Z = objectives.map((o) => [...o, ...Array<number>(m + 1).fill(0)]),
+    fixed = new Set<number>();
+  const pivot = (r: number, c: number) => {
+    const p = T[r][c];
+    T[r] = T[r].map((v) => v / p);
+    for (const row of [...T.filter((_, i) => i !== r), ...Z]) {
+      const f = row[c];
+      if (Math.abs(f) < EPS) continue;
+      for (let j = 0; j < row.length; j++) row[j] -= f * T[r][j];
+      row[c] = 0;
+    }
+    base[r] = c;
+  };
+  for (const z of Z) {
+    for (let turns = 0; turns < 20000; turns++) {
+      const c = z.findIndex((v, j) => j < n + m && v > 1e-7 && !fixed.has(j));
+      if (c < 0) break;
+      let r = -1,
+        best = Infinity;
+      for (let i = 0; i < m; i++) {
+        if (T[i][c] < EPS) continue;
+        const q = T[i][n + m] / T[i][c];
+        if (q < best - EPS || (q < best + EPS && base[i] < base[r])) [best, r] = [Math.min(best, q), i];
+      }
+      if (r < 0) throw new Error("The plan has no limit.");
+      pivot(r, c);
+    }
+    // A variable that would make this objective smaller stays at 0 for the next ones.
+    z.forEach((v, j) => j < n + m && v < -1e-7 && fixed.add(j));
+  }
+  const x = Array<number>(n).fill(0);
+  base.forEach((b, i) => b < n && (x[b] = Math.max(0, T[i][n + m])));
+  return x;
+}
+
+/**
+ * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
+ * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
+ */
+export function solve(stops: Stop[], links: Link[]): Solution {
+  const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
+    at = new Map(stops.map((s, i) => [s.id, i])),
+    good = links.filter((l) => {
+      const [a, b] = [stops[at.get(l.from) ?? -1], stops[at.get(l.to) ?? -1]];
+      return a && b && a.piece.net[l.item] > 0 && b.piece.net[l.item] < 0;
+    }),
+    S = stops.length,
+    L = good.length,
+    n = S + L + goals.length,
+    rows: number[][] = [],
+    limits: number[] = [],
+    row = (limit: number, ...v: [index: number, value: number][]) => {
+      const r = Array<number>(n).fill(0);
+      for (const [i, q] of v) r[i] += q;
+      rows.push(r);
+      limits.push(limit);
+    };
+  stops.forEach((s, i) => {
+    if (s.limit !== undefined) row(s.limit, [i, 1]);
+    for (const [item, rate] of Object.entries(s.piece.net)) {
+      const joined = good.flatMap((l, k): [number, number][] => ((rate > 0 ? l.from : l.to) === s.id && l.item === item ? [[S + k, 1]] : []));
+      if (rate > 0) {
+        const g = goals.findIndex((q) => q === s && q.goal!.item === item);
+        // The unit of a goal is the whole goal.
+        if (joined.length || g >= 0) row(0, [i, -rate], ...joined, ...(g >= 0 ? [[S + L + g, s.goal!.rate] as [number, number]] : []));
+      } else if (joined.length) {
+        row(0, [i, rate], ...joined);
+        if (!s.open?.includes(item)) row(0, [i, -rate], ...joined.map(([k]): [number, number] => [k, -1]));
+      }
+    }
+  });
+  goals.forEach((_, g) => row(1, [S + L + g, 1]));
+  const first = Array<number>(n).fill(0),
+    fewest = Array<number>(n).fill(0),
+    // The connections come before the outside.
+    most = Array<number>(n).fill(0);
+  good.forEach((l, k) => stops[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
+  stops.forEach((s, i) => {
+    fewest[i] = -1;
+    if (!goals.length && s.limit) first[i] = 1 / s.limit;
+  });
+  goals.forEach((_, g) => (first[S + L + g] = 1));
+  const x = n ? maximize([first, fewest, most], rows, limits) : [],
+    out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {} };
+  good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
+  goals.forEach((s, g) => (out.reached[s.id] = x[S + L + g]));
+  stops.forEach((s, i) => {
+    out.runs[s.id] = x[i];
+    out.needs[s.id] = {};
+    out.spare[s.id] = {};
+    for (const [item, rate] of Object.entries(s.piece.net)) {
+      const moved = good.reduce((sum, l) => sum + ((rate > 0 ? l.from : l.to) === s.id && l.item === item ? out.flows[l.id] : 0), 0),
+        rest = Math.abs(rate) * x[i] - moved;
+      if (rest > 1e-6) out[rate > 0 ? "spare" : "needs"][s.id][item] = rest;
+    }
+  });
+  return out;
+}
+
+/** The copies to build for a run, and the speed of each. */
+export function copiesOf(run: number) {
+  const copies = Math.max(0, Math.ceil(run - 1e-6));
+  return { copies, speed: copies ? Math.min(1, run / copies) : 0 };
+}

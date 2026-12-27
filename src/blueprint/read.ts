@@ -30,8 +30,22 @@ export interface Building {
   /** The two buildings that a power line joins. */
   wire?: [from: string, to: string];
   recipe?: string;
+  /** The class of the recipe without _C, such as Recipe_IronPlate. */
+  recipeClass?: string;
   /** The clock speed: 1 is 100%. */
   clock?: number;
+  /** How much more it makes with Somersloops: 2 is the double. */
+  boost?: number;
+  /** The places where a belt or a pipe can join this building. */
+  ends?: End[];
+}
+
+export interface End {
+  /** The name in the game. Items go through a belt or a lift from ConveyorAny0 to ConveyorAny1. Others have Input or Output in the name. */
+  name: string;
+  pipe: boolean;
+  /** What it joins: the id of the other building, and the name of its end. An end without it is free. */
+  to?: [id: string, name: string];
 }
 
 export interface Blueprint {
@@ -120,10 +134,36 @@ function building(o: SaveEntity): Building {
   const special = o.specialProperties as Loose;
   if (special?.source?.pathName && special?.target?.pathName) b.wire = [owner(special.source.pathName), owner(special.target.pathName)];
   const recipe = value(o, "mCurrentRecipe")?.pathName;
-  if (recipe) b.recipe = nameOf(className(recipe));
+  if (recipe) {
+    b.recipeClass = className(recipe);
+    b.recipe = nameOf(b.recipeClass);
+  }
   const clock = value(o, "mCurrentPotential") ?? value(o, "mPendingPotential");
   if (typeof clock === "number") b.clock = clock;
+  const boost = value(o, "mCurrentProductionBoost") ?? value(o, "mPendingProductionBoost");
+  if (typeof boost === "number" && boost > 0) b.boost = boost;
   return b;
+}
+
+/** Give each building its ends. The game saves an end as an object of its own, with the name of what it joins. */
+function addEnds(buildings: Building[], objects: (SaveEntity | SaveComponent)[]) {
+  const byId = new Map(buildings.map((b) => [b.id, b]));
+  for (const o of objects) {
+    if (isEntity(o)) continue;
+    const kind = /\.FG(Factory|Pipe)Connection(Component|Factory)$/.exec(o.typePath),
+      b = byId.get(owner(o.instanceName)),
+      name = o.instanceName.slice(o.instanceName.lastIndexOf(".") + 1);
+    // A pole has an end that only helps the player to place a belt.
+    if (!kind || !b || name.startsWith("SnapOnly")) continue;
+    const to = value(o, "mConnectedComponent")?.pathName as string | undefined;
+    (b.ends ??= []).push({
+      name,
+      pipe: kind[1] === "Pipe",
+      // A blueprint can hold the name of a building that is not a part of it. That end is free.
+      ...(to && byId.has(owner(to)) && { to: [owner(to), to.slice(to.lastIndexOf(".") + 1)] as [string, string] }),
+    });
+  }
+  return buildings;
 }
 
 const channel = (v: number) => Math.round(Math.max(0, Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)) * 255);
@@ -186,7 +226,7 @@ export function readBlueprint(name: string, main: ArrayBuffer, config?: ArrayBuf
     color: about?.color && hex(about.color),
     designer: [x, y, z],
     cost: header.itemCosts.map(([item, n]): [string, number] => [nameOf(className(item.pathName)), n]).sort((a, b) => b[1] - a[1]),
-    buildings: objects.filter(isEntity).map(building),
+    buildings: addEnds(objects.filter(isEntity).map(building), objects),
     gameBuild: header.buildVersion,
   };
 }

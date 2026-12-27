@@ -2,7 +2,7 @@
 // data/buildings.json has the names and the sizes of the walls, floors and pillars from the documentation file of the game (Update 8).
 // The game does not list the sizes of the machines there. They are below, and a new building needs one line.
 import type { MachineKind } from "../model/index.js";
-import data from "./data/buildings.json";
+import data from "./data/buildings.json" with { type: "json" };
 import { words } from "./names.js";
 
 export const LAYERS = {

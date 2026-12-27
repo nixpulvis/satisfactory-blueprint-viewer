@@ -1,12 +1,13 @@
 # Satisfactory blueprint viewer
 
-A TypeScript library that shows Satisfactory in 3D in a browser. It has two parts, and you can use the first without the second:
+A TypeScript library that shows Satisfactory in 3D in a browser. It has three parts:
 
-| Import | What it does |
-| --- | --- |
-| `satisfactory-blueprint-viewer/model` | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
-| `satisfactory-blueprint-viewer/blueprint` | Reads the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part. |
-| `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer. |
+| Import                                     | What it does                                                                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `satisfactory-blueprint-viewer/model`      | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
+| `satisfactory-blueprint-viewer/blueprint`  | Reads the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                                       |
+| `satisfactory-blueprint-viewer/plan`       | Finds what goes in and out of any blueprint, and works out how many copies a factory needs.                                                            |
+| `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer.                                                                                                                              |
 
 See it at work: [blueprint viewer](https://nixpulvis.com/satisfactory-guide/viewer.html).
 
@@ -49,6 +50,25 @@ const { session, saved } = readSaveInfo(await save.slice(0, 1e6).arrayBuffer());
 const categories = readCategories(await save.arrayBuffer());
 const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categories);
 ```
+
+## Plan with blueprints
+
+`pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside.
+
+```ts
+import { copiesOf, pieceOf, solve } from "satisfactory-blueprint-viewer/plan";
+
+const stops = [
+  { id: "plates", piece: pieceOf(plates) },
+  { id: "frames", piece: pieceOf(frames), goal: { item: "Desc_ModularFrame", rate: 10 } },
+];
+const { runs } = solve(stops, [{ id: "a", from: "plates", to: "frames", item: "Desc_IronPlateReinforced" }]);
+copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
+```
+
+`src/plan/data/recipes.json` has the recipes of game version 1.0. `tools/recipes.mjs` makes it from the data of [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools).
+
+Generators, miners and sinks do not count yet.
 
 ## Draw your own model
 

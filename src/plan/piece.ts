@@ -1,0 +1,211 @@
+// Turns a blueprint into a piece of a plan: what goes in, what comes out, and where. It works with any blueprint, because it
+// only follows the belts and the pipes and reads the recipes of the machines.
+import type { Blueprint, Building, End } from "../blueprint/read.js";
+import { kindOf } from "../blueprint/catalog.js";
+import { BELTS, PIPES, RECIPES, isFluid, isMachine, itemName, powerOf } from "./recipes.js";
+import type { Vec3 } from "../model/index.js";
+
+export interface Port {
+  /** It is the same each time for the same blueprint. */
+  id: string;
+  out: boolean;
+  pipe: boolean;
+  /** The place in the blueprint. */
+  at: Vec3;
+  /** What can go through it. A belt takes everything, thus a port that feeds a machine with two parts has both. An empty list is anything. */
+  items: string[];
+  /** The most that its belt or pipe can carry in a minute. */
+  most: number;
+  /** It is a machine or a splitter without a belt, thus the place is not exact. */
+  bare?: boolean;
+}
+
+export interface MachineGroup {
+  recipe: string;
+  count: number;
+  clock: number;
+  boost: number;
+}
+
+export interface Piece {
+  machines: MachineGroup[];
+  /** Items per minute at the speed of the blueprint: above 0 is what it makes, and below 0 is what it needs. What it uses itself does not count. */
+  net: Record<string, number>;
+  ports: Port[];
+  /** The corners of the space that it takes. */
+  min: Vec3;
+  max: Vec3;
+  /** What the plan leaves out, for the person. */
+  notes: string[];
+}
+
+const key = (id: string, name: string) => id + "\n" + name;
+const isOut = (b: Building, e: End) => (/^ConveyorAny/.test(e.name) ? e.name.endsWith("1") : /out/i.test(e.name));
+const isLine = (e: End) => /^(ConveyorAny|PipelineConnection)/.test(e.name);
+
+/** The place of the free end of a belt, a lift or a pipe. */
+function endAt(b: Building, e: End): Vec3 {
+  const last = e.name.endsWith("1"),
+    p: Vec3 = b.path ? b.path.at(last ? -1 : 0)! : b.top && last ? b.top : [0, 0, 0];
+  return place(p, b);
+}
+/** A point of a building, in the blueprint. */
+function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: Building): Vec3 {
+  // The usual formula for a turn with a quaternion.
+  const t = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
+  return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]].map((v, i) => v + position[i]) as Vec3;
+}
+
+export function pieceOf({ buildings, designer }: Blueprint): Piece {
+  const byId = new Map(buildings.map((b) => [b.id, b])),
+    groups = new Map<string, MachineGroup>(),
+    net: Record<string, number> = {},
+    notes: string[] = [];
+  let idle = 0,
+    unknown = 0,
+    generators = 0;
+  for (const b of buildings) {
+    if (/^Generator/.test(b.type)) generators++;
+    if (!isMachine(b.type)) continue;
+    const r = b.recipeClass ? RECIPES[b.recipeClass] : undefined;
+    if (!r) {
+      b.recipeClass ? unknown++ : idle++;
+      continue;
+    }
+    const clock = b.clock ?? 1,
+      boost = b.boost ?? 1,
+      id = [b.recipeClass, clock, boost].join(),
+      g = groups.get(id) ?? { recipe: b.recipeClass!, count: 0, clock, boost },
+      rounds = (60 / r.time) * clock;
+    g.count++;
+    groups.set(id, g);
+    for (const [i, n] of r.in) net[i] = (net[i] ?? 0) - n * rounds;
+    for (const [i, n] of r.out) net[i] = (net[i] ?? 0) + n * rounds * boost;
+  }
+  for (const i in net) if (Math.abs(net[i]) < 1e-4) delete net[i];
+  const say = (n: number, one: string, more: string) => n && notes.push(n === 1 ? "1 " + one : `${n} ${more}`);
+  say(idle, "machine has no recipe.", "machines have no recipe.");
+  say(unknown, "machine has a recipe that this page does not know.", "machines have a recipe that this page does not know.");
+  say(generators, "generator is not in the numbers.", "generators are not in the numbers.");
+
+  // Follow the belts from an end to all machines behind it. For a pipe, both directions are possible.
+  const reach = (from: Building, out: boolean, pipe: boolean) => {
+    const seen = new Set<string>(),
+      machines = new Set<Building>(),
+      visit = (b: Building) => {
+        if (seen.has(b.id)) return;
+        seen.add(b.id);
+        // An input goes with the belts, and an output goes against them.
+        for (const e of b.ends ?? []) if (e.pipe === pipe && e.to && (pipe || isOut(b, e) !== out)) enter(byId.get(e.to[0])!, e.to[1]);
+      },
+      enter = (b: Building, end: string) => {
+        if (!isMachine(b.type)) return visit(b);
+        // A pipe can join the input of one machine and the output of another one.
+        if (!pipe || /out/i.test(end) === out) machines.add(b);
+      };
+    visit(from);
+    return machines;
+  };
+  const feeds = (from: Building, e: End, to: Building, pipe: boolean) => {
+    const [id, end] = e.to!,
+      next = byId.get(id)!;
+    return isMachine(next.type) ? next === to && !/out/i.test(end) : reach(next, false, pipe).has(to);
+  };
+  // An item that the blueprint makes and also needs, but with no belt or pipe between the two. The person has to bring it back.
+  const around = new Set<string>(),
+    makers = new Map<string, Building[]>();
+  for (const b of buildings) for (const [i] of RECIPES[isMachine(b.type) ? (b.recipeClass ?? "") : ""]?.out ?? []) makers.set(i, [...(makers.get(i) ?? []), b]);
+  for (const b of buildings)
+    for (const [i] of RECIPES[isMachine(b.type) ? (b.recipeClass ?? "") : ""]?.in ?? []) {
+      const from = makers.get(i);
+      if (!from || around.has(i)) continue;
+      const pipe = isFluid(i),
+        fed = from.some((m) => m.ends?.some((e) => e.pipe === pipe && e.to && isOut(m, e) && feeds(m, e, b, pipe)));
+      if (!fed) around.add(i);
+    }
+  for (const i of around) notes.push(`It makes ${itemName(i)} and also needs it. The numbers are right if you bring that back to its input.`);
+  const carries = (machines: Iterable<Building>, out: boolean, pipe: boolean) => {
+    const items = new Set<string>();
+    for (const m of machines)
+      for (const [i] of RECIPES[m.recipeClass!]?.[out ? "out" : "in"] ?? []) if (isFluid(i) === pipe && (around.has(i) || (out ? net[i] > 0 : net[i] < 0))) items.add(i);
+    return [...items];
+  };
+  const ports: Port[] = [],
+    names = new Map<string, number>(),
+    add = (b: Building, e: End, p: Omit<Port, "id">) => {
+      // The ids of the game change when a person saves the blueprint again, thus use the type and the place.
+      const base = [p.out ? "out" : "in", b.type, ...p.at.map((v) => Math.round(v * 2) / 2)].join(" "),
+        n = names.get(base) ?? 0;
+      names.set(base, n + 1);
+      ports.push({ id: n ? `${base} ${n}` : base, ...p });
+    },
+    joined = new Set(buildings.flatMap((b) => (b.ends ?? []).flatMap((e) => (e.to ? [key(b.id, e.name), key(...e.to)] : []))));
+  for (const b of buildings)
+    for (const e of b.ends ?? []) {
+      if (joined.has(key(b.id, e.name))) continue;
+      const { pipe } = e;
+      if (isLine(e)) {
+        const mark = +(b.type.match(/Mk(\d)/i)?.[1] ?? 1),
+          most = (pipe ? PIPES : BELTS)[mark - 1] ?? (pipe ? PIPES : BELTS).at(-1)!,
+          at = endAt(b, e);
+        if (!pipe) {
+          const out = isOut(b, e),
+            machines = reach(b, out, false),
+            items = carries(machines, out, false);
+          // A belt that goes only to machines that get everything from the blueprint itself is not a port.
+          if (!machines.size || items.length) add(b, e, { out, pipe, at, items, most });
+          continue;
+        }
+        const [i, o] = [false, true].map((out) => carries(reach(b, out, true), out, true));
+        if (i.length) add(b, e, { out: false, pipe, at, items: i, most });
+        if (o.length) add(b, e, { out: true, pipe, at, items: o, most });
+        continue;
+      }
+      const out = isOut(b, e),
+        machine = isMachine(b.type);
+      // A splitter needs one input and a merger needs one output. Their other free ends are normal.
+      if (!machine && !(out ? /Merger/ : /Splitter/).test(b.type)) continue;
+      const items = carries(machine ? [b] : reach(b, out, false), out, pipe);
+      if (!items.length) continue;
+      if (machine) {
+        // A machine can have more openings than its recipe uses.
+        const uses = RECIPES[b.recipeClass!][out ? "out" : "in"].filter(([q]) => isFluid(q) === pipe).length,
+          full = b.ends!.filter((q) => q.pipe === pipe && isOut(b, q) === out && joined.has(key(b.id, q.name))).length,
+          mine = b.ends!.filter((q) => q.pipe === pipe && isOut(b, q) === out && !joined.has(key(b.id, q.name))).indexOf(e);
+        if (mine >= uses - full) continue;
+      }
+      const shape = kindOf(b.type).shape,
+        up = machine && "h" in shape ? shape.h : 0;
+      add(b, e, { out, pipe, at: place([machine ? (out ? 1.5 : -1.5) : 0, up, 0], b), items, most: (pipe ? PIPES : BELTS).at(-1)!, bare: true });
+    }
+
+  // The floors give the size. A blueprint without a floor takes the space of its other buildings.
+  const min: Vec3 = [Infinity, Infinity, Infinity],
+    max: Vec3 = [-Infinity, -Infinity, -Infinity],
+    floors = buildings.filter((b) => kindOf(b.type).shape.is === "floor"),
+    half = floors.length ? 4 : 0;
+  for (const b of buildings) {
+    const s = kindOf(b.type).shape,
+      side = floors.length ? (s.is === "floor" ? half : 0) : "w" in s && "l" in s ? Math.max(s.w, s.l) / 2 : 1,
+      h = "h" in s ? s.h : 1,
+      [x, y, z] = b.position;
+    if (!floors.length || s.is === "floor")
+      for (const [i, v] of [
+        [0, x],
+        [2, z],
+      ]) {
+        min[i] = Math.min(min[i], v - side);
+        max[i] = Math.max(max[i], v + side);
+      }
+    min[1] = Math.min(min[1], s.is === "floor" ? y - h / 2 : y);
+    max[1] = Math.max(max[1], s.is === "floor" ? y + h / 2 : y + h);
+  }
+  if (!buildings.length) {
+    min.fill(0);
+    max.splice(0, 3, designer[0] * 8, 1, designer[1] * 8);
+  }
+  return { machines: [...groups.values()], net, ports, min, max, notes };
+}
+
+/** The power of a piece in MW. run is how fast it works: 1 is the speed of the blueprint. */
+export const piecePower = ({ machines }: Piece, run = 1) => machines.reduce((sum, g) => sum + g.count * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), 0);

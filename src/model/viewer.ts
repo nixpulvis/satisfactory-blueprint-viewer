@@ -46,6 +46,11 @@ export interface ViewerOptions<S extends Scene = Scene> {
   onShow?(scene: S): void;
   /** The parts that a person can see now, and how many of each. */
   onParts?(parts: Map<string, number>): void;
+  /**
+   * A press on the model, before the viewer uses it to turn the model. If this returns true, the page uses the press itself, such as to
+   * move a part. The page then listens to the pointer until the person lets go.
+   */
+  onPress?(e: PointerEvent, ray: THREE.Ray): boolean;
   /** Texts for when the model can't show. */
   noGraphics?: string;
 }
@@ -54,16 +59,18 @@ export interface Viewer<S extends Scene = Scene> {
   show(scene: S): void;
   /** Look at the parts again after a group in the model was hidden or shown. */
   refresh(): void;
+  /** The line from the camera through a point of the window, to find what is there. */
+  ray(x: number, y: number): THREE.Ray;
 }
 
 /** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
-export function createViewer<S extends Scene = Scene>(box: HTMLElement, { controls, onShow, onParts, noGraphics }: ViewerOptions<S> = {}): Viewer<S> {
+export function createViewer<S extends Scene = Scene>(box: HTMLElement, { controls, onShow, onParts, onPress, noGraphics }: ViewerOptions<S> = {}): Viewer<S> {
   try {
     startRenderer();
   } catch {
     box.textContent = noGraphics ?? "This browser has no 3D graphics.";
     box.style.cssText = "height:auto;padding:16px;color:#fff";
-    return { show() {}, refresh() {} };
+    return { show() {}, refresh() {}, ray: () => new THREE.Ray() };
   }
   const S = new THREE.Scene(),
     C = new THREE.PerspectiveCamera(35, 1, 1, 1600),
@@ -135,6 +142,11 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
         cy = scene.height(gap) + lift;
       C.position.set(cx + k * Math.cos(el) * Math.sin(az), cy + k * Math.sin(el), cz + k * Math.cos(el) * Math.cos(az));
       C.lookAt(cx, cy, cz);
+      // A large factory needs a longer view.
+      if (C.far !== Math.max(1600, k * 3)) {
+        C.far = Math.max(1600, k * 3);
+        C.updateProjectionMatrix();
+      }
       C.updateMatrixWorld();
     },
     // How much of the view the model takes. 1 is up to the edge.
@@ -291,6 +303,12 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
   });
 
   type Point = [x: number, y: number];
+  const rayAt = ([x, y]: Point) => {
+    aim();
+    const q = c.getBoundingClientRect(),
+      p = new THREE.Vector3(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2, 0.5).unproject(C);
+    return new THREE.Ray(C.position.clone(), p.sub(C.position).normalize());
+  };
   // Move the model so that the point below the pointer stays below it. The pointer goes from one place in the window to a different one.
   // It moves along the ground, the same as a map. If the pointer is near the horizon, the ground is too far away, and the model moves across the view.
   const pan = (from: Point, to: Point) => {
@@ -331,6 +349,7 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
   c.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
   c.onpointerdown = (e) => {
     if (!model) return;
+    if (!points.size && e.button === 0 && !e.shiftKey && !e.ctrlKey && onPress?.(e, rayAt([e.clientX, e.clientY]))) return;
     push = e.pointerType !== "touch" && (e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey);
     // The middle button would start the scroll mode of the browser.
     if (e.button === 1) e.preventDefault();
@@ -374,5 +393,6 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
       countParts();
       dirty = true;
     },
+    ray: (x, y) => rayAt([x, y]),
   };
 }

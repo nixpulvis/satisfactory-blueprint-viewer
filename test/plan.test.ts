@@ -1,0 +1,169 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { RECIPES, copiesOf, pieceOf, piecePower, solve } from "../src/plan/index.js";
+
+const file = (name: string) => {
+  const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+};
+const building = (id: string, type: string, x: number, more: Partial<Building> = {}): Building => ({
+  id,
+  type,
+  position: [x, 0, 0],
+  rotation: [0, 0, 0, 1],
+  scale: [1, 1, 1],
+  ...more,
+});
+const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
+const print = (...buildings: Building[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const belt = (id: string, x: number, from?: [string, string], to?: [string, string]) =>
+  building(id, "ConveyorBeltMk1", x, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("ConveyorAny0", from), end("ConveyorAny1", to)] }); // prettier-ignore
+
+describe("pieceOf", () => {
+  it("finds the two free ends of the belts in a file of the game", () => {
+    const b = readBlueprint("x", file("container-and-belts.sbp")),
+      belts = b.buildings.filter((q) => q.path),
+      { ports } = pieceOf(b);
+    expect(ports.map((p) => [p.out, p.items, p.most])).toEqual([
+      [false, [], 60],
+      [true, [], 60],
+    ]);
+    const first = belts.find((q) => !q.ends!.find((e) => e.name === "ConveyorAny0")!.to)!;
+    expect(ports[0].at).toEqual(first.position);
+  });
+
+  it("follows a belt to the recipe of the machine", () => {
+    const p = pieceOf(
+      print(
+        belt("in", 0, undefined, ["c", "Input0"]),
+        building("c", "ConstructorMk1", 8, {
+          recipeClass: "Recipe_IronPlate",
+          clock: 0.5,
+          ends: [end("Input0", ["in", "ConveyorAny1"]), end("Output0", ["out", "ConveyorAny0"])],
+        }),
+        belt("out", 12, ["c", "Output0"]),
+      ),
+    );
+    expect(p.net).toEqual({ Desc_IronIngot: -15, Desc_IronPlate: 10 });
+    expect(p.ports.map(({ out, items, at }) => [out, items, at])).toEqual([
+      [false, ["Desc_IronIngot"], [0, 0, 0]],
+      [true, ["Desc_IronPlate"], [16, 0, 0]],
+    ]);
+    expect(piecePower(p)).toBeCloseTo(4 * 0.5 ** 1.321929);
+  });
+
+  it("does not count what a blueprint uses itself, and finds machines without a belt", () => {
+    const p = pieceOf(
+      print(
+        building("a", "ConstructorMk1", 0, { recipeClass: "Recipe_IronRod", ends: [end("Input0"), end("Output0", ["b", "ConveyorAny0"])] }),
+        belt("b", 4, ["a", "Output0"], ["c", "Input0"]),
+        building("c", "ConstructorMk1", 12, { recipeClass: "Recipe_Screw", clock: 1.5, ends: [end("Input0", ["b", "ConveyorAny1"]), end("Output0")] }),
+      ),
+    );
+    expect(p.net).toEqual({ Desc_IronIngot: -15, Desc_IronScrew: 60 });
+    expect(p.ports.map(({ out, items, bare }) => [out, items, bare])).toEqual([
+      [false, ["Desc_IronIngot"], true],
+      [true, ["Desc_IronScrew"], true],
+    ]);
+  });
+
+  it("knows which way a pipe goes from the machine that it joins", () => {
+    const pipe = (id: string, to: [string, string]) =>
+        building(id, "PipelineMK2", 0, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("PipelineConnection0", undefined, true), end("PipelineConnection1", to, true)] }), // prettier-ignore
+      p = pieceOf(
+        print(
+          pipe("p", ["r", "PipeInputFactory"]),
+          pipe("q", ["r", "PipeOutputFactory"]),
+          building("r", "OilRefinery", 0, {
+            recipeClass: "Recipe_Plastic",
+            ends: [end("Output0"), end("Input0"), end("PipeInputFactory", ["p", "PipelineConnection1"], true), end("PipeOutputFactory", ["q", "PipelineConnection1"], true)],
+          }),
+        ),
+      );
+    expect(p.ports.map(({ out, items, most }) => [out, items, most])).toEqual([
+      [false, ["Desc_LiquidOil"], 600],
+      [true, ["Desc_HeavyOilResidue"], 600],
+      [true, ["Desc_Plastic"], 1200],
+    ]);
+  });
+});
+
+describe("solve", () => {
+  const net = (recipe: string) => {
+      const { time, in: i, out } = RECIPES[recipe];
+      return { net: { ...Object.fromEntries(i.map(([q, n]) => [q, (-n * 60) / time])), ...Object.fromEntries(out.map(([q, n]) => [q, (n * 60) / time])) } };
+    },
+    link = (from: string, to: string, item: string) => ({ id: from + to, from, to, item }),
+    stops = (more = {}, plate = {}) => [
+      { id: "ingot", piece: net("Recipe_IngotIron") },
+      { id: "plate", piece: net("Recipe_IronPlate"), ...plate },
+      { id: "rod", piece: net("Recipe_IronRod") },
+      { id: "screw", piece: net("Recipe_Screw") },
+      { id: "rip", piece: net("Recipe_IronPlateReinforced"), ...more },
+    ],
+    links = [
+      link("ingot", "plate", "Desc_IronIngot"),
+      link("ingot", "rod", "Desc_IronIngot"),
+      link("rod", "screw", "Desc_IronRod"),
+      link("plate", "rip", "Desc_IronPlate"),
+      link("screw", "rip", "Desc_IronScrew"),
+    ];
+
+  it("works out the machines for reinforced iron plates", () => {
+    const s = solve(stops({ goal: { item: "Desc_IronPlateReinforced", rate: 10 } }), links);
+    for (const [id, n] of Object.entries({ ingot: 4, plate: 3, rod: 2, screw: 3, rip: 2 })) expect(s.runs[id]).toBeCloseTo(n);
+    expect(s.needs.ingot.Desc_OreIron).toBeCloseTo(120);
+    expect(s.reached.rip).toBeCloseTo(1);
+  });
+
+  it("makes less if there is a limit, and says how much", () => {
+    const s = solve(stops({ goal: { item: "Desc_IronPlateReinforced", rate: 10 } }, { limit: 1 }), links);
+    expect(s.reached.rip).toBeCloseTo(1 / 3);
+    expect(s.runs.plate).toBeCloseTo(1);
+  });
+
+  it("runs copies with a limit as fast as possible if there is no goal", () => {
+    const s = solve(stops({ limit: 4 }), links);
+    expect(s.runs.rip).toBeCloseTo(4);
+    expect(s.spare.rip.Desc_IronPlateReinforced).toBeCloseTo(20);
+    expect(s.runs.ingot).toBeCloseTo(8);
+  });
+
+  it("gives back water that goes around", () => {
+    const s = solve(
+      [
+        { id: "a", piece: { net: { water: -200, bauxite: -200, solution: 240 } } },
+        { id: "b", piece: { net: { solution: -240, scrap: 360, water: 120 } }, goal: { item: "scrap", rate: 360 } },
+        { id: "well", piece: { net: { water: 60 } } },
+      ],
+      [link("a", "b", "solution"), link("b", "a", "water"), link("well", "a", "water")],
+    );
+    expect(s.runs.a).toBeCloseTo(1);
+    expect(s.flows.ba).toBeCloseTo(120);
+    expect(s.runs.well).toBeCloseTo(80 / 60);
+  });
+
+  it("takes the rest from outside if the item is open", () => {
+    const a = { id: "a", piece: { net: { water: -200, solution: 240 } }, open: ["water"] },
+      b = { id: "b", piece: { net: { solution: -240, scrap: 360, water: 120 } }, goal: { item: "scrap", rate: 720 } },
+      s = solve([a, b], [link("a", "b", "solution"), link("b", "a", "water")]);
+    expect(s.flows.ba).toBeCloseTo(240);
+    expect(s.needs.a.water).toBeCloseTo(160);
+  });
+
+  it("rounds up to whole copies", () => {
+    expect(copiesOf(8.333333)).toEqual({ copies: 9, speed: 8.333333 / 9 });
+    expect(copiesOf(2.0000000001).copies).toBe(2);
+    expect(copiesOf(0)).toEqual({ copies: 0, speed: 0 });
+  });
+
+  it("is quick for a large plan", () => {
+    const S = Array.from({ length: 80 }, (_, i) => ({ id: "s" + i, piece: { net: { ["i" + i]: -30, ["i" + (i + 1)]: 30 } }, ...(i === 79 && { goal: { item: "i80", rate: 5 } }) })),
+      t = performance.now(),
+      s = solve(S, S.slice(1).map((q, i) => link("s" + i, q.id, "i" + (i + 1)))); // prettier-ignore
+    expect(s.runs.s0).toBeCloseTo(1 / 6);
+    expect(performance.now() - t).toBeLessThan(1000);
+  });
+});

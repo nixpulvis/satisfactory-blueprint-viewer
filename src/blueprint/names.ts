@@ -1,4 +1,4 @@
-import names from "./data/names.json";
+import names from "./data/names.json" with { type: "json" };
 
 const NAMES: Record<string, string> = names;
 /** The name of an item or a recipe from its class. For a class that is not in the list, it makes one: Desc_IronPlate is Iron Plate. */
