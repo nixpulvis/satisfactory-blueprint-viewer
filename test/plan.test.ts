@@ -131,6 +131,21 @@ describe("solve", () => {
     expect(s.runs.ingot).toBeCloseTo(8);
   });
 
+  it("shares a limited item between two goals", () => {
+    const s = solve(
+      [
+        { id: "ingots", piece: { net: { ingot: 60 } }, limit: 1 },
+        { id: "rods", piece: { net: { ingot: -60, rod: 60 } }, goal: { item: "rod", rate: 60 } },
+        { id: "plates", piece: { net: { ingot: -60, plate: 40 } }, goal: { item: "plate", rate: 40 } },
+        { id: "alone", piece: { net: { cable: 30 } }, goal: { item: "cable", rate: 30 } },
+      ],
+      [link("ingots", "rods", "ingot"), link("ingots", "plates", "ingot")],
+    );
+    expect(s.reached.rods).toBeCloseTo(0.5);
+    expect(s.reached.plates).toBeCloseTo(0.5);
+    expect(s.reached.alone).toBeCloseTo(1);
+  });
+
   it("gives back water that goes around", () => {
     const s = solve(
       [

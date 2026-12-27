@@ -89,7 +89,8 @@ export function solve(stops: Stop[], links: Link[]): Solution {
     }),
     S = stops.length,
     L = good.length,
-    n = S + L + goals.length,
+    // The last one is the part that all goals reach.
+    n = S + L + goals.length + 1,
     rows: number[][] = [],
     limits: number[] = [],
     row = (limit: number, ...v: [index: number, value: number][]) => {
@@ -112,8 +113,13 @@ export function solve(stops: Stop[], links: Link[]): Solution {
       }
     }
   });
-  goals.forEach((_, g) => row(1, [S + L + g, 1]));
-  const first = Array<number>(n).fill(0),
+  goals.forEach((_, g) => {
+    row(1, [S + L + g, 1]);
+    row(0, [n - 1, 1], [S + L + g, -1]);
+  });
+  // Goals that need the same limited item share it: first all of them reach the same part, and then each one what it can.
+  const shared = Array<number>(n).fill(0),
+    first = Array<number>(n).fill(0),
     fewest = Array<number>(n).fill(0),
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
@@ -123,7 +129,8 @@ export function solve(stops: Stop[], links: Link[]): Solution {
     if (!goals.length && s.limit) first[i] = 1 / s.limit;
   });
   goals.forEach((_, g) => (first[S + L + g] = 1));
-  const x = n ? maximize([first, fewest, most], rows, limits) : [],
+  if (goals.length > 1) shared[n - 1] = 1;
+  const x = S ? maximize([shared, first, fewest, most], rows, limits) : [],
     out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
   goals.forEach((s, g) => (out.reached[s.id] = x[S + L + g]));
