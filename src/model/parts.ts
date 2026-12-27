@@ -102,27 +102,15 @@ export function hypertube(group: Group, { points, path = chain(points) }: { poin
   }
 }
 
-/** A Hypertube Entrance: a wide open mouth, and a collar at its back for the tube, which goes to +z. */
+/** A Hypertube Entrance: an open cylinder with a ring around its mouth. The tube leaves it to +z. It is less than 1.5 m around its middle, to stay above the floor. */
 export function hypertubeEntrance(group: Group, { at = ORIGIN }: Place = {}) {
   const h = turned(group, { at }),
-    pipe = (front: number, back: number, from: number, to: number, m: THREE.Material) => {
-      const q = new THREE.Mesh(new THREE.CylinderGeometry(back, front, to - from, 28, 1, true), m);
-      q.rotation.x = Math.PI / 2;
-      q.position.z = (from + to) / 2;
-      h.add(q);
-    },
-    collar = (radius: number, thick: number, z: number, m: THREE.Material) => {
-      const q = new THREE.Mesh(new THREE.TorusGeometry(radius, thick, 8, 28), m);
-      q.position.z = z;
-      h.add(q);
-    };
-  pipe(1.75, 1.15, -1.6, 0.6, MAT.orange);
-  pipe(1.15, 1.15, 0.6, 1.5, MAT.dark);
-  collar(1.75, 0.2, -1.6, MAT.dark);
-  collar(1.4, 0.07, -0.55, MAT.light);
-  collar(1.2, 0.18, 1.5, MAT.slate);
-  box(h, { size: [2.6, 0.4, 3], at: [0, -2.1, 0], material: MAT.dark, edges: true });
-  box(h, { size: [1.2, 0.8, 1.6], at: [0, -1.6, 0.2], material: MAT.slate, edges: true });
+    body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 28, 1, true), MAT.orange),
+    mouth = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.15, 8, 28), MAT.dark);
+  body.rotation.x = Math.PI / 2;
+  body.position.z = -0.4;
+  mouth.position.z = -1.5;
+  h.add(body, mouth);
 }
 
 /** A Hypertube Regulator. ax is the axis of the tube. */

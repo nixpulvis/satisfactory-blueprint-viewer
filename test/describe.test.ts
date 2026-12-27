@@ -137,10 +137,14 @@ it("turns the mouth of a hypertube entrance away from its tube", () => {
         box = new THREE.Box3();
       model.root.traverse((o) => {
         const m = o as THREE.Mesh;
-        if (m.isMesh && (m.material as THREE.MeshBasicMaterial).color.getHex() === 0xffe9c4) box.expandByObject(m);
+        if (m.isMesh && (m.material as THREE.MeshBasicMaterial).color.getHex() === 0xfa9549) box.expandByObject(m);
       });
       return Math.sign(box.getCenter(new THREE.Vector3()).z);
     };
   expect(front(10)).toBe(-1);
   expect(front(-10)).toBe(1);
+});
+
+it("keeps a hypertube entrance above a floor that is 1.5 m below its middle", () => {
+  expect(draw([make("PipeHyperStart")]).size.min.y).toBeGreaterThan(-1.5);
 });
