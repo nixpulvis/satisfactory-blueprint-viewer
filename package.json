@@ -1,6 +1,6 @@
 {
   "name": "satisfactory-blueprint-viewer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reads Satisfactory blueprint files in the browser, and draws machines, belts and buildings in 3D.",
   "private": true,
   "type": "module",
@@ -35,13 +35,15 @@
     "prepare": "npm run build"
   },
   "dependencies": {
-    "@etothepii/satisfactory-file-parser": "4.1.2"
+    "@etothepii/satisfactory-file-parser": "4.1.2",
+    "pako": "^2.2.0"
   },
   "peerDependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/pako": "^2.0.4",
     "@types/three": "^0.188.0",
     "prettier": "^3.10.3",
     "three": "^0.188.0",

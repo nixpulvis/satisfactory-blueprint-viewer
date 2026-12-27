@@ -38,6 +38,18 @@ export async function open(file: File) {
 
 `readBlueprint` also takes the content of the `.sbpcfg` file, for the description. `countBuildings` and `countRecipes` make lists of what is in a blueprint, and `drawn.layers` has one group for each layer, so a page can hide the walls or the belts.
 
+## Group blueprints as in the game
+
+The game keeps the categories of the build menu in the save file (`.sav`), and not in the files of the blueprints. `readCategories` finds them, also in a large save, because it opens only the part of the file that has them.
+
+```ts
+import { groupBlueprints, readCategories, readSaveInfo } from "satisfactory-blueprint-viewer/blueprint";
+
+const { session, saved } = readSaveInfo(await save.slice(0, 1e6).arrayBuffer()); // the start of the file is enough
+const categories = readCategories(await save.arrayBuffer());
+const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categories);
+```
+
 ## Draw your own model
 
 In `build`, add parts to `model.root`. `machine`, `PARTS`, `box` and the other shapes are in `src/model`. All sizes are in meters, and y is up.
