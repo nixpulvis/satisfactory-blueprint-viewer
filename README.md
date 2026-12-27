@@ -8,6 +8,8 @@ A TypeScript library that shows Satisfactory in 3D in a browser. It has two part
 | `satisfactory-blueprint-viewer/blueprint` | Reads the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part. |
 | `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer. |
 
+See it at work: [blueprint viewer](https://nixpulvis.com/satisfactory-guide/viewer.html).
+
 There is no server part. A file that a person opens stays in the browser.
 
 ## Show a blueprint file
