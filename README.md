@@ -85,7 +85,9 @@ copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
 
 `src/plan/data/recipes.json` has the recipes of game version 1.0. `tools/recipes.mjs` makes it from the data of [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools).
 
-Generators, miners and sinks do not count yet.
+`sinkPoints` says what an AWESOME Sink takes. A connection to a blueprint with a sink carries only what the other connections leave over.
+
+Generators do not count yet.
 
 ## Draw your own model
 

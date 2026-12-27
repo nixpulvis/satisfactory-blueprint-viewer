@@ -1,9 +1,10 @@
 // Works out how many copies of each blueprint a plan needs, and what each connection carries.
 import type { Piece } from "./piece.js";
+import { sinkPoints } from "./recipes.js";
 
 export interface Stop {
   id: string;
-  piece: Pick<Piece, "net">;
+  piece: Pick<Piece, "net"> & Partial<Pick<Piece, "ports">>;
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
   /** What must be left of an item after the connections took their part, in a minute. */
@@ -81,6 +82,7 @@ export function maximize(objectives: number[][], rows: number[][], limits: numbe
 /**
  * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
  * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
+ * A connection to an AWESOME Sink carries only what is left when all others have their part. Thus a sink changes nothing else in the plan.
  */
 export function solve(stops: Stop[], links: Link[]): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
@@ -147,6 +149,18 @@ export function solve(stops: Stop[], links: Link[]): Solution {
       if (rest > 1e-6) out[rate > 0 ? "spare" : "needs"][s.id][item] = rest;
     }
   });
+  // What is left goes to the sinks. Two sinks for the same item share it.
+  const sinks = links.filter((l) => stops[at.get(l.to) ?? -1]?.piece.ports?.some((p) => p.sink) && sinkPoints(l.item));
+  for (const s of stops)
+    for (const [item, rest] of Object.entries(out.spare[s.id])) {
+      const own = sinks.filter((l) => l.from === s.id && l.item === item);
+      if (!own.length) continue;
+      for (const l of own) {
+        out.flows[l.id] = rest / own.length;
+        out.runs[l.to] ||= 1;
+      }
+      delete out.spare[s.id][item];
+    }
   return out;
 }
 

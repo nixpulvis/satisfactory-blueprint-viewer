@@ -12,7 +12,17 @@ const { items, recipes, buildings } = JSON.parse(fs.readFileSync(process.argv[2]
   used = new Set(made.flatMap((r) => [...r.ingredients, ...r.products]).map((i) => i.item)),
   sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 const out = {
-  items: sorted(Object.fromEntries([...used].map((c) => [short(c), items[c].liquid ? [items[c].name, 1] : [items[c].name]]))),
+  // The name, 1 for a fluid, and the points in an AWESOME Sink. Without points, the sink does not take it.
+  items: sorted(
+    Object.fromEntries(
+      [...used].map((c) => {
+        const { name, liquid, sinkPoints } = items[c],
+          // The data has no points for the capsule, because they go to a counter of their own. The number is from the wiki.
+          points = c === "Desc_AlienDNACapsule_C" ? 1000 : sinkPoints;
+        return [short(c), liquid ? [name, 1] : points ? [name, 0, points] : [name]];
+      }),
+    ),
+  ),
   // The power at 100% in MW, and the exponent for a different clock speed.
   machines: sorted(
     Object.fromEntries(

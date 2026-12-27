@@ -2,7 +2,7 @@
 // only follows the belts and the pipes and reads the recipes of the machines.
 import type { Blueprint, Building, End } from "../blueprint/read.js";
 import { kindOf } from "../blueprint/catalog.js";
-import { BELTS, PIPES, RECIPES, isFluid, isMachine, itemName, powerOf } from "./recipes.js";
+import { BELTS, PIPES, RECIPES, isFluid, isMachine, itemName, powerOf, SINK_POWER } from "./recipes.js";
 import type { Vec3 } from "../model/index.js";
 
 export interface Port {
@@ -16,6 +16,8 @@ export interface Port {
   items: string[];
   /** The most that its belt or pipe can carry in a minute. */
   most: number;
+  /** It goes only to an AWESOME Sink, thus it takes everything that has points. */
+  sink?: boolean;
   /** It is a machine or a splitter without a belt, thus the place is not exact. */
   bare?: boolean;
 }
@@ -32,6 +34,8 @@ export interface Piece {
   /** Items per minute at the speed of the blueprint: above 0 is what it makes, and below 0 is what it needs. What it uses itself does not count. */
   net: Record<string, number>;
   ports: Port[];
+  /** The number of AWESOME Sinks. */
+  sinks: number;
   /** The corners of the space that it takes. */
   min: Vec3;
   max: Vec3;
@@ -41,6 +45,7 @@ export interface Piece {
 
 const key = (id: string, name: string) => id + "\n" + name;
 const isOut = (b: Building, e: End) => (/^ConveyorAny/.test(e.name) ? e.name.endsWith("1") : /out/i.test(e.name));
+const isSink = (b: Building) => b.type === "ResourceSink";
 const isLine = (e: End) => /^(ConveyorAny|PipelineConnection)/.test(e.name);
 
 /** The place of the free end of a belt, a lift or a pipe. */
@@ -88,7 +93,7 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
   say(unknown, "machine has a recipe that this page does not know.", "machines have a recipe that this page does not know.");
   say(generators, "generator is not in the numbers.", "generators are not in the numbers.");
 
-  // Follow the belts from an end to all machines behind it. For a pipe, both directions are possible.
+  // Follow the belts from an end to all machines and sinks behind it. For a pipe, both directions are possible.
   const reach = (from: Building, out: boolean, pipe: boolean) => {
     const seen = new Set<string>(),
       machines = new Set<Building>(),
@@ -99,6 +104,7 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
         for (const e of b.ends ?? []) if (e.pipe === pipe && e.to && (pipe || isOut(b, e) !== out)) enter(byId.get(e.to[0])!, e.to[1]);
       },
       enter = (b: Building, end: string) => {
+        if (isSink(b)) return void machines.add(b);
         if (!isMachine(b.type)) return visit(b);
         // A pipe can join the input of one machine and the output of another one.
         if (!pipe || /out/i.test(end) === out) machines.add(b);
@@ -153,7 +159,8 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
             machines = reach(b, out, false),
             items = carries(machines, out, false);
           // A belt that goes only to machines that get everything from the blueprint itself is not a port.
-          if (!machines.size || items.length) add(b, e, { out, pipe, at, items, most });
+          const sink = !items.length && [...machines].some(isSink);
+          if (!machines.size || items.length || sink) add(b, e, { out, pipe, at, items, most, ...(sink && { sink }) });
           continue;
         }
         const [i, o] = [false, true].map((out) => carries(reach(b, out, true), out, true));
@@ -164,9 +171,11 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
       const out = isOut(b, e),
         machine = isMachine(b.type);
       // A splitter needs one input and a merger needs one output. Their other free ends are normal.
-      if (!machine && !(out ? /Merger/ : /Splitter/).test(b.type)) continue;
-      const items = carries(machine ? [b] : reach(b, out, false), out, pipe);
-      if (!items.length) continue;
+      if (!machine && !isSink(b) && !(out ? /Merger/ : /Splitter/).test(b.type)) continue;
+      const behind = machine || isSink(b) ? [b] : [...reach(b, out, false)],
+        items = carries(behind, out, pipe),
+        sink = !out && !items.length && behind.some(isSink);
+      if (!items.length && !sink) continue;
       if (machine) {
         // A machine can have more openings than its recipe uses.
         const uses = RECIPES[b.recipeClass!][out ? "out" : "in"].filter(([q]) => isFluid(q) === pipe).length,
@@ -176,7 +185,7 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
       }
       const shape = kindOf(b.type).shape,
         up = machine && "h" in shape ? shape.h : 0;
-      add(b, e, { out, pipe, at: place([machine ? (out ? 1.5 : -1.5) : 0, up, 0], b), items, most: (pipe ? PIPES : BELTS).at(-1)!, bare: true });
+      add(b, e, { out, pipe, at: place([machine ? (out ? 1.5 : -1.5) : 0, up, 0], b), items, most: (pipe ? PIPES : BELTS).at(-1)!, bare: true, ...(sink && { sink }) });
     }
 
   // The floors give the size. A blueprint without a floor takes the space of its other buildings.
@@ -204,8 +213,9 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
     min.fill(0);
     max.splice(0, 3, designer[0] * 8, 1, designer[1] * 8);
   }
-  return { machines: [...groups.values()], net, ports, min, max, notes };
+  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, min, max, notes };
 }
 
 /** The power of a piece in MW. run is how fast it works: 1 is the speed of the blueprint. */
-export const piecePower = ({ machines }: Piece, run = 1) => machines.reduce((sum, g) => sum + g.count * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), 0);
+export const piecePower = ({ machines, sinks }: Piece, run = 1) =>
+  machines.reduce((sum, g) => sum + g.count * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), run ? sinks * SINK_POWER : 0);

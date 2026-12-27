@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, copiesOf, extraction, pieceOf, piecePower, solve } from "../src/plan/index.js";
+import { RECIPES, copiesOf, extraction, pieceOf, piecePower, sinkPoints, solve } from "../src/plan/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -87,6 +87,34 @@ describe("pieceOf", () => {
       [true, ["Desc_HeavyOilResidue"], 600],
       [true, ["Desc_Plastic"], 1200],
     ]);
+  });
+});
+
+describe("sinks", () => {
+  const sink = pieceOf(print(belt("in", 0, undefined, ["s", "Input0"]), building("s", "ResourceSink", 8, { ends: [end("Input0", ["in", "ConveyorAny1"])] })));
+  it("knows what an AWESOME Sink takes", () => {
+    expect(sinkPoints("Desc_IronPlate")).toBe(6);
+    for (const i of ["Desc_Water", "Desc_NuclearWaste", "Desc_CrystalShard"]) expect(sinkPoints(i)).toBe(0);
+    expect(sink.ports.map(({ out, items, sink }) => [out, items, sink])).toEqual([[false, [], true]]);
+    expect([piecePower(sink), piecePower(sink, 0)]).toEqual([30, 0]);
+  });
+  it("finds the input of a sink without a belt", () => {
+    const p = pieceOf(print(building("s", "ResourceSink", 0, { ends: [end("Input0")] })));
+    expect(p.ports.map((q) => [q.out, q.sink])).toEqual([[false, true]]);
+  });
+  it("gets only what is left, and nothing that it does not take", () => {
+    const stops = [
+        { id: "a", piece: { net: { Desc_Silica: 50, Desc_Water: 20, Desc_AluminaSolution: 120 } }, goal: { item: "Desc_AluminaSolution", rate: 120 } },
+        { id: "b", piece: { net: { Desc_Silica: -10, Desc_AluminumIngot: 1 } }, limit: 2, goal: { item: "Desc_AluminumIngot", rate: 2 } },
+        { id: "s", piece: sink },
+        { id: "t", piece: sink },
+      ],
+      link = (to: string, item: string) => ({ id: to + item, from: "a", to, item }),
+      r = solve(stops, [link("s", "Desc_Silica"), link("t", "Desc_Silica"), link("b", "Desc_Silica"), link("s", "Desc_Water")]);
+    expect(r.flows.bDesc_Silica).toBeCloseTo(20);
+    expect([r.flows.sDesc_Silica, r.flows.tDesc_Silica]).toEqual([expect.closeTo(15), expect.closeTo(15)]);
+    expect(r.spare.a).toEqual({ Desc_Water: expect.closeTo(20), Desc_AluminaSolution: expect.closeTo(120) });
+    expect(r.runs.s).toBe(1);
   });
 });
 

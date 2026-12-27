@@ -13,7 +13,7 @@ export interface Recipe {
   mw?: number;
 }
 const DATA = raw as unknown as {
-  items: Record<string, [name: string, fluid?: number]>;
+  items: Record<string, [name: string, fluid?: number, points?: number]>;
   machines: Record<string, [mw: number, exponent: number]>;
   recipes: Record<string, Recipe>;
 };
@@ -47,6 +47,10 @@ export const RECIPES = DATA.recipes;
 /** The name of an item, from its class without _C, such as Desc_IronPlate. */
 export const itemName = (item: string) => DATA.items[item]?.[0] ?? item.replace(/^(Desc|BP)_/, "");
 export const isFluid = (item: string) => !!DATA.items[item]?.[1];
+/** The points for one of an item in an AWESOME Sink. It is 0 if the sink does not take it: a fluid, or a few items such as Uranium Waste. */
+export const sinkPoints = (item: string) => (isFluid(item) ? 0 : (DATA.items[item]?.[2] ?? 0));
+/** The power of an AWESOME Sink in MW, while it works. */
+export const SINK_POWER = 30;
 export const isMachine = (type: string) => type in DATA.machines;
 
 /** The power of a machine at a clock speed, from its power at 100%. */
