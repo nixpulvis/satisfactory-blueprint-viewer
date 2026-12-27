@@ -16,6 +16,8 @@ export interface Link {
   from: string;
   to: string;
   item: string;
+  /** What it brings goes in before the rest, such as water that comes back. */
+  first?: boolean;
 }
 export interface Solution {
   /** How much of each blueprint works: 1.5 is one and a half copies. */
@@ -124,6 +126,7 @@ export function solve(stops: Stop[], links: Link[]): Solution {
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
   good.forEach((l, k) => stops[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
+  good.forEach((l, k) => l.first && (most[S + k] = 1));
   stops.forEach((s, i) => {
     fewest[i] = -1;
     if (!goals.length && s.limit) first[i] = 1 / s.limit;
