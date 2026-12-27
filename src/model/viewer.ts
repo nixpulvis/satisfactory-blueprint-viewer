@@ -140,6 +140,12 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
         cy = scene.height(gap) + lift;
       C.position.set(cx + k * Math.cos(el) * Math.sin(az), cy + k * Math.sin(el), cz + k * Math.cos(el) * Math.cos(az));
       C.lookAt(cx, cy, cz);
+      // A long model needs a camera that sees farther than the usual 1600 m.
+      const horizon = Math.max(1600, k * 2.5);
+      if (C.far !== horizon) {
+        C.far = horizon;
+        C.updateProjectionMatrix();
+      }
       C.updateMatrixWorld();
     },
     // How much of the view the model takes. 1 is up to the edge.
