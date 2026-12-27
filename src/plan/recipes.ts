@@ -18,7 +18,28 @@ const DATA = raw as unknown as {
   recipes: Record<string, Recipe>;
 };
 
-/** All recipes for machines. The key is the class without _C, such as Recipe_IronPlate_C without its end. */
+/** What a miner takes from a node. */
+export const ORES = ["OreIron", "OreCopper", "Stone", "Coal", "OreGold", "RawQuartz", "Sulfur", "OreBauxite", "OreUranium", "SAM"].map((i) => "Desc_" + i);
+export const PURITIES = { impure: 0.5, normal: 1, pure: 2 };
+export type Purity = keyof typeof PURITIES;
+// What each machine takes from a normal node in a minute, its power, and its items. The data of the recipes does not have these.
+const EXTRACTORS: Record<string, [rate: number, mw: number, items: string[]]> = {
+  MinerMk1: [60, 5, ORES],
+  MinerMk2: [120, 15, ORES],
+  MinerMk3: [240, 45, ORES],
+  OilPump: [120, 40, ["Desc_LiquidOil"]],
+  WaterPump: [120, 20, ["Desc_Water"]],
+};
+/** The recipe of a machine that takes an item from a node. Water has no purity, thus it is normal. */
+export const extraction = (machine: string, item: string, purity: Purity = "normal") => ["Extract", machine, item, purity].join(" ");
+for (const [machine, [rate, mw, items]] of Object.entries(EXTRACTORS)) {
+  DATA.machines[machine] = [mw, 1.321929];
+  for (const item of items)
+    for (const [purity, k] of Object.entries(PURITIES) as [Purity, number][])
+      if (item !== "Desc_Water" || k === 1) DATA.recipes[extraction(machine, item, purity)] = { name: DATA.items[item][0], machine, time: 60, in: [], out: [[item, rate * k]] };
+}
+
+/** All recipes for machines, and what the miners and the pumps do. The key is the class without _C, such as Recipe_IronPlate_C without its end. */
 export const RECIPES = DATA.recipes;
 /** The name of an item, from its class without _C, such as Desc_IronPlate. */
 export const itemName = (item: string) => DATA.items[item]?.[0] ?? item.replace(/^(Desc|BP)_/, "");

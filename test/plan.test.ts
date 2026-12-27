@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, copiesOf, pieceOf, piecePower, solve } from "../src/plan/index.js";
+import { RECIPES, copiesOf, extraction, pieceOf, piecePower, solve } from "../src/plan/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -87,6 +87,15 @@ describe("pieceOf", () => {
       [true, ["Desc_HeavyOilResidue"], 600],
       [true, ["Desc_Plastic"], 1200],
     ]);
+  });
+});
+
+describe("mines", () => {
+  it("takes ore from a node", () => {
+    const p = pieceOf(print(building("miner", "MinerMk2", 0, { recipeClass: extraction("MinerMk2", "Desc_OreIron", "pure"), ends: [end("Output0")] })));
+    expect(p.net).toEqual({ Desc_OreIron: 240 });
+    expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, ["Desc_OreIron"]]]);
+    expect(piecePower(p)).toBe(15);
   });
 });
 

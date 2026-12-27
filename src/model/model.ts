@@ -92,7 +92,8 @@ export class Model {
     const far = [0];
     for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(...path[i].map((v, k) => v - path[i - 1][k])));
     const length = far.at(-1)!,
-      n = Math.max(1, Math.round(length / 3));
+      // A long belt has fewer items, because each one costs time to draw.
+      n = Math.max(1, Math.min(60, Math.round(length / 3)));
     for (let i = 0; i < n; i++) {
       const o = new THREE.Mesh(itemShape, MAT.item);
       g.add(o);
