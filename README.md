@@ -103,6 +103,21 @@ copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
 
 Generators do not count yet.
 
+### Stack the copies
+
+`Stack` places the copies of a blueprint in rows, columns and floors. Rows go along x, the next row is along z, and the columns follow from the number of copies. `feeds` has the belts and the pipes that take the items to all rows and floors, and `branches` draws them.
+
+```ts
+import { branches } from "satisfactory-blueprint-viewer/model";
+import { Stack, markFor } from "satisfactory-blueprint-viewer/plan";
+
+const stack = new Stack(pieceOf(plates), { copies: 12, rows: 2, floors: 3 }); // stack.columns is 2
+for (let i = 0; i < 12; i++) stack.toWorld([0, 0, 0], stack.spot(i)); // where the corner of each copy goes
+for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (share) => ({ mark: markFor(240 * share), moving: true }) });
+```
+
+`gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, name the opening in `apart`. Then each row has a belt of its own there, and `gates(port)` has all of them. `canHaveRows` says if a blueprint has an opening at the side of the next row.
+
 ## Draw your own model
 
 In `build`, add parts to `model.root`. Each function takes the group first, and then its options:

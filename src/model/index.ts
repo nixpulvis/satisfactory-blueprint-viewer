@@ -4,5 +4,6 @@ export { machine, machineTip, type Machine } from "./machines.js";
 export * from "./parts.js";
 export { Model, itemShape, type BeltStyle, type DeckLift, type Label, type LabelStyle, type Lift, type NameStamp, type PipeStyle } from "./model.js";
 export { createViewer, type Camera, type Decks, type PointerAt, type Scene, type Viewer, type ViewerOptions } from "./viewer.js";
+export { beltLine, beltParts, branches, cornersOf, type BeltParts, type Branches } from "./line.js";
 export { junctionsOf } from "./pipes.js";
 export { merge } from "./merge.js";
