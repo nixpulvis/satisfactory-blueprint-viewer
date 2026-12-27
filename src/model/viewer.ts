@@ -1,0 +1,378 @@
+import * as THREE from "three";
+import { Model, type Label } from "./model.js";
+import { place, type LineLayer } from "./plates.js";
+import { paint, startRenderer } from "./renderer.js";
+
+/** The camera that a new scene starts with: its two angles, its distance, and the point on the ground that it looks at. */
+export interface Camera {
+  az: number;
+  el: number;
+  dist: number;
+  cx: number;
+  cz: number;
+}
+
+/** How to show the two decks of a model: moved apart, as they are, or only one of them. */
+export type Decks = "split" | "built" | "low" | "up";
+
+export interface Scene {
+  /** The same key is the same model with a different setting: the camera then stays where the person put it. */
+  key: string;
+  /** What the model shows, for a screen reader. */
+  label: string;
+  /** Draw the model. */
+  build(model: Model): void;
+  /** The camera to start with. The viewer calls it after build. */
+  camera(): Camera;
+  /** The height of the point that the camera looks at. gap is the space between the decks. */
+  height(gap: number): number;
+  /** How much wider than high the model is. A narrow view then moves the camera back. */
+  wide?: number;
+  /** Only for a model with two decks. */
+  decks?: Decks;
+  /** The view. A new one can change the camera, also if the key is the same. */
+  view?: string;
+  /** Hide the plates of the lower deck, because the upper one covers it. */
+  hideLower?: boolean;
+  /** How much farther the camera goes if a new size of the same model does not fit. */
+  spare?: number;
+  /** Where the light comes from. */
+  sun?: [number, number, number];
+}
+
+export interface ViewerOptions<S extends Scene = Scene> {
+  /** An element with buttons that control the view. Each has data-a: top, reset, in, out, labels or heights. */
+  controls?: HTMLElement;
+  onShow?(scene: S): void;
+  /** The parts that a person can see now, and how many of each. */
+  onParts?(parts: Map<string, number>): void;
+  /** Texts for when the model can't show. */
+  noGraphics?: string;
+}
+
+export interface Viewer<S extends Scene = Scene> {
+  show(scene: S): void;
+  /** Look at the parts again after a group in the model was hidden or shown. */
+  refresh(): void;
+}
+
+/** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
+export function createViewer<S extends Scene = Scene>(box: HTMLElement, { controls, onShow, onParts, noGraphics }: ViewerOptions<S> = {}): Viewer<S> {
+  try {
+    startRenderer();
+  } catch {
+    box.textContent = noGraphics ?? "This browser has no 3D graphics.";
+    box.style.cssText = "height:auto;padding:16px;color:#fff";
+    return { show() {}, refresh() {} };
+  }
+  const S = new THREE.Scene(),
+    C = new THREE.PerspectiveCamera(35, 1, 1, 1600),
+    c = document.createElement("canvas");
+  box.classList.add("v");
+  box.appendChild(c);
+  c.setAttribute("role", "img");
+  const lines: LineLayer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  lines.setAttribute("aria-hidden", "true");
+  box.appendChild(lines);
+  // The old three.js multiplied the light by pi. The colors of the materials were made for that.
+  S.add(new THREE.HemisphereLight(0xffffff, 0x5a5a62, 0.85 * Math.PI));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.5 * Math.PI);
+  S.add(sun);
+
+  let model: Model | null = null,
+    scene: S,
+    key: string | undefined,
+    view: string | undefined,
+    gap = 16,
+    goal = 16,
+    az = 0,
+    el = 0,
+    dist = 0,
+    cx = 0,
+    cz = 0,
+    // The distance of the first camera. If the camera is nearer, the person zoomed in.
+    far = 0,
+    // The person can move the model. lift is how far the camera then looks above the middle, and moved is true until the view starts again.
+    lift = 0,
+    moved = false,
+    // The box around the model. The camera always looks at a point in it, thus the model cannot get lost.
+    room: THREE.Box3 | null = null,
+    time = 0,
+    W = 0,
+    H = 0,
+    dirty = true,
+    fresh = true;
+  // The belts and the riders always move, but not if the reader asks for less motion.
+  const still = document.documentElement.hasAttribute("data-reduce-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The names are hidden until a person asks for them, because they cover a part of the model.
+  box.classList.add("bare");
+  // The plates that show how high the beams are. They are there in place of the other plates when a person asks for them.
+  let heights = false,
+    hadLabels = false;
+  const button = (a: string) => controls?.querySelector<HTMLButtonElement>(`[data-a=${a}]`);
+  const showHeights = () => {
+    const can = model!.labels.some((l) => l.tall),
+      b = button("heights");
+    if (b) {
+      b.hidden = !can;
+      b.textContent = heights ? "Hide heights" : "Show heights";
+    }
+    return can && heights;
+  };
+
+  const reset = () => {
+      lift = 0;
+      moved = false;
+      sun.position.set(...(scene.sun ?? [-30, 60, -40]));
+      ({ az, el, dist, cx, cz } = scene.camera());
+      far = dist;
+      dirty = true;
+    },
+    // The distance from the camera to the point that it looks at. A narrow view needs more.
+    reach = () => dist * Math.max(1, (scene.wide ?? 1.15) / C.aspect),
+    aim = () => {
+      const k = reach(),
+        cy = scene.height(gap) + lift;
+      C.position.set(cx + k * Math.cos(el) * Math.sin(az), cy + k * Math.sin(el), cz + k * Math.cos(el) * Math.cos(az));
+      C.lookAt(cx, cy, cz);
+      C.updateMatrixWorld();
+    },
+    // How much of the view the model takes. 1 is up to the edge.
+    fill = () => {
+      const b = new THREE.Box3().setFromObject(model!.root);
+      aim();
+      return Math.max(
+        ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
+          const p = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(C);
+          return [Math.abs(p.x), Math.abs(p.y)];
+        }),
+      );
+    },
+    // The same model in a new size keeps its angle. It also keeps its place and its zoom, so that the change is easy to see.
+    // If the new size does not fit, or is very small, the camera moves back or forward. If the person zoomed in, the camera does not move.
+    keep = (newView: boolean) => {
+      dirty = true;
+      if (dist < far * 0.99 || moved) return;
+      const f = fill();
+      if (!newView && f <= 1 && f > 0.35) return;
+      ({ dist, cx, cz } = scene.camera());
+      // Some free space, so that the next steps fit too.
+      dist *= scene.spare ?? 1;
+      far = dist;
+    };
+
+  // Show only the parts that a person can see now. A deck that is hidden does not count.
+  const countParts = () => {
+    const n = new Map<string, number>();
+    for (const [name, group] of model!.parts) {
+      let o: THREE.Object3D | null = group;
+      while (o && o.visible) o = o.parent;
+      if (!o) n.set(name, (n.get(name) || 0) + 1);
+    }
+    onParts?.(n);
+  };
+
+  const show = (s: S) => {
+    onShow?.(s);
+    const same = s.key === key,
+      newView = view !== s.view;
+    key = s.key;
+    view = s.view;
+    scene = s;
+    fresh = true;
+    room = null;
+    if (model) {
+      S.remove(model.root);
+      model.dispose();
+    }
+    model = new Model(box);
+    S.add(model.root);
+    s.build(model);
+    model.finish();
+    const { decks } = s;
+    goal = decks === "split" ? 16 : 0;
+    if (still || !decks) gap = goal;
+    model.lows.forEach((g) => (g.visible = decks !== "up"));
+    model.ups.forEach((g) => (g.visible = decks !== "low"));
+    model.lifts.forEach((l) => (l.group.visible = decks !== "low" && decks !== "up"));
+    model.frames.forEach((f) => (f.visible = !decks || decks === "built"));
+    countParts();
+    c.setAttribute("aria-label", s.label);
+    same ? keep(newView) : reset();
+  };
+
+  let order: Label[] = [];
+  const draw = () => {
+    const w = box.clientWidth,
+      h = box.clientHeight;
+    if (w && (w !== W || h !== H)) {
+      W = w;
+      H = h;
+      model!.labels.forEach((l) => (l.w = 0));
+      c.style.cssText = `width:${w}px;height:${h}px`;
+      C.aspect = w / h;
+      C.updateProjectionMatrix();
+    }
+    aim();
+    // The test reads this.
+    c.dataset.cam = [az, el, dist, cx, cz, lift].map((n) => n.toFixed(2)).join();
+    paint(S, C, c, w, h);
+    const { decks, hideLower } = scene,
+      tall = showHeights();
+    const hidden = (l: Label) => l.tall !== tall || (decks === "low" && !!l.deck) || (decks === "up" && !l.deck) || (!!hideLower && !l.deck && !l.lane);
+    const r = place({ labels: model!.labels, lines, camera: C, W, H, gap, order, still, hidden });
+    order = r.order;
+    return r.moving;
+  };
+  document.fonts?.ready.then(() => {
+    model?.labels.forEach((l) => (l.w = 0));
+    dirty = true;
+  });
+
+  let last = 0;
+  const loop = (t: number) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (t - last) / 1000);
+    last = t;
+    const b = box.getBoundingClientRect();
+    // A panel that is not on the page now has no size.
+    if (!model || !box.clientWidth) return;
+    const off = b.bottom < 0 || b.top > innerHeight;
+    if (off && !fresh && box.clientWidth === W) return;
+    if (!still) {
+      time += dt;
+      dirty = true;
+    }
+    if (Math.abs(goal - gap) > 0.01) {
+      gap += (goal - gap) * Math.min(1, dt * 7);
+      dirty = true;
+    } else gap = goal;
+    if (dirty || box.clientWidth !== W || box.clientHeight !== H) {
+      model.pose(time, gap);
+      dirty = draw();
+      fresh = false;
+    }
+  };
+
+  const zoom = (f: number) => {
+      dist = Math.max(35, Math.min(Math.max(480, far * 1.3), dist * f));
+      dirty = true;
+    },
+    on: Record<string, () => void> = {
+      top() {
+        el = 1.55;
+        az = Math.PI;
+        dirty = true;
+      },
+      in() {
+        zoom(0.85);
+      },
+      out() {
+        zoom(1.18);
+      },
+      reset,
+      // The plates stay in the page and only become clear, because their place is still calculated.
+      labels() {
+        const off = box.classList.toggle("bare"),
+          b = button("labels");
+        if (b) b.textContent = off ? "Show labels" : "Hide labels";
+      },
+      heights() {
+        heights = !heights;
+        // The heights are plates too. If the names were hidden before, hide them again after it.
+        if (heights) hadLabels = !box.classList.contains("bare");
+        if (heights ? !hadLabels : !hadLabels && !box.classList.contains("bare")) on.labels();
+        dirty = true;
+      },
+    };
+  controls?.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest<HTMLElement>("button[data-a]");
+    if (b && model) on[b.dataset.a!]?.();
+  });
+
+  type Point = [x: number, y: number];
+  // Move the model so that the point below the pointer stays below it. The pointer goes from one place in the window to a different one.
+  // It moves along the ground, the same as a map. If the pointer is near the horizon, the ground is too far away, and the model moves across the view.
+  const pan = (from: Point, to: Point) => {
+    aim();
+    const q = c.getBoundingClientRect(),
+      eye = C.position,
+      middle = eye.y - reach() * Math.sin(el),
+      ray = ([x, y]: Point) => new THREE.Vector3(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2, 0.5).unproject(C).sub(eye).normalize(),
+      [a, b] = [ray(from), ray(to)];
+    if (a.y < -0.2 && b.y < -0.2) {
+      const [m, n] = [a, b].map((r) => r.multiplyScalar((middle - eye.y) / r.y));
+      m.sub(n);
+      cx += m.x;
+      cz += m.z;
+    } else {
+      // The size of one pixel, in meters, at the point that the camera looks at.
+      const u = (2 * reach() * Math.tan((C.fov * Math.PI) / 360)) / q.height,
+        dx = (to[0] - from[0]) * u;
+      cx -= dx * Math.cos(az);
+      cz += dx * Math.sin(az);
+      lift = Math.max(-40, Math.min(80, lift + ((to[1] - from[1]) * u) / Math.cos(el)));
+    }
+    room ||= new THREE.Box3().setFromObject(model!.root);
+    cx = Math.max(room.min.x, Math.min(room.max.x, cx));
+    cz = Math.max(room.min.z, Math.min(room.max.z, cz));
+    moved = dirty = true;
+  };
+  // One finger or the mouse turns the model. Two fingers move and zoom it, and the right mouse button or Shift moves it. A drag on the model does not scroll the page.
+  const points = new Map<number, Point>(),
+    span = () => {
+      const [p, q] = [...points.values()];
+      return Math.hypot(p[0] - q[0], p[1] - q[1]);
+    },
+    center = () => [0, 1].map((i) => [...points.values()].reduce((a, p) => a + p[i], 0) / points.size) as Point;
+  let push = false;
+  // The menu of the browser would open at the end of a drag with the right button. On a Mac, Control and a click is the same button.
+  c.oncontextmenu = (e) => e.preventDefault();
+  c.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  c.onpointerdown = (e) => {
+    if (!model) return;
+    push = e.pointerType !== "touch" && (e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey);
+    // The middle button would start the scroll mode of the browser.
+    if (e.button === 1) e.preventDefault();
+    c.classList.toggle("push", push);
+    points.set(e.pointerId, [e.clientX, e.clientY]);
+    c.setPointerCapture(e.pointerId);
+  };
+  c.onpointermove = (e) => {
+    const p = points.get(e.pointerId);
+    if (!p) return;
+    const two = points.size === 2,
+      was = two ? span() : 0,
+      from = center();
+    points.set(e.pointerId, [e.clientX, e.clientY]);
+    const to = center();
+    if (two || push) pan(from, to);
+    if (two) {
+      const now = span();
+      if (was && now) zoom(was / now);
+      return;
+    }
+    if (push) return;
+    if (points.size === 1) {
+      az -= (e.clientX - p[0]) * 0.008;
+      el = Math.max(0.05, Math.min(1.55, el + (e.clientY - p[1]) * 0.008));
+      dirty = true;
+    }
+  };
+  c.onpointerup =
+    c.onpointercancel =
+    c.onlostpointercapture =
+      (e) => {
+        points.delete(e.pointerId);
+        if (!points.size) c.classList.remove("push");
+      };
+  requestAnimationFrame(loop);
+  return {
+    show,
+    refresh() {
+      if (!model) return;
+      countParts();
+      dirty = true;
+    },
+  };
+}

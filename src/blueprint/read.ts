@@ -1,0 +1,192 @@
+// Reads the files that the game saves for a blueprint. All of it runs in the browser, and no part of the file leaves the page.
+import {
+  BlueprintConfig,
+  BlueprintConfigReader,
+  BlueprintHeader,
+  BlueprintReader,
+  HierarchyVersion,
+  type SaveComponent,
+  type SaveEntity,
+} from "@etothepii/satisfactory-file-parser";
+import type { Vec3 } from "../model/index.js";
+import { nameOf } from "./names.js";
+
+export type Quat = [x: number, y: number, z: number, w: number];
+
+/** One building of a blueprint. The sizes are in meters, y is up, and the ground is x and z. */
+export interface Building {
+  id: string;
+  /** The class of the building without Build_ and _C, such as ConstructorMk1. */
+  type: string;
+  position: Vec3;
+  rotation: Quat;
+  scale: Vec3;
+  /** The points of a belt, a pipe, a tube or a railway, from its start to its end. They are relative to the building. */
+  path?: Vec3[];
+  /** The end of a lift, relative to its start. */
+  top?: Vec3;
+  /** The length of a support or a beam, if the player can change it. */
+  length?: number;
+  /** The two buildings that a power line joins. */
+  wire?: [from: string, to: string];
+  recipe?: string;
+  /** The clock speed: 1 is 100%. */
+  clock?: number;
+}
+
+export interface Blueprint {
+  name: string;
+  description: string;
+  /** The color of the icon, as #rrggbb. */
+  color?: string;
+  /** The size of the blueprint designer in foundations: along x, along z, and up. */
+  designer: Vec3;
+  /** What it costs to build: the name of each item and how many. */
+  cost: [item: string, count: number][];
+  buildings: Building[];
+  /** The build number of the game that saved it. */
+  gameBuild: number;
+}
+
+/** The file is not a blueprint, or this version can't read it. The message is for the person. */
+export class BlueprintError extends Error {}
+
+const M = 100; // The game counts in centimeters.
+type XYZ = { x: number; y: number; z: number };
+// The game has z up and a left-handed space. Swapping y and z gives y up and a right-handed space, thus nothing becomes a mirror image.
+const point = ({ x, y, z }: XYZ): Vec3 => [x / M, z / M, y / M];
+const turn = ({ x, y, z, w }: XYZ & { w: number }): Quat => [-x, -z, -y, w];
+
+// The properties of a building have a deep and loose shape. This gives the value of one, or nothing.
+type Loose = any;
+const value = (o: { properties: Loose }, name: string): Loose => {
+  const p = o.properties?.[name];
+  return p?.value ?? p?.values;
+};
+const list = (v: Loose): Loose[] => (Array.isArray(v) ? v : (v?.values ?? []));
+const className = (path = "") => path.split(".").pop()!.replace(/_C$/, "");
+
+/** The points of a curve of the game. Each point has a place and the directions in which the curve comes in and goes out. */
+export function curve(points: { at: Vec3; arrive: Vec3; leave: Vec3 }[]): Vec3[] {
+  const out: Vec3[] = [];
+  points.forEach((b, i) => {
+    const a = points[i - 1];
+    if (!a) return out.push(b.at);
+    const chord = b.at.map((v, k) => v - a.at[k]),
+      length = Math.hypot(...chord),
+      // A straight part needs no points between its ends.
+      bent = [a.leave, b.arrive].some((t) => {
+        const n = Math.hypot(...t);
+        return n > 1e-4 && length > 1e-4 && t.reduce((s, v, k) => s + v * chord[k], 0) / (n * length) < 0.9999;
+      }),
+      steps = bent ? Math.max(4, Math.min(24, Math.ceil(length * 2))) : 1;
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps,
+        [h0, h1, h2, h3] = [2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2];
+      out.push([0, 1, 2].map((k) => h0 * a.at[k] + h1 * a.leave[k] + h2 * b.at[k] + h3 * b.arrive[k]) as Vec3);
+    }
+  });
+  // Two points at one place give a part without a direction.
+  return out.filter((p, i) => !i || Math.hypot(...p.map((v, k) => v - out[i - 1][k])) > 1e-3);
+}
+
+const isEntity = (o: SaveEntity | SaveComponent): o is SaveEntity => o.type === "SaveEntity";
+const owner = (path: string) => path.slice(0, path.lastIndexOf("."));
+
+function building(o: SaveEntity): Building {
+  const { translation, rotation, scale3d } = o.transform,
+    b: Building = {
+      id: o.instanceName,
+      type: className(o.typePath).replace(/^Build_/, ""),
+      position: point(translation),
+      rotation: turn(rotation),
+      scale: [scale3d.x, scale3d.z, scale3d.y],
+    };
+  const zero = { x: 0, y: 0, z: 0 },
+    spline = list(value(o, "mSplineData"));
+  if (spline.length > 1) {
+    b.path = curve(
+      spline.map((p) => ({
+        at: point(value(p, "Location") ?? zero),
+        arrive: point(value(p, "ArriveTangent") ?? zero),
+        leave: point(value(p, "LeaveTangent") ?? zero),
+      })),
+    );
+  }
+  const top = value(o, "mTopTransform");
+  if (top) b.top = point(value(top, "Translation") ?? zero);
+  const length = value(o, "mLength") ?? value(o, "mHeight");
+  if (typeof length === "number") b.length = length / M;
+  const special = o.specialProperties as Loose;
+  if (special?.source?.pathName && special?.target?.pathName) b.wire = [owner(special.source.pathName), owner(special.target.pathName)];
+  const recipe = value(o, "mCurrentRecipe")?.pathName;
+  if (recipe) b.recipe = nameOf(className(recipe));
+  const clock = value(o, "mCurrentPotential") ?? value(o, "mPendingPotential");
+  if (typeof clock === "number") b.clock = clock;
+  return b;
+}
+
+const channel = (v: number) => Math.round(Math.max(0, Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)) * 255);
+const hex = ({ r, g, b }: { r: number; g: number; b: number }) => "#" + [r, g, b].map((v) => channel(v).toString(16).padStart(2, "0")).join("");
+
+/**
+ * Check the lists at the start of a file: what it costs, and its recipes. The parser believes any length that it reads there.
+ * Thus a file that is not a blueprint can make it ask for all the memory of the browser.
+ */
+function checkHeader(file: ArrayBuffer) {
+  const v = new DataView(file);
+  let at = 24; // After three version numbers and the size of the designer.
+  const int = () => {
+      at += 4;
+      return v.getInt32(at - 4, true); // It throws an error after the end of the file.
+    },
+    text = () => {
+      const n = int();
+      at += n < 0 ? -2 * n : n; // A length below zero is for a text with two bytes in each character.
+    },
+    list = (skip: () => void) => {
+      const n = int();
+      if (n < 0 || n * 8 > file.byteLength) throw new RangeError("The length of a list is wrong.");
+      for (let i = 0; i < n; i++) skip();
+    },
+    reference = () => (text(), text());
+  list(() => (reference(), int()));
+  list(reference);
+}
+
+/**
+ * Read a blueprint. main is the content of the .sbp file. config is the content of the .sbpcfg file, which has the description
+ * and the color of the icon. The blueprint is complete without it.
+ */
+export function readBlueprint(name: string, main: ArrayBuffer, config?: ArrayBuffer): Blueprint {
+  let header: BlueprintHeader, objects: (SaveEntity | SaveComponent)[];
+  try {
+    checkHeader(main);
+    const reader = new BlueprintReader(main);
+    reader.context.throwErrors = false;
+    header = BlueprintHeader.Parse(reader);
+    reader.inflateChunks();
+    objects = BlueprintReader.ParseObjects(reader);
+  } catch (cause) {
+    throw new BlueprintError("This is not a blueprint file, or it comes from a version of the game that this page can't read.", { cause });
+  }
+  let about: BlueprintConfig | undefined;
+  if (config)
+    try {
+      const reader = new BlueprintConfigReader(config);
+      reader.context.saveVersion = HierarchyVersion.CreateOnHeader(header.saveVersion);
+      about = BlueprintConfig.Parse(reader);
+    } catch {
+      // The model does not need this file.
+    }
+  const { x, y, z } = header.designerDimension ?? { x: 4, y: 4, z: 4 };
+  return {
+    name,
+    description: about?.description?.trim() ?? "",
+    color: about?.color && hex(about.color),
+    designer: [x, y, z],
+    cost: header.itemCosts.map(([item, n]): [string, number] => [nameOf(className(item.pathName)), n]).sort((a, b) => b[1] - a[1]),
+    buildings: objects.filter(isEntity).map(building),
+    gameBuild: header.buildVersion,
+  };
+}

@@ -1,0 +1,63 @@
+# Satisfactory blueprint viewer
+
+A TypeScript library that shows Satisfactory in 3D in a browser. It has two parts, and you can use the first without the second:
+
+| Import | What it does |
+| --- | --- |
+| `satisfactory-blueprint-viewer/model` | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
+| `satisfactory-blueprint-viewer/blueprint` | Reads the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part. |
+| `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer. |
+
+There is no server part. A file that a person opens stays in the browser.
+
+## Show a blueprint file
+
+```ts
+import { createViewer } from "satisfactory-blueprint-viewer/model";
+import { drawBlueprint, readBlueprint, type Drawn } from "satisfactory-blueprint-viewer/blueprint";
+import "satisfactory-blueprint-viewer/viewer.css";
+
+// The element needs a width and a height.
+const viewer = createViewer(document.querySelector<HTMLElement>("#view")!);
+
+export async function open(file: File) {
+  // It throws a BlueprintError, with a message for the person, if the file is not a blueprint.
+  const blueprint = readBlueprint(file.name, await file.arrayBuffer());
+  let drawn: Drawn;
+  viewer.show({
+    key: blueprint.name,
+    label: `3D model of ${blueprint.name}`,
+    build: (model) => (drawn = drawBlueprint(model, blueprint)),
+    camera: () => ({ az: -2.45, el: 0.5, dist: 60, cx: 0, cz: 0 }),
+    height: () => (drawn.size.min.y + drawn.size.max.y) / 2,
+  });
+}
+```
+
+`readBlueprint` also takes the content of the `.sbpcfg` file, for the description. `countBuildings` and `countRecipes` make lists of what is in a blueprint, and `drawn.layers` has one group for each layer, so a page can hide the walls or the belts.
+
+## Draw your own model
+
+In `build`, add parts to `model.root`. `machine`, `PARTS`, `box` and the other shapes are in `src/model`. All sizes are in meters, and y is up.
+
+## Add a building
+
+`src/blueprint/catalog.ts` says which shape each building has. A building that is not there appears as a box with `guess: true`. One line in `KNOWN` fixes that.
+
+The names and the sizes in `src/blueprint/data` come from the documentation file of game Update 8. Newer buildings are in `catalog.ts`.
+
+What it does not do yet: the paint colors of a building do not show, and the directions of ramps, beams and signs are not checked against the game.
+
+## Work on it
+
+You need Node.js 22 or later.
+
+```sh
+npm install     # also makes dist
+npm test        # reads real blueprint files
+npm run build
+```
+
+To release a version, change `version` in `package.json`, commit, and add a tag such as `v0.2.0`. Then get it in the site: see the README of [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide).
+
+`LICENSES.txt` has the licenses of the works that this package uses. Satisfactory is a game of Coffee Stain Studios. This project is not connected to them.

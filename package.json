@@ -1,0 +1,54 @@
+{
+  "name": "satisfactory-blueprint-viewer",
+  "version": "0.1.0",
+  "description": "Reads Satisfactory blueprint files in the browser, and draws machines, belts and buildings in 3D.",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "**/materials.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nixpulvis/satisfactory-blueprint-viewer.git"
+  },
+  "exports": {
+    "./model": {
+      "types": "./dist/model/index.d.ts",
+      "default": "./dist/model/index.js"
+    },
+    "./blueprint": {
+      "types": "./dist/blueprint/index.d.ts",
+      "default": "./dist/blueprint/index.js"
+    },
+    "./viewer.css": "./dist/viewer.css"
+  },
+  "files": [
+    "dist",
+    "LICENSES.txt"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc && cp src/model/viewer.css dist/viewer.css",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write src test",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@etothepii/satisfactory-file-parser": "4.1.2"
+  },
+  "peerDependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "prettier": "^3.10.3",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "prettier": {
+    "printWidth": 180
+  }
+}
