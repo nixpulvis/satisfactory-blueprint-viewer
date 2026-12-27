@@ -10,8 +10,8 @@ import {
 } from "@etothepii/satisfactory-file-parser";
 import { Quaternion, Vector3 } from "three";
 import type { Vec3 } from "../model/index.js";
-import { nameOf } from "./names.js";
-import { asPoint, entry, listOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
+import { nameOf, words } from "./names.js";
+import { asPoint, entry, listOf, namesOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
 
 export type Quat = [x: number, y: number, z: number, w: number];
 
@@ -20,6 +20,12 @@ export interface Building {
   id: string;
   /** The class of the building without Build_ and _C, such as ConstructorMk1. */
   type: string;
+  /** The full class in the game's files, such as /Game/FactoryGame/Buildable/Factory/SmelterMk1/Build_SmelterMk1.Build_SmelterMk1_C. */
+  classPath?: string;
+  /** The mod that has this building, by the name of its folder. A building of the game has none. */
+  mod?: string;
+  /** What else the file says about a building of a mod: the name of each setting and its value. */
+  settings?: [name: string, value: string][];
   position: Vec3;
   rotation: Quat;
   scale: Vec3;
@@ -78,6 +84,23 @@ const turn = ({ x, y, z, w }: XYZ & { w: number }): Quat => [-x, -z, -y, w];
 
 const className = (path = "") => path.split(".").pop()!.replace(/_C$/, "");
 
+/** The files of the game are in /Game, and its code is in /Script/FactoryGame. Each mod has a folder of its own beside them. */
+export const modOf = (path: string) => /^\/(?!Game\/|Script\/FactoryGame\.)(?:Script\/)?([^/.]+)/.exec(path)?.[1];
+
+const SETTINGS = 12;
+/** The settings of a building that are a number, a text, yes or no, or the name of something. */
+function settingsOf(o: SaveEntity): [string, string][] {
+  return namesOf(o)
+    .filter((name) => !/^m(BuiltWithRecipe|CustomizationData|CurrentRecipe|SplineData)$/.test(name))
+    .flatMap((name): [string, string][] => {
+      const v = valueOf(o, name),
+        path = pathOf(o, name),
+        text = path ? nameOf(className(path)) : typeof v === "boolean" ? (v ? "yes" : "no") : typeof v === "number" ? String(+v.toFixed(3)) : typeof v === "string" ? v : "";
+      return text ? [[words(name.replace(/^[mb](?=[A-Z])/, "")), text.slice(0, 80)]] : [];
+    })
+    .slice(0, SETTINGS);
+}
+
 /** The points of a curve of the game. Each point has a place and the directions in which the curve comes in and goes out. */
 export function curve(points: { at: Vec3; arrive: Vec3; leave: Vec3 }[]): Vec3[] {
   const out: Vec3[] = [];
@@ -118,10 +141,13 @@ export function building(o: SaveEntity): Building {
     b: Building = {
       id: o.instanceName,
       type: className(o.typePath).replace(/^Build_/, ""),
+      classPath: o.typePath,
       position: point(translation),
       rotation: turn(rotation),
       scale: [scale3d.x, scale3d.z, scale3d.y],
     };
+  const mod = modOf(o.typePath);
+  if (mod) b.mod = mod;
   const spline = listOf(o, "mSplineData");
   if (spline.length > 1) {
     b.path = curve(
@@ -154,6 +180,7 @@ export function building(o: SaveEntity): Building {
   if (clock !== undefined) b.clock = clock;
   const boost = numberOf(o, "mCurrentProductionBoost") ?? numberOf(o, "mPendingProductionBoost");
   if (boost !== undefined && boost > 0) b.boost = boost;
+  if (b.mod) b.settings = settingsOf(o);
   return b;
 }
 

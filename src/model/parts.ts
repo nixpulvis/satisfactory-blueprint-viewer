@@ -87,19 +87,30 @@ export function block(group: Group, { from: [x0, y0, z0], to: [x1, y1, z1], mate
   box(group, { size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], material: material, edges: material !== MAT.light && y1 - y0 > 0.15 });
 }
 
-export function hypertube(group: Group, { points }: { points: Vec3[] }) {
-  const c = chain(points),
-    L = c.getLength();
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(c, Math.ceil(L * 1.5), 1, 14), MAT.tube));
+/** A hypertube along straight lines, or along a curve of its own. */
+export function hypertube(group: Group, { points, path = chain(points) }: { points: Vec3[]; path?: THREE.Curve<THREE.Vector3> }) {
+  const L = path.getLength();
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.ceil(L * 1.5), 1, 14), MAT.tube));
   const n = Math.max(2, Math.round(L / 3));
   for (let i = 0; i <= n; i++) {
     const u = Math.min(0.999, Math.max(0.001, i / n)),
       o = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.09, 6, 20), MAT.dark),
-      a = c.getPointAt(u);
+      a = path.getPointAt(u);
     o.position.copy(a);
-    o.lookAt(a.clone().add(c.getTangentAt(u)));
+    o.lookAt(a.clone().add(path.getTangentAt(u)));
     group.add(o);
   }
+}
+
+/** A Hypertube Entrance: an open cylinder with a ring around its mouth. The tube leaves it to +z. It is less than 1.5 m around its middle, to stay above the floor. */
+export function hypertubeEntrance(group: Group, { at = ORIGIN }: Place = {}) {
+  const h = turned(group, { at }),
+    body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 28, 1, true), MAT.orange),
+    mouth = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.15, 8, 28), MAT.dark);
+  body.rotation.x = Math.PI / 2;
+  body.position.z = -0.4;
+  mouth.position.z = -1.5;
+  h.add(body, mouth);
 }
 
 /** A Hypertube Regulator. ax is the axis of the tube. */

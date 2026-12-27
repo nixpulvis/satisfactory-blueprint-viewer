@@ -1,4 +1,4 @@
-import { MAT, ORIGIN, box, machine, merge, type MaterialName, type Model, type Vec3 } from "../model/index.js";
+import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, type MaterialName, type Model, type Vec3 } from "../model/index.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
 import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape } from "./catalog.js";
@@ -40,17 +40,31 @@ function jointOf({ shape: s, joint }: Kind): Vec3 {
 }
 
 /** A cable between two points. A cable hangs down more if its ends are farther apart, and one that goes straight up does not hang. */
-function cable(g: THREE.Object3D, a: Vec3, b: Vec3) {
+function cable(g: THREE.Object3D, a: Vec3, b: Vec3, radius = 0.08) {
   const [from, to] = [V(a), V(b)],
     flat = Math.hypot(b[0] - a[0], b[2] - a[2]),
     middle = from.clone().add(to).divideScalar(2);
   if (from.distanceTo(to) < 0.01) return;
   middle.y -= Math.min(3, flat * 0.08);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 12, 0.08, 5), MAT.path));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 12, radius, 5), MAT.path));
 }
 
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
 const painted = (b: Building, usual: MaterialName) => MAT[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
+
+/** The direction in which a tube leaves an entrance, as the entrance sees it. It is undefined if no tube is there. */
+function wayOf(b: Building, tubes: Building[]) {
+  const at = V(b.position);
+  for (const { position, rotation, path } of tubes) {
+    if (!path || path.length < 2) continue;
+    const place = (p: Vec3) =>
+      V(p)
+        .applyQuaternion(new THREE.Quaternion(...rotation))
+        .add(V(position));
+    for (const [end, next] of [path.slice(0, 2), path.slice(-2).reverse()].map((p) => p.map(place)))
+      if (end.distanceTo(at) < 2.5) return next.sub(end).applyQuaternion(new THREE.Quaternion(...b.rotation).invert());
+  }
+}
 
 // The same functions, in a form that tells TypeScript which options belong to which part.
 const PART: { [K in PartName]: (g: THREE.Object3D, options?: PartOptions<K>) => void } = parts;
@@ -58,7 +72,7 @@ function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShap
   PART[name](g, options);
 }
 
-function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: boolean) {
+function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: boolean, tubes: Building[]) {
   switch (s.is) {
     case "machine":
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
@@ -106,11 +120,19 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
     case "pipe":
     case "tube":
       if (b.path && b.path.length > 1) {
-        const [r, m] = s.is === "pipe" ? [0.65, MAT.pipe] : [1, MAT.tube],
-          line = new THREE.CatmullRomCurve3(b.path.map(V), false, "centripetal");
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(line, Math.max(2, b.path.length * 2), r, 12), m));
+        const path = new THREE.CatmullRomCurve3(b.path.map(V), false, "centripetal");
+        if (s.is === "tube") parts.hypertube(g, { points: b.path, path });
+        else g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(2, b.path.length * 2), 0.65, 12), MAT.pipe));
       }
       return;
+    case "entrance": {
+      const h = new THREE.Group(),
+        way = wayOf(b, tubes);
+      if (way) h.lookAt(way);
+      parts.hypertubeEntrance(h);
+      g.add(h);
+      return;
+    }
     case "rail":
       if (b.path && b.path.length > 1) parts.railway(g, { points: b.path });
       return;
@@ -122,6 +144,10 @@ export interface Drawn {
   layers: Partial<Record<Layer, THREE.Object3D>>;
   /** The space that the buildings take. */
   size: THREE.Box3;
+  /** The building that a line from the camera meets first. A layer that is hidden does not count. */
+  pick(ray: THREE.Ray): Building | undefined;
+  /** Mark the building that a person points at, or the one that they chose. Without a building, the mark goes away. */
+  mark(how: "hover" | "chosen", building?: Building): void;
 }
 
 /** Draw a blueprint in a model. */
@@ -137,6 +163,17 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
       return layers[name];
     };
   const moving = buildings.filter((b) => kindOf(b.type).shape.is === "belt").length < MOVING_BELTS,
+    tubes = buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
+    // The parts of each building, which the merge below leaves as they were.
+    solids: { building: Building; layer: Layer; parts: THREE.Mesh[] }[] = [],
+    solid = (building: Building, layer: Layer, groups: THREE.Object3D[]) => {
+      const parts: THREE.Mesh[] = [];
+      for (const g of groups)
+        g.traverse((o) => {
+          if (o instanceof THREE.Mesh && o.geometry !== itemShape) parts.push(o);
+        });
+      solids.push({ building, layer, parts });
+    },
     placed = new Map<string, THREE.Matrix4>(),
     kinds = new Map<string, Kind>();
   for (const b of buildings) {
@@ -150,7 +187,11 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     placed.set(b.id, g.matrix.clone());
     kinds.set(b.id, kind);
     still[kind.layer]!.add(g);
-    shape(model, l, g, b, kind, moving);
+    // A belt is in the layer itself, and not in the group of the building.
+    const others = l.children.length;
+    shape(model, l, g, b, kind, moving, tubes);
+    solid(b, kind.layer, [g, ...l.children.slice(others)]);
+    if (b.mod) for (const o of solids.at(-1)!.parts) o.material = modMaterial(b.mod);
   }
   // Most files have both ends of a wire. If not, a wire is at the place where it joins its second building. That gives the place on each type of building, and thus the first end too.
   const wires = buildings.filter((b) => b.wire),
@@ -160,28 +201,79 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     const at = placed.get(wire![1]);
     if (at) joint.set(typeOf.get(wire![1])!, V(position).applyMatrix4(at.clone().invert()));
   }
-  for (const { wire, position, line } of wires) {
+  const hang = (b: Building, from: Vec3, to: Vec3) => {
+    const g = new THREE.Group(),
+      near = new THREE.Group();
+    cable(g, from, to);
+    still.power!.add(g);
+    // A wire is too thin to point at, thus a thicker one that nobody sees takes its place for that.
+    cable(near, from, to, 0.3);
+    solid(b, "power", [near]);
+  };
+  for (const b of wires) {
+    const { wire, position, line } = b;
     const at = placed.get(wire![0]);
     if (line) {
-      cable(still.power!, ...line);
+      hang(b, ...line);
       continue;
     }
     if (!at) continue;
     const from = (joint.get(typeOf.get(wire![0])!) ?? V(jointOf(kinds.get(wire![0])!))).clone().applyMatrix4(at);
-    cable(still.power!, from.toArray() as Vec3, position);
+    hang(b, from.toArray() as Vec3, position);
   }
   for (const g of Object.values(still)) merge(g);
   const size = new THREE.Box3().setFromObject(model.root);
-  return { layers, size };
+  for (const { parts } of solids) for (const o of parts) o.updateWorldMatrix(true, false);
+
+  const caster = new THREE.Raycaster();
+  caster.far = Infinity;
+  const pick = (ray: THREE.Ray) => {
+    caster.ray.copy(ray);
+    const hits = solids
+      .filter((s) => layers[s.layer]!.visible)
+      .flatMap((s) => {
+        const [hit] = caster.intersectObjects(s.parts, false);
+        return hit ? [{ ...s, distance: hit.distance }] : [];
+      })
+      .sort((a, b) => a.distance - b.distance);
+    // A person sees through the walls and the roofs, and means the machine behind them. A wall counts if there is only a floor or a wall behind it.
+    const inside = hits[0]?.layer === "walls" ? hits.find((h) => h.layer !== "walls") : undefined;
+    return (inside && inside.layer !== "floors" ? inside : hits[0])?.building;
+  };
+
+  const marks: Partial<Record<"hover" | "chosen", THREE.Group>> = {};
+  const mark: Drawn["mark"] = (how, building) => {
+    const old = marks[how];
+    // The mark uses the shapes of the building, thus they leave only the memory of the graphics card.
+    old?.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    old?.removeFromParent();
+    delete marks[how];
+    const found = building && solids.filter((s) => s.building === building);
+    if (!found?.length) return;
+    const g = (marks[how] = new THREE.Group()),
+      add = (o: THREE.Object3D, at: THREE.Matrix4) => {
+        o.matrixAutoUpdate = false;
+        o.matrix.copy(at);
+        o.renderOrder = 2;
+        g.add(o);
+      };
+    for (const { parts } of found)
+      for (const { geometry, matrixWorld } of parts) {
+        add(new THREE.Mesh(geometry, MARK[how]), matrixWorld);
+        if (how === "chosen") add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 40), MARK.edge), matrixWorld);
+      }
+    model.root.add(g);
+  };
+  return { layers, size, pick, mark };
 }
 
 /** The buildings of a blueprint in groups, for a list: the name, how many, the layer, and if this package only guesses their shape. */
 export function countBuildings({ buildings }: Blueprint) {
-  const groups = new Map<string, Kind & { count: number }>();
-  for (const { type } of buildings) {
+  const groups = new Map<string, Kind & { count: number; mod?: string }>();
+  for (const { type, mod } of buildings) {
     const kind = kindOf(type),
-      key = kind.layer + kind.name,
-      g = groups.get(key) ?? { ...kind, count: 0 };
+      key = [kind.layer, kind.name, mod].join(),
+      g = groups.get(key) ?? { ...kind, count: 0, ...(mod && { mod }) };
     g.count++;
     groups.set(key, g);
   }

@@ -173,14 +173,25 @@ export function ribbon(group: Group, { points, material, width = 1.9, thickness 
     ix: number[] = [];
   let ox = width / 2,
     oz = 0;
-  points.forEach(([x, y, z], i) => {
-    const a = points[Math.max(0, i - 1)],
-      b = points[Math.min(points.length - 1, i + 1)],
-      dx = b[0] - a[0],
-      dz = b[2] - a[2],
+  /** The direction of a part on the ground. A part that goes straight up has none. */
+  const along = (i: number): Vec2 | undefined => {
+    const [a, b] = [points[i], points[i + 1]];
+    if (!a || !b) return;
+    const [dx, dz] = [b[0] - a[0], b[2] - a[2]],
       n = Math.hypot(dx, dz);
+    return n > 1e-6 ? [dx / n, dz / n] : undefined;
+  };
+  points.forEach(([x, y, z], i) => {
+    const a = along(i - 1) ?? along(i),
+      b = along(i) ?? a;
     // A part that goes straight up keeps the direction from before.
-    if (n > 1e-6) [ox, oz] = [((-dz / n) * width) / 2, ((dx / n) * width) / 2];
+    if (a && b) {
+      const [dx, dz] = [a[0] + b[0], a[1] + b[1]],
+        n = Math.hypot(dx, dz),
+        // At a corner, the edge is longer than the belt is wide, so that both parts keep their width.
+        k = n > 1e-6 ? width / 2 / n / Math.max(0.5, n / 2) : 0;
+      if (k) [ox, oz] = [-dz * k, dx * k];
+    }
     pos.push(x + ox, y, z + oz, x - ox, y, z - oz, x - ox, y - thickness, z - oz, x + ox, y - thickness, z + oz);
     if (!i) return;
     const s = 4 * (i - 1);

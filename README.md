@@ -39,6 +39,23 @@ export async function open(file: File) {
 
 `readBlueprint` also takes the content of the `.sbpcfg` file, for the description. `countBuildings` and `countRecipes` make lists of what is in a blueprint, and `drawn.layers` has one group for each layer, so a page can hide the walls or the belts.
 
+### Tell what a building is
+
+`createViewer` tells a page where the mouse is and where the person clicks or taps, `drawn.pick` finds the building there, and `describeBuilding` tells what it is.
+
+```ts
+const viewer = createViewer(box, {
+  onHover: (at) => drawn.mark("hover", at && drawn.pick(at.ray)),
+  onClick(at) {
+    const building = drawn.pick(at.ray);
+    drawn.mark("chosen", building);
+    if (building) console.log(describeBuilding(building, blueprint)); // its name, the game's description, its recipe, power, size and more
+  },
+});
+```
+
+A building of a mod has the name of the mod, and all buildings of that mod have one color. `describeBuilding` then gives what the file says about it.
+
 ## Group blueprints as in the game
 
 The game keeps the categories of the build menu in the save file (`.sav`), and not in the files of the blueprints. `readCategories` finds them, also in a large save, because it opens only the part of the file that has them.
@@ -105,5 +122,7 @@ npm run build
 ```
 
 To release a version, change `version` in `package.json`, commit, and add a tag such as `v0.2.0`. Then get it in the site: see the README of [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide).
+
+The descriptions of the buildings are the text of the game. `tools/descriptions.mjs` gets them again after an update of the game, so do not edit them by hand.
 
 `LICENSES.txt` has the licenses of the works that this package uses. Satisfactory is a game of Coffee Stain Studios. This project is not connected to them.
