@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { MAT, beltMaterial } from "./materials.js";
 import { merge } from "./merge.js";
 import { pipelineJunction } from "./parts.js";
+import { junctionsOf, straightPipe } from "./pipes.js";
 import { box, chain, ribbon, type Group, type Vec2, type Vec3 } from "./shapes.js";
 
 /** The shape of the items on a belt. All models share it, thus nothing may dispose it. */
@@ -138,38 +139,17 @@ export class Model {
   }
 
   /** A pipe with straight parts, and a junction at each corner. The points are in its middle. */
-  pipe(group: Group, points: Vec3[], { arrows = false }: PipeStyle = {}) {
-    const radius = 0.65,
-      g = new THREE.Group(),
-      up = new THREE.Vector3(0, 1, 0),
-      path = points.map((p) => new THREE.Vector3(...p)).filter((p, i, all) => !i || p.distanceTo(all[i - 1]) > 0.01),
-      ways = path.slice(1).map((p, i) => p.clone().sub(path[i]).normalize());
+  pipe(group: Group, points: Vec3[], style: PipeStyle = {}) {
+    this.pipes(group, [points], style);
+  }
+
+  /** Pipes that belong together. There is a junction at each corner, and at each place where one pipe meets a different one. */
+  pipes(group: Group, paths: Vec3[][], { arrows = false }: PipeStyle = {}) {
+    if (!paths.length) return;
+    const g = new THREE.Group();
     this.note("pipe", group);
-    ways.forEach((way, i) => {
-      const [a, b] = [path[i], path[i + 1]],
-        length = a.distanceTo(b),
-        o = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 12), MAT.pipe);
-      o.position.copy(a).lerp(b, 0.5);
-      o.quaternion.setFromUnitVectors(up, way);
-      g.add(o);
-      if (i && way.dot(ways[i - 1]) < 0.999) pipelineJunction(g, { at: a.toArray() });
-      // A pipe that goes up has no top to put an arrow on.
-      if (!arrows || Math.abs(way.y) > 0.7) return;
-      const n = Math.round(length / 6) || +(length >= 2);
-      for (let k = 0; k < n; k++) {
-        const arrow = new THREE.Group();
-        arrow.position.copy(a).lerp(b, (k + 0.5) / n);
-        arrow.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), way);
-        for (const side of [-1, 1]) {
-          const half = new THREE.Group();
-          half.position.set(-0.2, radius, side * 0.28);
-          half.rotation.y = (side * Math.PI) / 4;
-          box(half, { size: [0.95, 0.12, 0.22], at: [0, 0, 0], material: MAT.dark });
-          arrow.add(half);
-        }
-        g.add(arrow);
-      }
-    });
+    for (const points of paths) for (let i = 1; i < points.length; i++) straightPipe(g, points[i - 1], points[i], arrows);
+    for (const at of junctionsOf(paths)) pipelineJunction(g, { at });
     merge(g);
     group.add(g);
   }

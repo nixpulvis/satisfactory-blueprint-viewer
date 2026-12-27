@@ -1,6 +1,6 @@
 // What a page can tell about one building: the text of the game about it, and what this one does.
-import { MAT, modColor } from "../model/index.js";
-import { BELTS, PIPES, RECIPES, isFluid, itemName, powerOf } from "../plan/recipes.js";
+import { MAT, cssColor, modColor } from "../model/index.js";
+import { BELTS, PIPES, RECIPES, isFluid, itemName, powerAt, powerOf } from "../plan/recipes.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
 import texts from "./data/descriptions.json" with { type: "json" };
 import { words } from "./names.js";
@@ -72,7 +72,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
     };
   if (text) about.description = text.text;
   if (b.mod) about.mod = b.mod;
-  if (b.mod || kind.unknown) about.color = "#" + (b.mod ? modColor(b.mod) : MAT.alien.color.getHex()).toString(16).padStart(6, "0");
+  if (b.mod || kind.unknown) about.color = cssColor(b.mod ? modColor(b.mod) : MAT.alien.color.getHex());
 
   if (b.recipe) {
     const rates = (list: [string, number][], k: number): Rate[] =>
@@ -83,7 +83,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   if (b.boost && b.boost > 1) fact("Output with Somersloops", `× ${number(b.boost, 2)}`);
   if (known) {
     if (made && made.machine === b.type) fact("Power it needs", `${number(powerOf(made, clock, b.boost))} MW${made.mw ? " on average" : ""}`);
-    else if (text?.needs) fact("Power it needs", `${number(text.needs * clock ** 1.321929)} MW`);
+    else if (text?.needs) fact("Power it needs", `${number(powerAt(text.needs, clock))} MW`);
     if (text?.makes) fact("Power it makes", `${number(text.makes * clock)} MW`);
     if (shape.is === "belt" || shape.is === "lift") fact("Speed", BELTS[shape.mark - 1] ? `up to ${number(BELTS[shape.mark - 1])} items/min` : undefined);
     if (shape.is === "pipe") fact("Flow", `up to ${PIPES[/MK2/i.test(b.type) ? 1 : 0]} m³/min`);

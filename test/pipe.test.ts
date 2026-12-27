@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { MAT, Model, type Vec3 } from "../src/model/index.js";
+import { MAT, Model, junctionsOf, type Vec3 } from "../src/model/index.js";
 
 const space = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
 const draw = (points: Vec3[], arrows = false) => {
@@ -29,6 +29,30 @@ describe("pipes", () => {
     expect(min.toArray()).toEqual([9, 0, -1]);
     expect(max.toArray()).toEqual([11, 2, 1]);
     expect(model.parts.map(([name]) => name)).toEqual(["pipe"]);
+  });
+  it("have a junction where one meets a different one, and none where one only goes on", () => {
+    const main: Vec3[] = [
+        [0, 1, 0],
+        [20, 1, 0],
+      ],
+      branch: Vec3[] = [
+        [8, 1, 0],
+        [8, 1, 6],
+      ],
+      on: Vec3[] = [
+        [20, 1, 0],
+        [30, 1, 0],
+      ],
+      over: Vec3[] = [
+        [4, 1, -5],
+        [4, 1, 5],
+      ],
+      up: Vec3[] = [
+        [30, 1, 0],
+        [30, 9, 0],
+      ];
+    expect(junctionsOf([main, branch, on, over])).toEqual([[8, 1, 0]]);
+    expect(junctionsOf([on, up])).toEqual([[30, 1, 0]]);
   });
   it("have arrows only if a page asks for them", () => {
     const line: Vec3[] = [

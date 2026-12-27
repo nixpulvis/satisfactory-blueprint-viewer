@@ -23,6 +23,9 @@ export const MACHINE_COLORS: Record<MachineKind, number> = {
 };
 export const machineMaterial = Object.fromEntries(Object.entries(MACHINE_COLORS).map(([k, c]) => [k, flat(c)])) as Record<MachineKind, THREE.MeshLambertMaterial>;
 
+/** A color as the text that a page uses, such as #c04a30. */
+export const cssColor = (color: number) => "#" + color.toString(16).padStart(6, "0");
+
 /** The materials of all other parts. */
 export const MAT = {
   /** Splitters and mergers. */

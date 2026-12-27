@@ -40,16 +40,6 @@ function jointOf({ shape: s, joint }: Kind): Vec3 {
   return [0, h, 0];
 }
 
-/** A cable between two points. A cable hangs down more if its ends are farther apart, and one that goes straight up does not hang. */
-function cable(g: THREE.Object3D, a: Vec3, b: Vec3, radius = 0.08) {
-  const [from, to] = [V(a), V(b)],
-    flat = Math.hypot(b[0] - a[0], b[2] - a[2]),
-    middle = from.clone().add(to).divideScalar(2);
-  if (from.distanceTo(to) < 0.01) return;
-  middle.y -= Math.min(3, flat * 0.08);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 12, radius, 5), MAT.path));
-}
-
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
 const painted = (b: Building, usual: MaterialName) => MAT[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
 
@@ -99,8 +89,7 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
     case "box":
       return box(g, { size: [s.w, s.h, s.l], at: [s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0], material: MAT[s.color], edges: true });
     case "blocks":
-      for (const [x0, y0, z0, x1, y1, z1, m] of s.list)
-        box(g, { size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], material: MAT[m], edges: true });
+      for (const [x0, y0, z0, x1, y1, z1, m] of s.list) parts.blocksAt(g)(x0, y0, z0, x1, y1, z1, MAT[m]);
       return;
     case "railing":
       return parts.railing(g, { from: [0, 0, -s.l / 2], to: [0, 0, s.l / 2] });
@@ -236,10 +225,10 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
   const hang = (b: Building, from: Vec3, to: Vec3) => {
     const g = new THREE.Group(),
       thick = new THREE.Group();
-    cable(g, from, to);
+    parts.wire(g, { from, to });
     still.power!.add(g);
     // A wire is too thin to point at, thus a thicker one that nobody sees takes its place for that.
-    cable(thick, from, to, 0.3);
+    parts.wire(thick, { from, to, radius: 0.3 });
     solid(b, "power", [thick]);
   };
   for (const b of wires) {

@@ -340,10 +340,14 @@ export function createViewer<S extends Scene = Scene>(
     if (b && model) on[b.dataset.a!]?.();
   });
 
+  /** A point of the window as a point of the model, on the line from the camera through it. */
+  const unproject = ([x, y]: Point) => {
+    const q = c.getBoundingClientRect();
+    return new THREE.Vector3(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2, 0.5).unproject(C);
+  };
   const rayAt = ([x, y]: Point) => {
     aim();
-    const q = c.getBoundingClientRect(),
-      p = new THREE.Vector3(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2, 0.5).unproject(C);
+    const p = unproject([x, y]);
     return new THREE.Ray(C.position.clone(), p.sub(C.position).normalize());
   };
   const placeAt = (p: Point): PointerAt => {
@@ -357,7 +361,7 @@ export function createViewer<S extends Scene = Scene>(
     const q = c.getBoundingClientRect(),
       eye = C.position,
       middle = eye.y - reach() * Math.sin(el),
-      ray = ([x, y]: Point) => new THREE.Vector3(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2, 0.5).unproject(C).sub(eye).normalize(),
+      ray = (at: Point) => unproject(at).sub(eye).normalize(),
       [a, b] = [ray(from), ray(to)];
     if (a.y < -0.2 && b.y < -0.2) {
       const [m, n] = [a, b].map((r) => r.multiplyScalar((middle - eye.y) / r.y));
@@ -395,7 +399,7 @@ export function createViewer<S extends Scene = Scene>(
         q = c.getBoundingClientRect();
       aim();
       const eye = C.position,
-        ray = new THREE.Vector3(((at[0] - q.left) / q.width) * 2 - 1, 1 - ((at[1] - q.top) / q.height) * 2, 0.5).unproject(C).sub(eye).normalize(),
+        ray = unproject(at).sub(eye).normalize(),
         // The point below the mouse, at the height that the camera looks at. Near the horizon there is none.
         point = ray.y < -0.2 ? ray.multiplyScalar((-reach() * Math.sin(el)) / ray.y).add(eye) : null;
       zoom(Math.exp(Math.max(-1, Math.min(1, steps * (e.ctrlKey && Math.abs(steps) < 0.5 ? 1 : 0.16)))));

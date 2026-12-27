@@ -18,6 +18,9 @@ const DATA = raw as unknown as {
   recipes: Record<string, Recipe>;
 };
 
+// How the power of a machine grows with its clock speed.
+const EXPONENT = 1.321929;
+
 /** What a miner takes from a node. */
 export const ORES = ["OreIron", "OreCopper", "Stone", "Coal", "OreGold", "RawQuartz", "Sulfur", "OreBauxite", "OreUranium", "SAM"].map((i) => "Desc_" + i);
 export const PURITIES = { impure: 0.5, normal: 1, pure: 2 };
@@ -33,7 +36,7 @@ const EXTRACTORS: Record<string, [rate: number, mw: number, items: string[]]> = 
 /** The recipe of a machine that takes an item from a node. Water has no purity, thus it is normal. */
 export const extraction = (machine: string, item: string, purity: Purity = "normal") => ["Extract", machine, item, purity].join(" ");
 for (const [machine, [rate, mw, items]] of Object.entries(EXTRACTORS)) {
-  DATA.machines[machine] = [mw, 1.321929];
+  DATA.machines[machine] = [mw, EXPONENT];
   for (const item of items)
     for (const [purity, k] of Object.entries(PURITIES) as [Purity, number][])
       if (item !== "Desc_Water" || k === 1) DATA.recipes[extraction(machine, item, purity)] = { name: DATA.items[item][0], machine, time: 60, in: [], out: [[item, rate * k]] };
@@ -46,10 +49,14 @@ export const itemName = (item: string) => DATA.items[item]?.[0] ?? item.replace(
 export const isFluid = (item: string) => !!DATA.items[item]?.[1];
 export const isMachine = (type: string) => type in DATA.machines;
 
+/** The power of a machine at a clock speed, from its power at 100%. */
+export const powerAt = (mw: number, clock: number, exponent = EXPONENT) => mw * clock ** exponent;
+/** The power of a machine at 100%, in MW. The recipes of some machines have a power of their own (powerOf). */
+export const machinePower = (machine: string) => DATA.machines[machine][0];
 /** The power of one machine in MW. boost is what Somersloops do: 2 is the double output for four times the power. */
 export function powerOf(recipe: Recipe, clock = 1, boost = 1) {
   const [mw, exponent] = DATA.machines[recipe.machine];
-  return (recipe.mw ?? mw) * clock ** exponent * boost ** 2;
+  return powerAt(recipe.mw ?? mw, clock, exponent) * boost ** 2;
 }
 
 /** Items per minute on a belt or a lift, from Mk.1 to Mk.6. */

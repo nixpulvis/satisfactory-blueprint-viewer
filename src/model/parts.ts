@@ -8,11 +8,6 @@ type Place = Pick<Turned, "at">;
 /** A direction on the ground: 0 is +x, 1 is +z, 2 is -x and 3 is -z. */
 export type Direction = 0 | 1 | 2 | 3;
 
-/** A pipe that goes straight up. */
-export function standpipe(group: Group, { at: [x, y, z] = ORIGIN, height }: Place & { height: number }) {
-  box(group, { size: [1.5, height, 1.5], at: [x, y + height / 2, z], material: MAT.pipe });
-}
-
 /** A pipeline junction, a cube of 2 m. at is its middle. It joins up to four pipes, and it is the only exact corner of 90 degrees for a pipe. */
 export function pipelineJunction(group: Group, { at = ORIGIN }: Place = {}) {
   box(group, { size: [2, 2, 2], at, material: MAT.steel, edges: true });
@@ -50,8 +45,7 @@ export function fuelGenerator(group: Group, { at, turns }: Turned = {}) {
 export function miner(group: Group, { at: [x, y, z] = ORIGIN, mark = 1 }: Place & { mark?: 1 | 2 | 3 } = {}) {
   const low = mark === 3 ? 6 : 4,
     top = [16.3, 17.5, 17.5][mark - 1],
-    s = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c: THREE.Material) =>
-      box(group, { size: [x1 - x0, y1 - y0, z1 - z0], at: [x + (x0 + x1) / 2, y + (y0 + y1) / 2, z + (z0 + z1) / 2], material: c, edges: true });
+    s = blocksAt(group, [x, y, z]);
   s(-3, 0, -5, 3, 0.8, 9, MAT.dark);
   s(-2.8, 0.8, 4.4, 2.8, low, 8.8, MAT.steel);
   s(-3, 0.8, -5, 3, low, 4.4, MAT.steel);
@@ -88,8 +82,14 @@ export function waterExtractor(group: Group, { at, turns }: Turned = {}) {
   [-6, 6].forEach((k) => drum(h, { radius: 2.6, bottom: 3, top: 7, at: [k, 9], material: MAT.extractor }));
 }
 
-export function block(group: Group, { from: [x0, y0, z0], to: [x1, y1, z1], material }: { from: Vec3; to: Vec3; material: THREE.Material }) {
-  box(group, { size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], material: material, edges: material !== MAT.light && y1 - y0 > 0.15 });
+/** Gives a function that draws boxes from one corner to the other, seen from a place. */
+export const blocksAt =
+  (group: Group, [x, y, z]: Vec3 = ORIGIN) =>
+  (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, material: THREE.Material, edges = true) =>
+    box(group, { size: [x1 - x0, y1 - y0, z1 - z0], at: [x + (x0 + x1) / 2, y + (y0 + y1) / 2, z + (z0 + z1) / 2], material, edges });
+
+export function block(group: Group, { from, to, material }: { from: Vec3; to: Vec3; material: THREE.Material }) {
+  blocksAt(group)(...from, ...to, material, material !== MAT.light && to[1] - from[1] > 0.15);
 }
 
 /** A hypertube along straight lines, or along a curve of its own. */
@@ -305,8 +305,7 @@ export function awesomeSink(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}
  * The cabin is in the middle, the platform is above the burners at -z, and the shuttle stands at +z between two arms. The shuttle is a simple shape.
  */
 export function hub(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
-  const s = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: THREE.Material) =>
-    box(group, { size: [x1 - x0, y1 - y0, z1 - z0], at: [x + (x0 + x1) / 2, y + (y0 + y1) / 2, z + (z0 + z1) / 2], material: m, edges: true });
+  const s = blocksAt(group, [x, y, z]);
   s(-7, 0, -12.8, 5.6, 0.6, 12.8, MAT.dark);
   s(-4.5, 1.2, -8.7, 5.1, 4.8, 0, MAT.steel);
   s(-4.6, 4.9, -8.9, 5.2, 5.5, 0.4, MAT.orange);
@@ -414,12 +413,12 @@ export function wallOutlet(group: Group, { at: [x, y, z] = ORIGIN, axis }: Place
   box(group, { size: [axis === "x" ? 0.4 : 0.8, 0.8, axis === "z" ? 0.4 : 0.8], at: [x, y, z], material: MAT.power });
 }
 
-export function wire(group: Group, { from, to }: { from: Vec3; to: Vec3 }) {
-  const m = from.map((v, i) => (v + to[i]) / 2);
-  m[1] -= 1;
-  group.add(
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(...from), new THREE.Vector3(...m), new THREE.Vector3(...to)), 12, 0.08, 5), MAT.path),
-  );
+export function wire(group: Group, { from, to, radius = 0.08 }: { from: Vec3; to: Vec3; radius?: number }) {
+  const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)],
+    middle = a.clone().add(b).divideScalar(2);
+  if (a.distanceTo(b) < 0.01) return;
+  middle.y -= Math.min(3, Math.hypot(b.x - a.x, b.z - a.z) * 0.08);
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, middle, b), 12, radius, 5), MAT.path));
 }
 
 export function quad(group: Group, { corners, material }: { corners: [Vec3, Vec3, Vec3, Vec3]; material: THREE.Material }) {
