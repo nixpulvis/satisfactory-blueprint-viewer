@@ -1,6 +1,6 @@
 {
   "name": "satisfactory-blueprint-viewer",
-  "version": "0.10.0",
+  "version": "0.12.0",
   "description": "Reads Satisfactory blueprint files in the browser, draws machines, belts and buildings in 3D, and plans factories with blueprints.",
   "private": true,
   "type": "module",

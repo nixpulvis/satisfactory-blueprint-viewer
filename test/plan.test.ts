@@ -177,6 +177,19 @@ describe("solve", () => {
     expect(s.needs.a.water).toBeCloseTo(160);
   });
 
+  it("takes what comes back before what is left over somewhere else", () => {
+    const s = solve(
+      [
+        { id: "use", piece: { net: { water: -100, solution: 100 } } },
+        { id: "end", piece: { net: { solution: -100, scrap: 100, water: 40 } }, goal: { item: "scrap", rate: 100 } },
+        { id: "side", piece: { net: { water: 200, fuel: 10 } }, goal: { item: "fuel", rate: 10 } },
+      ],
+      [link("side", "use", "water"), link("use", "end", "solution"), { ...link("end", "use", "water"), first: true }],
+    );
+    expect(s.flows.enduse).toBeCloseTo(40);
+    expect(s.flows.sideuse).toBeCloseTo(60);
+  });
+
   it("rounds up to whole copies", () => {
     expect(copiesOf(8.333333)).toEqual({ copies: 9, speed: 8.333333 / 9 });
     expect(copiesOf(2.0000000001).copies).toBe(2);
