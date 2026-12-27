@@ -1,6 +1,6 @@
 import { MAT, PARTS, box, machine, merge, type MaterialName, type Model, type Vec3 } from "../model/index.js";
 import * as THREE from "three";
-import { LAYERS, kindOf, type Kind, type Layer } from "./catalog.js";
+import { LAYERS, kindOf, type Kind, type Layer, type PartArgs, type PartName, type PartShape } from "./catalog.js";
 import type { Blueprint, Building } from "./read.js";
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
@@ -51,6 +51,12 @@ function cable(g: THREE.Object3D, a: Vec3, b: Vec3) {
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
 const painted = (b: Building, usual: MaterialName) => MAT[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "or" : usual];
 
+// The same list, in a form that tells TypeScript which arguments belong to which part.
+const PART: { [K in PartName]: (g: THREE.Object3D, x: number, y: number, z: number, ...args: PartArgs<K>) => void } = PARTS;
+function part<K extends PartName>(g: THREE.Object3D, { name, args }: PartShape<K>) {
+  PART[name](g, 0, 0, 0, ...args);
+}
+
 function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: boolean) {
   switch (s.is) {
     case "machine":
@@ -70,7 +76,7 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
       return surface(g, s.corners, s.solid, s.solid ? MAT.slab : MAT.wall);
     case "part":
       g.rotateY(((s.turn ?? 0) * Math.PI) / 2);
-      return (PARTS[s.name] as (g: THREE.Object3D, x: number, y: number, z: number, ...a: any[]) => void)(g, 0, 0, 0, ...(s.args ?? []));
+      return part(g, s);
     case "pole":
       return PARTS.pole(g, 0, 0, 0, s.h);
     case "support": {
