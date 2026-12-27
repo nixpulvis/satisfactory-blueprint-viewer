@@ -2,11 +2,11 @@
 
 A TypeScript library that shows Satisfactory in 3D in a browser. It has two parts, and you can use the first without the second:
 
-| Import | What it does |
-| --- | --- |
-| `satisfactory-blueprint-viewer/model` | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
-| `satisfactory-blueprint-viewer/blueprint` | Reads the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part. |
-| `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer. |
+| Import                                     | What it does                                                                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `satisfactory-blueprint-viewer/model`      | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
+| `satisfactory-blueprint-viewer/blueprint`  | Reads the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                                       |
+| `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer.                                                                                                                              |
 
 See it at work: [blueprint viewer](https://nixpulvis.com/satisfactory-guide/viewer.html).
 
@@ -48,7 +48,7 @@ const viewer = createViewer(box, {
   onClick(at) {
     const building = drawn.pick(at.ray);
     drawn.mark("chosen", building);
-    if (building) console.log(describeBuilding(building, blueprint)); // its name, purpose, recipe, power, size and more
+    if (building) console.log(describeBuilding(building, blueprint)); // its name, the game's description, its recipe, power, size and more
   },
 });
 ```
@@ -102,5 +102,7 @@ npm run build
 ```
 
 To release a version, change `version` in `package.json`, commit, and add a tag such as `v0.2.0`. Then get it in the site: see the README of [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide).
+
+The descriptions of the buildings are the text of the game. `tools/descriptions.mjs` gets them again after an update of the game, so do not edit them by hand.
 
 `LICENSES.txt` has the licenses of the works that this package uses. Satisfactory is a game of Coffee Stain Studios. This project is not connected to them.

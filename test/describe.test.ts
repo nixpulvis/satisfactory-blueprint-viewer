@@ -25,12 +25,14 @@ describe("describeBuilding", () => {
     expect(about).toMatchObject({ name: "Constructor", group: "Machines", guess: false, count: 1 });
     expect(about.recipe).toEqual({ name: "Iron Plate", in: [{ item: "Iron Ingot", perMinute: 15, fluid: false }], out: [{ item: "Iron Plate", perMinute: 10, fluid: false }] });
     expect(about.facts).toContainEqual(["Clock speed", "50%"]);
+    expect(about.facts).toContainEqual(["Size (width × depth × height)", "8 × 10 × 8.5 m"]);
+    expect(tell(make("ConveyorBeltMk1")).facts).toContainEqual(["Speed", "up to 60 items/min"]);
     expect(about.facts).toContainEqual(["Power it needs", "1.6 MW"]);
     expect(about.color).toBeUndefined();
   });
 
-  it("tells what the hypertube parts are", () => {
-    expect(tell(make("PipeHyperStart")).purpose).toContain("way into a hypertube");
+  it("has the text and the power of the game", () => {
+    expect(tell(make("PipeHyperStart")).description).toBe("Powers up a Hypertube system and allows it to be entered.");
     expect(
       tell(
         make("PipeHyper", {
@@ -54,8 +56,8 @@ describe("describeBuilding", () => {
 
   it("does not believe that a mod's building is the one of the game with the same name", () => {
     const about = tell(make("ConstructorMk1", { mod: "Other" }));
-    expect(about.purpose).toBeUndefined();
-    expect(about.facts.map(([name]) => name)).not.toContain("Size");
+    expect(about.description).toBeUndefined();
+    expect(about.facts.some(([name]) => name.startsWith("Size"))).toBe(false);
   });
 
   it("tells that it does not know a building of a newer game", () => {

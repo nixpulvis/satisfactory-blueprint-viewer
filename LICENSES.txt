@@ -123,3 +123,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+==== Satisfactory (the texts about the buildings) ====
+
+src/blueprint/data/descriptions.json has the descriptions that the game shows. They are the work of Coffee Stain Studios, and no license
+of this package covers them. They come from the documentation file of the game, through the copy that the Satisfactory Wiki keeps:
+https://satisfactory.wiki.gg/wiki/Template:DocsBuildings.json
