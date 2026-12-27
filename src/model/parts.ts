@@ -13,6 +13,11 @@ export function standpipe(group: Group, { at: [x, y, z] = ORIGIN, height }: Plac
   box(group, { size: [1.5, height, 1.5], at: [x, y + height / 2, z], material: MAT.pipe });
 }
 
+/** A pipeline junction, a cube of 2 m. at is its middle. It joins up to four pipes, and it is the only exact corner of 90 degrees for a pipe. */
+export function pipelineJunction(group: Group, { at = ORIGIN }: Place = {}) {
+  box(group, { size: [2, 2, 2], at, material: MAT.steel, edges: true });
+}
+
 /** A splitter or a merger, which have the same shape. */
 export function splitter(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   box(group, { size: [4, 2, 4], at: [x, y + 1, z], material: MAT.splitter, edges: true });

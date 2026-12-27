@@ -19,7 +19,17 @@ export type Layer = keyof typeof LAYERS;
 
 /** The parts of the library that are a complete building. */
 export type PartName =
-  "coalGenerator" | "fuelGenerator" | "industrialContainer" | "dimensionalDepot" | "fluidBuffer" | "awesomeSink" | "miner" | "waterExtractor" | "streetLight" | "floodlight";
+  | "coalGenerator"
+  | "fuelGenerator"
+  | "industrialContainer"
+  | "dimensionalDepot"
+  | "fluidBuffer"
+  | "awesomeSink"
+  | "miner"
+  | "waterExtractor"
+  | "streetLight"
+  | "floodlight"
+  | "pipelineJunction";
 /** What a part takes, but not its place. */
 export type PartOptions<K extends PartName> = Omit<NonNullable<Parameters<(typeof parts)[K]>[1]>, "at">;
 /** A part, with the options of exactly that part. */
@@ -168,7 +178,7 @@ const KNOWN: Record<string, Partial<Kind>> = {
   ConveyorAttachmentMergerPriority: { name: "Priority Merger", ...box(4, 4, 2, "splitter", "belts", true) },
   ConveyorAttachmentSplitterSmart: box(4, 4, 2, "splitter", "belts", true),
   ConveyorAttachmentSplitterProgrammable: box(4, 4, 2, "splitter", "belts", true),
-  PipelineJunction_Cross: box(2, 2, 2, "steel", "pipes", true),
+  PipelineJunction_Cross: part("pipelineJunction", "pipes"),
   PipelinePump: box(2, 2, 2, "steel", "pipes", true),
   PipelinePumpMk2: box(2, 2, 2, "steel", "pipes", true),
   Valve: box(1.6, 1.6, 1.6, "steel", "pipes", true),

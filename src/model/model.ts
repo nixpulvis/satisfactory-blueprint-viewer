@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { MAT, beltMaterial } from "./materials.js";
+import { merge } from "./merge.js";
+import { pipelineJunction } from "./parts.js";
 import { box, chain, ribbon, type Group, type Vec2, type Vec3 } from "./shapes.js";
 
 /** The shape of the items on a belt. All models share it, thus nothing may dispose it. */
@@ -25,8 +27,11 @@ export interface BeltStyle {
   mark?: number;
   /** If items move on it. */
   moving?: boolean;
-  /** Draw a pipe in place of a belt. */
-  pipe?: boolean;
+}
+
+export interface PipeStyle {
+  /** Small arrows on its top show the way of the fluid, from the first point to the last, because a pipe has no items on it. */
+  arrows?: boolean;
 }
 
 /** A lift from one height to another, which does not change. */
@@ -36,9 +41,11 @@ export interface Lift extends BeltStyle {
   top: number;
 }
 
-/** A lift between the two decks. */
+/** A lift that ends on the upper deck. Its top moves with that deck. */
 export interface DeckLift extends BeltStyle {
   at: Vec2;
+  /** The height of its lower end, in the lower part of the model. The usual one is the floor of the lower deck. */
+  bottom?: number;
   /** The items go down. */
   down: boolean;
 }
@@ -106,7 +113,7 @@ export class Model {
   readonly frames: THREE.Object3D[] = [];
   readonly lows: THREE.Object3D[] = [];
   readonly ups: THREE.Object3D[] = [];
-  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean }[] = [];
+  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean; bottom: number }[] = [];
   /** The items that move on belts. Each entry is one part, also if it is for many belts. */
   readonly items: { o: THREE.InstancedMesh; paths: Vec3[][]; belts: Track[] }[] = [];
   readonly riders: { o: THREE.Mesh; path: THREE.CurvePath<THREE.Vector3>; length: number; start: number; once: boolean }[] = [];
@@ -119,15 +126,52 @@ export class Model {
     if (name) this.parts.push([name, group]);
   }
 
-  private noteBelt(group: Group, { pipe, mark = 1 }: BeltStyle) {
-    this.note(pipe ? "pipe" : "mk" + mark, group);
+  private noteBelt(group: Group, { mark = 1 }: BeltStyle) {
+    this.note("mk" + mark, group);
   }
 
-  /** A belt or a pipe along a path. The points are on its top. */
+  /** A belt along a path. The points are on its top. */
   belt(group: Group, path: Vec3[], style: BeltStyle = {}) {
     this.noteBelt(group, style);
-    ribbon(group, { points: path, material: style.pipe ? MAT.pipe : beltMaterial(style.mark ?? 1) });
-    if (!style.pipe && style.moving) this.flow(group, [path]);
+    ribbon(group, { points: path, material: beltMaterial(style.mark ?? 1) });
+    if (style.moving) this.flow(group, [path]);
+  }
+
+  /** A pipe with straight parts, and a junction at each corner. The points are in its middle. */
+  pipe(group: Group, points: Vec3[], { arrows = false }: PipeStyle = {}) {
+    const radius = 0.65,
+      g = new THREE.Group(),
+      up = new THREE.Vector3(0, 1, 0),
+      path = points.map((p) => new THREE.Vector3(...p)).filter((p, i, all) => !i || p.distanceTo(all[i - 1]) > 0.01),
+      ways = path.slice(1).map((p, i) => p.clone().sub(path[i]).normalize());
+    this.note("pipe", group);
+    ways.forEach((way, i) => {
+      const [a, b] = [path[i], path[i + 1]],
+        length = a.distanceTo(b),
+        o = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 12), MAT.pipe);
+      o.position.copy(a).lerp(b, 0.5);
+      o.quaternion.setFromUnitVectors(up, way);
+      g.add(o);
+      if (i && way.dot(ways[i - 1]) < 0.999) pipelineJunction(g, { at: a.toArray() });
+      // A pipe that goes up has no top to put an arrow on.
+      if (!arrows || Math.abs(way.y) > 0.7) return;
+      const n = Math.round(length / 6) || +(length >= 2);
+      for (let k = 0; k < n; k++) {
+        const arrow = new THREE.Group();
+        arrow.position.copy(a).lerp(b, (k + 0.5) / n);
+        arrow.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), way);
+        for (const side of [-1, 1]) {
+          const half = new THREE.Group();
+          half.position.set(-0.2, radius, side * 0.28);
+          half.rotation.y = (side * Math.PI) / 4;
+          box(half, { size: [0.95, 0.12, 0.22], at: [0, 0, 0], material: MAT.dark });
+          arrow.add(half);
+        }
+        g.add(arrow);
+      }
+    });
+    merge(g);
+    group.add(g);
   }
 
   /** The items of many belts as one part, which is much faster to draw than one part for each item. most is the limit for all belts together. */
@@ -148,32 +192,32 @@ export class Model {
     this.items.push({ o, paths, belts });
   }
 
-  /** A lift between the two decks. It gets longer when the decks move apart. */
-  deckLift(group: Group, { at: [x, z], down, ...style }: DeckLift) {
+  /** A lift to the upper deck. It gets longer when the decks move apart. */
+  deckLift(group: Group, { at: [x, z], down, bottom = 1, ...style }: DeckLift) {
     const lift = new THREE.Group();
     lift.position.set(x, 0, z);
     group.add(lift);
     this.noteBelt(lift, style);
     const sides = [-0.85, 0.85].map((a) => {
-        const o = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 1.8), style.pipe ? MAT.pipe : beltMaterial(style.mark ?? 1));
+        const o = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 1.8), beltMaterial(style.mark ?? 1));
         o.position.x = a;
         lift.add(o);
         return o;
       }),
-      items = (style.pipe || !style.moving ? [] : [0, 1, 2, 3]).map(() => {
+      items = (style.moving ? [0, 1, 2, 3] : []).map(() => {
         const o = new THREE.Mesh(itemShape, MAT.item);
         lift.add(o);
         return o;
       });
-    this.lifts.push({ group: lift, sides, items, down });
+    this.lifts.push({ group: lift, sides, items, down, bottom });
   }
 
   /** A lift that does not change. */
   lift(group: Group, { at: [x, z], bottom, top, ...style }: Lift) {
     this.noteBelt(group, style);
-    const m = style.pipe ? MAT.pipe : beltMaterial(style.mark ?? 1);
+    const m = beltMaterial(style.mark ?? 1);
     [-0.85, 0.85].forEach((k) => box(group, { size: [0.25, top - bottom, 1.8], at: [x + k, (top + bottom) / 2, z], material: m }));
-    if (style.pipe || !style.moving) return;
+    if (!style.moving) return;
     for (let k = 0; k < 2; k++) {
       const o = new THREE.Mesh(itemShape, MAT.item);
       o.position.set(x, bottom + 1.5 + k * 2.2, z);
@@ -238,9 +282,9 @@ export class Model {
   /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the decks. */
   pose(time: number, gap: number) {
     this.ups.forEach((group) => (group.position.y = gap));
-    const lo = 1.6,
-      hi = 12.6 + gap;
+    const hi = 12.6 + gap;
     this.lifts.forEach((l) => {
+      const lo = l.bottom + 0.6;
       l.sides.forEach((o) => {
         o.scale.y = hi - lo + 1;
         o.position.y = (hi + lo) / 2;
