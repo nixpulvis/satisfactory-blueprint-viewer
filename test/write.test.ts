@@ -1,0 +1,156 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { Parser } from "@etothepii/satisfactory-file-parser";
+import { BlueprintError, canWrite, connectorsOf, curve, readBlueprint, roundedSpline, writeBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
+
+const file = (name: string) => {
+  const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+};
+const open = (name: string) => readBlueprint(name, file(name + ".sbp"), file(name + ".sbpcfg"));
+/** What the parser of the file format finds, without how the bytes are packed. */
+const parse = (sbp: ArrayBuffer, sbpcfg: ArrayBuffer) => {
+  const { header, config, objects } = Parser.ParseBlueprintFiles("x", sbp, sbpcfg);
+  return { header, config, objects: Object.fromEntries(objects.map((o) => [o.instanceName, o])) };
+};
+const again = (b: Blueprint) => {
+  const { sbp, sbpcfg } = writeBlueprint(b);
+  return readBlueprint(b.name, sbp.buffer, sbpcfg.buffer);
+};
+
+const building = (id: string, type: string, more: Partial<Building> = {}): Building => ({ id, type, position: [0, 1, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
+const blueprint = (...buildings: Building[]): Blueprint => ({ name: "Test", description: "A test.", color: "#6db0ff", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+
+describe("writeBlueprint", () => {
+  it.each(["container-and-belts", "two-foundations-1-2", "mod-circuitry"])("keeps all that the game saved in %s", (name) => {
+    const { sbp, sbpcfg } = writeBlueprint(open(name), file(name + ".sbp")),
+      [now, before] = [parse(sbp.buffer, sbpcfg.buffer), parse(file(name + ".sbp"), file(name + ".sbpcfg"))];
+    expect(now.objects).toEqual(before.objects);
+    expect(now.header).toEqual(before.header);
+    expect(now.config.description).toBe(before.config.description);
+    expect(now.config.iconID).toBe(before.config.iconID);
+    for (const k of ["r", "g", "b"] as const) expect(now.config.color[k]).toBeCloseTo(before.config.color[k], 2);
+  });
+
+  it("makes the same belts, connections and cost as the game, also without the file", () => {
+    const before = open("container-and-belts"),
+      now = again(before),
+      // The game's own ids stay only with the file.
+      ids = new Map(before.buildings.map((b, i) => [now.buildings[i].id, b.id])),
+      ends = (b: Blueprint) => b.buildings.map((q) => q.ends?.map(({ name, to }) => [name, to && [ids.get(to[0]) ?? to[0], to[1]]]).sort());
+    expect(ends(now)).toEqual(ends(before));
+    expect(now.buildings.map((b) => b.type)).toEqual(before.buildings.map((b) => b.type));
+    now.buildings.forEach((b, i) => {
+      b.position.forEach((v, k) => expect(v).toBeCloseTo(before.buildings[i].position[k], 3));
+      b.path?.flat().forEach((v, k) => expect(v).toBeCloseTo(before.buildings[i].path!.flat()[k], 3));
+    });
+    expect(now.cost).toEqual(before.cost);
+  });
+
+  it("moves, adds and removes buildings of a file", () => {
+    const b = open("two-foundations-1-2"),
+      [first] = b.buildings;
+    first.position = [8, 0.5, 8];
+    b.buildings = [first, building("new", "ConstructorMk1", { recipeClass: "Recipe_IronPlate" })];
+    const { sbp } = writeBlueprint(b, file("two-foundations-1-2.sbp")),
+      now = readBlueprint("x", sbp.buffer);
+    expect(now.buildings).toHaveLength(2);
+    expect(now.buildings[0]).toMatchObject({ id: first.id, position: [8, 0.5, 8] });
+    expect(now.buildings[1]).toMatchObject({ type: "ConstructorMk1", recipe: "Iron Plate" });
+    expect(now.gameBuild).toBe(b.gameBuild);
+  });
+
+  it("writes a machine with its recipe, clock speed, belt, lift and wire", () => {
+    const now = again(
+      blueprint(
+        building("machine", "ConstructorMk1", { recipeClass: "Recipe_IronPlate", clock: 1.6, boost: 2 }),
+        building("belt", "ConveyorBeltMk2", {
+          position: [0, 2, 3],
+          path: [
+            [0, 0, 0],
+            [0, 0, 4],
+          ],
+          ends: [
+            { name: "ConveyorAny0", pipe: false, to: ["machine", "Output0"] },
+            { name: "ConveyorAny1", pipe: false, to: ["lift", "ConveyorAny0"] },
+          ],
+        }),
+        building("lift", "ConveyorLiftMk2", { position: [0, 2, 7], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], top: [0, 6, 0], topTurn: [0, 1, 0, 0] }),
+        building("pole", "PowerPoleMk1", { position: [6, 1, 0] }),
+        building("wire", "PowerLine", { wire: ["pole", "machine"] }),
+      ),
+    );
+    const [machine, belt, lift, pole, wire] = now.buildings;
+    expect(machine).toMatchObject({ recipe: "Iron Plate", clock: 1.6000000238418579, boost: 2 });
+    expect(machine.ends!.find((e) => e.name === "Output0")!.to).toEqual([belt.id, "ConveyorAny0"]);
+    expect(lift.ends!.find((e) => e.name === "ConveyorAny0")!.to).toEqual([belt.id, "ConveyorAny1"]);
+    expect(lift.top).toEqual([0, 6, 0]);
+    expect(lift.topTurn!.map(Math.abs)).toEqual([0, 1, 0, 0]);
+    expect(wire.wire).toEqual([pole.id, machine.id]);
+    // Two shards for 160%, and one Somersloop.
+    expect(now.cost).toEqual(expect.arrayContaining([["Power Shard", 2], ["Somersloop", 1]])); // prettier-ignore
+    expect(now).toMatchObject({ description: "A test.", color: "#6db0ff", designer: [4, 4, 4] });
+  });
+
+  it("gives each slot of a machine its item, and room for a fluid", () => {
+    const { sbp, sbpcfg } = writeBlueprint(blueprint(building("r", "OilRefinery", { recipeClass: "Recipe_Plastic" }))),
+      { objects } = parse(sbp.buffer, sbpcfg.buffer),
+      inventory = Object.entries(objects).find(([name]) => name.endsWith(".OutputInventory"))![1].properties as unknown as Record<string, { values: unknown[] }>;
+    expect(inventory.mArbitrarySlotSizes.values).toEqual([0, 50000, 0]);
+    expect((inventory.mAllowedItemDescriptors.values as { pathName: string }[]).map((v) => v.pathName.split(".")[1])).toEqual([
+      "Desc_Plastic_C",
+      "Desc_HeavyOilResidue_C",
+      "FGItemDescriptor",
+    ]);
+  });
+
+  it("says what it can't write", () => {
+    const to = (id: string, name: string): Building["ends"] => [{ name: "ConveyorAny0", pipe: false, to: [id, name] }],
+      path: Building["path"] = [
+        [0, 0, 0],
+        [0, 0, 4],
+      ],
+      machine = building("m", "ConstructorMk1");
+    expect(canWrite("ConstructorMk1")).toBe(true);
+    expect(canWrite("NoSuchBuilding")).toBe(false);
+    for (const [bad, why] of [
+      [[building("a", "NoSuchBuilding")], /can't write/],
+      [[machine, machine], /same id/],
+      [[machine, building("b", "ConveyorBeltMk1", { path, ends: to("m", "Output9") })], /no connection/],
+      [[machine, building("b", "ConveyorBeltMk1", { path, ends: to("m", "Output0") }), building("c", "ConveyorBeltMk1", { path, ends: to("m", "Output0") })], /same end/],
+    ] as [Building[], RegExp][]) {
+      expect(() => writeBlueprint(blueprint(...bad))).toThrow(BlueprintError);
+      expect(() => writeBlueprint(blueprint(...bad))).toThrow(why);
+    }
+  });
+});
+
+describe("connectorsOf", () => {
+  it("has the measured places", () => {
+    expect(connectorsOf("ConstructorMk1")).toEqual(
+      expect.arrayContaining([
+        { name: "Input0", pipe: false, at: [0, 1, -3], way: [0, 0, -1] },
+        { name: "Output0", pipe: false, at: [0, 1, 3], way: [0, 0, 1] },
+      ]),
+    );
+    expect(connectorsOf("OilRefinery").filter((c) => c.pipe)).toHaveLength(2);
+    expect(connectorsOf("NoSuchBuilding")).toEqual([]);
+  });
+});
+
+describe("roundedSpline", () => {
+  it("makes a corner that is a quarter of a circle", () => {
+    const spline = roundedSpline([
+        [0, 0, 0],
+        [5, 0, 0],
+        [5, 0, 6],
+      ]),
+      points = curve(spline);
+    expect(spline.map((p) => p.at)).toEqual([[0, 0, 0], [3, 0, 0], [5, 0, 2], [5, 0, 6]]); // prettier-ignore
+    for (const [x, , z] of points) if (x > 3 && z < 2) expect(Math.hypot(x - 3, z - 2)).toBeCloseTo(2, 1);
+  });
+  it("starts and ends in a corner if there is no room before it", () => {
+    expect(roundedSpline([[0, 0, 0], [2, 0, 0], [2, 0, 2]])).toHaveLength(2); // prettier-ignore
+  });
+});

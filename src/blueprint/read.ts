@@ -31,8 +31,12 @@ export interface Building {
   scale: Vec3;
   /** The points of a belt, a pipe, a tube or a railway, from its start to its end. They are relative to the building. */
   path?: Vec3[];
+  /** The points of the same line with their directions, as the game saves them. `path` is the curve through them. */
+  spline?: SplinePoint[];
   /** The end of a lift, relative to its start. */
   top?: Vec3;
+  /** How the end of a lift is turned, relative to its start. Without a turn, both open to the same side. */
+  topTurn?: Quat;
   /** The length of a support or a beam, if the player can change it, or how thick the floor of a floor hole is. */
   length?: number;
   /** The two buildings that a power line joins. */
@@ -52,6 +56,13 @@ export interface Building {
   ends?: End[];
 }
 
+/** A point of a curve: its place, and the directions in which the curve comes in and goes out. */
+export interface SplinePoint {
+  at: Vec3;
+  arrive: Vec3;
+  leave: Vec3;
+}
+
 export interface End {
   /** The name in the game. Items go through a belt or a lift from ConveyorAny0 to ConveyorAny1. Others have Input or Output in the name. */
   name: string;
@@ -65,6 +76,8 @@ export interface Blueprint {
   description: string;
   /** The color of the icon, as #rrggbb. */
   color?: string;
+  /** The number of the icon in the game. */
+  icon?: number;
   /** The size of the blueprint designer in foundations: along x, along z, and up. */
   designer: Vec3;
   /** What it costs to build: the name of each item and how many. */
@@ -81,6 +94,9 @@ const M = 100; // The game counts in centimeters.
 // The game has z up and a left-handed space. Swapping y and z gives y up and a right-handed space, thus nothing becomes a mirror image.
 const point = ({ x, y, z }: XYZ): Vec3 => [x / M, z / M, y / M];
 const turn = ({ x, y, z, w }: XYZ & { w: number }): Quat => [-x, -z, -y, w];
+
+const isQuat = (v: unknown): v is XYZ & { w: number } =>
+  typeof v === "object" && v !== null && ["x", "y", "z", "w"].every((k) => typeof (v as Record<string, unknown>)[k] === "number");
 
 const className = (path = "") => path.split(".").pop()!.replace(/_C$/, "");
 
@@ -101,8 +117,8 @@ function settingsOf(o: SaveEntity): [string, string][] {
     .slice(0, SETTINGS);
 }
 
-/** The points of a curve of the game. Each point has a place and the directions in which the curve comes in and goes out. */
-export function curve(points: { at: Vec3; arrive: Vec3; leave: Vec3 }[]): Vec3[] {
+/** The points of a curve of the game. */
+export function curve(points: SplinePoint[]): Vec3[] {
   const out: Vec3[] = [];
   points.forEach((b, i) => {
     const a = points[i - 1];
@@ -128,7 +144,7 @@ export function curve(points: { at: Vec3; arrive: Vec3; leave: Vec3 }[]): Vec3[]
 const isEntity = (o: SaveEntity | SaveComponent): o is SaveEntity => o.type === "SaveEntity";
 const owner = (path: string) => path.slice(0, path.lastIndexOf("."));
 
-/** The place in the blueprint of a point that is relative to a building. */
+/** The place of a point of a building, such as a connector, in the blueprint. */
 export const placed = ({ position, rotation }: Pick<Building, "position" | "rotation">, p: Vec3): Vec3 =>
   new Vector3(...p)
     .applyQuaternion(new Quaternion(...rotation))
@@ -150,16 +166,19 @@ export function building(o: SaveEntity): Building {
   if (mod) b.mod = mod;
   const spline = listOf(o, "mSplineData");
   if (spline.length > 1) {
-    b.path = curve(
-      spline.map((p) => ({
-        at: point(pointOf(p, "Location")),
-        arrive: point(pointOf(p, "ArriveTangent")),
-        leave: point(pointOf(p, "LeaveTangent")),
-      })),
-    );
+    b.spline = spline.map((p) => ({
+      at: point(pointOf(p, "Location")),
+      arrive: point(pointOf(p, "ArriveTangent")),
+      leave: point(pointOf(p, "LeaveTangent")),
+    }));
+    b.path = curve(b.spline);
   }
   const top = valueOf(o, "mTopTransform");
-  if (top) b.top = point(pointOf(top, "Translation"));
+  if (top) {
+    b.top = point(pointOf(top, "Translation"));
+    const q = valueOf(top, "Rotation");
+    if (isQuat(q)) b.topTurn = turn(q);
+  }
   const length = numberOf(o, "mLength") ?? numberOf(o, "mHeight") ?? numberOf(o, "mSnappedBuildingThickness");
   if (length !== undefined) b.length = length / M;
   const special = o.specialProperties;
@@ -263,6 +282,7 @@ export function readBlueprint(name: string, main: ArrayBuffer, config?: ArrayBuf
     name,
     description: about?.description?.trim() ?? "",
     color: about?.color && hex(about.color),
+    icon: about?.iconID,
     designer: [x, y, z],
     cost: header.itemCosts.map(([item, n]): [string, number] => [nameOf(className(item.pathName)), n]).sort((a, b) => b[1] - a[1]),
     buildings: addEnds(objects.filter(isEntity).map(building), objects),

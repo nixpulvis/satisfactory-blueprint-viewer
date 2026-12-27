@@ -5,7 +5,7 @@ A TypeScript library that shows Satisfactory in 3D in a browser. It has three pa
 | Import                                     | What it does                                                                                                                                           |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `satisfactory-blueprint-viewer/model`      | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
-| `satisfactory-blueprint-viewer/blueprint`  | Reads the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                                       |
+| `satisfactory-blueprint-viewer/blueprint`  | Reads and writes the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                            |
 | `satisfactory-blueprint-viewer/plan`       | Finds what goes in and out of any blueprint, and works out how many copies a factory needs.                                                            |
 | `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer.                                                                                                                              |
 
@@ -55,6 +55,20 @@ const viewer = createViewer(box, {
 ```
 
 A building of a mod has the name of the mod, and all buildings of that mod have one color. `describeBuilding` then gives what the file says about it.
+
+## Write a blueprint file
+
+`writeBlueprint` makes the two files that the game reads.
+
+```ts
+const { sbp, sbpcfg } = writeBlueprint(blueprint, original); // the bytes of the .sbp file and of the .sbpcfg file
+```
+
+`original` is the content of the `.sbp` file that the blueprint comes from. Each building that is still in the blueprint then keeps all that the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Without `original`, all buildings are new.
+
+A new building needs its `type`, `position` and `rotation`, and what is special about it: `recipeClass` and `clock`, `spline` for a belt or a pipe, `top` and `topTurn` for a lift, and `wire` for a power line. `ends` says what is joined. `connectorsOf(type)` has the place, the direction and the name of each connector of a building, and `roundedSpline` makes a belt with round corners. `canWrite(type)` tells if this package knows how the game saves a building.
+
+`src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game. The files are in the form of game version 1.1, which later versions read too. The tests compare them with files from the game, but no file that was made without an original has been opened in the game yet.
 
 ## Group blueprints as in the game
 
@@ -127,7 +141,7 @@ npm run build
 
 To release a version, change `version` in `package.json`, commit, and push. Then move the apps to that commit: see the README of [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide).
 
-The descriptions of the buildings are the text of the game. `tools/descriptions.mjs` gets them again after an update of the game, so do not edit them by hand.
+The descriptions of the buildings are the text of the game. `tools/descriptions.mjs` gets them again after an update of the game, so do not edit them by hand. The same goes for `saved.json` and `tools/saved.mjs`.
 
 ## License
 
