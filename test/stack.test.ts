@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import { beltParts, junctionsOf, type Vec3 } from "../src/model/index.js";
+import { Stack, canHaveRows, type Opening, type StackOptions, type Stackable } from "../src/plan/index.js";
+
+const opening = (id: string, out: boolean, at: Vec3, pipe = false): Opening => ({ id, out, pipe, at });
+/** 8 m wide, 32 m long and 14.5 m high: two inputs one above the other, a pipe, and an output at the other end. */
+const piece: Stackable<Opening> = {
+  min: [0, 0, 0],
+  max: [8, 14.5, 32],
+  ports: [opening("a", false, [0, 2.1, 2]), opening("b", false, [0, 7.1, 2]), opening("water", false, [0, 2, 30], true), opening("o", true, [8, 13.1, 30])],
+};
+const [a, , water, o] = piece.ports;
+const pairs = (path: Vec3[]) => path.slice(1).map((q, i): [Vec3, Vec3] => [path[i], q]);
+const stack = (options: StackOptions) => new Stack(piece, options);
+
+describe("Stack", () => {
+  it("fills rows, then floors, and finds the columns", () => {
+    const s = stack({ copies: 7, rows: 2, floors: 2 });
+    expect([s.columns, s.rows, s.floors, s.lines]).toEqual([2, 2, 2, 4]);
+    expect(Array.from({ length: 7 }, (_, i) => s.spot(i))).toEqual([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1]]); // prettier-ignore
+    expect(s.solid).toEqual({ min: [-4, 0, -16], max: [12, 30.5, 48] });
+  });
+  it("has no more rows and floors than copies", () => {
+    const s = stack({ copies: 2, rows: 5, floors: 5 });
+    expect([s.columns, s.rows, s.floors]).toEqual([1, 2, 1]);
+  });
+  it("needs no lines for one row", () => {
+    const s = stack({ copies: 3 });
+    expect(s.feeds).toEqual([]);
+    expect(s.space).toEqual(s.solid);
+    expect(s.gate(o).at).toEqual([20, 13.1, 14]);
+  });
+  it("has one row only if an opening is at the side of the next one", () => {
+    const side = { ...piece, ports: [opening("a", false, [4, 2, 0])] };
+    expect([canHaveRows(piece), canHaveRows(side)]).toEqual([true, false]);
+    expect(new Stack(side, { copies: 4, rows: 2, floors: 2 })).toMatchObject({ rows: 1, floors: 2, columns: 2 });
+  });
+  it.each([0, 1, 2, 3])("takes everything to all rows, outside of the blueprints, after %i quarter turns", (turns) => {
+    for (const [copies, rows, floors] of [
+      [9, 3, 1],
+      [9, 1, 3],
+      [7, 2, 2],
+      [12, 2, 3],
+    ]) {
+      const s = stack({ copies, rows, floors, turns, at: [100, 0, 50] }),
+        { min, max } = s.solid,
+        edge = (q: Vec3) => [0, 2].some((k) => Math.abs(q[k] - min[k]) < 0.01 || Math.abs(q[k] - max[k]) < 0.01);
+      expect(s.feeds.map((f) => f.port.id)).toEqual(["a", "b", "water", "o"]);
+      for (const { port, parts } of s.feeds) {
+        // Only a row that is not full ends before the edge.
+        if (copies !== 7) expect(parts.filter((p) => edge(port.out ? p.path[0] : p.path.at(-1)!)).reduce((sum, p) => sum + p.share, 0)).toBeCloseTo(1);
+        for (const [p, q] of parts.flatMap((l) => pairs(l.path))) {
+          expect(p.filter((v, k) => Math.abs(v - q[k]) > 0.01).length).toBeLessThan(2);
+          expect([0, 2].every((k) => (p[k] + q[k]) / 2 > min[k] + 0.1 && (p[k] + q[k]) / 2 < max[k] - 0.1) && copies !== 7).toBe(false);
+        }
+        // The first part starts, and that of an output ends, where a belt from outside joins it.
+        expect(port.out ? parts[0].path.at(-1) : parts[0].path[0]).toEqual(s.gate(port).at);
+      }
+    }
+  });
+  it("puts the pipe below the belts", () => {
+    const heights = Object.fromEntries(stack({ copies: 4, rows: 2 }).piece.ports.map((p) => [p.id, stack({ copies: 4, rows: 2 }).gate(p).at[1]]));
+    expect(heights.water).toBeLessThan(heights.a);
+    expect(heights.a).toBeLessThan(heights.b);
+  });
+  it("gives each row its own belts at the side of an opening that is apart", () => {
+    const s = stack({ copies: 4, rows: 2, apart: ["a"] });
+    expect(s.feeds.map((f) => f.port.id)).toEqual(["o"]);
+    expect(s.gates(water).map((g) => g.at)).toEqual([[-4, 2, 14], [-4, 2, 46]]); // prettier-ignore
+    expect(s.gates(a)[0].out).toEqual([-1, 0]);
+    expect(s.gates(o)).toEqual([s.gate(o)]);
+    expect(s.space.min[0]).toBe(s.solid.min[0]);
+  });
+  it("uses the height of a floor that the page gives", () => {
+    expect(stack({ copies: 2, floors: 2 }).toWorld([0, 0, 0], [0, 0, 1])[1]).toBe(16);
+    expect(stack({ copies: 2, floors: 2, floorHeight: 32 }).toWorld([0, 0, 0], [0, 0, 1])[1]).toBe(32);
+  });
+  it("has a junction where the pipes to the rows part", () => {
+    const { parts, joints } = stack({ copies: 6, rows: 3 }).feeds.find((f) => f.port.pipe)!;
+    const found = junctionsOf(parts.map((p) => p.path)).map(String);
+    for (const at of joints) expect(found).toContain(String(at));
+  });
+});
+
+describe("beltParts", () => {
+  it("finds the lifts between the level parts", () => {
+    const { level, lifts } = beltParts([[0, 1, 0], [4, 1, 0], [8, 1, 0], [8, 9, 0], [8, 9, 6]]); // prettier-ignore
+    expect(level).toEqual([[[0, 1, 0], [8, 1, 0]], [[8, 9, 0], [8, 9, 6]]]); // prettier-ignore
+    expect(lifts).toEqual([{ x: 8, z: 0, from: 1, to: 9, along: "x" }]);
+  });
+});

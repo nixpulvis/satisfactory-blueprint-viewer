@@ -8,8 +8,9 @@ A TypeScript library that shows Satisfactory in 3D in a browser. It has three pa
 | `satisfactory-blueprint-viewer/blueprint`  | Reads and writes the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                            |
 | `satisfactory-blueprint-viewer/plan`       | Finds what goes in and out of any blueprint, and works out how many copies a factory needs.                                                            |
 | `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer.                                                                                                                              |
+| `satisfactory-blueprint-viewer/theme.css`  | The colors, the tags and the buttons that the pages of all apps share.                                                                                 |
 
-See it at work: [blueprint viewer](https://nixpulvis.com/satisfactory-guide/viewer.html).
+See it at work: [blueprint viewer](https://nixpulvis.com/satisfactory-blueprint-viewer/). That page is in this repository too, in `viewer`.
 
 There is no server part. A file that a person opens stays in the browser.
 
@@ -103,6 +104,21 @@ copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
 
 Generators do not count yet.
 
+### Stack the copies
+
+`Stack` places the copies of a blueprint in rows, columns and floors. Rows go along x, the next row is along z, and the columns follow from the number of copies. `feeds` has the belts and the pipes that take the items to all rows and floors, and `branches` draws them.
+
+```ts
+import { branches } from "satisfactory-blueprint-viewer/model";
+import { Stack, markFor } from "satisfactory-blueprint-viewer/plan";
+
+const stack = new Stack(pieceOf(plates), { copies: 12, rows: 2, floors: 3 }); // stack.columns is 2
+for (let i = 0; i < 12; i++) stack.toWorld([0, 0, 0], stack.spot(i)); // where the corner of each copy goes
+for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (share) => ({ mark: markFor(240 * share), moving: true }) });
+```
+
+`gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, name the opening in `apart`. Then each row has a belt of its own there, and `gates(port)` has all of them. `canHaveRows` says if a blueprint has an opening at the side of the next row.
+
 ## Draw your own model
 
 In `build`, add parts to `model.root`. Each function takes the group first, and then its options:
@@ -129,15 +145,29 @@ The names and the sizes in `src/blueprint/data` come from the documentation file
 
 What it does not do yet: the paint colors of a building do not show, and the directions of ramps, beams and signs are not checked against the game.
 
+## The viewer page
+
+`viewer` is a page that opens blueprint files from the game, one or a whole folder, and shows them in 3D. With the save file, they are in the same groups as in the game. The files stay in the browser.
+
+It is at https://nixpulvis.com/satisfactory-blueprint-viewer/. Each push to `master` runs the tests, and then puts the new version there (see `.github/workflows/deploy.yml`). Each pull request from a branch of this repository has a live preview at `/pr-preview/pr-<number>/` there, and a comment on the pull request has the link.
+
+`npm run dev` starts it on your computer, and `npm run build:viewer` makes a folder `site` that any static host can serve.
+
+To serve your own blueprints, put the `.sbp` file, and the `.sbpcfg` file with the same name, in `viewer/public/blueprints`. Folders are the groups in the list: `Category/Subcategory/NAME.sbp`. The page lists them (but not `Demo`, which it shows when it opens), and `?blueprint=Category/Subcategory/NAME` opens one directly.
+
+`node tools/demo.mjs` makes the demo. To show a different one, replace `Demo.sbp` and `Demo.sbpcfg` with files from the game.
+
 ## Work on it
 
 You need Node.js 22 or later.
 
 ```sh
 npm install     # also makes dist
-npm test        # reads real blueprint files
+npm test        # reads real blueprint files, and opens the viewer page in Chromium
 npm run build
 ```
+
+The tests need Chromium once: `npx playwright install chromium`.
 
 To release a version, change `version` in `package.json`, commit, and push. Then move the apps to that commit: see the README of [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide).
 
