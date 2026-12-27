@@ -8,6 +8,7 @@ import {
   type SaveComponent,
   type SaveEntity,
 } from "@etothepii/satisfactory-file-parser";
+import { Quaternion, Vector3 } from "three";
 import type { Vec3 } from "../model/index.js";
 import { nameOf } from "./names.js";
 
@@ -29,6 +30,10 @@ export interface Building {
   length?: number;
   /** The two buildings that a power line joins. */
   wire?: [from: string, to: string];
+  /** The two ends of a wire. */
+  line?: [Vec3, Vec3];
+  /** The paint that the player chose, such as Concrete or Slot0. Slot0 is the usual orange of the game. */
+  paint?: string;
   recipe?: string;
   /** The class of the recipe without _C, such as Recipe_IronPlate. */
   recipeClass?: string;
@@ -107,6 +112,13 @@ export function curve(points: { at: Vec3; arrive: Vec3; leave: Vec3 }[]): Vec3[]
 const isEntity = (o: SaveEntity | SaveComponent): o is SaveEntity => o.type === "SaveEntity";
 const owner = (path: string) => path.slice(0, path.lastIndexOf("."));
 
+/** The place in the blueprint of a point that is relative to a building. */
+export const placed = ({ position, rotation }: Pick<Building, "position" | "rotation">, p: Vec3): Vec3 =>
+  new Vector3(...p)
+    .applyQuaternion(new Quaternion(...rotation))
+    .add(new Vector3(...position))
+    .toArray();
+
 function building(o: SaveEntity): Building {
   const { translation, rotation, scale3d } = o.transform,
     b: Building = {
@@ -132,7 +144,14 @@ function building(o: SaveEntity): Building {
   const length = value(o, "mLength") ?? value(o, "mHeight");
   if (typeof length === "number") b.length = length / M;
   const special = o.specialProperties as Loose;
-  if (special?.source?.pathName && special?.target?.pathName) b.wire = [owner(special.source.pathName), owner(special.target.pathName)];
+  if (special?.source?.pathName && special?.target?.pathName) {
+    b.wire = [owner(special.source.pathName), owner(special.target.pathName)];
+    // The place of a wire can be a little away from its end. The game saves the ends too, from the place of the wire and in its direction.
+    const ends = list(list(value(o, "mWireInstances"))[0]?.properties?.CachedRelativeLocations).map((p) => placed(b, point(p?.value ?? zero)));
+    if (ends.length === 2) b.line = [ends[0], ends[1]];
+  }
+  const paint = value(o, "mCustomizationData")?.properties?.SwatchDesc?.value?.pathName;
+  if (paint) b.paint = className(paint).replace(/^SwatchDesc_/, "");
   const recipe = value(o, "mCurrentRecipe")?.pathName;
   if (recipe) {
     b.recipeClass = className(recipe);
