@@ -1,7 +1,8 @@
 // What each building of the game is: its name, its layer, and its shape.
 // data/buildings.json has the names and the sizes of the walls, floors and pillars from the documentation file of the game (Update 8).
 // The game does not list the sizes of the machines there. They are below, and a new building needs one line.
-import type { MachineKind, MaterialName, PARTS, Vec3 } from "../model/index.js";
+import type { MachineKind, MaterialName, Vec3 } from "../model/index.js";
+import type * as parts from "../model/parts.js";
 import data from "./data/buildings.json" with { type: "json" };
 import { words } from "./names.js";
 
@@ -17,15 +18,16 @@ export const LAYERS = {
 export type Layer = keyof typeof LAYERS;
 
 /** The parts of the library that are a complete building. */
-export type PartName = "coal" | "fuel" | "cont" | "depot" | "tank" | "sink" | "miner" | "ext" | "lamp" | "flood";
-/** What a part takes after its place. */
-export type PartArgs<K extends PartName> = Parameters<(typeof PARTS)[K]> extends [unknown, unknown, unknown, unknown, ...infer A] ? A : never;
-/** A part, with the arguments of exactly that part. */
+export type PartName =
+  "coalGenerator" | "fuelGenerator" | "industrialContainer" | "dimensionalDepot" | "fluidBuffer" | "awesomeSink" | "miner" | "waterExtractor" | "streetLight" | "floodlight";
+/** What a part takes, but not its place. */
+export type PartOptions<K extends PartName> = Omit<NonNullable<Parameters<(typeof parts)[K]>[1]>, "at">;
+/** A part, with the options of exactly that part. */
 export type PartShape<K extends PartName = PartName> = {
   [P in K]: {
     is: "part";
     name: P;
-    args: PartArgs<P>;
+    options?: PartOptions<P>;
     /** Quarter turns that bring its front from +z to +x. */
     turn?: number;
   };
@@ -43,7 +45,7 @@ export type Shape =
       w: number;
       l: number;
       h: number;
-      color: "or" | "slate" | "gen" | "ext" | "steel" | "plat" | "conc" | "splitter" | "power" | "dark" | "light" | "alien";
+      color: "orange" | "slate" | "generator" | "extractor" | "steel" | "platform" | "concrete" | "splitter" | "power" | "dark" | "light" | "alien";
       mid?: boolean;
       /** The origin is the back of the box, and the box goes along x from there. */
       back?: boolean;
@@ -95,53 +97,53 @@ const box = (w: number, l: number, h: number, color: Color, layer: Layer = "mach
   layer,
   shape: { is: "box", w, l, h, color, mid },
 });
-const part = <K extends PartName>(name: K, layer: Layer, ...args: PartArgs<K>): { layer: Layer; shape: PartShape<K> } => ({
+const part = <K extends PartName>(name: K, layer: Layer, options?: PartOptions<K>): { layer: Layer; shape: PartShape<K> } => ({
   layer,
-  shape: { is: "part", name, args },
+  shape: { is: "part", name, options },
 });
 
 const blocks = (h: number, list: Extract<Shape, { is: "blocks" }>["list"]): Partial<Kind> => ({ layer: "machines", shape: { is: "blocks", h, list } });
 
 const KNOWN: Record<string, Partial<Kind>> = {
-  SmelterMk1: machine("e", 5, 10, 8.5),
-  FoundryMk1: machine("f", 10, 10, 9),
-  ConstructorMk1: machine("c", 8, 10, 8.5),
-  AssemblerMk1: machine("a", 9, 16, 11),
-  ManufacturerMk1: machine("n", 18, 20, 12),
-  OilRefinery: machine("r", 10, 22, 30),
-  Blender: machine("b", 18, 16, 15),
+  SmelterMk1: machine("smelter", 5, 10, 8.5),
+  FoundryMk1: machine("foundry", 10, 10, 9),
+  ConstructorMk1: machine("constructor", 8, 10, 8.5),
+  AssemblerMk1: machine("assembler", 9, 16, 11),
+  ManufacturerMk1: machine("manufacturer", 18, 20, 12),
+  OilRefinery: machine("refinery", 10, 22, 30),
+  Blender: machine("blender", 18, 16, 15),
   Packager: box(8, 8, 12, "steel"),
-  MinerMk1: part("miner", "machines", 1),
-  MinerMk2: part("miner", "machines", 2),
-  MinerMk3: part("miner", "machines", 3),
-  WaterPump: part("ext", "machines"),
+  MinerMk1: part("miner", "machines", { mark: 1 }),
+  MinerMk2: part("miner", "machines", { mark: 2 }),
+  MinerMk3: part("miner", "machines", { mark: 3 }),
+  WaterPump: part("waterExtractor", "machines"),
   OilPump: blocks(20, [
     [-4, 0, -7, 4, 1, 7, "dark"],
     [-3.6, 1, -6.6, 3.6, 6, 0, "steel"],
     [-2.4, 6, -5.4, 2.4, 20, -0.6, "steel"],
-    [-3.8, 9, -6, 3.8, 10.2, 0, "or"],
+    [-3.8, 9, -6, 3.8, 10.2, 0, "orange"],
     [-2.6, 1, 0, 2.6, 4, 6.6, "steel"],
   ]),
   HadronCollider: box(24, 38, 32, "slate"),
   Converter: { name: "Converter", ...box(16, 16, 18, "slate") },
   QuantumEncoder: { name: "Quantum Encoder", ...box(22, 48, 17, "slate") },
-  GeneratorCoal: part("coal", "power"),
-  GeneratorFuel: part("fuel", "power"),
-  GeneratorBiomass_Automated: { name: "Biomass Burner", ...box(8, 8, 7, "gen", "power") },
-  GeneratorBiomass: box(8, 8, 7, "gen", "power"),
-  GeneratorNuclear: box(36, 43, 49, "gen", "power"),
+  GeneratorCoal: part("coalGenerator", "power"),
+  GeneratorFuel: part("fuelGenerator", "power"),
+  GeneratorBiomass_Automated: { name: "Biomass Burner", ...box(8, 8, 7, "generator", "power") },
+  GeneratorBiomass: box(8, 8, 7, "generator", "power"),
+  GeneratorNuclear: box(36, 43, 49, "generator", "power"),
   PowerStorageMk1: box(6, 6, 12, "power", "power"),
-  StorageContainerMk1: box(5, 10, 4, "or"),
-  StorageContainerMk2: part("cont", "machines"),
-  StoragePlayer: box(1, 2, 1, "or"),
-  CentralStorage: { name: "Dimensional Depot Uploader", ...part("depot", "machines") },
-  PipeStorageTank: box(6, 6, 8, "ext"),
-  IndustrialTank: part("tank", "machines"),
-  ResourceSink: part("sink", "machines"),
+  StorageContainerMk1: box(5, 10, 4, "orange"),
+  StorageContainerMk2: part("industrialContainer", "machines"),
+  StoragePlayer: box(1, 2, 1, "orange"),
+  CentralStorage: { name: "Dimensional Depot Uploader", ...part("dimensionalDepot", "machines") },
+  PipeStorageTank: box(6, 6, 8, "extractor"),
+  IndustrialTank: part("fluidBuffer", "machines"),
+  ResourceSink: part("awesomeSink", "machines"),
   // The front of these three is at -x.
   ResourceSinkShop: blocks(5, [
     [-2, 0, -3, 2, 0.6, 3, "dark"],
-    [-1, 0.6, -2.8, 1.8, 5, 2.8, "or"],
+    [-1, 0.6, -2.8, 1.8, 5, 2.8, "orange"],
     [-1.1, 1.6, -1.8, -1, 4, 1.8, "light"],
   ]),
   Mam: blocks(5, [
@@ -153,7 +155,7 @@ const KNOWN: Record<string, Partial<Kind>> = {
   Workshop: blocks(5.5, [
     [-3, 0, -5, 3, 0.8, 5, "dark"],
     [0, 0.8, -4.7, 2.8, 5.5, 4.7, "slate"],
-    [-2.6, 0.8, -4.7, 0, 1.3, 4.7, "or"],
+    [-2.6, 0.8, -4.7, 0, 1.3, 4.7, "orange"],
   ]),
   ConveyorAttachmentSplitter: box(4, 4, 2, "splitter", "belts", true),
   ConveyorAttachmentMerger: box(4, 4, 2, "splitter", "belts", true),
@@ -165,7 +167,7 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PipelinePumpMk2: box(2, 2, 2, "steel", "pipes", true),
   Valve: box(1.6, 1.6, 1.6, "steel", "pipes", true),
   PipelineFlowIndicator: { name: "Pipeline Flow Indicator", ...box(0.6, 0.6, 0.6, "light", "pipes", true) },
-  PipeHyperStart: box(3, 2, 3, "or", "pipes", true),
+  PipeHyperStart: box(3, 2, 3, "orange", "pipes", true),
   PowerPoleMk1: { layer: "power", shape: { is: "pole", h: 7 } },
   PowerPoleMk2: { layer: "power", shape: { is: "pole", h: 7.6 } },
   PowerPoleMk3: { layer: "power", shape: { is: "pole", h: 8.9 } },
@@ -175,11 +177,11 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PriorityPowerSwitch: box(1, 1, 2, "power", "power"),
   LightsControlPanel: box(1, 1, 2, "dark", "power"),
   // Its light goes to +z, and the wire is at the back of its top.
-  StreetLight: { ...part("lamp", "other", 1), joint: [0, 9.49, -1.73] },
+  StreetLight: { ...part("streetLight", "other", { direction: 1 }), joint: [0, 9.49, -1.73] },
   FloodlightPole: { layer: "other", shape: { is: "pole", h: 24 }, joint: [-1.4, 7.8, 0] },
-  FloodlightWall: { layer: "other", shape: { is: "part", name: "flood", args: [], turn: 1 }, joint: [0.3, -0.9, 0] },
+  FloodlightWall: { layer: "other", shape: { is: "part", name: "floodlight", turn: 1 }, joint: [0.3, -0.9, 0] },
   CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), joint: [0, -0.6, -6], guess: true },
-  Ladder: box(0.2, 0.8, 2, "or", "other"),
+  Ladder: box(0.2, 0.8, 2, "orange", "other"),
   RailroadTrack: { layer: "other", shape: { is: "rail" } },
 };
 
@@ -249,16 +251,16 @@ export function kindOf(type: string): Kind {
   if (has(/Wall/)) return is("walls", { is: "wall", w: row.w ?? (size ? +size[1] : 8), h: h ?? 4, window: has(/Window/) });
   if (has(/^(Pillar|PillarBase|PillarTop)/)) {
     const [w, l, up] = row.size ?? [4, 4, 4];
-    return is("floors", { is: "box", w, l, h: up, color: "conc", mid: true });
+    return is("floors", { is: "box", w, l, h: up, color: "concrete", mid: true });
   }
   if (has(/^(Walkway|Catwalk)/)) return is("floors", { is: "box", w: 4, l: 4, h: 0.4, color: "slate", mid: true }, has(/Ramp|Stairs/));
   if (has(/^(Fence|Railing)/)) return is("floors", { is: "railing", l: row.w ?? 4 });
-  if (has(/^(Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "or" });
-  if (has(/^Beam_Connector/)) return is("floors", { is: "box", w: 1.1, l: 1.1, h: 1.1, color: "or", mid: true });
+  if (has(/^(Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "orange" });
+  if (has(/^Beam_Connector/)) return is("floors", { is: "box", w: 1.1, l: 1.1, h: 1.1, color: "orange", mid: true });
   if (has(/^Beam/)) return is("floors", { is: "beam", w: row.w ?? (has(/Cable/) ? 0.3 : 1) }, !row.w);
   if (has(/^StandaloneWidgetSign/)) {
     const [w, up] = SIGNS[type.replace("StandaloneWidgetSign_", "")] ?? [2, 1];
-    return is("other", { is: "box", w: 0.15, l: w, h: up, color: "or", mid: true }, true);
+    return is("other", { is: "box", w: 0.15, l: w, h: up, color: "orange", mid: true }, true);
   }
   // Something else, such as a building of a mod: a small box at its place.
   return is("other", { is: "box", w: 2, l: 2, h: 2, color: "alien" }, true);

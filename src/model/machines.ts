@@ -1,84 +1,95 @@
 // The machines that make items. Each kind has one shape, which scales with the size of the machine.
 import * as THREE from "three";
 import { MAT, machineMaterial, type MachineKind } from "./materials.js";
-import { box, cylinder } from "./shapes.js";
+import { box, cylinder, type Group, type Vec3 } from "./shapes.js";
 
-/** A machine on the ground. x and z are its middle, w is its size along x, l along z, and h is its height. */
+/** A machine, and the space that it takes. */
 export interface Machine {
-  k: MachineKind;
-  x: number;
-  z: number;
-  w: number;
-  l: number;
-  h: number;
+  kind: MachineKind;
+  /** The middle of its bottom. */
+  at: Vec3;
+  /** Its size along x. */
+  width: number;
+  /** Its size along z. */
+  length: number;
+  height: number;
 }
 
-type Part = [shape: "b" | "c", x: number, z: number, w: number, l: number, bottom: number, top: number];
+type Part = [shape: "box" | "cylinder", x: number, z: number, w: number, l: number, bottom: number, top: number];
 // [body height, parts]. A part is [box or cylinder, x, z, width, depth, bottom, top]. All values are shares of the machine size, and z is along its long side.
 const SHAPE: Record<MachineKind, [number, Part[]]> = {
-  c: [0.5, [["b", 0, 0, 0.62, 0.6, 0.5, 1]]],
-  a: [
+  constructor: [0.5, [["box", 0, 0, 0.62, 0.6, 0.5, 1]]],
+  assembler: [
     0.45,
     [
-      ["b", 0, -0.3, 0.66, 0.26, 0.45, 1],
-      ["b", 0, 0.3, 0.66, 0.26, 0.45, 1],
-      ["b", 0, 0, 0.3, 0.36, 0.66, 0.84],
+      ["box", 0, -0.3, 0.66, 0.26, 0.45, 1],
+      ["box", 0, 0.3, 0.66, 0.26, 0.45, 1],
+      ["box", 0, 0, 0.3, 0.36, 0.66, 0.84],
     ],
   ],
-  n: [0.35, [...[-1, 1].flatMap((a) => [-1, 1].map((b): Part => ["b", a * 0.33, b * 0.33, 0.24, 0.24, 0.35, 1])), ["b", 0, 0, 0.36, 0.36, 0.35, 0.75]]],
-  e: [0.5, [["c", 0, 0, 0.7, 0.7, 0.5, 1]]],
-  f: [
+  manufacturer: [0.35, [...[-1, 1].flatMap((a) => [-1, 1].map((b): Part => ["box", a * 0.33, b * 0.33, 0.24, 0.24, 0.35, 1])), ["box", 0, 0, 0.36, 0.36, 0.35, 0.75]]],
+  smelter: [0.5, [["cylinder", 0, 0, 0.7, 0.7, 0.5, 1]]],
+  foundry: [
     0.5,
     [
-      ["c", -0.24, 0, 0.4, 0.4, 0.5, 1],
-      ["c", 0.24, 0, 0.4, 0.4, 0.5, 1],
+      ["cylinder", -0.24, 0, 0.4, 0.4, 0.5, 1],
+      ["cylinder", 0.24, 0, 0.4, 0.4, 0.5, 1],
     ],
   ],
-  r: [
+  refinery: [
     0.3,
     [
-      ["c", 0, -0.26, 0.62, 0.62, 0.3, 1],
-      ["c", 0, 0.24, 0.56, 0.56, 0.3, 0.6],
+      ["cylinder", 0, -0.26, 0.62, 0.62, 0.3, 1],
+      ["cylinder", 0, 0.24, 0.56, 0.56, 0.3, 0.6],
     ],
   ],
-  b: [0.25, [["c", 0, 0, 0.88, 0.88, 0.25, 1]]],
+  blender: [0.25, [["cylinder", 0, 0, 0.88, 0.88, 0.25, 1]]],
 };
 
-// The point on each machine that its plate points to: [place along the long side, height]. The default is the top center.
-const TIP: Partial<Record<MachineKind, [number, number]>> = { r: [-0.26, 1], f: [0, 0.5], a: [0, 0.84], n: [0, 0.75] };
+// The point on each machine that its plate points to: [place along the long side, height].
+const TIP: Record<MachineKind, [number, number]> = {
+  smelter: [0, 1],
+  foundry: [0, 0.5],
+  constructor: [0, 1],
+  assembler: [0, 0.84],
+  manufacturer: [0, 0.75],
+  refinery: [-0.26, 1],
+  blender: [0, 1],
+};
 
-/** The place on a machine that its plate points to. y is the floor below it. */
-export function machineTip(m: Machine, y: number): [number, number, number] {
-  const [along, h] = TIP[m.k] || [0, 1],
-    turn = m.w > m.l;
-  return [m.x + (turn ? along * m.w : 0), y + h * m.h, m.z + (turn ? 0 : along * m.l)];
+/** The place on a machine that its plate points to. */
+export function machineTip({ kind, at: [x, y, z], width, length, height }: Machine): Vec3 {
+  const [along, up] = TIP[kind],
+    turn = width > length;
+  return [x + (turn ? along * width : 0), y + up * height, z + (turn ? 0 : along * length)];
 }
 
-/** Draw a machine. y is the floor below it. */
-export function machine(g: THREE.Object3D, m: Machine, y: number, q: THREE.Material = machineMaterial[m.k]) {
-  const [b, parts] = SHAPE[m.k],
-    turn = m.w > m.l && m.k !== "f",
-    w = turn ? m.l : m.w,
-    l = turn ? m.w : m.l,
+/** Draw a machine. */
+export function machine(group: Group, { kind, at: [x, y, z], width, length, height }: Machine) {
+  const [b, parts] = SHAPE[kind],
+    q = machineMaterial[kind],
+    turn = width > length && kind !== "foundry",
+    w = turn ? length : width,
+    l = turn ? width : length,
     small = Math.min(w, l);
-  box(g, m.w, 1, m.l, m.x, y + 0.5, m.z, MAT.dark);
-  box(g, m.w, b * m.h - 1, m.l, m.x, y + (b * m.h + 1) / 2, m.z, q, 1);
+  box(group, { size: [width, 1, length], at: [x, y + 0.5, z], material: MAT.dark });
+  box(group, { size: [width, b * height - 1, length], at: [x, y + (b * height + 1) / 2, z], material: q, edges: true });
   parts.forEach(([t, px, pz, pw, pl, lo, hi]) => {
-    const x = m.x + (turn ? pz * l : px * w),
-      z = m.z + (turn ? px * w : pz * l),
-      h = (hi - lo) * m.h,
-      cy = y + ((lo + hi) / 2) * m.h,
-      top = y + hi * m.h;
-    if (t === "c") {
-      cylinder(g, (pw * small) / 2, h, x, cy, z, q);
+    const X = x + (turn ? pz * l : px * w),
+      Z = z + (turn ? px * w : pz * l),
+      h = (hi - lo) * height,
+      cy = y + ((lo + hi) / 2) * height,
+      top = y + hi * height;
+    if (t === "cylinder") {
+      cylinder(group, { radius: (pw * small) / 2, height: h, at: [X, cy, Z], material: q });
       const o = new THREE.Mesh(new THREE.CylinderGeometry(pw * small * 0.36, pw * small * 0.36, 0.15, 24), MAT.dark);
-      o.position.set(x, top, z);
-      g.add(o);
+      o.position.set(X, top, Z);
+      group.add(o);
     } else {
       const W = turn ? pl * l : pw * w,
         L = turn ? pw * w : pl * l;
-      box(g, W, h, L, x, cy, z, q, 1);
-      box(g, W * 0.7, 0.15, L * 0.7, x, top, z, MAT.dark);
+      box(group, { size: [W, h, L], at: [X, cy, Z], material: q, edges: true });
+      box(group, { size: [W * 0.7, 0.15, L * 0.7], at: [X, top, Z], material: MAT.dark });
     }
   });
 }

@@ -4,79 +4,133 @@ import { LINE } from "./materials.js";
 
 export type Vec3 = [x: number, y: number, z: number];
 export type Vec2 = [x: number, z: number];
-type Group = THREE.Object3D;
-type Material = THREE.Material;
+/** What a function adds its shapes to. */
+export type Group = THREE.Object3D;
+export const ORIGIN: Vec3 = [0, 0, 0];
 
-function withEdges(g: Group, geometry: THREE.BufferGeometry, mesh: THREE.Mesh, threshold?: number) {
+interface Shape {
+  material: THREE.Material;
+}
+/** A place, and a turn around the vertical axis. */
+export interface Turned {
+  /** The origin, if there is none. */
+  at?: Vec3;
+  /** Quarter turns. */
+  turns?: number;
+}
+export interface Box extends Shape {
+  size: [width: number, height: number, length: number];
+  /** Its middle. */
+  at: Vec3;
+  /** Draw dark lines on its edges. */
+  edges?: boolean;
+}
+export interface Cylinder extends Shape {
+  radius: number;
+  height: number;
+  /** Its middle. */
+  at: Vec3;
+}
+export interface Drum extends Shape {
+  radius: number;
+  bottom: number;
+  top: number;
+  /** Its middle on the ground. */
+  at: Vec2;
+  /** The number of its flat sides. */
+  sides?: number;
+}
+export interface Beam extends Shape {
+  from: Vec3;
+  to: Vec3;
+  width: number;
+}
+export interface Ramp extends Shape {
+  /** The corner at which it starts. */
+  at: Vec3;
+  length: number;
+  height: number;
+  width: number;
+  /** It goes down along x, and not up. */
+  down?: boolean;
+}
+export interface Ribbon extends Shape {
+  /** The points on its top. */
+  points: Vec3[];
+  width?: number;
+  thickness?: number;
+}
+
+function withEdges(group: Group, geometry: THREE.BufferGeometry, mesh: THREE.Mesh, threshold?: number) {
   const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, threshold), LINE.edge);
   lines.position.copy(mesh.position);
   lines.rotation.copy(mesh.rotation);
-  g.add(lines);
+  group.add(lines);
 }
 
-/** A box. x, y and z are its middle. */
-export function box(g: Group, w: number, h: number, l: number, x: number, y: number, z: number, m: Material, edges: boolean | number = false) {
-  const q = new THREE.BoxGeometry(w, h, l),
-    o = new THREE.Mesh(q, m);
-  o.position.set(x, y, z);
-  g.add(o);
-  if (edges) withEdges(g, q, o);
+/** A box. */
+export function box(group: Group, { size, at, material, edges = false }: Box) {
+  const q = new THREE.BoxGeometry(...size),
+    o = new THREE.Mesh(q, material);
+  o.position.set(...at);
+  group.add(o);
+  if (edges) withEdges(group, q, o);
 }
 
-/** A cylinder that stands up. x, y and z are its middle. */
-export function cylinder(g: Group, radius: number, h: number, x: number, y: number, z: number, m: Material) {
-  const q = new THREE.CylinderGeometry(radius, radius, h, 24),
-    o = new THREE.Mesh(q, m);
-  o.position.set(x, y, z);
-  g.add(o);
-  withEdges(g, q, o, 30);
+/** A cylinder that stands up. */
+export function cylinder(group: Group, { radius, height, at, material }: Cylinder) {
+  const q = new THREE.CylinderGeometry(radius, radius, height, 24),
+    o = new THREE.Mesh(q, material);
+  o.position.set(...at);
+  group.add(o);
+  withEdges(group, q, o, 30);
 }
 
-/** A cylinder with n flat sides, from height a to height b. */
-export function drum(g: Group, r: number, a: number, b: number, x: number, z: number, m: Material, n = 24) {
-  const q = new THREE.CylinderGeometry(r, r, b - a, n, 1, false, Math.PI / n),
-    o = new THREE.Mesh(q, m);
-  o.position.set(x, (a + b) / 2, z);
-  g.add(o);
-  withEdges(g, q, o, 30);
+/** A cylinder with flat sides, from one height to another. */
+export function drum(group: Group, { radius, bottom, top, at: [x, z], material, sides = 24 }: Drum) {
+  const q = new THREE.CylinderGeometry(radius, radius, top - bottom, sides, 1, false, Math.PI / sides),
+    o = new THREE.Mesh(q, material);
+  o.position.set(x, (bottom + top) / 2, z);
+  group.add(o);
+  withEdges(group, q, o, 30);
 }
 
-/** A square beam from a to b, w wide. */
-export function beam(g: Group, a: Vec3, b: Vec3, w: number, m: Material) {
-  const A = new THREE.Vector3(...a),
-    E = new THREE.Vector3(...b),
-    q = new THREE.BoxGeometry(w, w, A.distanceTo(E)),
+/** A square beam between two points. */
+export function beam(group: Group, { from, to, width, material }: Beam) {
+  const A = new THREE.Vector3(...from),
+    E = new THREE.Vector3(...to),
+    q = new THREE.BoxGeometry(width, width, A.distanceTo(E)),
     h = new THREE.Group();
-  h.add(new THREE.Mesh(q, m), new THREE.LineSegments(new THREE.EdgesGeometry(q), LINE.edge));
+  h.add(new THREE.Mesh(q, material), new THREE.LineSegments(new THREE.EdgesGeometry(q), LINE.edge));
   h.position.copy(A).add(E).multiplyScalar(0.5);
   h.lookAt(E);
-  g.add(h);
+  group.add(h);
 }
 
-/** A prism that goes up along x: length l, height h and width w. If down is true, it goes down. */
-export function ramp(g: Group, x: number, y: number, z: number, l: number, h: number, w: number, m: Material, down = false) {
-  const s = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(l, 0), new THREE.Vector2(down ? 0 : l, h)]),
-    q = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }),
-    o = new THREE.Mesh(q, m);
-  o.position.set(x, y, z);
-  g.add(o);
-  withEdges(g, q, o);
+/** A prism that goes up along x. */
+export function ramp(group: Group, { at, length, height, width, material, down = false }: Ramp) {
+  const s = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(length, 0), new THREE.Vector2(down ? 0 : length, height)]),
+    q = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: false }),
+    o = new THREE.Mesh(q, material);
+  o.position.set(...at);
+  group.add(o);
+  withEdges(group, q, o);
 }
 
-/** A thin box of lines around a space. x, y and z are its middle. */
-export function frame(g: Group, w: number, h: number, l: number, x: number, y: number, z: number) {
-  const f = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, l)), LINE.frame);
-  f.position.set(x, y, z);
-  g.add(f);
+/** A thin box of lines around a space. at is its middle. */
+export function frame(group: Group, { size, at }: Pick<Box, "size" | "at">) {
+  const f = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)), LINE.frame);
+  f.position.set(...at);
+  group.add(f);
   return f;
 }
 
-/** A group at a place, turned in quarter turns. */
-export function turned(g: Group, x: number, y: number, z: number, turns = 0) {
+/** Make a group at a place, turned in quarter turns. */
+export function turned(group: Group, { at = ORIGIN, turns = 0 }: Turned = {}) {
   const h = new THREE.Group();
-  h.position.set(x, y, z);
+  h.position.set(...at);
   h.rotation.y = (turns * Math.PI) / 2;
-  g.add(h);
+  group.add(h);
   return h;
 }
 
@@ -113,21 +167,21 @@ export function smooth(p: Vec2[]): Vec2[] {
   return o.filter((q, i) => !i || Math.hypot(q[0] - o[i - 1][0], q[1] - o[i - 1][1]) > 0.01);
 }
 
-/** The body of a belt: a flat bar along a path. The points are on its top. Returns nothing if the path has no length. */
-export function ribbon(g: Group, path: Vec3[], m: Material, width = 1.9, thick = 0.5) {
+/** The body of a belt: a flat bar along a path. */
+export function ribbon(group: Group, { points, material, width = 1.9, thickness = 0.5 }: Ribbon) {
   const pos: number[] = [],
     ix: number[] = [];
   let ox = width / 2,
     oz = 0;
-  path.forEach(([x, y, z], i) => {
-    const a = path[Math.max(0, i - 1)],
-      b = path[Math.min(path.length - 1, i + 1)],
+  points.forEach(([x, y, z], i) => {
+    const a = points[Math.max(0, i - 1)],
+      b = points[Math.min(points.length - 1, i + 1)],
       dx = b[0] - a[0],
       dz = b[2] - a[2],
       n = Math.hypot(dx, dz);
     // A part that goes straight up keeps the direction from before.
     if (n > 1e-6) [ox, oz] = [((-dz / n) * width) / 2, ((dx / n) * width) / 2];
-    pos.push(x + ox, y, z + oz, x - ox, y, z - oz, x - ox, y - thick, z - oz, x + ox, y - thick, z + oz);
+    pos.push(x + ox, y, z + oz, x - ox, y, z - oz, x - ox, y - thickness, z - oz, x + ox, y - thickness, z + oz);
     if (!i) return;
     const s = 4 * (i - 1);
     for (let k = 0; k < 4; k++) {
@@ -140,5 +194,5 @@ export function ribbon(g: Group, path: Vec3[], m: Material, width = 1.9, thick =
   q.setIndex(ix);
   const e = q.toNonIndexed();
   e.computeVertexNormals();
-  g.add(new THREE.Mesh(e, m));
+  group.add(new THREE.Mesh(e, material));
 }

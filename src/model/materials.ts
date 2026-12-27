@@ -9,17 +9,17 @@ const flat = (color: number, opacity = 1) =>
 const glow = (color: number) => new THREE.MeshBasicMaterial({ color });
 
 /** The kinds of machines that have a shape and a color of their own. */
-export type MachineKind = "e" | "f" | "c" | "a" | "n" | "r" | "b";
+export type MachineKind = "smelter" | "foundry" | "constructor" | "assembler" | "manufacturer" | "refinery" | "blender";
 
-/** The color of each machine: e = smelter, f = foundry, c = constructor, a = assembler, n = manufacturer, r = refinery, b = blender. */
+/** The color of each machine. */
 export const MACHINE_COLORS: Record<MachineKind, number> = {
-  e: 0xc04a30,
-  f: 0x8e4560,
-  c: 0xfa9549,
-  a: 0x2fb3a8,
-  n: 0x6c78e0,
-  r: 0xeeeef1,
-  b: 0xa8c256,
+  smelter: 0xc04a30,
+  foundry: 0x8e4560,
+  constructor: 0xfa9549,
+  assembler: 0x2fb3a8,
+  manufacturer: 0x6c78e0,
+  refinery: 0xeeeef1,
+  blender: 0xa8c256,
 };
 export const machineMaterial = Object.fromEntries(Object.entries(MACHINE_COLORS).map(([k, c]) => [k, flat(c)])) as Record<MachineKind, THREE.MeshLambertMaterial>;
 
@@ -36,13 +36,13 @@ export const MAT = {
   slabUpper: flat(0xc3c4c9, 0.35),
   /** The items on a belt. */
   item: flat(0x26272c),
-  conc: flat(0x74757f),
+  concrete: flat(0x74757f),
   path: flat(0xa9abb5),
   slate: flat(0x5f668c),
   // The FICSIT Foundation swatch, which a Painted Beam has when it is built.
   iron: flat(0x6b6b6e),
   post: flat(0x8f97c4),
-  or: flat(0xfa9549),
+  orange: flat(0xfa9549),
   soil: flat(0x57503f),
   roof: flat(0x565d85),
   light: glow(0xffe9c4),
@@ -50,12 +50,12 @@ export const MAT = {
   glass: flat(0xcfe8f5, 0.2),
   /** A wall or a roof that must not hide what is behind it. */
   wall: flat(0xb9c4d6, 0.13),
-  glassf: flat(0x9fc4d8, 0.5),
+  glassFloor: flat(0x9fc4d8, 0.5),
   tube: flat(0xdfeaf2, 0.3),
-  gen: flat(0x4f9e63),
-  ext: flat(0x6f8fb8),
+  generator: flat(0x4f9e63),
+  extractor: flat(0x6f8fb8),
   water: flat(0x3f7fb5, 0.45),
-  plat: flat(0x7d84ad),
+  platform: flat(0x7d84ad),
   steel: flat(0xc9ccd8),
 };
 export type MaterialName = keyof typeof MAT;
