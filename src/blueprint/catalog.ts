@@ -1,7 +1,7 @@
 // What each building of the game is: its name, its layer, and its shape.
 // data/buildings.json has the names and the sizes of the walls, floors and pillars from the documentation file of the game (Update 8).
 // The game does not list the sizes of the machines there. They are below, and a new building needs one line.
-import type { MachineKind, MaterialName, Vec3 } from "../model/index.js";
+import type { MachineKind, MaterialName } from "../model/index.js";
 import type * as parts from "../model/parts.js";
 import data from "./data/buildings.json" with { type: "json" };
 import { words } from "./names.js";
@@ -87,8 +87,6 @@ export interface Kind {
   name: string;
   layer: Layer;
   shape: Shape;
-  /** Where a wire joins it, if that is not the usual place for its shape. The places are from the wires of real save files. */
-  joint?: Vec3;
   /** Its size is a guess, because this list does not have the building. */
   guess?: boolean;
   /** This package knows nothing about it, thus its shape is only a small box. */
@@ -199,11 +197,11 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PowerSwitch: box(1, 1, 2, "power", "power"),
   PriorityPowerSwitch: box(1, 1, 2, "power", "power"),
   LightsControlPanel: box(1, 1, 2, "dark", "power"),
-  // Its light goes to +z, and the wire is at the back of its top.
-  StreetLight: { ...part("streetLight", "other", { direction: 1 }), joint: [0, 9.49, -1.73] },
-  FloodlightPole: { layer: "other", shape: { is: "pole", h: 24 }, joint: [-1.4, 7.8, 0] },
-  FloodlightWall: { layer: "other", shape: { is: "part", name: "floodlight", turn: 1 }, joint: [0.3, -0.9, 0] },
-  CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), joint: [0, -0.6, -6], guess: true },
+  // Its light goes to +z.
+  StreetLight: part("streetLight", "other", { direction: 1 }),
+  FloodlightPole: { layer: "other", shape: { is: "pole", h: 24 } },
+  FloodlightWall: { layer: "other", shape: { is: "part", name: "floodlight", turn: 1 } },
+  CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), guess: true },
   Ladder: box(0.2, 0.8, 2, "orange", "other"),
   RailroadTrack: { layer: "other", shape: { is: "rail" } },
 };
@@ -248,8 +246,8 @@ export function kindOf(type: string): Kind {
   if (has(/^(PowerLine|XmassLightsLine)/)) return is("power", { is: "wire" });
   if (has(/^Conveyor(Pole|Ceiling)/)) return is("belts", { is: "support" });
   if (has(/^(Pipe.*Support|HyperPole|HyperTubeWallSupport)/)) return is("pipes", { is: "support" });
-  if (has(/^PowerPoleWallDouble/)) return { ...is("power", { is: "box", w: 1.4, l: 0.8, h: 0.8, color: "power", mid: true }), joint: [0.7, 0, 0] };
-  if (has(/^PowerPoleWall/)) return { ...is("power", { is: "box", w: 1, l: 0.8, h: 0.8, color: "power", mid: true, back: true }), joint: [0.8, 0, 0] };
+  if (has(/^PowerPoleWallDouble/)) return is("power", { is: "box", w: 1.4, l: 0.8, h: 0.8, color: "power", mid: true });
+  if (has(/^PowerPoleWall/)) return is("power", { is: "box", w: 1, l: 0.8, h: 0.8, color: "power", mid: true, back: true });
   // Names such as 8x4 have the size of the building: its width and its height.
   const size = type.match(/_(\d+)x(\d+)/),
     h = row.h ?? (size ? +size[2] : undefined);

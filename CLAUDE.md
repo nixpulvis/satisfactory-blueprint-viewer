@@ -1,0 +1,34 @@
+# Satisfactory blueprint viewer (the library)
+
+A TypeScript library that reads Satisfactory blueprint files, draws them in 3D and plans factories with them. The README has the functions and the commands.
+
+Three apps in two repositories use it, so a change here can change all of them:
+
+- [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide): the guide and the standalone viewer page (`viewer.html`).
+- [satisfactory-composer](https://github.com/nixpulvis/satisfactory-composer): the tool that plans factories.
+
+## Where things are
+
+- `src/model`: machines, belts, pipes, other parts, and the viewer (camera, mouse, touch). It knows nothing about files.
+- `src/blueprint`: reads `.sbp`, `.sbpcfg` and `.sav` files. `catalog.ts` has the shape of each building, and `power.ts` has the places where wires join it.
+- `src/plan`: recipes, power, and how many copies a factory needs.
+- `tools`: scripts that make the data. Do not edit `src/blueprint/data/descriptions.json` or `src/plan/data/recipes.json` by hand.
+
+## The rules that matter most
+
+- Code that more than one app needs belongs here, and not in the apps. The code is idiomatic TypeScript with clear names and named options.
+- Models are simple and blocky. Do not style them more than the game does.
+- Sizes, places and directions come from the game's data or from saved blueprints. Mark what is a guess with `guess: true`.
+- Descriptions of items are the text of the game or the wiki, never our own.
+- Write rates as 30/min or 30 m³/min, and say what the numbers of a size mean.
+- The guide's models must stay the same or get strictly better.
+- No zoom buttons, and no blueprint editor in the browser.
+
+## Test and release
+
+- `npm test` runs the tests, builds, and opens the package in plain Node. Also run `npx prettier --check src test`, as GitHub does.
+- If you change a shape, look at a picture of it too.
+- Change `version` in `package.json`, commit, and push to `master`. Commits have no co-author or attribution lines.
+- The apps name the full hash of one commit here. In each app, run `npm run update-library` (see its README) and `npm test`, and then push. Each app goes live by itself after that.
+
+Known limits and ideas are in the [issues](https://github.com/nixpulvis/satisfactory-blueprint-viewer/issues). Those of the viewer page are in the issues of the guide.

@@ -3,6 +3,7 @@ import * as parts from "../model/parts.js";
 import * as THREE from "three";
 import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
+import { socket, wiring } from "./power.js";
 import type { Blueprint, Building } from "./read.js";
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
@@ -31,13 +32,6 @@ function surface(g: THREE.Object3D, [a, b, c, d]: [number, number, number, numbe
   q.setAttribute("position", new THREE.Float32BufferAttribute(faces.flat(2), 3));
   q.computeVertexNormals();
   g.add(new THREE.Mesh(q, m));
-}
-
-/** Where a wire joins a building, if the file does not say it. */
-function jointOf({ shape: s, joint }: Kind): Vec3 {
-  if (joint) return joint;
-  const h = s.is === "pole" ? s.h : s.is === "machine" ? s.h * 0.65 : s.is === "box" ? (s.mid ? 0 : s.h) : s.is === "blocks" ? s.h : s.is === "part" ? 8 : 1;
-  return [0, h, 0];
 }
 
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
@@ -195,8 +189,8 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
         });
       solids.push({ building, layer, parts });
     },
-    placed = new Map<string, THREE.Matrix4>(),
-    kinds = new Map<string, Kind>();
+    placed = new Map(buildings.map((b) => [b.id, new THREE.Matrix4().compose(V(b.position), new THREE.Quaternion(...b.rotation), V(b.scale))])),
+    power = wiring(buildings, placed);
   for (const b of buildings) {
     const kind = kindOf(b.type),
       l = layer(kind.layer),
@@ -204,23 +198,14 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     g.position.set(...b.position);
     g.quaternion.set(...b.rotation);
     g.scale.set(...b.scale);
-    g.updateMatrix();
-    placed.set(b.id, g.matrix.clone());
-    kinds.set(b.id, kind);
     still[kind.layer]!.add(g);
     // A belt is in the layer itself, and not in the group of the building.
     const others = l.children.length;
     shape(model, l, g, b, kind, moving, near);
+    const joints = power.joints.get(b.id);
+    if (joints) g.add(...joints.map((p) => socket(g, p)));
     solid(b, kind.layer, [g, ...l.children.slice(others)]);
     if (b.mod) for (const o of solids.at(-1)!.parts) o.material = modMaterial(b.mod);
-  }
-  // Most files have both ends of a wire. If not, a wire is at the place where it joins its second building. That gives the place on each type of building, and thus the first end too.
-  const wires = buildings.filter((b) => b.wire),
-    joint = new Map<string, THREE.Vector3>(),
-    typeOf = new Map(buildings.map((b) => [b.id, b.type]));
-  for (const { wire, position } of wires) {
-    const at = placed.get(wire![1]);
-    if (at) joint.set(typeOf.get(wire![1])!, V(position).applyMatrix4(at.clone().invert()));
   }
   const hang = (b: Building, from: Vec3, to: Vec3) => {
     const g = new THREE.Group(),
@@ -231,17 +216,7 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     parts.wire(thick, { from, to, radius: 0.3 });
     solid(b, "power", [thick]);
   };
-  for (const b of wires) {
-    const { wire, position, line } = b;
-    const at = placed.get(wire![0]);
-    if (line) {
-      hang(b, ...line);
-      continue;
-    }
-    if (!at) continue;
-    const from = (joint.get(typeOf.get(wire![0])!) ?? V(jointOf(kinds.get(wire![0])!))).clone().applyMatrix4(at);
-    hang(b, from.toArray() as Vec3, position);
-  }
+  for (const [b, [from, to]] of power.ends) hang(b, from.toArray(), to.toArray());
   for (const g of Object.values(still)) merge(g);
   const size = new THREE.Box3().setFromObject(model.root);
   for (const { parts } of solids) for (const o of parts) o.updateWorldMatrix(true, false);

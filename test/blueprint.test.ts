@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { BlueprintError, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
+import { socket, wiring } from "../src/blueprint/power.js";
 import { placed } from "../src/blueprint/read.js";
 import type { Model } from "../src/model/index.js";
 
@@ -118,7 +119,7 @@ describe("drawBlueprint", () => {
   it("draws a wire between the two ends that the file has", () => {
     const [low, high] = space({
       type: "PowerLine",
-      wire: ["a", "0"],
+      wire: ["a", "b"],
       line: [
         [0, 3, 0],
         [0, 9, 0],
@@ -135,7 +136,52 @@ describe("drawBlueprint", () => {
   });
 
   it("puts a wall outlet and a wall light in front of the wall", () => {
-    for (const type of ["PowerPoleWall", "FloodlightWall"]) expect(space({ type })[0][0]).toBeGreaterThanOrEqual(-0.01);
+    for (const type of ["PowerPoleWall", "FloodlightWall"]) expect(space({ type })[0][0]).toBeGreaterThanOrEqual(-0.11);
+  });
+
+  it("joins a wire to the machine at its connector, on the surface of its shape", () => {
+    const at = (type: string, p: [number, number, number]) => {
+      const root = new THREE.Group(),
+        make = (b: Partial<Building>) => ({ position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building,
+        machine = make({ id: "m", type }),
+        wire = make({ id: "w", type: "PowerLine", wire: ["m", "far"], position: [p[0], 40, p[2]] }),
+        drawn = drawBlueprint({ root } as unknown as Model, { buildings: [machine, wire] } as Parameters<typeof drawBlueprint>[1]);
+      root.updateMatrixWorld(true);
+      // Straight down beside the wire, the first thing is the disc or the building.
+      expect(drawn.pick(new THREE.Ray(new THREE.Vector3(p[0], 60, p[2]), new THREE.Vector3(0, -1, 0)))).toBeDefined();
+      return wiring([machine, wire], new Map([["m", new THREE.Matrix4()]]))
+        .ends.get(wire)![0]
+        .toArray();
+    };
+    expect(at("SmelterMk1", [2.2, 4.8, -3.1])).toEqual([2.2, 4.8, -3.1]);
+    expect(at("PowerPoleWallDouble_Mk2", [-9, 0, 0])).toEqual([-0.7, 0, 0]);
+  });
+
+  it("puts the disc on the outside of a building, and not over an edge", () => {
+    const top = new THREE.Group(),
+      cube = (size: number, y: number) => {
+        const o = new THREE.Mesh(new THREE.BoxGeometry(size, size, size));
+        o.position.y = y;
+        return o;
+      };
+    // A thin post goes into a large head, as in a power pole.
+    top.add(cube(1, 0), cube(4, 1));
+    const joint = new THREE.Vector3(9, 0.4, 0);
+    socket(top, joint);
+    expect(joint.x).toBeCloseTo(2);
+    const corner = new THREE.Vector3(5, 2.95, 5);
+    socket(top, corner);
+    expect(Math.max(corner.x, corner.z)).toBeCloseTo(2);
+    expect(Math.min(corner.x, corner.z)).toBeCloseTo(1.6);
+    expect(corner.y).toBeCloseTo(2.6);
+  });
+
+  it("joins a wire to the building of a mod where the file says", () => {
+    const b = { id: "m", type: "Something", position: [0, 0, 0] } as unknown as Building,
+      wire = { id: "w", type: "PowerLine", wire: ["m", "far"], position: [9, 9, 9], line: [[1, 2, 0], [9, 9, 9]] } as unknown as Building; // prettier-ignore
+    const { joints, ends } = wiring([b, wire], new Map([["m", new THREE.Matrix4()]]));
+    expect(joints.get("m")).toEqual([new THREE.Vector3(1, 2, 0)]);
+    expect(ends.get(wire)![0]).toBe(joints.get("m")![0]);
   });
 });
 

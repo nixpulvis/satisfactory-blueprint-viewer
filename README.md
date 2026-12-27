@@ -109,6 +109,8 @@ The buildings that are not machines are in `src/model/parts.ts`, and the basic s
 
 `src/blueprint/catalog.ts` says which shape each building has. A building that is not there appears as a box with `guess: true`. One line in `KNOWN` fixes that.
 
+`src/blueprint/power.ts` has the places where a power line can join each building. A black disc shows each one. `tools/joints.mjs` measures them in blueprints that the game saved.
+
 The names and the sizes in `src/blueprint/data` come from the documentation file of game Update 8. Newer buildings are in `catalog.ts`.
 
 What it does not do yet: the paint colors of a building do not show, and the directions of ramps, beams and signs are not checked against the game.
@@ -123,8 +125,10 @@ npm test        # reads real blueprint files
 npm run build
 ```
 
-To release a version, change `version` in `package.json`, commit, and add a tag such as `v0.2.0`. Then get it in the site: see the README of [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide).
+To release a version, change `version` in `package.json`, commit, and push. Then move the apps to that commit: see the README of [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide).
 
 The descriptions of the buildings are the text of the game. `tools/descriptions.mjs` gets them again after an update of the game, so do not edit them by hand.
 
-`LICENSES.txt` has the licenses of the works that this package uses. Satisfactory is a game of Coffee Stain Studios. This project is not connected to them.
+## License
+
+The license is MIT, see `LICENSE`. `LICENSES.txt` has the licenses of the works that this package uses. Satisfactory is a game of Coffee Stain Studios. This project is not connected to them.
