@@ -1,4 +1,4 @@
-import { MAT, PARTS, box, machine, merge, type Model, type Vec3 } from "../model/index.js";
+import { MAT, PARTS, box, machine, merge, type MaterialName, type Model, type Vec3 } from "../model/index.js";
 import * as THREE from "three";
 import { LAYERS, kindOf, type Kind, type Layer } from "./catalog.js";
 import type { Blueprint, Building } from "./read.js";
@@ -31,24 +31,45 @@ function surface(g: THREE.Object3D, [a, b, c, d]: [number, number, number, numbe
   g.add(new THREE.Mesh(q, m));
 }
 
-/** The height at which a wire joins a building, if no wire of the blueprint shows it. */
-function wireHeight({ shape: s }: Kind) {
-  return s.is === "pole" ? s.h : s.is === "machine" ? s.h * 0.65 : s.is === "box" ? (s.mid ? 0 : s.h) : s.is === "part" ? 8 : 1;
+/** Where a wire joins a building, if the file does not say it. */
+function jointOf({ shape: s, joint }: Kind): Vec3 {
+  if (joint) return joint;
+  const h = s.is === "pole" ? s.h : s.is === "machine" ? s.h * 0.65 : s.is === "box" ? (s.mid ? 0 : s.h) : s.is === "blocks" ? s.h : s.is === "part" ? 8 : 1;
+  return [0, h, 0];
 }
+
+/** A cable between two points. A cable hangs down more if its ends are farther apart, and one that goes straight up does not hang. */
+function cable(g: THREE.Object3D, a: Vec3, b: Vec3) {
+  const [from, to] = [V(a), V(b)],
+    flat = Math.hypot(b[0] - a[0], b[2] - a[2]),
+    middle = from.clone().add(to).divideScalar(2);
+  if (from.distanceTo(to) < 0.01) return;
+  middle.y -= Math.min(3, flat * 0.08);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 12, 0.08, 5), MAT.path));
+}
+
+/** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
+const painted = (b: Building, usual: MaterialName) => MAT[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "or" : usual];
 
 function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: boolean) {
   switch (s.is) {
     case "machine":
       return machine(g, { k: s.kind, x: 0, z: 0, w: s.w, l: s.l, h: s.h }, 0);
     case "box":
-      return box(g, s.w, s.h, s.l, 0, s.mid ? 0 : s.h / 2, 0, MAT[s.color], 1);
+      return box(g, s.w, s.h, s.l, s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0, MAT[s.color], 1);
+    case "blocks":
+      for (const [x0, y0, z0, x1, y1, z1, m] of s.list) box(g, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, MAT[m], 1);
+      return;
+    case "railing":
+      return PARTS.rail(g, 0, -s.l / 2, 0, s.l / 2, 0);
     case "floor":
-      return box(g, s.w, s.h, s.l, 0, 0, 0, s.glass ? MAT.glassf : MAT.slab, 1);
+      return box(g, s.w, s.h, s.l, 0, 0, 0, s.glass ? MAT.glassf : painted(b, "slab"), 1);
     case "wall":
       return box(g, 0.3, s.h, s.w, 0, s.h / 2, 0, s.window ? MAT.glass : MAT.wall, 1);
     case "slope":
       return surface(g, s.corners, s.solid, s.solid ? MAT.slab : MAT.wall);
     case "part":
+      g.rotateY(((s.turn ?? 0) * Math.PI) / 2);
       return (PARTS[s.name] as (g: THREE.Object3D, x: number, y: number, z: number, ...a: any[]) => void)(g, 0, 0, 0, ...(s.args ?? []));
     case "pole":
       return PARTS.pole(g, 0, 0, 0, s.h);
@@ -58,8 +79,8 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
       return box(g, 0.4, 0.2, 2, 0, h, 0, MAT.post);
     }
     case "beam": {
-      const h = b.length ?? 4;
-      return box(g, 1, h, 1, 0, h / 2, 0, MAT.iron, 1);
+      const l = b.length ?? 4;
+      return box(g, l, s.w, s.w, l / 2, 0, 0, painted(b, "iron"), 1);
     }
     case "lift": {
       // The start of a lift can be its top.
@@ -123,7 +144,7 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     still[kind.layer]!.add(g);
     shape(model, l, g, b, kind, moving);
   }
-  // A wire is saved at the place where it joins its second building. That gives the place on each type of building, and thus the first end too.
+  // Most files have both ends of a wire. If not, a wire is at the place where it joins its second building. That gives the place on each type of building, and thus the first end too.
   const wires = buildings.filter((b) => b.wire),
     joint = new Map<string, THREE.Vector3>(),
     typeOf = new Map(buildings.map((b) => [b.id, b.type]));
@@ -131,11 +152,15 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     const at = placed.get(wire![1]);
     if (at) joint.set(typeOf.get(wire![1])!, V(position).applyMatrix4(at.clone().invert()));
   }
-  for (const { wire, position } of wires) {
+  for (const { wire, position, line } of wires) {
     const at = placed.get(wire![0]);
+    if (line) {
+      cable(still.power!, ...line);
+      continue;
+    }
     if (!at) continue;
-    const from = (joint.get(typeOf.get(wire![0])!) ?? new THREE.Vector3(0, wireHeight(kinds.get(wire![0])!), 0)).clone().applyMatrix4(at);
-    PARTS.wire(still.power!, from.toArray() as Vec3, position);
+    const from = (joint.get(typeOf.get(wire![0])!) ?? V(jointOf(kinds.get(wire![0])!))).clone().applyMatrix4(at);
+    cable(still.power!, from.toArray() as Vec3, position);
   }
   for (const g of Object.values(still)) merge(g);
   const size = new THREE.Box3().setFromObject(model.root);

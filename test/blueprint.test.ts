@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BlueprintError, countBuildings, countRecipes, curve, kindOf, readBlueprint } from "../src/blueprint/index.js";
+import * as THREE from "three";
+import { BlueprintError, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
+import { placed } from "../src/blueprint/read.js";
+import type { Model } from "../src/model/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -89,4 +92,54 @@ it("counts the machines of each recipe and clock speed", () => {
 
 it("gives a building that it does not know a name", () => {
   expect(kindOf("Something_New_Mk2")).toMatchObject({ layer: "other", guess: true });
+});
+
+describe("drawBlueprint", () => {
+  // The space that some buildings take: its low corner and its high corner.
+  const space = (...buildings: Partial<Building>[]) => {
+      const all = buildings.map((b, i) => ({ id: String(i), type: "", position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building),
+        { size } = drawBlueprint({ root: new THREE.Group() } as unknown as Model, { buildings: all } as Parameters<typeof drawBlueprint>[1]);
+      return [size.min, size.max].map((v) => v.toArray().map((n) => Math.round(n * 100) / 100 + 0));
+    },
+    half = Math.SQRT1_2;
+
+  it("draws a beam along x, with its origin in the middle of its end", () => {
+    expect(space({ type: "Beam_Painted", length: 15 })).toEqual([
+      [0, -0.5, -0.5],
+      [15, 0.5, 0.5],
+    ]);
+    // This is how the game saves a post that goes down from a floor.
+    expect(space({ type: "Beam_Painted", length: 15, position: [0, 15, 0], rotation: [0, 0, -half, half] })).toEqual([
+      [-0.5, 0, -0.5],
+      [0.5, 15, 0.5],
+    ]);
+  });
+
+  it("draws a wire between the two ends that the file has", () => {
+    const [low, high] = space({
+      type: "PowerLine",
+      wire: ["a", "0"],
+      line: [
+        [0, 3, 0],
+        [0, 9, 0],
+      ],
+    });
+    expect([low[1], high[1]]).toEqual([3, 9]);
+  });
+
+  it("joins a wire to the back of a street light if the file has no ends", () => {
+    const light = space({ type: "StreetLight" }),
+      both = space({ type: "StreetLight", id: "a" }, { type: "PowerLine", wire: ["a", "b"], position: [0, 9.49, -20] });
+    expect(light[1][2]).toBeGreaterThan(6);
+    expect(both[0][2]).toBeCloseTo(-20, 0);
+  });
+
+  it("puts a wall outlet and a wall light in front of the wall", () => {
+    for (const type of ["PowerPoleWall", "FloodlightWall"]) expect(space({ type })[0][0]).toBeGreaterThanOrEqual(-0.01);
+  });
+});
+
+it("finds a place that is relative to a building", () => {
+  const p = placed({ position: [1, 2, 3], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }, [1, 0, 0]);
+  [1, 2, 2].forEach((v, i) => expect(p[i]).toBeCloseTo(v));
 });

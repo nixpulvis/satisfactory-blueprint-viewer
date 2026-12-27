@@ -1,7 +1,7 @@
 // What each building of the game is: its name, its layer, and its shape.
 // data/buildings.json has the names and the sizes of the walls, floors and pillars from the documentation file of the game (Update 8).
 // The game does not list the sizes of the machines there. They are below, and a new building needs one line.
-import type { MachineKind } from "../model/index.js";
+import type { MachineKind, MaterialName, Vec3 } from "../model/index.js";
 import data from "./data/buildings.json";
 import { words } from "./names.js";
 
@@ -30,6 +30,8 @@ export type Shape =
       h: number;
       color: "or" | "slate" | "gen" | "ext" | "steel" | "plat" | "conc" | "splitter" | "power" | "dark" | "light" | "alien";
       mid?: boolean;
+      /** The origin is the back of the box, and the box goes along x from there. */
+      back?: boolean;
     }
   /** A floor, 8 m or 4 m wide. */
   | { is: "floor"; w: number; l: number; h: number; glass?: boolean }
@@ -37,11 +39,20 @@ export type Shape =
   /** A surface over a square, from the heights of its corners: -x -z, +x -z, +x +z, -x +z. solid fills the space below it. */
   | { is: "slope"; corners: [number, number, number, number]; solid: boolean }
   /** A part of the library, such as coal. */
-  | { is: "part"; name: "coal" | "fuel" | "cont" | "depot" | "tank" | "sink" | "miner" | "ext" | "lamp" | "flood"; args?: unknown[] }
+  | {
+      is: "part";
+      name: "coal" | "fuel" | "cont" | "depot" | "tank" | "sink" | "miner" | "ext" | "lamp" | "flood";
+      args?: unknown[];
+      /** Quarter turns that bring its front from +z to +x. */ turn?: number;
+    }
   | { is: "pole"; h: number }
   | { is: "support" }
-  /** A beam that goes up from its origin. The player sets its length. */
-  | { is: "beam" }
+  /** A beam that goes from its origin along x. The origin is the middle of its end, and w is how thick it is. The player sets its length. */
+  | { is: "beam"; w: number }
+  /** Some boxes, for a building with a front. Each one has its two corners and its material. */
+  | { is: "blocks"; h: number; list: [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: MaterialName][] }
+  /** A railing along z. */
+  | { is: "railing"; l: number }
   | { is: "belt"; mark: number }
   | { is: "lift"; mark: number }
   | { is: "pipe" | "tube" | "rail" | "wire" };
@@ -50,6 +61,8 @@ export interface Kind {
   name: string;
   layer: Layer;
   shape: Shape;
+  /** Where a wire joins it, if that is not the usual place for its shape. The places are from the wires of real save files. */
+  joint?: Vec3;
   /** Its size is a guess, because this list does not have the building. */
   guess?: boolean;
 }
@@ -77,6 +90,8 @@ const part = (name: Extract<Shape, { is: "part" }>["name"], layer: Layer = "mach
   shape: { is: "part", name, args },
 });
 
+const blocks = (h: number, list: Extract<Shape, { is: "blocks" }>["list"]): Partial<Kind> => ({ layer: "machines", shape: { is: "blocks", h, list } });
+
 const KNOWN: Record<string, Partial<Kind>> = {
   SmelterMk1: machine("e", 5, 10, 8.5),
   FoundryMk1: machine("f", 10, 10, 9),
@@ -102,10 +117,23 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PipeStorageTank: box(6, 6, 8, "ext"),
   IndustrialTank: part("tank"),
   ResourceSink: part("sink"),
-  ResourceSinkShop: box(4, 6, 5, "or"),
-  Mam: box(5, 9, 4, "steel"),
+  // The front of these three is at -x.
+  ResourceSinkShop: blocks(5, [
+    [-2, 0, -3, 2, 0.6, 3, "dark"],
+    [-1, 0.6, -2.8, 1.8, 5, 2.8, "or"],
+    [-1.1, 1.6, -1.8, -1, 4, 1.8, "light"],
+  ]),
+  Mam: blocks(5, [
+    [-2.5, 0, -4.5, 3.4, 0.8, 4.5, "dark"],
+    [-0.1, 0.8, -4.2, 3.2, 5, 4.2, "steel"],
+    [-0.2, 1.6, -2.3, -0.1, 4, 2.3, "light"],
+  ]),
   WorkBench: box(4, 3, 3, "steel"),
-  Workshop: box(5, 4, 4, "steel"),
+  Workshop: blocks(5.5, [
+    [-3, 0, -5, 3, 0.8, 5, "dark"],
+    [0, 0.8, -4.7, 2.8, 5.5, 4.7, "slate"],
+    [-2.6, 0.8, -4.7, 0, 1.3, 4.7, "or"],
+  ]),
   ConveyorAttachmentSplitter: box(4, 4, 2, "splitter", "belts", true),
   ConveyorAttachmentMerger: box(4, 4, 2, "splitter", "belts", true),
   ConveyorAttachmentMergerPriority: { name: "Priority Merger", ...box(4, 4, 2, "splitter", "belts", true) },
@@ -118,16 +146,18 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PipelineFlowIndicator: { name: "Pipeline Flow Indicator", ...box(0.6, 0.6, 0.6, "light", "pipes", true) },
   PipeHyperStart: box(3, 2, 3, "or", "pipes", true),
   PowerPoleMk1: { layer: "power", shape: { is: "pole", h: 7 } },
-  PowerPoleMk2: { layer: "power", shape: { is: "pole", h: 9 } },
-  PowerPoleMk3: { layer: "power", shape: { is: "pole", h: 11 } },
+  PowerPoleMk2: { layer: "power", shape: { is: "pole", h: 7.6 } },
+  PowerPoleMk3: { layer: "power", shape: { is: "pole", h: 8.9 } },
   PowerTower: { name: "Power Tower", layer: "power", shape: { is: "pole", h: 26 } },
   PowerTowerPlatform: { name: "Power Tower Platform", layer: "power", shape: { is: "pole", h: 26 } },
   PowerSwitch: box(1, 1, 2, "power", "power"),
   PriorityPowerSwitch: box(1, 1, 2, "power", "power"),
   LightsControlPanel: box(1, 1, 2, "dark", "power"),
-  StreetLight: part("lamp", "other", [0]),
-  FloodlightPole: { layer: "other", shape: { is: "pole", h: 24 } },
-  CeilingLight: box(2, 2, 1, "light", "other", true),
+  // Its light goes to +z, and the wire is at the back of its top.
+  StreetLight: { ...part("lamp", "other", [1]), joint: [0, 9.49, -1.73] },
+  FloodlightPole: { layer: "other", shape: { is: "pole", h: 24 }, joint: [-1.4, 7.8, 0] },
+  FloodlightWall: { layer: "other", shape: { is: "part", name: "flood", turn: 1 }, joint: [0.3, -0.9, 0] },
+  CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), joint: [0, -0.6, -6], guess: true },
   Ladder: box(0.2, 0.8, 2, "or", "other"),
   RailroadTrack: { layer: "other", shape: { is: "rail" } },
 };
@@ -172,7 +202,8 @@ export function kindOf(type: string): Kind {
   if (has(/^(PowerLine|XmassLightsLine)/)) return is("power", { is: "wire" });
   if (has(/^Conveyor(Pole|Ceiling)/)) return is("belts", { is: "support" });
   if (has(/^(Pipe.*Support|HyperPole|HyperTubeWallSupport)/)) return is("pipes", { is: "support" });
-  if (has(/^PowerPoleWall/)) return is("power", { is: "box", w: 0.4, l: 0.8, h: 0.8, color: "power", mid: true });
+  if (has(/^PowerPoleWallDouble/)) return { ...is("power", { is: "box", w: 1.4, l: 0.8, h: 0.8, color: "power", mid: true }), joint: [0.7, 0, 0] };
+  if (has(/^PowerPoleWall/)) return { ...is("power", { is: "box", w: 1, l: 0.8, h: 0.8, color: "power", mid: true, back: true }), joint: [0.8, 0, 0] };
   // Names such as 8x4 have the size of the building: its width and its height.
   const size = type.match(/_(\d+)x(\d+)/),
     h = row.h ?? (size ? +size[2] : undefined);
@@ -200,8 +231,10 @@ export function kindOf(type: string): Kind {
     return is("floors", { is: "box", w, l, h: up, color: "conc", mid: true });
   }
   if (has(/^(Walkway|Catwalk)/)) return is("floors", { is: "box", w: 4, l: 4, h: 0.4, color: "slate", mid: true }, has(/Ramp|Stairs/));
-  if (has(/^(Fence|Railing|Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "or" });
-  if (has(/^Beam/)) return is("floors", { is: "beam" }, true);
+  if (has(/^(Fence|Railing)/)) return is("floors", { is: "railing", l: row.w ?? 4 });
+  if (has(/^(Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "or" });
+  if (has(/^Beam_Connector/)) return is("floors", { is: "box", w: 1.1, l: 1.1, h: 1.1, color: "or", mid: true });
+  if (has(/^Beam/)) return is("floors", { is: "beam", w: row.w ?? (has(/Cable/) ? 0.3 : 1) }, !row.w);
   if (has(/^StandaloneWidgetSign/)) {
     const [w, up] = SIGNS[type.replace("StandaloneWidgetSign_", "")] ?? [2, 1];
     return is("other", { is: "box", w: 0.15, l: w, h: up, color: "or", mid: true }, true);
