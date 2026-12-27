@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MAT, beltMaterial } from "./materials.js";
-import { box, chain, ribbon, type Vec3 } from "./shapes.js";
+import { box, chain, ribbon, type Group, type Vec2, type Vec3 } from "./shapes.js";
 
 /** The shape of the items on a belt. All models share it, thus nothing may dispose it. */
 export const itemShape = new THREE.BoxGeometry(0.9, 0.7, 0.9);
@@ -12,6 +12,29 @@ export interface BeltStyle {
   moving?: boolean;
   /** Draw a pipe in place of a belt. */
   pipe?: boolean;
+}
+
+/** A lift from one height to another, which does not change. */
+export interface Lift extends BeltStyle {
+  at: Vec2;
+  bottom: number;
+  top: number;
+}
+
+/** A lift between the two decks. */
+export interface DeckLift extends BeltStyle {
+  at: Vec2;
+  /** The items go down. */
+  down: boolean;
+}
+
+/** The plate with the name of a blueprint. */
+export interface NameStamp {
+  name: string;
+  /** The middle of its top, in its group. */
+  at: Vec3;
+  /** Its size on the ground. */
+  size: number;
 }
 
 /** A plate with a text. It is a normal element on top of the picture, and the viewer puts it where it does not cover others. */
@@ -71,23 +94,23 @@ export class Model {
   readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean }[] = [];
   readonly items: { o: THREE.Mesh; path: Vec3[]; far: number[]; length: number; start: number }[] = [];
   readonly riders: { o: THREE.Mesh; path: THREE.CurvePath<THREE.Vector3>; length: number; start: number; once: boolean }[] = [];
-  private stamps: { name: string; o: THREE.Object3D; at: Vec3; size: number }[] = [];
+  private readonly stamps: (NameStamp & { group: Group })[] = [];
 
   constructor(private readonly plates: HTMLElement) {}
 
   /** Note a part for the legend. */
-  note(name: string | false | undefined, g: THREE.Object3D) {
-    if (name) this.parts.push([name, g]);
+  note(name: string | false | undefined, group: Group) {
+    if (name) this.parts.push([name, group]);
   }
 
-  private noteBelt(g: THREE.Object3D, { pipe, mark = 1 }: BeltStyle) {
-    this.note(pipe ? "pipe" : "mk" + mark, g);
+  private noteBelt(group: Group, { pipe, mark = 1 }: BeltStyle) {
+    this.note(pipe ? "pipe" : "mk" + mark, group);
   }
 
   /** A belt or a pipe along a path. The points are on its top. */
-  belt(g: THREE.Object3D, path: Vec3[], style: BeltStyle = {}) {
-    this.noteBelt(g, style);
-    ribbon(g, path, style.pipe ? MAT.pipe : beltMaterial(style.mark ?? 1));
+  belt(group: Group, path: Vec3[], style: BeltStyle = {}) {
+    this.noteBelt(group, style);
+    ribbon(group, { points: path, material: style.pipe ? MAT.pipe : beltMaterial(style.mark ?? 1) });
     if (style.pipe || !style.moving) return;
     const far = [0];
     for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(...path[i].map((v, k) => v - path[i - 1][k])));
@@ -95,50 +118,50 @@ export class Model {
       n = Math.max(1, Math.round(length / 3));
     for (let i = 0; i < n; i++) {
       const o = new THREE.Mesh(itemShape, MAT.item);
-      g.add(o);
+      group.add(o);
       this.items.push({ o, path, far, length, start: i / n });
     }
   }
 
   /** A lift between the two decks. It gets longer when the decks move apart. */
-  deckLift(g: THREE.Object3D, x: number, z: number, down: boolean, style: BeltStyle = {}) {
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-    g.add(group);
-    this.noteBelt(group, style);
+  deckLift(group: Group, { at: [x, z], down, ...style }: DeckLift) {
+    const lift = new THREE.Group();
+    lift.position.set(x, 0, z);
+    group.add(lift);
+    this.noteBelt(lift, style);
     const sides = [-0.85, 0.85].map((a) => {
         const o = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1, 1.8), style.pipe ? MAT.pipe : beltMaterial(style.mark ?? 1));
         o.position.x = a;
-        group.add(o);
+        lift.add(o);
         return o;
       }),
       items = (style.pipe || !style.moving ? [] : [0, 1, 2, 3]).map(() => {
         const o = new THREE.Mesh(itemShape, MAT.item);
-        group.add(o);
+        lift.add(o);
         return o;
       });
-    this.lifts.push({ group, sides, items, down });
+    this.lifts.push({ group: lift, sides, items, down });
   }
 
-  /** A lift from height lo to height hi, which does not change. */
-  lift(g: THREE.Object3D, x: number, z: number, lo: number, hi: number, style: BeltStyle = {}) {
-    this.noteBelt(g, style);
+  /** A lift that does not change. */
+  lift(group: Group, { at: [x, z], bottom, top, ...style }: Lift) {
+    this.noteBelt(group, style);
     const m = style.pipe ? MAT.pipe : beltMaterial(style.mark ?? 1);
-    [-0.85, 0.85].forEach((k) => box(g, 0.25, hi - lo, 1.8, x + k, (hi + lo) / 2, z, m));
+    [-0.85, 0.85].forEach((k) => box(group, { size: [0.25, top - bottom, 1.8], at: [x + k, (top + bottom) / 2, z], material: m }));
     if (style.pipe || !style.moving) return;
     for (let k = 0; k < 2; k++) {
       const o = new THREE.Mesh(itemShape, MAT.item);
-      o.position.set(x, lo + 1.5 + k * 2.2, z);
-      g.add(o);
+      o.position.set(x, bottom + 1.5 + k * 2.2, z);
+      group.add(o);
     }
   }
 
   /** A person that rides through a tube. once is true if the person does not come back. */
-  rider(g: THREE.Object3D, points: Vec3[], once = false) {
+  rider(group: Group, points: Vec3[], once = false) {
     const path = chain(points),
-      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MAT.or);
+      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MAT.orange);
     o.scale.z = 1.8;
-    g.add(o);
+    group.add(o);
     this.riders.push({ o, path, length: path.getLength(), start: this.riders.length * 9, once });
   }
 
@@ -165,9 +188,9 @@ export class Model {
     });
   }
 
-  /** Give a blueprint in the model a plate with its name. at is the middle of its top in the group o, and size is its size on the ground. */
-  nameStamp(name: string, o: THREE.Object3D, at: Vec3, size: number) {
-    this.stamps.push({ name, o, at, size });
+  /** Give a blueprint in the model a plate with its name. */
+  nameStamp(group: Group, stamp: NameStamp) {
+    this.stamps.push({ ...stamp, group });
   }
 
   /** The viewer calls this when the model is complete, because the plates need the final places of the groups. */
@@ -175,7 +198,7 @@ export class Model {
     this.root.updateMatrixWorld(true);
     const n: Record<string, number> = {};
     this.stamps.forEach((s) => (n[s.name] = (n[s.name] || 0) + 1));
-    this.stamps.forEach(({ name, o, at, size }) => this.label(name, o.localToWorld(new THREE.Vector3(...at)).toArray() as Vec3, { stamp: { size, n: n[name] } }));
+    this.stamps.forEach(({ name, group, at, size }) => this.label(name, group.localToWorld(new THREE.Vector3(...at)).toArray() as Vec3, { stamp: { size, n: n[name] } }));
   }
 
   dispose() {
@@ -188,7 +211,7 @@ export class Model {
 
   /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the decks. */
   pose(time: number, gap: number) {
-    this.ups.forEach((g) => (g.position.y = gap));
+    this.ups.forEach((group) => (group.position.y = gap));
     const lo = 1.6,
       hi = 12.6 + gap;
     this.lifts.forEach((l) => {

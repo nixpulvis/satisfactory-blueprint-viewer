@@ -52,7 +52,19 @@ const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categori
 
 ## Draw your own model
 
-In `build`, add parts to `model.root`. `machine`, `PARTS`, `box` and the other shapes are in `src/model`. All sizes are in meters, and y is up.
+In `build`, add parts to `model.root`. Each function takes the group first, and then its options:
+
+```ts
+import { MAT, box, machine, powerPole, type Model } from "satisfactory-blueprint-viewer/model";
+
+function build({ root }: Model) {
+  box(root, { size: [32, 1, 32], at: [16, 0.5, 16], material: MAT.slab, edges: true });
+  machine(root, { kind: "constructor", at: [8, 1, 16], width: 8, length: 10, height: 8.5 });
+  powerPole(root, { at: [16, 1, 16], height: 7 });
+}
+```
+
+The buildings that are not machines are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
 
 ## Add a building
 

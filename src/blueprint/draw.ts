@@ -1,6 +1,7 @@
-import { MAT, PARTS, box, machine, merge, type MaterialName, type Model, type Vec3 } from "../model/index.js";
+import { MAT, ORIGIN, box, machine, merge, type MaterialName, type Model, type Vec3 } from "../model/index.js";
+import * as parts from "../model/parts.js";
 import * as THREE from "three";
-import { LAYERS, kindOf, type Kind, type Layer, type PartArgs, type PartName, type PartShape } from "./catalog.js";
+import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape } from "./catalog.js";
 import type { Blueprint, Building } from "./read.js";
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
@@ -49,49 +50,50 @@ function cable(g: THREE.Object3D, a: Vec3, b: Vec3) {
 }
 
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
-const painted = (b: Building, usual: MaterialName) => MAT[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "or" : usual];
+const painted = (b: Building, usual: MaterialName) => MAT[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
 
-// The same list, in a form that tells TypeScript which arguments belong to which part.
-const PART: { [K in PartName]: (g: THREE.Object3D, x: number, y: number, z: number, ...args: PartArgs<K>) => void } = PARTS;
-function part<K extends PartName>(g: THREE.Object3D, { name, args }: PartShape<K>) {
-  PART[name](g, 0, 0, 0, ...args);
+// The same functions, in a form that tells TypeScript which options belong to which part.
+const PART: { [K in PartName]: (g: THREE.Object3D, options?: PartOptions<K>) => void } = parts;
+function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShape<K>) {
+  PART[name](g, options);
 }
 
 function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: boolean) {
   switch (s.is) {
     case "machine":
-      return machine(g, { k: s.kind, x: 0, z: 0, w: s.w, l: s.l, h: s.h }, 0);
+      return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
     case "box":
-      return box(g, s.w, s.h, s.l, s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0, MAT[s.color], 1);
+      return box(g, { size: [s.w, s.h, s.l], at: [s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0], material: MAT[s.color], edges: true });
     case "blocks":
-      for (const [x0, y0, z0, x1, y1, z1, m] of s.list) box(g, x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, MAT[m], 1);
+      for (const [x0, y0, z0, x1, y1, z1, m] of s.list)
+        box(g, { size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], material: MAT[m], edges: true });
       return;
     case "railing":
-      return PARTS.rail(g, 0, -s.l / 2, 0, s.l / 2, 0);
+      return parts.railing(g, { from: [0, 0, -s.l / 2], to: [0, 0, s.l / 2] });
     case "floor":
-      return box(g, s.w, s.h, s.l, 0, 0, 0, s.glass ? MAT.glassf : painted(b, "slab"), 1);
+      return box(g, { size: [s.w, s.h, s.l], at: [0, 0, 0], material: s.glass ? MAT.glassFloor : painted(b, "slab"), edges: true });
     case "wall":
-      return box(g, 0.3, s.h, s.w, 0, s.h / 2, 0, s.window ? MAT.glass : MAT.wall, 1);
+      return box(g, { size: [0.3, s.h, s.w], at: [0, s.h / 2, 0], material: s.window ? MAT.glass : MAT.wall, edges: true });
     case "slope":
       return surface(g, s.corners, s.solid, s.solid ? MAT.slab : MAT.wall);
     case "part":
       g.rotateY(((s.turn ?? 0) * Math.PI) / 2);
       return part(g, s);
     case "pole":
-      return PARTS.pole(g, 0, 0, 0, s.h);
+      return parts.powerPole(g, { height: s.h });
     case "support": {
       const h = b.length ?? 1;
-      box(g, 0.4, Math.max(h, 0.2), 0.4, 0, h / 2, 0, MAT.post);
-      return box(g, 0.4, 0.2, 2, 0, h, 0, MAT.post);
+      box(g, { size: [0.4, Math.max(h, 0.2), 0.4], at: [0, h / 2, 0], material: MAT.post });
+      return box(g, { size: [0.4, 0.2, 2], at: [0, h, 0], material: MAT.post });
     }
     case "beam": {
       const l = b.length ?? 4;
-      return box(g, l, s.w, s.w, l / 2, 0, 0, painted(b, "iron"), 1);
+      return box(g, { size: [l, s.w, s.w], at: [l / 2, 0, 0], material: painted(b, "iron"), edges: true });
     }
     case "lift": {
       // The start of a lift can be its top.
       const [a, e] = [0, b.top?.[1] ?? 4].sort((x, y) => x - y);
-      return model.lift(g, 0, 0, a - 0.5, e + 0.5, { mark: s.mark, moving: true });
+      return model.lift(g, { at: [0, 0], bottom: a - 0.5, top: e + 0.5, mark: s.mark, moving: true });
     }
     case "belt":
       // The items on a belt are not a part of the group, because that group becomes one part.
@@ -110,7 +112,7 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
       }
       return;
     case "rail":
-      if (b.path && b.path.length > 1) PARTS.rails(g, b.path);
+      if (b.path && b.path.length > 1) parts.railway(g, { points: b.path });
       return;
   }
 }
