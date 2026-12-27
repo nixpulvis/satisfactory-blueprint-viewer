@@ -38,6 +38,23 @@ export async function open(file: File) {
 
 `readBlueprint` also takes the content of the `.sbpcfg` file, for the description. `countBuildings` and `countRecipes` make lists of what is in a blueprint, and `drawn.layers` has one group for each layer, so a page can hide the walls or the belts.
 
+### Tell what a building is
+
+`createViewer` tells a page where the mouse is and where the person clicks or taps, `drawn.pick` finds the building there, and `describeBuilding` tells what it is.
+
+```ts
+const viewer = createViewer(box, {
+  onHover: (at) => drawn.mark("hover", at && drawn.pick(at.ray)),
+  onClick(at) {
+    const building = drawn.pick(at.ray);
+    drawn.mark("chosen", building);
+    if (building) console.log(describeBuilding(building, blueprint)); // its name, purpose, recipe, power, size and more
+  },
+});
+```
+
+A building of a mod has the name of the mod, and all buildings of that mod have one color. `describeBuilding` then gives what the file says about it.
+
 ## Group blueprints as in the game
 
 The game keeps the categories of the build menu in the save file (`.sav`), and not in the files of the blueprints. `readCategories` finds them, also in a large save, because it opens only the part of the file that has them.

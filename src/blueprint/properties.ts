@@ -10,6 +10,9 @@ export interface XYZ {
 /** One field of something that can be anything. */
 const field = (o: unknown, name: string): unknown => (typeof o === "object" && o !== null ? (o as Record<string, unknown>)[name] : undefined);
 
+/** The names of the properties that an object has. */
+export const namesOf = (o: unknown): string[] => Object.keys((field(o, "properties") as object | undefined) ?? {});
+
 /** The value of a property. o is what has the property: a building, or a value with properties of its own. */
 export function valueOf(o: unknown, name: string): unknown {
   const property = field(field(o, "properties"), name);

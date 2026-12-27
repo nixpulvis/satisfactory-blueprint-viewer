@@ -70,6 +70,41 @@ export const LINE = {
   frame: new THREE.LineBasicMaterial({ color: 0xf0f1f5, transparent: true, opacity: 0.85 }),
 };
 
+const mods: Record<string, THREE.Material> = {};
+/** The color of the buildings of a mod, from its name. It is between teal and pink, because the usual buildings are orange, yellow, green or gray. */
+export function modColor(mod: string): number {
+  let n = 0;
+  for (const c of mod) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return new THREE.Color().setHSL((165 + (n % 170)) / 360, 0.8, 0.62).getHex();
+}
+export const modMaterial = (mod: string) => (mods[mod] ??= flat(modColor(mod)));
+
+/** What lies over a building that a person points at or chose. */
+export const MARK = {
+  hover: new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  }),
+  chosen: new THREE.MeshBasicMaterial({
+    color: 0xffb020,
+    transparent: true,
+    opacity: 0.6,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  }),
+  /** The edges of the chosen building. They show through what is in front of it. */
+  edge: new THREE.LineBasicMaterial({ color: 0xffd27a, depthTest: false, transparent: true }),
+};
+
 const signs: Record<string, THREE.Material> = {};
 /** A material with a text on it, for a sign. */
 export function signMaterial(text: string): THREE.Material {

@@ -59,6 +59,8 @@ export type Shape =
   | PartShape
   | { is: "pole"; h: number }
   | { is: "support" }
+  /** A Hypertube Entrance. Its mouth is away from the tube that joins it. */
+  | { is: "entrance" }
   /** A beam that goes from its origin along x. The origin is the middle of its end, and w is how thick it is. The player sets its length. */
   | { is: "beam"; w: number }
   /** Some boxes, for a building with a front. Each one has its two corners and its material. */
@@ -77,6 +79,8 @@ export interface Kind {
   joint?: Vec3;
   /** Its size is a guess, because this list does not have the building. */
   guess?: boolean;
+  /** This package knows nothing about it, thus its shape is only a small box. */
+  unknown?: boolean;
 }
 
 interface Row {
@@ -156,7 +160,7 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PipelinePumpMk2: box(2, 2, 2, "steel", "pipes", true),
   Valve: box(1.6, 1.6, 1.6, "steel", "pipes", true),
   PipelineFlowIndicator: { name: "Pipeline Flow Indicator", ...box(0.6, 0.6, 0.6, "light", "pipes", true) },
-  PipeHyperStart: box(3, 2, 3, "orange", "pipes", true),
+  PipeHyperStart: { layer: "pipes", shape: { is: "entrance" } },
   PowerPoleMk1: { layer: "power", shape: { is: "pole", h: 7 } },
   PowerPoleMk2: { layer: "power", shape: { is: "pole", h: 7.6 } },
   PowerPoleMk3: { layer: "power", shape: { is: "pole", h: 8.9 } },
@@ -252,5 +256,5 @@ export function kindOf(type: string): Kind {
     return is("other", { is: "box", w: 0.15, l: w, h: up, color: "orange", mid: true }, true);
   }
   // Something else, such as a building of a mod: a small box at its place.
-  return is("other", { is: "box", w: 2, l: 2, h: 2, color: "alien" }, true);
+  return { ...is("other", { is: "box", w: 2, l: 2, h: 2, color: "alien" }, true), unknown: true };
 }

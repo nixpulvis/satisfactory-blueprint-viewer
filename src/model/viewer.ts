@@ -47,6 +47,13 @@ export interface ViewerOptions<S extends Scene = Scene> {
   /** The parts that a person can see now, and how many of each. */
   onParts?(parts: Map<string, number>): void;
   /**
+   * What the mouse points at, each time that this can be different: the line from the camera through the mouse. It is undefined when the
+   * mouse leaves the model, or turns it. A finger points at nothing.
+   */
+  onHover?(at: PointerAt | undefined): void;
+  /** A click or a tap on the model, but not the end of a drag. */
+  onClick?(at: PointerAt): void;
+  /**
    * When the mouse wheel zooms. "always" is for a page where the model is the main thing. "pressed" is for a page that a person scrolls:
    * the wheel zooms after a press on the model, until the mouse leaves it. A pinch on a touchpad, or Ctrl and the wheel, always zooms.
    */
@@ -55,20 +62,34 @@ export interface ViewerOptions<S extends Scene = Scene> {
   noGraphics?: string;
 }
 
+/** A place in the picture. */
+export interface PointerAt {
+  /** The line from the camera through this place, to find what is there. */
+  ray: THREE.Ray;
+  /** The place in the box of the viewer, in pixels. */
+  x: number;
+  y: number;
+}
+
 export interface Viewer<S extends Scene = Scene> {
   show(scene: S): void;
   /** Look at the parts again after a group in the model was hidden or shown. */
   refresh(): void;
+  /** The line from the camera through a point of the window, to find what is there. */
+  ray(x: number, y: number): THREE.Ray;
 }
 
 /** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
-export function createViewer<S extends Scene = Scene>(box: HTMLElement, { controls, onShow, onParts, wheel = "pressed", noGraphics }: ViewerOptions<S> = {}): Viewer<S> {
+export function createViewer<S extends Scene = Scene>(
+  box: HTMLElement,
+  { controls, onShow, onParts, onHover, onClick, wheel = "pressed", noGraphics }: ViewerOptions<S> = {},
+): Viewer<S> {
   try {
     startRenderer();
   } catch {
     box.textContent = noGraphics ?? "This browser has no 3D graphics.";
     box.style.cssText = "height:auto;padding:16px;color:#fff";
-    return { show() {}, refresh() {} };
+    return { show() {}, refresh() {}, ray: () => new THREE.Ray() };
   }
   const S = new THREE.Scene(),
     C = new THREE.PerspectiveCamera(35, 1, 1, 1600),
@@ -240,6 +261,7 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
     dirty = true;
   });
 
+  type Point = [x: number, y: number];
   let last = 0;
   const loop = (t: number) => {
     requestAnimationFrame(loop);
@@ -261,8 +283,20 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
     if (dirty || box.clientWidth !== W || box.clientHeight !== H) {
       model.pose(time, gap);
       dirty = draw();
+      // A model that turns or zooms brings something else below the mouse.
+      point();
       fresh = false;
     }
+  };
+
+  // Where the mouse is while no button is down, and the view and the place that the page already knows.
+  let mouse: Point | undefined,
+    told = "";
+  const point = () => {
+    const now = mouse ? mouse.join() + c.dataset.cam + gap : "";
+    if (now === told) return;
+    told = now;
+    onHover?.(mouse && placeAt(mouse));
   };
 
   const zoom = (f: number) => {
@@ -301,7 +335,16 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
     if (b && model) on[b.dataset.a!]?.();
   });
 
-  type Point = [x: number, y: number];
+  const rayAt = ([x, y]: Point) => {
+    aim();
+    const q = c.getBoundingClientRect(),
+      p = new THREE.Vector3(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2, 0.5).unproject(C);
+    return new THREE.Ray(C.position.clone(), p.sub(C.position).normalize());
+  };
+  const placeAt = (p: Point): PointerAt => {
+    const q = c.getBoundingClientRect();
+    return { ray: rayAt(p), x: p[0] - q.left, y: p[1] - q.top };
+  };
   // Move the model so that the point below the pointer stays below it. The pointer goes from one place in the window to a different one.
   // It moves along the ground, the same as a map. If the pointer is near the horizon, the ground is too far away, and the model moves across the view.
   const pan = (from: Point, to: Point) => {
@@ -331,7 +374,11 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
   };
   let pressed = false;
   c.addEventListener("pointerdown", (e) => (pressed = e.pointerType === "mouse"));
-  c.addEventListener("pointerleave", () => (pressed = false));
+  c.addEventListener("pointerleave", () => {
+    pressed = false;
+    mouse = undefined;
+    point();
+  });
   c.addEventListener(
     "wheel",
     (e) => {
@@ -362,7 +409,9 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
       return Math.hypot(p[0] - q[0], p[1] - q[1]);
     },
     center = () => [0, 1].map((i) => [...points.values()].reduce((a, p) => a + p[i], 0) / points.size) as Point;
-  let push = false;
+  let push = false,
+    // The press that can still become a click: where it began.
+    press: Point | undefined;
   // The menu of the browser would open at the end of a drag with the right button. On a Mac, Control and a click is the same button.
   c.oncontextmenu = (e) => e.preventDefault();
   c.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
@@ -374,10 +423,20 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
     c.classList.toggle("push", push);
     points.set(e.pointerId, [e.clientX, e.clientY]);
     c.setPointerCapture(e.pointerId);
+    press = !push && points.size === 1 ? [e.clientX, e.clientY] : undefined;
+    mouse = undefined;
+    point();
   };
   c.onpointermove = (e) => {
     const p = points.get(e.pointerId);
-    if (!p) return;
+    // A hand moves a little during a click, and a finger more than a mouse.
+    if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > (e.pointerType === "mouse" ? 4 : 10)) press = undefined;
+    if (!p) {
+      if (e.pointerType !== "mouse" || !model) return;
+      mouse = [e.clientX, e.clientY];
+      dirty = true;
+      return;
+    }
     const two = points.size === 2,
       was = two ? span() : 0,
       from = center();
@@ -400,6 +459,9 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
     c.onpointercancel =
     c.onlostpointercapture =
       (e) => {
+        const at = press;
+        press = undefined;
+        if (e.type === "pointerup" && at && points.has(e.pointerId)) onClick?.(placeAt(at));
         points.delete(e.pointerId);
         if (!points.size) c.classList.remove("push");
       };
@@ -411,5 +473,6 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
       countParts();
       dirty = true;
     },
+    ray: (x, y) => rayAt([x, y]),
   };
 }
