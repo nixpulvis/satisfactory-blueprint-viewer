@@ -150,3 +150,16 @@ it("turns the mouth of a hypertube entrance away from its tube", () => {
 it("keeps a hypertube entrance above a floor that is 1.5 m below its middle", () => {
   expect(draw([make("PipeHyperStart")]).size.min.y).toBeGreaterThan(-1.5);
 });
+
+it("puts a floor hole around the floor that it is in, at its top or in its middle", () => {
+  const floor = make("Foundation_8x2_01", { position: [0, 5, 0] });
+  for (const y of [5, 6]) {
+    const hole = make("FoundationPassthrough_Lift", { position: [2, y, 1] }),
+      { pick, layers } = draw([floor, hole]);
+    expect(pick(down(2, 1))).toBe(hole);
+    expect(pick(down(-2, 1))).toBe(floor);
+    const { min, max } = new THREE.Box3().setFromObject(layers.belts!);
+    expect(max.y - 6).toBeCloseTo(4 - min.y);
+    expect(max.x - min.x).toBeCloseTo(3);
+  }
+});
