@@ -2,7 +2,7 @@
 // Each function adds one part to a group. The sizes are in meters, and y is up.
 import * as THREE from "three";
 import { LINE, MAT, signMaterial } from "./materials.js";
-import { ORIGIN, beam, box, chain, drum, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
+import { ORIGIN, beam, box, cylinder, chain, drum, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
 
 type Place = Pick<Turned, "at">;
 /** A direction on the ground: 0 is +x, 1 is +z, 2 is -x and 3 is -z. */
@@ -111,6 +111,31 @@ export function hypertubeEntrance(group: Group, { at = ORIGIN }: Place = {}) {
   body.position.z = -0.4;
   mouth.position.z = -1.5;
   h.add(body, mouth);
+}
+
+/**
+ * A hole in a floor, for a conveyor lift, a pipe or a hypertube: a square frame, or a round one, that shows at both sides of the floor.
+ * at is the middle of the floor, and thickness is how thick the floor is.
+ */
+export function floorHole(group: Group, { at = ORIGIN, joins, thickness = 1 }: Place & { joins: "lift" | "pipe" | "hypertube"; thickness?: number }) {
+  const h = turned(group, { at }),
+    half = thickness / 2;
+  if (joins === "lift") {
+    // The dark middle looks like a hole. The lift goes through it.
+    box(h, { size: [2.4, thickness + 0.1, 2.4], at: ORIGIN, material: MAT.dark });
+    for (const side of [-1, 1])
+      for (const k of [-1, 1]) {
+        const y = side * (half + 0.12);
+        box(h, { size: [3, 0.36, 0.3], at: [0, y, k * 1.35], material: MAT.steel, edges: true });
+        box(h, { size: [0.3, 0.36, 2.4], at: [k * 1.35, y, 0], material: MAT.steel, edges: true });
+      }
+    return;
+  }
+  const [radius, material] = joins === "pipe" ? [1.1, MAT.orange] : [1.5, MAT.steel];
+  for (const side of [-1, 1]) {
+    cylinder(h, { radius, height: 0.3, at: [0, side * (half + 0.1), 0], material });
+    cylinder(h, { radius: radius - 0.3, height: 0.1, at: [0, side * (half + 0.23), 0], material: MAT.dark });
+  }
 }
 
 /** A Hypertube Regulator. ax is the axis of the tube. */

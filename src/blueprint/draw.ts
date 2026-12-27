@@ -67,13 +67,32 @@ function wayOf(b: Building, tubes: Building[]) {
   }
 }
 
+/** The buildings that others join or go through. */
+interface Near {
+  tubes: Building[];
+  floors: Building[];
+}
+
+/** The floor that a hole is in: its middle, as the hole sees it, and how thick it is. */
+function floorOf(b: Building, floors: Building[]) {
+  for (const floor of floors) {
+    const { shape: s } = kindOf(floor.type);
+    if (s.is !== "floor") continue;
+    const [x, y, z] = V(b.position)
+      .sub(V(floor.position))
+      .applyQuaternion(new THREE.Quaternion(...floor.rotation).invert())
+      .toArray();
+    if (Math.abs(x) <= s.w / 2 + 0.01 && Math.abs(z) <= s.l / 2 + 0.01 && Math.abs(y) <= s.h / 2 + 0.6) return { middle: -y, thickness: s.h };
+  }
+}
+
 // The same functions, in a form that tells TypeScript which options belong to which part.
 const PART: { [K in PartName]: (g: THREE.Object3D, options?: PartOptions<K>) => void } = parts;
 function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShape<K>) {
   PART[name](g, options);
 }
 
-function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, tubes: Building[]) {
+function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, near: Near) {
   switch (s.is) {
     case "machine":
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
@@ -126,9 +145,18 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
         else g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(2, b.path.length * 2), 0.65, 12), MAT.pipe));
       }
       return;
+    case "hole": {
+      const h = new THREE.Group(),
+        floor = s.wall ? undefined : floorOf(b, near.floors);
+      if (floor) h.position.y = floor.middle;
+      if (s.wall) h.rotation.z = Math.PI / 2;
+      parts.floorHole(h, { joins: s.joins, thickness: floor?.thickness ?? (s.wall ? 0.3 : (b.length ?? 1)) });
+      g.add(h);
+      return;
+    }
     case "entrance": {
       const h = new THREE.Group(),
-        way = wayOf(b, tubes);
+        way = wayOf(b, near.tubes);
       if (way) h.lookAt(way);
       parts.hypertubeEntrance(h);
       g.add(h);
@@ -164,7 +192,10 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
       return layers[name];
     };
   const moving = { belts: buildings.filter((b) => kindOf(b.type).shape.is === "belt").length < MOVING_BELTS, idle: idleBelts(buildings) },
-    tubes = buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
+    near: Near = {
+      tubes: buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
+      floors: buildings.filter((b) => kindOf(b.type).shape.is === "floor"),
+    },
     // The parts of each building, which the merge below leaves as they were.
     solids: { building: Building; layer: Layer; parts: THREE.Mesh[] }[] = [],
     solid = (building: Building, layer: Layer, groups: THREE.Object3D[]) => {
@@ -190,7 +221,7 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     still[kind.layer]!.add(g);
     // A belt is in the layer itself, and not in the group of the building.
     const others = l.children.length;
-    shape(model, l, g, b, kind, moving, tubes);
+    shape(model, l, g, b, kind, moving, near);
     solid(b, kind.layer, [g, ...l.children.slice(others)]);
     if (b.mod) for (const o of solids.at(-1)!.parts) o.material = modMaterial(b.mod);
   }
@@ -204,12 +235,12 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
   }
   const hang = (b: Building, from: Vec3, to: Vec3) => {
     const g = new THREE.Group(),
-      near = new THREE.Group();
+      thick = new THREE.Group();
     cable(g, from, to);
     still.power!.add(g);
     // A wire is too thin to point at, thus a thicker one that nobody sees takes its place for that.
-    cable(near, from, to, 0.3);
-    solid(b, "power", [near]);
+    cable(thick, from, to, 0.3);
+    solid(b, "power", [thick]);
   };
   for (const b of wires) {
     const { wire, position, line } = b;

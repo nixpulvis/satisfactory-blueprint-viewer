@@ -61,6 +61,8 @@ export type Shape =
   | { is: "support" }
   /** A Hypertube Entrance. Its mouth is away from the tube that joins it. */
   | { is: "entrance" }
+  /** A hole in a floor or a wall, for what goes through it. */
+  | { is: "hole"; joins: "lift" | "pipe" | "hypertube"; wall?: boolean }
   /** A beam that goes from its origin along x. The origin is the middle of its end, and w is how thick it is. The player sets its length. */
   | { is: "beam"; w: number }
   /** Some boxes, for a building with a front. Each one has its two corners and its material. */
@@ -172,6 +174,13 @@ const KNOWN: Record<string, Partial<Kind>> = {
   Valve: box(1.6, 1.6, 1.6, "steel", "pipes", true),
   PipelineFlowIndicator: { name: "Pipeline Flow Indicator", ...box(0.6, 0.6, 0.6, "light", "pipes", true) },
   PipeHyperStart: { layer: "pipes", shape: { is: "entrance" } },
+  FoundationPassthrough_Lift: { layer: "belts", shape: { is: "hole", joins: "lift" } },
+  FoundationPassthrough_Pipe: { layer: "pipes", shape: { is: "hole", joins: "pipe" } },
+  FoundationPassthrough_Hypertube: { layer: "pipes", shape: { is: "hole", joins: "hypertube" } },
+  // Nobody checked in which direction these go through a wall.
+  ConveyorWallHole: { layer: "belts", shape: { is: "hole", joins: "lift", wall: true }, guess: true },
+  PipelineSupportWallHole: { layer: "pipes", shape: { is: "hole", joins: "pipe", wall: true }, guess: true },
+  HyperTubeWallHole: { layer: "pipes", shape: { is: "hole", joins: "hypertube", wall: true }, guess: true },
   PowerPoleMk1: { layer: "power", shape: { is: "pole", h: 7 } },
   PowerPoleMk2: { layer: "power", shape: { is: "pole", h: 7.6 } },
   PowerPoleMk3: { layer: "power", shape: { is: "pole", h: 8.9 } },

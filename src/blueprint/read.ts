@@ -33,7 +33,7 @@ export interface Building {
   path?: Vec3[];
   /** The end of a lift, relative to its start. */
   top?: Vec3;
-  /** The length of a support or a beam, if the player can change it. */
+  /** The length of a support or a beam, if the player can change it, or how thick the floor of a floor hole is. */
   length?: number;
   /** The two buildings that a power line joins. */
   wire?: [from: string, to: string];
@@ -160,7 +160,7 @@ export function building(o: SaveEntity): Building {
   }
   const top = valueOf(o, "mTopTransform");
   if (top) b.top = point(pointOf(top, "Translation"));
-  const length = numberOf(o, "mLength") ?? numberOf(o, "mHeight");
+  const length = numberOf(o, "mLength") ?? numberOf(o, "mHeight") ?? numberOf(o, "mSnappedBuildingThickness");
   if (length !== undefined) b.length = length / M;
   const special = o.specialProperties;
   if (special.type === "PowerLineSpecialProperties" && special.source.pathName && special.target.pathName) {
