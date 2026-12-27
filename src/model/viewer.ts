@@ -46,6 +46,11 @@ export interface ViewerOptions<S extends Scene = Scene> {
   onShow?(scene: S): void;
   /** The parts that a person can see now, and how many of each. */
   onParts?(parts: Map<string, number>): void;
+  /**
+   * When the mouse wheel zooms. "always" is for a page where the model is the main thing. "pressed" is for a page that a person scrolls:
+   * the wheel zooms after a press on the model, until the mouse leaves it. A pinch on a touchpad, or Ctrl and the wheel, always zooms.
+   */
+  wheel?: "always" | "pressed";
   /** Texts for when the model can't show. */
   noGraphics?: string;
 }
@@ -57,7 +62,7 @@ export interface Viewer<S extends Scene = Scene> {
 }
 
 /** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
-export function createViewer<S extends Scene = Scene>(box: HTMLElement, { controls, onShow, onParts, noGraphics }: ViewerOptions<S> = {}): Viewer<S> {
+export function createViewer<S extends Scene = Scene>(box: HTMLElement, { controls, onShow, onParts, wheel = "pressed", noGraphics }: ViewerOptions<S> = {}): Viewer<S> {
   try {
     startRenderer();
   } catch {
@@ -318,6 +323,32 @@ export function createViewer<S extends Scene = Scene>(box: HTMLElement, { contro
     cz = Math.max(room.min.z, Math.min(room.max.z, cz));
     moved = dirty = true;
   };
+  let pressed = false;
+  c.addEventListener("pointerdown", (e) => (pressed = e.pointerType === "mouse"));
+  c.addEventListener("pointerleave", () => (pressed = false));
+  c.addEventListener(
+    "wheel",
+    (e) => {
+      if (!model || !(wheel === "always" || pressed || e.ctrlKey)) return;
+      e.preventDefault();
+      // A wheel can count in pixels, lines or pages. One step of a mouse is about 100 pixels, and a pinch gives small numbers.
+      const steps = (e.deltaY * [1, 33, 400][e.deltaMode]) / 100,
+        at: Point = [e.clientX, e.clientY],
+        q = c.getBoundingClientRect();
+      aim();
+      const eye = C.position,
+        ray = new THREE.Vector3(((at[0] - q.left) / q.width) * 2 - 1, 1 - ((at[1] - q.top) / q.height) * 2, 0.5).unproject(C).sub(eye).normalize(),
+        // The point below the mouse, at the height that the camera looks at. Near the horizon there is none.
+        point = ray.y < -0.2 ? ray.multiplyScalar((-reach() * Math.sin(el)) / ray.y).add(eye) : null;
+      zoom(Math.exp(Math.max(-1, Math.min(1, steps * (e.ctrlKey && Math.abs(steps) < 0.5 ? 1 : 0.16)))));
+      if (!point) return;
+      // That point stays below the mouse.
+      aim();
+      point.project(C);
+      pan([q.left + ((point.x + 1) / 2) * q.width, q.top + ((1 - point.y) / 2) * q.height], at);
+    },
+    { passive: false },
+  );
   // One finger or the mouse turns the model. Two fingers move and zoom it, and the right mouse button or Shift moves it. A drag on the model does not scroll the page.
   const points = new Map<number, Point>(),
     span = () => {
