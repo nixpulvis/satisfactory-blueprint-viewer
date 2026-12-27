@@ -124,7 +124,7 @@ function categories(d: Uint8Array): Category[] {
   const names = ["CategoryName", "IconID", "SubCategoryName", "MenuPriority", "BlueprintNames"] as const,
     marks = names.map((name) => ({ name, bytes: ascii(name) }));
   type Sorted<T> = T & { priority: number };
-  const out: Sorted<Category & { subcategories: Sorted<Subcategory>[] }>[] = [];
+  const out: Sorted<Omit<Category, "subcategories"> & { subcategories: Sorted<Subcategory>[] }>[] = [];
   let priority = (_: number) => {};
   for (let at = 0; at < d.length;) {
     // A name starts after its length.
@@ -137,7 +137,7 @@ function categories(d: Uint8Array): Category[] {
       // After the type of a single value there are 9 bytes in each version of the game: its size and two others.
       content = text(d, type)[1] + 9,
       category = out.at(-1),
-      sub = category?.subcategories.at(-1) as Sorted<Subcategory> | undefined;
+      sub = category?.subcategories.at(-1);
     at = content;
     if (mark.name === "CategoryName") {
       const [name, end] = text(d, content),
@@ -172,7 +172,7 @@ function categories(d: Uint8Array): Category[] {
     .map(({ name, none, subcategories }) => ({
       name,
       none,
-      subcategories: order(subcategories as Sorted<Subcategory>[]).map(({ name, blueprints }) => ({ name, blueprints })),
+      subcategories: order(subcategories).map(({ name, blueprints }) => ({ name, blueprints })),
     }));
 }
 const int4 = (d: Uint8Array, at: number) => (at + 4 <= d.length ? int(d, at) : 0);

@@ -11,6 +11,7 @@ import {
 import { Quaternion, Vector3 } from "three";
 import type { Vec3 } from "../model/index.js";
 import { nameOf } from "./names.js";
+import { asPoint, entry, listOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
 
 export type Quat = [x: number, y: number, z: number, w: number];
 
@@ -57,18 +58,10 @@ export interface Blueprint {
 export class BlueprintError extends Error {}
 
 const M = 100; // The game counts in centimeters.
-type XYZ = { x: number; y: number; z: number };
 // The game has z up and a left-handed space. Swapping y and z gives y up and a right-handed space, thus nothing becomes a mirror image.
 const point = ({ x, y, z }: XYZ): Vec3 => [x / M, z / M, y / M];
 const turn = ({ x, y, z, w }: XYZ & { w: number }): Quat => [-x, -z, -y, w];
 
-// The properties of a building have a deep and loose shape. This gives the value of one, or nothing.
-type Loose = any;
-const value = (o: { properties: Loose }, name: string): Loose => {
-  const p = o.properties?.[name];
-  return p?.value ?? p?.values;
-};
-const list = (v: Loose): Loose[] => (Array.isArray(v) ? v : (v?.values ?? []));
 const className = (path = "") => path.split(".").pop()!.replace(/_C$/, "");
 
 /** The points of a curve of the game. Each point has a place and the directions in which the curve comes in and goes out. */
@@ -105,7 +98,8 @@ export const placed = ({ position, rotation }: Pick<Building, "position" | "rota
     .add(new Vector3(...position))
     .toArray();
 
-function building(o: SaveEntity): Building {
+/** One building of the file. */
+export function building(o: SaveEntity): Building {
   const { translation, rotation, scale3d } = o.transform,
     b: Building = {
       id: o.instanceName,
@@ -114,34 +108,33 @@ function building(o: SaveEntity): Building {
       rotation: turn(rotation),
       scale: [scale3d.x, scale3d.z, scale3d.y],
     };
-  const zero = { x: 0, y: 0, z: 0 },
-    spline = list(value(o, "mSplineData"));
+  const spline = listOf(o, "mSplineData");
   if (spline.length > 1) {
     b.path = curve(
       spline.map((p) => ({
-        at: point(value(p, "Location") ?? zero),
-        arrive: point(value(p, "ArriveTangent") ?? zero),
-        leave: point(value(p, "LeaveTangent") ?? zero),
+        at: point(pointOf(p, "Location")),
+        arrive: point(pointOf(p, "ArriveTangent")),
+        leave: point(pointOf(p, "LeaveTangent")),
       })),
     );
   }
-  const top = value(o, "mTopTransform");
-  if (top) b.top = point(value(top, "Translation") ?? zero);
-  const length = value(o, "mLength") ?? value(o, "mHeight");
-  if (typeof length === "number") b.length = length / M;
-  const special = o.specialProperties as Loose;
-  if (special?.source?.pathName && special?.target?.pathName) {
+  const top = valueOf(o, "mTopTransform");
+  if (top) b.top = point(pointOf(top, "Translation"));
+  const length = numberOf(o, "mLength") ?? numberOf(o, "mHeight");
+  if (length !== undefined) b.length = length / M;
+  const special = o.specialProperties;
+  if (special.type === "PowerLineSpecialProperties" && special.source.pathName && special.target.pathName) {
     b.wire = [owner(special.source.pathName), owner(special.target.pathName)];
     // The place of a wire can be a little away from its end. The game saves the ends too, from the place of the wire and in its direction.
-    const ends = list(list(value(o, "mWireInstances"))[0]?.properties?.CachedRelativeLocations).map((p) => placed(b, point(p?.value ?? zero)));
+    const ends = listOf(listOf(o, "mWireInstances")[0], "CachedRelativeLocations").map((p) => placed(b, point(asPoint(entry(p)))));
     if (ends.length === 2) b.line = [ends[0], ends[1]];
   }
-  const paint = value(o, "mCustomizationData")?.properties?.SwatchDesc?.value?.pathName;
+  const paint = pathOf(valueOf(o, "mCustomizationData"), "SwatchDesc");
   if (paint) b.paint = className(paint).replace(/^SwatchDesc_/, "");
-  const recipe = value(o, "mCurrentRecipe")?.pathName;
+  const recipe = pathOf(o, "mCurrentRecipe");
   if (recipe) b.recipe = nameOf(className(recipe));
-  const clock = value(o, "mCurrentPotential") ?? value(o, "mPendingPotential");
-  if (typeof clock === "number") b.clock = clock;
+  const clock = numberOf(o, "mCurrentPotential") ?? numberOf(o, "mPendingPotential");
+  if (clock !== undefined) b.clock = clock;
   return b;
 }
 

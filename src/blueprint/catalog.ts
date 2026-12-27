@@ -1,8 +1,8 @@
 // What each building of the game is: its name, its layer, and its shape.
 // data/buildings.json has the names and the sizes of the walls, floors and pillars from the documentation file of the game (Update 8).
 // The game does not list the sizes of the machines there. They are below, and a new building needs one line.
-import type { MachineKind, MaterialName, Vec3 } from "../model/index.js";
-import data from "./data/buildings.json";
+import type { MachineKind, MaterialName, PARTS, Vec3 } from "../model/index.js";
+import data from "./data/buildings.json" with { type: "json" };
 import { words } from "./names.js";
 
 export const LAYERS = {
@@ -15,6 +15,21 @@ export const LAYERS = {
   other: "Other",
 } as const;
 export type Layer = keyof typeof LAYERS;
+
+/** The parts of the library that are a complete building. */
+export type PartName = "coal" | "fuel" | "cont" | "depot" | "tank" | "sink" | "miner" | "ext" | "lamp" | "flood";
+/** What a part takes after its place. */
+export type PartArgs<K extends PartName> = Parameters<(typeof PARTS)[K]> extends [unknown, unknown, unknown, unknown, ...infer A] ? A : never;
+/** A part, with the arguments of exactly that part. */
+export type PartShape<K extends PartName = PartName> = {
+  [P in K]: {
+    is: "part";
+    name: P;
+    args: PartArgs<P>;
+    /** Quarter turns that bring its front from +z to +x. */
+    turn?: number;
+  };
+}[K];
 
 /**
  * The shape of a building. The sizes are in meters: w along x, l along z, h up. x and z are the directions of the building itself.
@@ -39,12 +54,7 @@ export type Shape =
   /** A surface over a square, from the heights of its corners: -x -z, +x -z, +x +z, -x +z. solid fills the space below it. */
   | { is: "slope"; corners: [number, number, number, number]; solid: boolean }
   /** A part of the library, such as coal. */
-  | {
-      is: "part";
-      name: "coal" | "fuel" | "cont" | "depot" | "tank" | "sink" | "miner" | "ext" | "lamp" | "flood";
-      args?: unknown[];
-      /** Quarter turns that bring its front from +z to +x. */ turn?: number;
-    }
+  | PartShape
   | { is: "pole"; h: number }
   | { is: "support" }
   /** A beam that goes from its origin along x. The origin is the middle of its end, and w is how thick it is. The player sets its length. */
@@ -74,7 +84,7 @@ interface Row {
   h?: number;
   d?: number;
 }
-const DATA = data as unknown as Record<string, Row>;
+const DATA: Record<string, Row> = data;
 
 const machine = (kind: MachineKind, w: number, l: number, h: number): Partial<Kind> => ({
   layer: "machines",
@@ -85,7 +95,7 @@ const box = (w: number, l: number, h: number, color: Color, layer: Layer = "mach
   layer,
   shape: { is: "box", w, l, h, color, mid },
 });
-const part = (name: Extract<Shape, { is: "part" }>["name"], layer: Layer = "machines", args?: unknown[]): Partial<Kind> => ({
+const part = <K extends PartName>(name: K, layer: Layer, ...args: PartArgs<K>): { layer: Layer; shape: PartShape<K> } => ({
   layer,
   shape: { is: "part", name, args },
 });
@@ -111,12 +121,12 @@ const KNOWN: Record<string, Partial<Kind>> = {
   GeneratorNuclear: box(36, 43, 49, "gen", "power"),
   PowerStorageMk1: box(6, 6, 12, "power", "power"),
   StorageContainerMk1: box(5, 10, 4, "or"),
-  StorageContainerMk2: part("cont"),
+  StorageContainerMk2: part("cont", "machines"),
   StoragePlayer: box(1, 2, 1, "or"),
-  CentralStorage: { name: "Dimensional Depot Uploader", ...part("depot") },
+  CentralStorage: { name: "Dimensional Depot Uploader", ...part("depot", "machines") },
   PipeStorageTank: box(6, 6, 8, "ext"),
-  IndustrialTank: part("tank"),
-  ResourceSink: part("sink"),
+  IndustrialTank: part("tank", "machines"),
+  ResourceSink: part("sink", "machines"),
   // The front of these three is at -x.
   ResourceSinkShop: blocks(5, [
     [-2, 0, -3, 2, 0.6, 3, "dark"],
@@ -154,9 +164,9 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PriorityPowerSwitch: box(1, 1, 2, "power", "power"),
   LightsControlPanel: box(1, 1, 2, "dark", "power"),
   // Its light goes to +z, and the wire is at the back of its top.
-  StreetLight: { ...part("lamp", "other", [1]), joint: [0, 9.49, -1.73] },
+  StreetLight: { ...part("lamp", "other", 1), joint: [0, 9.49, -1.73] },
   FloodlightPole: { layer: "other", shape: { is: "pole", h: 24 }, joint: [-1.4, 7.8, 0] },
-  FloodlightWall: { layer: "other", shape: { is: "part", name: "flood", turn: 1 }, joint: [0.3, -0.9, 0] },
+  FloodlightWall: { layer: "other", shape: { is: "part", name: "flood", args: [], turn: 1 }, joint: [0.3, -0.9, 0] },
   CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), joint: [0, -0.6, -6], guess: true },
   Ladder: box(0.2, 0.8, 2, "or", "other"),
   RailroadTrack: { layer: "other", shape: { is: "rail" } },

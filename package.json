@@ -30,7 +30,8 @@
   "scripts": {
     "build": "rm -rf dist && tsc && cp src/model/viewer.css dist/viewer.css",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:node",
+    "test:node": "npm run build && node test/node.mjs",
     "format": "prettier --write src test",
     "prepare": "npm run build"
   },
