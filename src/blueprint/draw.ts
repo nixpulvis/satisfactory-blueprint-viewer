@@ -2,6 +2,7 @@ import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, type Ma
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
 import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape } from "./catalog.js";
+import { idleBelts } from "./idle.js";
 import type { Blueprint, Building } from "./read.js";
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
@@ -72,7 +73,7 @@ function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShap
   PART[name](g, options);
 }
 
-function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: boolean, tubes: Building[]) {
+function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, tubes: Building[]) {
   switch (s.is) {
     case "machine":
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
@@ -107,14 +108,14 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
     case "lift": {
       // The start of a lift can be its top.
       const [a, e] = [0, b.top?.[1] ?? 4].sort((x, y) => x - y);
-      return model.lift(g, { at: [0, 0], bottom: a - 0.5, top: e + 0.5, mark: s.mark, moving: true });
+      return model.lift(g, { at: [0, 0], bottom: a - 0.5, top: e + 0.5, mark: s.mark, moving: !moving.idle.has(b.id) });
     }
     case "belt":
       // The items on a belt are not a part of the group, because that group becomes one part.
       if (b.path && b.path.length > 1) {
         g.updateMatrix();
         const path = b.path.map((p) => V(p).applyMatrix4(g.matrix).toArray() as Vec3);
-        model.belt(layer, path, { mark: s.mark, moving });
+        model.belt(layer, path, { mark: s.mark, moving: moving.belts && !moving.idle.has(b.id) });
       }
       return;
     case "pipe":
@@ -162,7 +163,7 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
       }
       return layers[name];
     };
-  const moving = buildings.filter((b) => kindOf(b.type).shape.is === "belt").length < MOVING_BELTS,
+  const moving = { belts: buildings.filter((b) => kindOf(b.type).shape.is === "belt").length < MOVING_BELTS, idle: idleBelts(buildings) },
     tubes = buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
     // The parts of each building, which the merge below leaves as they were.
     solids: { building: Building; layer: Layer; parts: THREE.Mesh[] }[] = [],
