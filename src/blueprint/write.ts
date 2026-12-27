@@ -16,7 +16,7 @@ import type { Vec3 } from "../model/index.js";
 import { RECIPES, isFluid } from "../plan/recipes.js";
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
-import { BlueprintError, placed, type Blueprint, type Building, type End, type Quat, type SplinePoint } from "./read.js";
+import { BlueprintError, building, placed, type Blueprint, type Building, type End, type Quat, type SplinePoint } from "./read.js";
 import { nameOf } from "./names.js";
 import { pathOf } from "./properties.js";
 
@@ -161,6 +161,9 @@ class Values {
     return "ref" in v ? this.ref(ref(v.ref)) : "refs" in v ? this.refs(v.refs.map(ref)) : "float" in v ? this.float(v.float) : "int" in v ? this.int(v.int) : this.enums(v.enums);
   }
 }
+
+/** What a machine saves about its recipe and its speed. */
+const RUNNING = ["mCurrentRecipe", "mCurrentPotential", "mPendingPotential", "mCurrentProductionBoost", "mPendingProductionBoost", "mCurrentManufacturingProgress"];
 
 const FLUID_ROOM = 50000, // An inventory has room for 50 m³ of a fluid, and the game counts in liters.
   ANY_ITEM = "/Script/FactoryGame.FGItemDescriptor",
@@ -333,7 +336,8 @@ export interface BlueprintFiles {
  * Write the two files of a blueprint for the game. The ends of the buildings say what is joined, and it is enough if one of the two ends does.
  *
  * If the blueprint comes from a file, give the content of that .sbp file as `original`. Then each building that is still there keeps all that
- * the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Its place can be a new one.
+ * the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Its place, its recipe and its speed can
+ * be new ones, and also its type, for example for a faster belt.
  * It throws a BlueprintError for a new building of a type that no measured blueprint had.
  */
 export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): BlueprintFiles {
@@ -342,9 +346,17 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     header: BlueprintHeader = { ...(source?.header ?? { ...NEW_HEADER, itemCosts: [], recipeReferences: [] }), designerDimension: { x, y, z } },
     v = new Values(header),
     before = new Map((source?.objects ?? []).map((o) => [o.instanceName, o])),
+    was = new Map([...before].flatMap(([id, o]) => (o instanceof SaveEntity ? [[id, building(o)]] : []))),
+    /** The game builds a different building, such as a faster belt in the same place. */
+    replaced = (b: Building) => was.has(b.id) && was.get(b.id)!.type !== b.type,
+    /** A machine of the file with a new recipe or speed. */
+    reset = (b: Building) => {
+      const old = was.get(b.id);
+      return !!old && (old.recipeClass !== b.recipeClass || Math.abs((old.clock ?? 1) - (b.clock ?? 1)) > 1e-6 || (old.boost ?? 1) !== (b.boost ?? 1));
+    },
     all = blueprint.buildings,
     byId = new Map(all.map((b) => [b.id, b])),
-    unknown = [...new Set(all.filter((b) => !before.has(b.id) && !canWrite(b.type)).map((b) => b.type))];
+    unknown = [...new Set(all.filter((b) => (!before.has(b.id) || replaced(b) || reset(b)) && !canWrite(b.type)).map((b) => b.type))];
   if (byId.size < all.length) throw new BlueprintError("Two buildings of the blueprint have the same id.");
   if (unknown.length) throw new BlueprintError(`This page can't write these buildings yet: ${unknown.map(nameOf).join(", ")}.`);
   const savedOf = (b: Building) => buildings[b.type] ?? { path: "", recipe: "" };
@@ -353,7 +365,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
   let next = 2147480000;
   const idOf = new Map(
     all.map((b) => {
-      if (before.has(b.id)) return [b.id, b.id];
+      if (before.has(b.id) && !replaced(b)) return [b.id, b.id];
       let id: string;
       do id = `${PREFIX}Build_${b.type}_C_${next--}`;
       while (before.has(id));
@@ -383,6 +395,22 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
       join(two, one);
     }
 
+  /** What the file calls a building or its part can have a new name now. */
+  const renamed = (path: string) => {
+      const id = before.has(path) && was.has(path) ? path : owner(path);
+      return idOf.has(id) ? idOf.get(id)! + path.slice(id.length) : path;
+    },
+    /** Follow the new names in all that the file says, and forget the buildings that are not there any more. */
+    relink = (value: unknown): void => {
+      if (typeof value !== "object" || value === null) return;
+      const ref = value as ObjectReference;
+      if (typeof ref.pathName === "string") {
+        const id = was.has(ref.pathName) ? ref.pathName : owner(ref.pathName);
+        if (was.has(id) && !idOf.has(id)) Object.assign(ref, toClass(""));
+        else ref.pathName = renamed(ref.pathName);
+      } else Object.values(value).forEach(relink);
+    };
+
   const wires = new Map(all.filter((b) => b.wire && !before.has(b.id)).map((b) => [b.id, wireOf(b, byId, idOf, savedOf)])),
     wiresOf = new Map<string, string[]>(),
     hang = (part: string, wire: string) => wiresOf.set(part, [...(wiresOf.get(part) ?? []), wire]);
@@ -390,7 +418,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     const w = wires.get(b.id),
       old = before.get(b.id)?.specialProperties,
       ends = w ? [w.from, w.to] : old?.type === "PowerLineSpecialProperties" ? [old.source, old.target] : [];
-    for (const { pathName } of ends) hang(pathName, idOf.get(b.id)!);
+    for (const { pathName } of ends) hang(renamed(pathName), idOf.get(b.id)!);
   }
 
   const partsBefore = new Map<string, SaveComponent[]>();
@@ -411,9 +439,28 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
       transform = { translation: point(b.position), rotation: turn(b.rotation), scale3d: { x: b.scale[0], y: b.scale[2], z: b.scale[1] } };
     if (old instanceof SaveEntity) {
       old.transform = transform;
+      if (replaced(b)) {
+        const { path, recipe } = savedOf(b);
+        old.instanceName = id;
+        old.typePath = full(path);
+        Object.assign(old.properties, v.named({ mBuiltWithRecipe: v.ref(toClass(full(recipe))) }));
+      }
+      if (reset(b)) {
+        for (const name of RUNNING) delete old.properties[name];
+        const { mCurrentRecipe, mPendingPotential, mPendingProductionBoost } = look(v, b, savedOf(b));
+        Object.assign(old.properties, v.named({ mCurrentRecipe, mPendingPotential, mPendingProductionBoost }));
+      }
+      relink(old.properties);
+      relink(old.specialProperties);
+      relink(old.components);
       objects.push(old);
       // The parts of some mods are not in the list of the building.
       for (const c of partsBefore.get(b.id) ?? []) {
+        const slots = reset(b) && savedOf(b).parts?.[last(c.instanceName)]?.slots;
+        if (slots) Object.assign(c.properties, inventory(v, b, last(c.instanceName), slots));
+        relink(c.properties);
+        c.instanceName = `${id}.${last(c.instanceName)}`;
+        c.parentEntityName = id;
         c.properties = connections(c.instanceName, c.properties);
         parts.push(c);
       }
@@ -465,7 +512,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
   }
 
   // The cost of a file that did not change is in its header.
-  const same = source && all.every((b) => before.has(b.id)) && source.objects.filter((o) => o instanceof SaveEntity).length === all.length;
+  const same = source && all.every((b) => before.has(b.id) && !replaced(b) && !reset(b)) && source.objects.filter((o) => o instanceof SaveEntity).length === all.length;
   if (!same) {
     header.itemCosts = costOf(all, savedOf);
     header.recipeReferences = [...new Set(objects.flatMap((o) => pathOf(o, "mBuiltWithRecipe") ?? []))].map(toClass);

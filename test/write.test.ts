@@ -61,6 +61,38 @@ describe("writeBlueprint", () => {
     expect(now.gameBuild).toBe(b.gameBuild);
   });
 
+  it("changes a recipe, a speed and a belt in a file, and keeps the rest", () => {
+    const made = writeBlueprint(
+        blueprint(
+          building("machine", "ConstructorMk1", { recipeClass: "Recipe_IronPlate", paint: "Concrete" }),
+          building("belt", "ConveyorBeltMk1", {
+            position: [0, 2, 3],
+            path: [
+              [0, 0, 0],
+              [0, 0, 4],
+            ],
+            ends: [{ name: "ConveyorAny0", pipe: false, to: ["machine", "Output0"] }],
+          }),
+          building("pole", "PowerPoleMk1", { position: [6, 1, 0] }),
+          building("wire", "PowerLine", { wire: ["pole", "machine"] }),
+        ),
+      ).sbp.buffer,
+      b = readBlueprint("Test", made),
+      [machine, belt] = b.buildings;
+    Object.assign(machine, { recipeClass: "Recipe_Wire", clock: 0.5 });
+    belt.type = "ConveyorBeltMk3";
+    const { sbp, sbpcfg } = writeBlueprint(b, made),
+      now = readBlueprint("Test", sbp.buffer),
+      [machine2, belt2, pole2, wire2] = now.buildings;
+    expect(machine2).toMatchObject({ id: machine.id, recipe: "Wire", clock: 0.5, paint: "Concrete" });
+    expect(belt2).toMatchObject({ type: "ConveyorBeltMk3", path: belt.path });
+    expect(belt2.id).toContain("Mk3");
+    expect(machine2.ends!.find((e) => e.to)!.to).toEqual([belt2.id, "ConveyorAny0"]);
+    expect(wire2.wire).toEqual([pole2.id, machine2.id]);
+    const { objects } = parse(sbp.buffer, sbpcfg.buffer);
+    expect(JSON.stringify(objects)).not.toMatch(/ConveyorBeltMk1|Desc_IronPlate/);
+  });
+
   it("writes a machine with its recipe, clock speed, belt, lift and wire", () => {
     const now = again(
       blueprint(

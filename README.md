@@ -64,7 +64,7 @@ A building of a mod has the name of the mod, and all buildings of that mod have 
 const { sbp, sbpcfg } = writeBlueprint(blueprint, original); // the bytes of the .sbp file and of the .sbpcfg file
 ```
 
-`original` is the content of the `.sbp` file that the blueprint comes from. Each building that is still in the blueprint then keeps all that the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Without `original`, all buildings are new.
+`original` is the content of the `.sbp` file that the blueprint comes from. Each building that is still in the blueprint then keeps all that the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Its place, its recipe, its speed and its type (such as a faster belt) can change. Without `original`, all buildings are new.
 
 A new building needs its `type`, `position` and `rotation`, and what is special about it: `recipeClass` and `clock`, `spline` for a belt or a pipe, `top` and `topTurn` for a lift, and `wire` for a power line. `ends` says what is joined. `connectorsOf(type)` has the place, the direction and the name of each connector of a building, and `roundedSpline` makes a belt with round corners. `canWrite(type)` tells if this package knows how the game saves a building.
 
