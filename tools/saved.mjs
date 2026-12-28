@@ -10,6 +10,10 @@
 //
 //   node tools/saved.mjs --add PipeHyper,PipeHyperSupport <folder with .sbp and .sav files> recipes.json paths.json
 //
+// A type that nobody built can be the same as one of a different size, for a floor or a ramp, which have only a class, a recipe and a cost:
+//
+//   node tools/saved.mjs --add Ramp_8x1_01=Ramp_8x2_01 <folder> recipes.json paths.json
+//
 // The blueprints must come from the game. Only buildings that are in one of them get into the list. The first download has the cost of each
 // building, from the documentation file of the game. The second has the folder of each class. The tool stops if a folder there is not the same
 // as in a blueprint.
@@ -19,7 +23,8 @@ import { BlueprintHeader, BlueprintReader, Parser } from "@etothepii/satisfactor
 import { Quaternion, Vector3 } from "three";
 
 const args = process.argv.slice(2),
-  added = args[0] === "--add" ? args.splice(0, 2)[1].split(",") : undefined,
+  adds = args[0] === "--add" ? args.splice(0, 2)[1].split(",") : undefined,
+  added = adds?.filter((type) => !type.includes("=")),
   [folder, recipesFile, pathsFile] = args,
   json = (f) => JSON.parse(fs.readFileSync(f, "utf8")),
   DATA = path.join(import.meta.dirname, "../src"),
@@ -201,7 +206,16 @@ if (added) {
   const old = json(path.join(DATA, "blueprint/data/saved.json")).buildings,
     missing = added.filter((type) => !buildings[type]);
   if (missing.length) throw new Error(`No blueprint or save has ${missing.join(", ")}`);
-  const all = { ...old, ...buildings };
+  const every = { ...old, ...buildings };
+  for (const [type, like] of adds.map((q) => q.split("=")).filter((q) => q[1])) {
+    if (Object.keys(every[like]).some((k) => !["path", "recipe", "cost"].includes(k))) throw new Error(`${like} has more than a class, a recipe and a cost`);
+    every[type] = {
+      path: folderOf(`Build_${type}`),
+      recipe: folderOf(`Recipe_${type}`),
+      cost: recipes[`Recipe_${type}_C`].find((r) => r.stable).ingredients.map(({ item, amount }) => [item.replace(/_C$/, ""), amount]),
+    };
+  }
+  const all = every;
   for (const type of Object.keys(all).sort()) {
     delete buildings[type];
     buildings[type] = all[type];

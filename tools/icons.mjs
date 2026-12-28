@@ -26,6 +26,8 @@ const ON_SIGNS = {
   CatwalkStraight: "Straight Catwalk",
   CatwalkCross: "Catwalk Intersection",
   CatwalkT: "Catwalk T-Junction",
+  GeneratorCoal: "Coal-Powered Generator",
+  GeneratorFuel: "Fuel-Powered Generator",
 };
 const plain = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, ""),
   byName = new Map([...icons].map(([name, id]) => [plain(name), id])),

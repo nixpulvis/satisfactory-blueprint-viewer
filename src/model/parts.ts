@@ -241,7 +241,7 @@ export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: P
 
 export function sign(group: Group, { at: [x, y, z] = ORIGIN, width, height, text, facing = "x" }: Place & { width: number; height: number; text: string; facing?: "x" | "z" }) {
   const across = facing === "x",
-    front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMaterial(text));
+    front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMaterial(text, width / height));
   if (across) front.rotation.y = Math.PI / 2;
   front.position.set(x + (across ? 0.13 : 0), y, z + (across ? 0 : 0.13));
   group.add(front);

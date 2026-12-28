@@ -111,22 +111,25 @@ export const MARK = {
 };
 
 const signs: Record<string, THREE.Material> = {};
-/** A material with a text on it, for a sign. */
-export function signMaterial(text: string): THREE.Material {
-  if (signs[text]) return signs[text];
+/** A material with a text on it, for a sign. aspect is the width of the sign for a height of 1. */
+export function signMaterial(text: string, aspect = 3.2): THREE.Material {
+  const name = `${text} ${aspect}`;
+  if (signs[name]) return signs[name];
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 160;
-  const x = canvas.getContext("2d")!;
+  canvas.height = Math.round(512 / aspect);
+  const { width, height } = canvas,
+    line = Math.round(height * 0.09),
+    x = canvas.getContext("2d")!;
   x.fillStyle = "#1b1c20";
-  x.fillRect(0, 0, 512, 160);
+  x.fillRect(0, 0, width, height);
   x.fillStyle = "#fa9549";
-  x.fillRect(0, 146, 512, 14);
-  let size = 104;
+  x.fillRect(0, height - line, width, line);
+  let size = Math.round(height * 0.65);
   do x.font = `700 ${size}px "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif`;
-  while (x.measureText(text).width > 460 && (size -= 4));
+  while (x.measureText(text).width > width * 0.9 && (size -= 2));
   x.textAlign = "center";
   x.textBaseline = "middle";
-  x.fillText(text, 256, 78);
-  return (signs[text] = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+  x.fillText(text, width / 2, (height - line) * 0.53);
+  return (signs[name] = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
 }
