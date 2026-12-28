@@ -411,6 +411,27 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
       } else Object.values(value).forEach(relink);
     };
 
+  /** The lifts that stop in each floor hole: the end of the one below the floor, and of the one above it. */
+  const lifts = new Map<string, { below?: ObjectReference; above?: ObjectReference }>();
+  for (const b of all)
+    b.holes?.forEach((hole, i) => {
+      // A lift of the file has its holes already.
+      if (!hole || !b.top || (before.has(b.id) && before.has(hole))) return;
+      if (!byId.has(hole)) throw new BlueprintError("A lift goes through a floor hole that is not in the blueprint.");
+      const side = b.top[1] > 0 === (i === 0) ? "above" : "below",
+        at = lifts.get(hole) ?? {};
+      if (at[side]) throw new BlueprintError("Two lifts are on the same side of a floor hole.");
+      lifts.set(hole, { ...at, [side]: toObject(nameIn(b, `ConveyorAny${i}`)) });
+    });
+  const throughFloor = (b: Building) => {
+    const { below, above } = lifts.get(b.id) ?? {};
+    return {
+      mSnappedPassthroughs: b.holes && v.refs([0, 1].map((i) => (b.holes![i] ? toObject(idOf.get(b.holes![i])!) : toClass("")))),
+      mBottomSnappedConnection: below && v.ref(below),
+      mTopSnappedConnection: above && v.ref(above),
+    };
+  };
+
   const wires = new Map(all.filter((b) => b.wire && !before.has(b.id)).map((b) => [b.id, wireOf(b, byId, idOf, savedOf)])),
     wiresOf = new Map<string, string[]>(),
     hang = (part: string, wire: string) => wiresOf.set(part, [...(wiresOf.get(part) ?? []), wire]);
@@ -473,6 +494,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     o.transform = transform;
     o.parentObject = toObject(`${PREFIX}BuildableSubsystem`);
     o.properties = v.named({ ...Object.fromEntries(Object.entries(saved.props ?? {}).map(([k, p]) => [k, v.short(p, id)])), ...look(v, b, saved) });
+    Object.assign(o.properties, v.named(throughFloor(b)));
     if (saved.special === "ConveyorSpecialProperties") o.specialProperties = { type: saved.special };
     if (wire) {
       // A wire is at its second end, and it is not turned.

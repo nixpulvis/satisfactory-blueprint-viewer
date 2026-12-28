@@ -30,6 +30,8 @@ export interface Building {
   top?: Vec3;
   /** How the end of a lift is turned, relative to its start. Without a turn, both open to the same side. */
   topTurn?: Quat;
+  /** The ids of the floor holes at the start and at the end of a lift. A lift stops in the middle of the floor there, and another one goes on. */
+  holes?: [start?: string, end?: string];
   /** The length of a support or a beam, if the player can change it, or how thick the floor of a floor hole is. */
   length?: number;
   /** The two buildings that a power line joins. */
@@ -173,6 +175,8 @@ export function building(o: SaveEntity): Building {
     b.top = point(pointOf(top, "Translation"));
     const q = valueOf(top, "Rotation");
     if (isQuat(q)) b.topTurn = turn(q);
+    const [start, end] = listOf(o, "mSnappedPassthroughs").map((hole) => (hole as { pathName?: string } | undefined)?.pathName || undefined);
+    if (start || end) b.holes = [start, end];
   }
   const length = numberOf(o, "mLength") ?? numberOf(o, "mHeight") ?? numberOf(o, "mSnappedBuildingThickness");
   if (length !== undefined) b.length = length / M;
@@ -198,7 +202,7 @@ export function building(o: SaveEntity): Building {
   return b;
 }
 
-/** Give each building its ends. The game saves an end as an object of its own, with the name of what it joins. */
+/** Give each building its ends, and forget the floor holes that are not in the file. The game saves an end as an object of its own, with the name of what it joins. */
 function addEnds(buildings: Building[], objects: (SaveEntity | SaveComponent)[]) {
   const byId = new Map(buildings.map((b) => [b.id, b]));
   for (const o of objects) {
@@ -216,6 +220,8 @@ function addEnds(buildings: Building[], objects: (SaveEntity | SaveComponent)[])
       ...(to && byId.has(owner(to)) && { to: [owner(to), to.slice(to.lastIndexOf(".") + 1)] as [string, string] }),
     });
   }
+  // The same goes for a floor hole.
+  for (const b of buildings) if (b.holes) b.holes = b.holes.map((id) => (id && byId.has(id) ? id : undefined)) as Building["holes"];
   return buildings;
 }
 

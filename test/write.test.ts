@@ -48,6 +48,27 @@ describe("writeBlueprint", () => {
     expect(now.cost).toEqual(before.cost);
   });
 
+  it("joins the two lifts at a floor hole, as the game does", () => {
+    // The start of a lift can be its top, so here the items go down.
+    const hole = building("hole", "FoundationPassthrough_Lift", { position: [2, 11.5, 2], length: 1 }),
+      above = building("above", "ConveyorLiftMk1", { position: [2, 13, 2], top: [0, -1.5, 0], holes: [undefined, "hole"] }),
+      below = building("below", "ConveyorLiftMk1", {
+        position: [2, 11.5, 2],
+        top: [0, -9.5, 0],
+        holes: ["hole"],
+        ends: [{ name: "ConveyorAny0", pipe: false, to: ["above", "ConveyorAny1"] }],
+      }),
+      { sbp, sbpcfg } = writeBlueprint(blueprint(hole, above, below)),
+      saved = Object.values(parse(sbp.buffer, sbpcfg.buffer).objects).find((o) => o.typePath.includes("Passthrough"))!,
+      lift = (side: string) => (saved.properties[`m${side}SnappedConnection`] as unknown as { value: { pathName: string } }).value.pathName,
+      { buildings } = readBlueprint("Test", sbp.buffer),
+      [h, a, b] = buildings.map((q) => q.id);
+    expect(buildings.map((q) => q.holes)).toEqual([undefined, [undefined, h], [h, undefined]]);
+    expect([lift("Top"), lift("Bottom")]).toEqual([`${a}.ConveyorAny1`, `${b}.ConveyorAny0`]);
+    expect(() => writeBlueprint(blueprint(above))).toThrow(BlueprintError);
+    expect(() => writeBlueprint(blueprint(hole, above, { ...above, id: "another" }))).toThrow(BlueprintError);
+  });
+
   it("moves, adds and removes buildings of a file", () => {
     const b = open("two-foundations-1-2"),
       [first] = b.buildings;
