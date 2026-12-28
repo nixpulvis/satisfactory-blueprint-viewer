@@ -63,13 +63,35 @@ describe("Stack", () => {
     expect(heights.water).toBeLessThan(heights.a);
     expect(heights.a).toBeLessThan(heights.b);
   });
-  it("gives each row its own belts at the side of an opening that is apart", () => {
-    const s = stack({ copies: 4, rows: 2, apart: ["a"] });
+  it("gives each row its own belts, without lines, if no opening on that side can share", () => {
+    const s = stack({ copies: 4, rows: 2, most: { a: 2, b: 3, water: 2 } });
     expect(s.feeds.map((f) => f.port.id)).toEqual(["o"]);
     expect(s.gates(water).map((g) => g.at)).toEqual([[-4, 2, 14], [-4, 2, 46]]); // prettier-ignore
     expect(s.gates(a)[0].out).toEqual([-1, 0]);
     expect(s.gates(o)).toEqual([s.gate(o)]);
     expect(s.space.min[0]).toBe(s.solid.min[0]);
+  });
+  it.each([
+    // [rows, floors, how many copies a pipe can serve, the copies on each pipe]
+    [3, 1, 2, [2, 1]],
+    [3, 2, 2, [2, 2, 2]],
+    [3, 2, 3, [3, 3]],
+    [3, 2, 5, [3, 3]],
+    [5, 1, 4, [3, 2]],
+    [2, 4, 4, [4, 4]],
+    [3, 2, 1, [1, 1, 1, 1, 1, 1]],
+    [3, 2, 6, [6]],
+  ])("splits a pipe for %i rows and %i floors only when it needs more, with %i copies on one", (rows, floors, most, each) => {
+    const s = stack({ copies: rows * floors, rows, floors, most: { water: most } }),
+      feeds = s.feeds.filter((f) => f.port === water);
+    expect(s.gates(water).map((g) => g.copies)).toEqual(each);
+    expect(feeds.map((f) => f.parts[0].share * rows * floors)).toEqual(each.map((n) => expect.closeTo(n)));
+    expect(feeds.map((f) => f.parts[0].path[0])).toEqual(s.gates(water).map((g) => g.at));
+    // Each row has its pipe once, and two pipes never touch.
+    const ends = feeds.flatMap((f) => f.parts.map((p) => p.path.at(-1)!)).filter((q) => q[0] === s.solid.min[0]);
+    expect(new Set(ends.map(String)).size).toBe(rows * floors);
+    const corners = feeds.map((f) => new Set(f.parts.flatMap((p) => p.path.map(String))));
+    corners.forEach((c, i) => corners.slice(i + 1).forEach((o) => expect([...c].filter((q) => o.has(q))).toEqual([])));
   });
   it("uses the height of a floor that the page gives", () => {
     expect(stack({ copies: 2, floors: 2 }).toWorld([0, 0, 0], [0, 0, 1])[1]).toBe(16);
@@ -99,5 +121,47 @@ describe("beltParts", () => {
         ],
       },
     ]);
+  });
+  describe("with a pipe that goes through the blueprint", () => {
+    const row = { from: [2, 2, 24] as Vec3, to: [2, 2, 4] as Vec3 },
+      floor = { at: [4, 2, 10] as Vec3, thickness: 1 },
+      through = (ways: Opening["through"], z = 4) => ({ ...piece, ports: [{ ...water, at: [0, 2, z] as Vec3, through: ways }] }),
+      feedOf = (ways: Opening["through"], options: StackOptions, z?: number) => {
+        const s = new Stack(through(ways, z), options);
+        return { s, feeds: s.feeds };
+      };
+    it("joins the rows and the floors inside, and needs no room outside", () => {
+      const { s, feeds } = feedOf({ row, floor }, { copies: 4, rows: 2, floors: 2, at: [4, 0, 16] });
+      expect(s.space).toEqual(s.solid);
+      expect(feeds).toHaveLength(1);
+      expect(feeds[0].parts).toEqual([
+        { path: [[2, 2, 24], [2, 2, 36]], share: 0.25 },
+        { path: [[4, 2, 10], [4, 18, 10]], share: 0.5 },
+        { path: [[2, 18, 24], [2, 18, 36]], share: 0.25 },
+      ]); // prettier-ignore
+      expect(feeds[0].holes).toEqual([{ at: [4, 16.5, 10], thickness: 1 }]);
+      expect(s.gate(s.piece.ports[0]).at).toEqual([0, 2, 4]);
+    });
+    it("starts at the row with the opening that is the nearest to the outside", () => {
+      const { s, feeds } = feedOf({ row }, { copies: 3, rows: 3, at: [4, 0, 16] }, 30);
+      expect(s.gate(s.piece.ports[0]).at).toEqual([0, 2, 94]);
+      expect(feeds[0].parts.map((p) => p.share)).toEqual([expect.closeTo(2 / 3), expect.closeTo(1 / 3)]);
+      expect(feeds[0].parts[0].path).toEqual([[2, 2, 68], [2, 2, 56]]); // prettier-ignore
+    });
+    it("has only straight lines if the last pipe serves a single row", () => {
+      const ports = [water, { ...water, id: "oil", at: [0, 2, 26] as Vec3 }],
+        s = new Stack({ ...piece, ports }, { copies: 3, rows: 3, floors: 1, most: { water: 2, oil: 2 } });
+      expect(s.gates(ports[1]).map((g) => g.copies)).toEqual([2, 1]);
+      for (const [p, q] of s.feeds.flatMap((f) => f.parts).flatMap((l) => pairs(l.path))) expect(p.filter((v, k) => Math.abs(v - q[k]) > 0.01)).toHaveLength(1);
+    });
+    it("still goes outside for the direction that has no way", () => {
+      const { s, feeds } = feedOf({ floor }, { copies: 4, rows: 2, floors: 2, at: [4, 0, 16] });
+      expect(s.space.min[0]).toBeLessThan(0);
+      const outside = feeds[0].parts.filter((p) => p.path.every((q) => q[0] < 0));
+      expect(outside.every((p) => p.path.every((q) => q[1] === 2))).toBe(true);
+      expect(feeds[0].holes).toHaveLength(2);
+      // The items of the upper floor come in through the row below it.
+      expect(feeds[0].parts.filter((p) => p.path.at(-1)![0] === 0).map((p) => p.share)).toEqual([0.5, 0.5]);
+    });
   });
 });

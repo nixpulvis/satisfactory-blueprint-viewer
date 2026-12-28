@@ -1,6 +1,6 @@
 // A line from one place to another: a belt with its lifts, or a pipe.
 import type { BeltStyle, Model, PipeStyle } from "./model.js";
-import { liftHead, splitter } from "./parts.js";
+import { floorHole, liftHead, splitter } from "./parts.js";
 import { smooth, turned, type Group, type Vec2, type Vec3 } from "./shapes.js";
 
 /** Two points or two lines that are closer than this are the same. */
@@ -79,11 +79,14 @@ export interface Branches extends PipeStyle {
   pipe: boolean;
   parts: { path: Vec3[]; share: number }[];
   joints: Vec3[];
+  /** The middle of each hole that a pipe needs in a floor. */
+  holes?: { at: Vec3; thickness: number }[];
   /** The style of a belt from its share of all that flows. */
   style?: (share: number) => BeltStyle;
 }
 /** Draw lines that split or come together, with a splitter or a junction where they meet. */
-export function branches(model: Model, group: Group, { pipe, parts, joints, arrows, style }: Branches) {
+export function branches(model: Model, group: Group, { pipe, parts, joints, holes = [], arrows, style }: Branches) {
+  for (const hole of holes) floorHole(group, { ...hole, joins: "pipe" });
   // The model finds the junctions of pipes.
   if (pipe) return model.pipes(group, parts.map((p) => p.path), { arrows }); // prettier-ignore
   for (const { path, share } of parts) beltLine(model, group, path, style?.(share));
