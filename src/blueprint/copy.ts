@@ -14,6 +14,8 @@ export interface CopyOptions {
   style?(line: Building): BeltStyle;
   /** If the fluid in a pipe goes against its path. The arrows on the pipes show the way. */
   against?(pipe: Building): boolean;
+  /** The parts of a pipe, each in the direction of its fluid (pipeRuns). Without them, the pipe has one part, as against says. */
+  runs?(pipe: Building): { path: Vec3[]; moving: boolean }[] | undefined;
   /** The name of a building for the legend. The belts and the pipes have theirs from the model. */
   nameOf?(building: Building): string | undefined;
 }
@@ -101,7 +103,7 @@ function socketOf(g: Group, type: string, joint: THREE.Vector3) {
 }
 
 /** Draw a blueprint in a group. at is the place of its middle on the ground. */
-export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at, style, against, nameOf }: CopyOptions & { at?: Vec3 } = {}): DrawnCopy {
+export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at, style, against, runs, nameOf }: CopyOptions & { at?: Vec3 } = {}): DrawnCopy {
   // The usual paint of the game is not a choice of the player.
   const buildings = blueprint.buildings.map((b) => (b.paint === "Slot0" ? { ...b, paint: undefined } : b)),
     byId = new Map(buildings.map((b) => [b.id, b])),
@@ -113,7 +115,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     moving = { belts: true, idle: style ? new Set<string>() : idleBelts(buildings) },
     /** If a height is on the upper deck. The bottom of its floor belongs to it. */
     isUp = (y: number) => floor !== undefined && y > floor - 1.01,
-    pipes = new Map<Group, Vec3[][]>(),
+    pipes = new Map<Group, { path: Vec3[]; moving: boolean }[]>(),
     places = new Map(
       buildings.map((b) => [b.id, new THREE.Matrix4().compose(new THREE.Vector3(...b.position), new THREE.Quaternion(...b.rotation), new THREE.Vector3(...b.scale))]),
     ),
@@ -160,7 +162,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       continue;
     }
     if (s.is === "pipe" && path?.length === 2) {
-      pipes.set(deck, [...(pipes.get(deck) ?? []), against?.(b) ? path.reverse() : path]);
+      pipes.set(deck, [...(pipes.get(deck) ?? []), ...(runs?.(b) ?? [{ path: against?.(b) ? path.reverse() : path, moving: true }])]);
       continue;
     }
     if (s.is === "pipe") model.note("pipe", deck);
@@ -190,7 +192,12 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       model.deckWire(whole, { from: from.at, to: to.at });
     }
   }
-  for (const [g, list] of pipes) model.pipes(g, list, { arrows: true });
+  for (const [g, list] of pipes)
+    model.pipes(
+      g,
+      list.map((q) => q.path),
+      { arrows: (i) => list[i].moving },
+    );
   for (const g of still.values()) merge(g);
   return { whole, low, up };
 }
