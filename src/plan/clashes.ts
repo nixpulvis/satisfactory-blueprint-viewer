@@ -28,6 +28,8 @@ const LIFT = 2,
   PIPE = 1.3,
   SPLITTER = 4,
   TALL = 1.5,
+  /** From the middle of a pipe to the top of a belt above it: half of the pipe, and the belt itself. The items are above the belt, thus they need nothing here. */
+  UNDER = 1.2,
   /** The parts of a belt that belong to the splitter at its end. */
   JOINT = SPLITTER / 2 + 0.6,
   /** How far two parts can be in each other: rounded numbers, and corners that the game draws a little beside the point. */
@@ -105,6 +107,8 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
   pairs(lines, (a, b) => {
     if (a.box.some(([min, max], k) => min > b.box[k][1] || max < b.box[k][0])) return;
     const room = ((a.pipe ? PIPE : BELT) + (b.pipe ? PIPE : BELT)) / 2 - SLACK,
+      /** The height that the two need, at a point of each one. */
+      tall = (p: Vec3, q: Vec3) => (a.pipe && b.pipe ? PIPE : (a.pipe && p[1] < q[1]) || (b.pipe && q[1] < p[1]) ? UNDER : TALL),
       // Two that go on from each other, or that meet at a junction, are near to each other there.
       joints =
         a.pipe === b.pipe
@@ -119,7 +123,7 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
         return false;
       return b.level.some((l) => {
         const q = nearest(p, l);
-        return flat(p, q) < room && Math.abs(p[1] - q[1]) < (a.pipe && b.pipe ? PIPE : TALL) - SLACK && (a.pipe || b.pipe || !atSplitter(q));
+        return flat(p, q) < room && Math.abs(p[1] - q[1]) < tall(p, q) - SLACK && (a.pipe || b.pipe || !atSplitter(q));
       });
     });
     if (hit) found.push({ what: a.pipe && b.pipe ? "pipes" : a.pipe || b.pipe ? "belt and pipe" : "belts", at: hit });
