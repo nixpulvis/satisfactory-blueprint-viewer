@@ -10,6 +10,7 @@ import {
   fromInput,
   kindOf,
   readBlueprint,
+  type About,
   type Added,
   type Blueprint,
   type Building,
@@ -85,6 +86,13 @@ const rateOf = ({ perMinute: rate, full, fluid }: Rate) => (full === undefined ?
 const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
   ([[isGenerator(b.type) ? "Burns" : "Takes", needs], ["Makes", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
 
+type Branch = About["branches"][number];
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+/** What goes through a branch. */
+const what = ({ rate, items }: Branch) => [rate ?? (items ? "" : "Not known"), items].filter(Boolean).join(" ");
+/** If the branches with a side are the ones that go out, as on a splitter. */
+const sided = ({ branches }: About) => branches.find((o) => o.side)?.out;
+
 /** The name of what the mouse is on, beside the mouse. */
 function hover(at: PointerAt | undefined) {
   const b = at && drawn?.pick(at.ray);
@@ -97,6 +105,7 @@ function hover(at: PointerAt | undefined) {
         // What it does, in a few short lines. Without that, what it is.
         does = [
           ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item}`).join(", ")}`) : []),
+          ...about.branches.map((o) => `${capital(o.side && sided(about) === o.out ? o.side : o.out ? "out" : "in")}: ${what(o)}`),
           ...about.numbers.map(([name, value]) => (name === "Carries" ? value : `${name}: ${value}`)),
         ],
         more = does.length ? does : [about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "")].filter(Boolean);
@@ -143,6 +152,10 @@ function details() {
   // First what it does now, then what a person can set, and what it is.
   if (about.recipe && !canSet(b)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
   for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item, rateOf(r)])));
+  for (const out of [false, true]) {
+    const list = about.branches.filter((o) => o.out === out);
+    if (list.length) parts.push(el("h4", out ? "Goes out" : "Comes in"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
+  }
   if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
   if (canSet(b)) parts.push(el("h3", "Settings"), ...controls(chosen, b));
   parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", count(about.count)]]));
@@ -151,6 +164,14 @@ function details() {
   if (about.mod) parts.push(link("Look for this mod on ficsit.app", "https://ficsit.app/mod/" + encodeURIComponent(about.mod)));
   else if (!about.color) parts.push(link("Look it up in the wiki", "https://satisfactory.wiki.gg/index.php?search=" + encodeURIComponent(about.name)));
   $("part").replaceChildren(...parts);
+}
+
+/** Where a branch is and where it leads. A click opens the building there. */
+function wayOf({ out, side, to }: Branch) {
+  const name = el("button", to?.name ?? "", { class: "open" });
+  name.onclick = () => choose(original!.buildings.find((o) => o.id === to!.id));
+  const start = side ? `${capital(side)}, ${out ? "to" : "from"} ` : out ? "To " : "From ";
+  return el("span", [start, to ? name : "outside"]);
 }
 
 /** The recipe, the clock speed and the Somersloops of a machine. The numbers follow, and the file stays as it is. */

@@ -28,6 +28,17 @@ export interface About {
   facts: [name: string, value: string][];
   /** What it does now: what a belt carries, the power, and why a machine waits. */
   numbers: [name: string, value: string][];
+  /** What comes in and goes out at each place of a splitter, a merger, a junction, a container or a sink. */
+  branches: {
+    out: boolean;
+    side?: "left" | "middle" | "right";
+    /** The items or the fluid. It can be empty. */
+    items: string;
+    /** The rate as text, if it is known. */
+    rate?: string;
+    /** The building where its belts or pipes come from or lead to. Without it, they leave the blueprint. */
+    to?: { id: string; name: string };
+  }[];
   /** What its recipe takes and makes at its clock speed. If the machine waits at times, it is less than this. */
   recipe?: { name: string; in: Rate[]; out: Rate[] };
   /** The mod that has it, by the name of its folder. */
@@ -45,6 +56,8 @@ const metres = (n: number) => `${number(n)} m`;
 const lengthOf = (path: Building["path"] = []) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
 /** The belt or the pipe that is fast enough. */
 const marks = (rate: number, fluid: boolean) => (markFor(rate, fluid) ? `it needs Mk.${markFor(rate, fluid)}` : `no ${fluid ? "pipe" : "belt"} carries that much`);
+/** The names of the game for what a Smart Splitter lets through. */
+const RULE_NAMES: Record<string, string> = { any: "Any", none: "None", undefined: "Any Undefined", overflow: "Overflow" };
 const PAINTS: Record<string, string> = { Slot0: "FICSIT orange", Slot16: "FICSIT Foundation" };
 
 function sizeOf(s: Shape): string | undefined {
@@ -54,7 +67,7 @@ function sizeOf(s: Shape): string | undefined {
 }
 
 /** What to tell a person about one building of a blueprint. With the numbers of the blueprint, it also tells what goes through a belt, and if a machine waits. */
-export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "buildings">, numbers?: Pick<Numbers, "piece" | "flows">): About {
+export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "buildings">, numbers?: Pick<Numbers, "piece" | "flows"> & Partial<Pick<Numbers, "branches">>): About {
   const kind = kindOf(b.type),
     { shape } = kind,
     facts: About["facts"] = [],
@@ -74,6 +87,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
       group: LAYERS[kind.layer],
       facts,
       numbers: now,
+      branches: [],
       guess: !!kind.guess,
       count: buildings.filter((o) => o.type === b.type && o.mod === b.mod).length,
     };
@@ -102,6 +116,28 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
       rate = perMinute(Math.abs(flow.perMinute), fluid);
     does("Carries", flow.perMinute ? [rate, flow.items.map(itemName).join(" and ")].filter(Boolean).join(" ") : "Nothing");
     if (Math.abs(flow.perMinute) > flow.most * (1 + 1e-4)) does("Too slow", marks(Math.abs(flow.perMinute), fluid));
+  }
+  const branches = numbers?.branches?.get(b.id) ?? [];
+  about.branches = branches.map(({ out, side, items, pipe, perMinute: rate, to }) => {
+    const other = buildings.find((o) => o.id === to);
+    return {
+      ...{ out, items: items.map(itemName).join(" and ") },
+      ...(side && { side }),
+      ...(rate !== undefined && { rate: perMinute(rate, pipe) }),
+      ...(other && { to: { id: other.id, name: kindOf(other.type).name } }),
+    };
+  });
+  if (/Storage|Tank/.test(b.type) && branches.length && branches.every((o) => o.perMinute !== undefined)) {
+    const more = branches.reduce((sum, { out, perMinute }) => sum + (out ? -perMinute! : perMinute!), 0);
+    if (Math.abs(more) > 0.01) does(more > 0 ? "Fills up by" : "Empties by", perMinute(Math.abs(more), branches[0].pipe));
+  }
+  for (const [end, side] of [
+    ["Output3", "left"],
+    ["Output1", "middle"],
+    ["Output2", "right"],
+  ]) {
+    const rules = (b.rules ?? []).filter((r) => r.output === end).map((r) => (r.item ? itemName(r.item) : RULE_NAMES[r.rule]));
+    if (rules.length) fact(`Lets through, ${side}`, rules.join(", "));
   }
   if (known) {
     if (made && made.machine === b.type && !isGenerator(b.type))

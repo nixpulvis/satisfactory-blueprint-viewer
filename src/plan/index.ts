@@ -33,7 +33,7 @@ export {
   type Recipe,
 } from "./recipes.js";
 export { type Limit } from "./balance.js";
-export { flowsOf, itemsOf, lanesOf, type Lane } from "./lanes.js";
+export { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "./lanes.js";
 export { pieceOf } from "./items.js";
 export { canSet, numbersOf, sloopsOf, withSettings, type Flow, type Numbers, type Setting } from "./numbers.js";
 export { mostPower, piecePower, type MachineGroup, type Piece, type Port } from "./piece.js";

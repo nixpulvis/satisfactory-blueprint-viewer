@@ -4,7 +4,7 @@ import { connectorsOf } from "../blueprint/connectors.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
-import { endAt, place, readPiece, type Port } from "./piece.js";
+import { endAt, place, readPiece, type Piece, type Port } from "./piece.js";
 import { RECIPES, isFluid, ratesOf } from "./recipes.js";
 
 export interface Lane {
@@ -88,6 +88,8 @@ export function itemsOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
   return new Map(blueprint.buildings.filter(isLine).map((b) => [b.id, [...sources(b.id)]]));
 }
 
+const round = (v: number) => Math.round(v * 1e3) / 1e3 || 0;
+
 /**
  * How much goes through each belt, lift and pipe in a minute, by the id of the building. In a pipe, a number below 0 goes against its path.
  * What flows in at a splitter or a junction flows out of it again, so the machines and the free ends give all numbers. A line is not in the
@@ -95,7 +97,30 @@ export function itemsOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
  *
  * itemAt tells what comes in at a port. It is only needed for a machine with more than one belt, because the file does not say which item is on which.
  */
-export function flowsOf(blueprint: Blueprint, itemAt: (port: Port) => string | undefined = () => undefined, { ports, limits } = readPiece(blueprint)): Map<string, number> {
+export const flowsOf = (blueprint: Blueprint, itemAt: (port: Port) => string | undefined = () => undefined, piece = readPiece(blueprint)): Map<string, number> =>
+  traceOf(blueprint, itemAt, piece).flows;
+
+/** The flow at one place where a belt or a pipe joins a building. */
+export interface Branch {
+  /** The name of the end, as in the file. */
+  end: string;
+  out: boolean;
+  /** Items or m³ in a minute. It is not there if the machines do not tell. */
+  perMinute?: number;
+  pipe: boolean;
+  /** The items that can be there. */
+  items: string[];
+  /** Where it is on a splitter or a merger, as a person sees it who looks the way that the belt goes. */
+  side?: "left" | "middle" | "right";
+  /** The id of the building where the belts or the pipes come from or lead to. Without it, they leave the blueprint. */
+  to?: string;
+}
+
+const SIDES: Record<string, Branch["side"]> = { Output1: "middle", Output2: "right", Output3: "left", Input1: "middle", Input2: "right", Input3: "left" };
+const ORDER = ["left", "middle", "right"];
+
+/** The flows of the lines (flowsOf), and the branches of all that is not a line or a machine, such as splitters, containers and sinks, by the id of the building. */
+export function traceOf(blueprint: Blueprint, itemAt: (port: Port) => string | undefined, { ports, limits }: Pick<Piece, "ports" | "limits">) {
   const { buildings } = blueprint,
     byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),
@@ -197,7 +222,53 @@ export function flowsOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
       out = at("1"),
       v = at("0") ?? (out === undefined ? undefined : -out);
     // The game saves a clock speed with about seven digits.
-    if (v !== undefined) flows.set(b.id, Math.round(v * 1e3) / 1e3 || 0);
+    if (v !== undefined) flows.set(b.id, round(v));
   }
-  return flows;
+
+  const branches = new Map<string, Branch[]>();
+  for (const b of buildings) {
+    if (isLine(b) || isWorker(b)) continue;
+    const list = (b.ends ?? []).flatMap((e): Branch[] => {
+      const k = keyOf(b.id, e.name),
+        to = joined.get(k),
+        next = to && byId.get(to[0]),
+        there = to && into.get(keyOf(...to)),
+        v = into.get(k) ?? (there === undefined ? undefined : -there);
+      // An end that joins nothing counts only if something leaves there.
+      if (!next && !v) return [];
+      const out = e.pipe ? (v ?? 0) < 0 : isOut(b, e),
+        // What is in a splitter goes out of it, and what comes in is what the thing before it has.
+        from = out ? b : next,
+        items = !from
+          ? [free.get(k)].flatMap((i) => i ?? [])
+          : passes(from)
+            ? [...sources(from.id)]
+            : isWorker(from)
+              ? (RECIPES[recipeOf(from) ?? ""]?.out ?? []).map(([i]) => i).filter((i) => isFluid(i) === e.pipe)
+              : [],
+        end = next && farEnd(next, to[1]),
+        side = /^ConveyorAttachment(Splitter|Merger)/.test(b.type) && /Splitter/.test(b.type) === out ? SIDES[e.name] : undefined;
+      return [{ end: e.name, out, pipe: e.pipe, items, ...(v !== undefined && { perMinute: Math.abs(round(v)) }), ...(side && { side }), ...(end && { to: end.id }) }];
+    });
+    if (list.length)
+      branches.set(
+        b.id,
+        list.sort((p, q) => +p.out - +q.out || ORDER.indexOf(p.side ?? "") - ORDER.indexOf(q.side ?? "")),
+      );
+  }
+  return { flows, branches };
+
+  /** The first building behind a row of belts or pipes. */
+  function farEnd(b: Building, name: string): Building | undefined {
+    for (const seen = new Set<string>(); isLine(b);) {
+      if (seen.has(b.id)) return;
+      seen.add(b.id);
+      const other = (b.ends ?? []).find((e) => e.name !== name),
+        to = other && joined.get(keyOf(b.id, other.name)),
+        next = to && byId.get(to[0]);
+      if (!next) return;
+      [b, name] = [next, to[1]];
+    }
+    return b;
+  }
 }

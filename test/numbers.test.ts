@@ -175,3 +175,48 @@ describe("platesOf", () => {
     expect(plates(screws({ clock: 2.5 }, { clock: 2.5 })).find((p) => p.id === "out")).toMatchObject({ lines: ["Screw 100/min"], wrong: true });
   });
 });
+
+describe("branches", () => {
+  const split = (more: Partial<Building> = {}) => {
+    const b = blueprint(
+      belt("in", undefined, "s Input1"),
+      building("s", "ConveyorAttachmentSplitter", {
+        ends: [end("Output2", "a ConveyorAny0"), end("Output1"), end("Input1", "in ConveyorAny1"), end("Output3", "rod Input0")],
+        ...more,
+      }),
+      belt("a", "s Output2", "plate Input0"),
+      maker("plate", "IronPlate", "a ConveyorAny1"),
+      maker("rod", "IronRod", "s Output3"),
+    );
+    return { b, about: describeBuilding(b.buildings[1], b, numbersOf(b)) };
+  };
+  it("tells what goes through each side of a splitter, and where to", () => {
+    const { about } = split();
+    expect(about.branches).toEqual([
+      { out: false, items: "Iron Ingot", rate: "45/min" },
+      { out: true, side: "left", items: "Iron Ingot", rate: "15/min", to: { id: "rod", name: "Constructor" } },
+      { out: true, side: "right", items: "Iron Ingot", rate: "30/min", to: { id: "plate", name: "Constructor" } },
+    ]);
+  });
+  it("tells what a Smart Splitter lets through", () => {
+    const { about } = split({
+      type: "ConveyorAttachmentSplitterSmart",
+      rules: [
+        { output: "Output3", rule: "item", item: "Desc_IronIngot" },
+        { output: "Output2", rule: "overflow" },
+      ],
+    });
+    expect(about.facts).toContainEqual(["Lets through, left", "Iron Ingot"]);
+    expect(about.facts).toContainEqual(["Lets through, right", "Overflow"]);
+  });
+  it("tells how fast a container without an output fills up", () => {
+    const b = blueprint(
+      maker("rod", "IronRod", undefined, "out ConveyorAny0"),
+      belt("out", "rod Output0", "box Input0"),
+      building("box", "StorageContainerMk1", { ends: [end("Input0", "out ConveyorAny1"), end("Output1")] }),
+    );
+    const about = describeBuilding(b.buildings[2], b, numbersOf(b));
+    expect(about.branches).toEqual([{ out: false, items: "Iron Rod", rate: "15/min", to: { id: "rod", name: "Constructor" } }]);
+    expect(about.numbers).toContainEqual(["Fills up by", "15/min"]);
+  });
+});

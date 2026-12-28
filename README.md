@@ -132,7 +132,7 @@ notes; // ["1 machine gets too little Iron Rod, so it waits at times."]
 describeBuilding(belt, blueprint, numbersOf(blueprint)); // then it also tells what the belt carries
 ```
 
-`piece.works` has the same for each building: what it takes and makes, and its power. `platesOf` makes short texts of all this, with a place for each, for example for `model.label`: one for each machine, and one for each line of belts or pipes.
+`branches` tells what comes in and goes out at each side of a splitter, a merger, a pipeline junction, a container or a sink, and to which building that leads. `piece.works` has the same for each building: what it takes and makes, and its power. `platesOf` makes short texts of all this, with a place for each, for example for `model.label`: one for each machine, and one for each line of belts or pipes.
 
 It uses the recipe, the clock speed and the Somersloops of each machine in the file. A machine that gets too few parts from the others waits, and one whose product has no place to go stops at times. Then the rates and the power are lower, and `power.most` is what the blueprint can need at once. Pumps and lights count too. A blueprint file does not say what a generator burns, thus its power counts, but its fuel does not until a person chooses one.
 

@@ -2,7 +2,7 @@
 import { markOf } from "../blueprint/marks.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import { pieceOf } from "./items.js";
-import { flowsOf, itemsOf } from "./lanes.js";
+import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
 import { BELTS, LEAST_CLOCK, MOST_CLOCK, PIPES, RECIPES, boostOf, isGenerator, isMachine, perMinute, sloopsIn } from "./recipes.js";
 
@@ -21,6 +21,8 @@ export interface Numbers {
   piece: Piece;
   /** By the id of the belt, the lift or the pipe. A line is not in the list if the machines do not tell what it carries. */
   flows: Map<string, Flow>;
+  /** What comes in and goes out at each place of a splitter, a merger, a junction, a container or a sink, by its id. */
+  branches: Map<string, Branch[]>;
   /** In MW: what it needs on average, the most that it needs at once, and what its generators make. */
   power: { needs: number; most: number; makes: number };
   /** What a person should know: the notes of the piece, and the belts and the pipes that are too slow. */
@@ -31,11 +33,12 @@ export function numbersOf(blueprint: Blueprint): Numbers {
   const piece = pieceOf(blueprint),
     itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]])),
     items = itemsOf(blueprint, (p) => itemAt.get(p.id), piece),
+    trace = traceOf(blueprint, (p) => itemAt.get(p.id), piece),
     byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     flows = new Map<string, Flow>(),
     /** For each speed, how many lines are too slow, and the most that one of them must carry. */
     slow = new Map<string, { count: number; rate: number }>();
-  for (const [id, flow] of flowsOf(blueprint, (p) => itemAt.get(p.id), piece)) {
+  for (const [id, flow] of trace.flows) {
     const b = byId.get(id)!,
       pipe = b.type.startsWith("Pipeline"),
       mark = markOf(b),
@@ -50,6 +53,7 @@ export function numbersOf(blueprint: Blueprint): Numbers {
   return {
     piece,
     flows,
+    branches: trace.branches,
     power: { needs: piecePower(piece), most: mostPower(piece), makes: piece.makes },
     notes: [
       ...[...slow].map(([key, { count, rate }]) => {

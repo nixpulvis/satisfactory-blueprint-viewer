@@ -149,6 +149,12 @@ await Promise.all([
     await page.keyboard.press("Escape");
     await page.locator("#view").scrollIntoViewIfNeeded();
     await pointAt(page, "Conveyor Belt");
+    const splitter = await pointAt(page, "Conveyor Splitter");
+    check("numbers: a splitter tells what goes through each side", /In: [\d.]+\/min Iron.*Left: [\d.]+\/min Iron/s.test(await page.locator("#tip").innerText()));
+    await page.mouse.click(...splitter);
+    await part.locator("li .open").last().click();
+    check("numbers: a click on a branch opens what is there", ["Constructor", "Smelter"].includes(await part.locator("h2").innerText()));
+    await page.keyboard.press("Escape");
     check("numbers: they are not on the model at first", await page.locator("#view").evaluate((e) => e.classList.contains("bare")));
     const plates = async () =>
       (await page.locator(".lb").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText))).join(", ").replace(/\n/g, " ");
