@@ -2,7 +2,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
-import { BlueprintError, canWrite, connectorsOf, curve, iconOf, readBlueprint, roundedSpline, writeBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
+import {
+  BlueprintError,
+  canWrite,
+  connectorsOf,
+  curve,
+  iconOf,
+  kindOf,
+  readBlueprint,
+  roundedSpline,
+  usualPaint,
+  writeBlueprint,
+  type Blueprint,
+  type Building,
+} from "../src/blueprint/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -214,5 +227,44 @@ describe("iconOf", () => {
     expect(iconOf("NoSuchItem")).toBeUndefined();
     const { sbp, sbpcfg } = writeBlueprint({ ...blueprint(building("m", "ConstructorMk1")), icon: iconOf("Desc_IronPlate") });
     expect(readBlueprint("x", sbp.buffer, sbpcfg.buffer).icon).toBe(iconOf("Desc_IronPlate"));
+  });
+
+  it("writes pillars, catwalks, lights and signs", () => {
+    const types = [
+      "PillarMiddle",
+      "PillarBase",
+      "Pillar_Small_Metal",
+      "Ramp_Concrete_8x2",
+      "CatwalkRamp",
+      "Railing_01",
+      "StreetLight",
+      "FloodlightWall",
+      "StandaloneWidgetSign_Large",
+    ];
+    expect(types.filter((t) => !canWrite(t))).toEqual([]);
+    const now = again(blueprint(...types.map((t, i) => building(t, t, { position: [i, 1, 0] }))));
+    expect(now.buildings.map((b) => b.type)).toEqual(types);
+    expect(types.filter((t) => kindOf(t).unknown)).toEqual([]);
+  });
+
+  it("knows the icons of buildings too", () => {
+    expect(iconOf("Build_StreetLight")).toBeGreaterThan(0);
+    expect(iconOf("Build_StreetLight")).not.toBe(iconOf("Build_PillarMiddle"));
+  });
+
+  it("gives each building the paint that the game gives it", () => {
+    const paints = {
+      Foundation_8x1_01: "Slot16",
+      FoundationPassthrough_Lift: "Slot0",
+      Foundation_Concrete_8x4: "Concrete",
+      Concrete_Barrier_01: "Slot0",
+      Wall_Concrete_8x4: "Concrete",
+      PipelineMK2: "Slot17",
+      PipeHyper: "Slot0",
+      Beam_Painted: "Slot0",
+    };
+    expect(Object.fromEntries(Object.keys(paints).map((t) => [t, usualPaint(t)]))).toEqual(paints);
+    const [floor, chosen] = again(blueprint(building("a", "Foundation_8x1_01"), building("b", "Foundation_8x1_01", { position: [8, 1, 0], paint: "Concrete" }))).buildings;
+    expect([floor.paint, chosen.paint]).toEqual(["Slot16", "Concrete"]);
   });
 });

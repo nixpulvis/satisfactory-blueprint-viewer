@@ -44,11 +44,23 @@ const { recipes, items, buildings } = data as unknown as { recipes: Record<strin
 
 const isPowerPart = ({ class: c }: Part) => c.endsWith(".FGPowerConnectionComponent");
 
-/** The number of the icon of an item, by its class, such as Desc_IronPlate. It is for `icon` of a blueprint. */
-export const iconOf = (item: string): number | undefined => (icons as Record<string, number>)[item];
+/** The number of the icon of an item or a building, by its class, such as Desc_IronPlate or Build_StreetLight. It is for `icon` of a blueprint. */
+export const iconOf = (type: string): number | undefined => (icons as Record<string, number>)[type];
 
 /** Whether writeBlueprint knows how the game saves this type of building. */
 export const canWrite = (type: string): boolean => type in buildings;
+
+/**
+ * The paint that the game gives a new building. A save shows it: concrete has its own, and so do the floors, ramps and roofs of FICSIT, and
+ * what belongs to pipes. All else has the usual orange, also the barriers.
+ */
+export function usualPaint(type: string): string {
+  if (/Barrier/.test(type)) return "Slot0";
+  if (/Concrete|Asphalt|Polished/.test(type)) return "Concrete";
+  if (/^(Pipeline|PipeHyperSupport|HyperPoleStackable|Valve|FoundationPassthrough_Pipe)/.test(type)) return "Slot17";
+  if (/^(Foundation(?!Passthrough)|Flat_Frame|Ramp|InvertedRamp|QuarterPipe|Stair_Ficsit|Roof_Window)/.test(type)) return "Slot16";
+  return "Slot0";
+}
 
 const M = 100; // The game counts in centimeters, and its z is up.
 const point = ([x, y, z]: Vec3) => ({ x: x * M, y: z * M, z: y * M }),
@@ -251,7 +263,7 @@ function look(v: Values, b: Building, { special, recipe }: Saved): Record<string
     mCustomizationData: v.struct(
       "FactoryCustomizationData",
       v.named({
-        SwatchDesc: v.ref(toClass(full(`/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/SwatchDesc_${b.paint ?? "Slot0"}`))),
+        SwatchDesc: v.ref(toClass(full(`/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/SwatchDesc_${b.paint ?? usualPaint(b.type)}`))),
       }),
     ),
     mBuiltWithRecipe: v.ref(toClass(full(recipe))),

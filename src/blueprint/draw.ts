@@ -1,7 +1,7 @@
 import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, turned, type LiftHead, type MaterialName, type Model, type Vec3 } from "../model/index.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
-import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape } from "./catalog.js";
+import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socket, wiring } from "./power.js";
 import type { Blueprint, Building } from "./read.js";
@@ -35,6 +35,26 @@ function surface(g: THREE.Object3D, [a, b, c, d]: [number, number, number, numbe
   q.setAttribute("position", new THREE.Float32BufferAttribute(faces.flat(2), 3));
   q.computeVertexNormals();
   g.add(new THREE.Mesh(q, m));
+}
+
+/** A catwalk, flat or as a ramp. */
+function catwalk(g: THREE.Object3D, { rails, rise }: Extract<Shape, { is: "catwalk" }>) {
+  const half = 2,
+    // The ramp is as long as its slope, and it starts at the origin.
+    end = rise ? Math.hypot(2 * half, rise) / 2 : half,
+    deck = new THREE.Group();
+  if (rise) {
+    deck.position.set(half, rise / 2, 0);
+    deck.rotation.z = Math.atan2(rise, 2 * half);
+  }
+  box(deck, { size: [2 * end, 0.2, 2 * half], at: [0, 0, 0], material: MAT.slate, edges: true });
+  for (const side of rails) {
+    const v = side[0] === "-" ? -1 : 1,
+      x = v * (end - 0.1),
+      z = v * (half - 0.1);
+    parts.railing(deck, side[1] === "x" ? { from: [x, 0.1, -half], to: [x, 0.1, half] } : { from: [-end, 0.1, z], to: [end, 0.1, z] });
+  }
+  g.add(deck);
 }
 
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
@@ -127,6 +147,10 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
       return;
     case "railing":
       return parts.railing(g, { from: [0, 0, -s.l / 2], to: [0, 0, s.l / 2] });
+    case "taper":
+      return parts.pillarSupport(g, { at: [0, -s.h / 2, 0], height: s.h, bottomWidth: s.w, topWidth: s.top, material: MAT.concrete });
+    case "catwalk":
+      return catwalk(g, s);
     case "floor":
       return box(g, { size: [s.w, s.h, s.l], at: [0, 0, 0], material: s.glass ? MAT.glassFloor : painted(b, "slab"), edges: true });
     case "wall":

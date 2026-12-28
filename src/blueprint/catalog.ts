@@ -79,9 +79,15 @@ export type Shape =
   | { is: "blocks"; h: number; list: [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: MaterialName][] }
   /** A railing along z. */
   | { is: "railing"; l: number }
+  /** A big or a small pillar support: a block that is w wide at its bottom and top wide at its top. The origin is its middle. */
+  | { is: "taper"; w: number; top: number; h: number }
+  /** A catwalk of 4 m × 4 m, with a railing on the sides in rails. A ramp starts at its origin and goes up along x. */
+  | { is: "catwalk"; rails: Side[]; rise?: number }
   | { is: "belt"; mark: number }
   | { is: "lift"; mark: number }
   | { is: "pipe" | "tube" | "rail" | "wire" };
+
+export type Side = "-x" | "+x" | "-z" | "+z";
 
 export interface Kind {
   name: string;
@@ -220,6 +226,14 @@ const SIGNS: Record<string, [number, number]> = {
   Huge: [16, 8],
 };
 
+// The sides of the catwalks that have a railing, from how they join each other in a save.
+const CATWALKS: Record<string, Side[]> = {
+  CatwalkStraight: ["-z", "+z"],
+  CatwalkCorner: ["+x", "-z"],
+  CatwalkT: ["+x"],
+  CatwalkCross: [],
+};
+
 /** The corners of a floor or a roof that goes up in one direction, or that is the corner between two of those. The high side is at -x. */
 function slope(h: number, corner?: "in" | "out"): [number, number, number, number] {
   const a = h / 2;
@@ -261,8 +275,8 @@ export function kindOf(type: string): Kind {
   if (has(/Ramp/i) && !has(/Railing|Walkway|Catwalk|Wall/)) {
     const double = has(/Double|8x8x8/),
       corner = has(/DownCorner|Diagonal_8x\d_01|DCorner|Corner_02/) ? "out" : has(/UpCorner|Diagonal_8x\d_02|UCorner|Corner_01/) ? "in" : undefined;
-    // This list does not know which side of a ramp is up. It uses the side of the roofs.
-    return is("floors", { is: "slope", corners: slope((h ?? 2) * (double ? 2 : 1), corner), solid: true }, true);
+    // A save shows that the high side of a straight ramp is at -x. For the others, this list uses the side of the roofs.
+    return is("floors", { is: "slope", corners: slope((h ?? 2) * (double ? 2 : 1), corner), solid: true }, !has(/^Ramp_(Concrete_)?8x\d(_01)?$/));
   }
   if (has(/^(Foundation|Flat_Frame|QuarterPipeMiddle)/)) {
     const half = has(/^QuarterPipeMiddle/);
@@ -272,8 +286,11 @@ export function kindOf(type: string): Kind {
   if (has(/Wall/)) return is("walls", { is: "wall", w: row.w ?? (size ? +size[1] : 8), h: h ?? 4, window: has(/Window/) });
   if (has(/^(Pillar|PillarBase|PillarTop)/)) {
     const [w, l, up] = row.size ?? [4, 4, 4];
+    if (has(/^PillarBase/)) return is("floors", { is: "taper", w, top: w / 2, h: up });
     return is("floors", { is: "box", w, l, h: up, color: "concrete", mid: true });
   }
+  if (CATWALKS[type]) return is("floors", { is: "catwalk", rails: CATWALKS[type] });
+  if (type === "CatwalkRamp") return is("floors", { is: "catwalk", rails: ["-z", "+z"], rise: 2 });
   if (has(/^(Walkway|Catwalk)/)) return is("floors", { is: "box", w: 4, l: 4, h: 0.4, color: "slate", mid: true }, has(/Ramp|Stairs/));
   if (has(/^(Fence|Railing)/)) return is("floors", { is: "railing", l: row.w ?? 4 });
   if (has(/^(Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "orange" });
@@ -281,7 +298,8 @@ export function kindOf(type: string): Kind {
   if (has(/^Beam/)) return is("floors", { is: "beam", w: row.w ?? (has(/Cable/) ? 0.3 : 1) }, !row.w);
   if (has(/^StandaloneWidgetSign/)) {
     const [w, up] = SIGNS[type.replace("StandaloneWidgetSign_", "")] ?? [2, 1];
-    return is("other", { is: "box", w: 0.15, l: w, h: up, color: "orange", mid: true }, true);
+    // The front is at +z.
+    return is("other", { is: "box", w, l: 0.15, h: up, color: "orange", mid: true });
   }
   // Something else, such as a building of a mod: a small box at its place.
   return { ...is("other", { is: "box", w: 2, l: 2, h: 2, color: "alien" }, true), unknown: true };

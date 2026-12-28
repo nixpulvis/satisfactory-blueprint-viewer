@@ -5,12 +5,13 @@
 //   curl -o paths.json https://raw.githubusercontent.com/AaditS22/satisfactory-ai/HEAD/data/content_paths.json
 //   node tools/saved.mjs <folder with .sbp files> recipes.json paths.json
 //
+// The folder can have .sav files too. From them come the floors, pillars, beams and lights that no blueprint there has.
 // The blueprints must come from the game. Only buildings that are in one of them get into the list. The first download has the cost of each
 // building, from the documentation file of the game. The second has the folder of each class. The tool stops if a folder there is not the same
 // as in a blueprint.
 import fs from "node:fs";
 import path from "node:path";
-import { BlueprintHeader, BlueprintReader } from "@etothepii/satisfactory-file-parser";
+import { BlueprintHeader, BlueprintReader, Parser } from "@etothepii/satisfactory-file-parser";
 import { Quaternion, Vector3 } from "three";
 
 const [folder, recipesFile, pathsFile] = process.argv.slice(2),
@@ -52,6 +53,32 @@ function endOf({ properties, transform: t }, last) {
   };
 }
 
+/** The objects of a save. The game keeps floors, pillars and beams in one list, with less about each. A blueprint has them as normal objects. */
+function openSave(file) {
+  const { buffer, byteOffset, byteLength } = fs.readFileSync(file),
+    { levels } = Parser.ParseSave(file, buffer.slice(byteOffset, byteOffset + byteLength)),
+    all = Object.values(levels).flatMap((l) => l.objects),
+    // The other buildings of a save have what they do at that moment too, such as the items on a belt.
+    objects = all.filter((o) => /light/i.test(o.typePath) || o.type === "SaveComponent"),
+    light = all.find((o) => o.typePath.endsWith("LightweightBuildableSubsystem_C") || o.specialProperties?.type === "BuildableSubsystemSpecialProperties");
+  for (const { typeReference, instances } of light?.specialProperties.buildables ?? []) {
+    // Some walls have one more property in a blueprint, and this list does not say it.
+    if (/Wall/.test(typeReference.pathName)) continue;
+    instances.forEach(({ transform, usedRecipe }, i) =>
+      objects.push({
+        type: "SaveEntity",
+        typePath: typeReference.pathName,
+        instanceName: `${typeReference.pathName} ${i}`,
+        transform,
+        properties: { mBuiltWithRecipe: { value: usedRecipe } },
+        specialProperties: { type: "EmptySpecialProperties" },
+        components: [],
+      }),
+    );
+  }
+  return objects;
+}
+
 const count = (list, key) => (list[key] = (list[key] ?? 0) + 1),
   most = (list) => Object.entries(list).sort(([, a], [, b]) => b - a)[0],
   /** The value of a property that is the same in all blueprints, in a short form. $ is the building itself. */
@@ -67,10 +94,12 @@ const count = (list, key) => (list[key] = (list[key] ?? 0) + 1),
 
 const found = {};
 let files = 0;
-for (const name of fs.readdirSync(folder).filter((f) => f.endsWith(".sbp"))) {
+const names = fs.readdirSync(folder);
+for (const name of [...names.filter((f) => f.endsWith(".sbp")), ...names.filter((f) => f.endsWith(".sav"))]) {
+  const save = name.endsWith(".sav");
   let objects;
   try {
-    objects = open(path.join(folder, name));
+    objects = (save ? openSave : open)(path.join(folder, name));
     files++;
   } catch (error) {
     console.error(`${name}: ${error.message}`);
@@ -80,7 +109,8 @@ for (const name of fs.readdirSync(folder).filter((f) => f.endsWith(".sbp"))) {
   for (const o of objects) {
     if (o.type !== "SaveEntity" || !o.typePath.startsWith("/Game/")) continue;
     const type = className(o.typePath).replace(/^Build_|_C$/g, ""),
-      f = (found[type] ??= { n: 0, path: o.typePath, recipe: {}, special: o.specialProperties.type, props: {}, parts: {}, ends: {}, lifts: {} });
+      f = (found[type] ??= { n: 0, save, path: o.typePath, recipe: {}, special: o.specialProperties.type, props: {}, parts: {}, ends: {}, lifts: {} });
+    if (save && !f.save) continue;
     f.n++;
     const recipe = o.properties.mBuiltWithRecipe?.value.pathName;
     if (recipe) count(f.recipe, recipe);

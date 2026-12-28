@@ -47,8 +47,11 @@ const TEXTS: Record<string, Text> = texts;
 const number = (n: number, digits = 1) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
 const metres = (n: number) => `${number(n)} m`;
 const lengthOf = (path: Building["path"] = []) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
+const PAINTS: Record<string, string> = { Slot0: "FICSIT orange", Slot16: "FICSIT Foundation" };
+
 function sizeOf(s: Shape): string | undefined {
   if (s.is === "machine" || s.is === "box" || s.is === "floor") return [s.w, s.l, s.h].map((n) => number(n)).join(" × ") + " m";
+  if (s.is === "taper") return `${number(s.w)} × ${number(s.w)} × ${number(s.h)} m`;
   if (s.is === "wall") return `${number(s.w)} × ${number(s.h)} m`;
 }
 
@@ -98,7 +101,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   }
   if (!kind.guess && !b.mod) fact(shape.is === "wall" ? "Size (width × height)" : "Size (width × depth × height)", sizeOf(shape));
   if (text) fact("Unlocked by", text.unlock);
-  if (b.paint) fact("Paint", b.paint === "Slot0" ? "FICSIT orange" : words(b.paint));
+  if (b.paint) fact("Paint", PAINTS[b.paint] ?? words(b.paint));
   if (about.color) {
     facts.push(...(b.settings ?? []));
     fact("Class in the game's files", b.type);
