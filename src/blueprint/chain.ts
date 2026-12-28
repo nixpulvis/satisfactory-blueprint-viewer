@@ -85,7 +85,8 @@ export function chainPower<B extends Blueprint>(blueprint: B): B {
     ids.forEach((id) => seen.add(id));
     const all = [...ids].map((id) => byId.get(id)!),
       powered = all.filter((b) => !isPole(b));
-    if (!powered.length || powered.some((b) => isSwitch(b) || !jointsOf(b.type).length)) continue;
+    // The place for a line is not known for all types, but one building alone needs none.
+    if (!powered.length || powered.some((b) => isSwitch(b) || (powered.length > 1 && !jointsOf(b.type).length))) continue;
     groups.push(powered);
     for (const b of [...all.filter(isPole), ...wires.filter((w) => ids.has(w.wire![0]))]) gone.add(b);
   }
