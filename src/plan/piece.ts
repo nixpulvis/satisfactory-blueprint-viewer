@@ -58,6 +58,8 @@ export interface Piece {
   /** The corners of the space that it takes. */
   min: Vec3;
   max: Vec3;
+  /** The thickness of the floor that its machines need below them, if it is not in the blueprint. If it is, this is 0. */
+  slab: number;
   /** What the plan leaves out, for the person. */
   notes: string[];
 }
@@ -77,26 +79,37 @@ export function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: Bui
   return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]].map((v, i) => v + position[i]) as Vec3;
 }
 
-/** The corners of the space that a blueprint takes. */
+/** The thickness of the floor that a person builds for a blueprint without one. */
+const SLAB = 1,
+  /** The width of a foundation. */
+  TILE = 8;
+
+/** The corners of a building on the ground, or the points of a belt or a pipe. A lane ends at the side of its blueprint, so its width does not count. */
+function outlineOf(b: Building): Vec3[] {
+  const s = kindOf(b.type).shape;
+  if (s.is === "wire") return [];
+  if (b.path) return b.path.map((p) => place(p, b));
+  const [w, l] = "w" in s && "l" in s ? [s.w, s.l] : [0, 0];
+  return [-1, 1].flatMap((x) => [-1, 1].map((z) => place([(x * w) / 2, 0, (z * l) / 2], b)));
+}
+/** The corners of the space that a blueprint takes, and the thickness of the floor that a person builds for it. */
 function boundsOf({ buildings, designer }: Blueprint) {
-  // The floors give the size. A blueprint without a floor takes the space of its other buildings.
   const min: Vec3 = [Infinity, Infinity, Infinity],
     max: Vec3 = [-Infinity, -Infinity, -Infinity],
-    floors = buildings.filter((b) => kindOf(b.type).shape.is === "floor"),
-    half = floors.length ? 4 : 0;
-  for (const b of buildings) {
-    const s = kindOf(b.type).shape,
-      side = floors.length ? (s.is === "floor" ? half : 0) : "w" in s && "l" in s ? Math.max(s.w, s.l) / 2 : 1,
-      h = "h" in s ? s.h : 1,
-      [x, y, z] = b.position;
-    if (!floors.length || s.is === "floor")
-      for (const [i, v] of [
-        [0, x],
-        [2, z],
-      ]) {
-        min[i] = Math.min(min[i], v - side);
-        max[i] = Math.max(max[i], v + side);
-      }
+    shapes = buildings.map((b) => ({ b, s: kindOf(b.type).shape })),
+    floors = shapes.flatMap(({ b, s }) => (s.is === "floor" ? [b.position[1] - s.h / 2] : [])),
+    machines = shapes.flatMap(({ b, s }) => (s.is === "machine" ? [b.position[1]] : [])),
+    // The floors give the size. A blueprint whose machines stand on a floor that is not in it takes the space of all its buildings.
+    onFloor = floors.length > 0 && Math.min(...floors) <= Math.min(...machines);
+  for (const { b, s } of shapes) {
+    const h = "h" in s ? s.h : 1,
+      y = b.position[1];
+    if (!onFloor || s.is === "floor")
+      for (const p of outlineOf(b))
+        for (const i of [0, 2]) {
+          min[i] = Math.min(min[i], p[i]);
+          max[i] = Math.max(max[i], p[i]);
+        }
     min[1] = Math.min(min[1], s.is === "floor" ? y - h / 2 : y);
     max[1] = Math.max(max[1], s.is === "floor" ? y + h / 2 : y + h);
   }
@@ -104,13 +117,30 @@ function boundsOf({ buildings, designer }: Blueprint) {
     min.fill(0);
     max.splice(0, 3, designer[0] * 8, 1, designer[1] * 8);
   }
-  return { min, max };
+  // Below them, a person builds whole foundations, on the grid of the designer. But where lanes go on to the next copy, that is the side.
+  if (!onFloor && machines.length) {
+    const joined = joints(buildings),
+      // The open ends, and which way each one goes on.
+      open = buildings.flatMap((b) =>
+        b.path
+          ? (b.ends ?? []).filter((e) => !joined.has(keyOf(b.id, e.name))).map((e) => ({ at: endAt(b, e), before: place(b.path!.at(e.name.endsWith("1") ? -2 : 1)!, b) }))
+          : [],
+      );
+    for (const i of [0, 2]) {
+      const line = (designer[i / 2] % 2) * (TILE / 2),
+        goesOn = (v: number) => open.some(({ at, before }) => Math.abs(at[i] - v) < 0.05 && Math.abs(at[i] - before[i]) > 0.05);
+      if (goesOn(min[i]) && goesOn(max[i])) continue;
+      min[i] = Math.floor((min[i] - line + 0.01) / TILE) * TILE + line;
+      max[i] = Math.ceil((max[i] - line - 0.01) / TILE) * TILE + line;
+    }
+  }
+  return { min, max, slab: machines.length && !onFloor ? SLAB : 0 };
 }
 
 /** What pieceOf in items.ts starts from. The items of an opening are in no order. */
 export function readPiece(blueprint: Blueprint): Piece {
   const { buildings } = blueprint,
-    { min, max } = boundsOf(blueprint),
+    { min, max, slab } = boundsOf(blueprint),
     joined = joints(buildings),
     /** The place of the free arm of a junction, if it is at the side of the blueprint. The other free arms lead nowhere. */
     armAt = (b: Building, e: End) => {
@@ -192,6 +222,13 @@ export function readPiece(blueprint: Blueprint): Piece {
     visit(from);
     return machines;
   };
+  /** If the belts that end here also serve machines on their way: an input that goes on behind its machines, or an output that starts before them. */
+  const passesOn = (from: Building, out: boolean) => {
+    const lane = new Set([from]);
+    // From the end back along the lane, and from there the other way to the machines.
+    for (const b of lane) for (const e of b.ends ?? []) if (!e.pipe && e.to && isOut(b, e) !== out && !isWorker(byId.get(e.to[0])!)) lane.add(byId.get(e.to[0])!);
+    return [...lane].some((b) => reach(b, !out, false).size > 0);
+  };
   const feeds = (from: Building, e: End, to: Building, pipe: boolean) => {
     const [id, end] = e.to!,
       next = byId.get(id)!;
@@ -220,6 +257,8 @@ export function readPiece(blueprint: Blueprint): Piece {
     return [...items];
   };
   const ports: Port[] = [],
+    /** The free ends of the pipes, and what can go in or out there. */
+    pipes: { b: Building; e: End; at: Vec3; out: boolean; items: string[]; most: number }[] = [],
     ids = new Map<string, number>(),
     add = (b: Building, e: End, p: Omit<Port, "id" | "end">) => {
       // The ids of the game change when a person saves the blueprint again, thus use the type and the place.
@@ -242,12 +281,14 @@ export function readPiece(blueprint: Blueprint): Piece {
             items = carries(machines, out, false);
           // A belt that goes only to machines that get everything from the blueprint itself is not a port.
           const sink = !items.length && [...machines].some(isSink);
-          if (!machines.size || items.length || sink) add(b, e, { out, pipe, at, items, most, ...(sink && { sink }) });
+          // The far end of a lane that serves machines goes on to the next copy in a row, and is not a port.
+          if ((!machines.size && !passesOn(b, out)) || items.length || sink) add(b, e, { out, pipe, at, items, most, ...(sink && { sink }) });
           continue;
         }
-        const [i, o] = [false, true].map((out) => carries(reach(b, out, true), out, true));
-        if (i.length) add(b, e, { out: false, pipe, at, items: i, most });
-        if (o.length) add(b, e, { out: true, pipe, at, items: o, most });
+        for (const out of [false, true]) {
+          const items = carries(reach(b, out, true), out, true);
+          if (items.length) pipes.push({ b, e, at, out, items, most });
+        }
         continue;
       }
       const out = isOut(b, e),
@@ -271,19 +312,51 @@ export function readPiece(blueprint: Blueprint): Piece {
     }
 
   // A pipe can end in a junction whose free arm is at the side of the blueprint. Of more than one, the port is the one at the end of the line, which joins the fewest pipes.
-  const junctions = buildings.filter((b) => b.type.startsWith("PipelineJunction")),
-    pipesAt = (b: Building) => (b.ends ?? []).filter((e) => joined.has(keyOf(b.id, e.name))).length;
-  for (const b of junctions.sort((p, q) => pipesAt(p) - pipesAt(q))) {
-    for (const e of b.ends ?? []) {
-      const at = armAt(b, e);
-      if (!at) continue;
-      for (const out of [false, true]) {
-        const items = carries(reach(b, out, true), out, true).filter((i) => !ports.some((p) => p.pipe && p.out === out && p.items.includes(i)));
-        if (items.length) add(b, e, { out, pipe: true, at, items, most: PIPES.at(-1)! });
-      }
+  const pipesAt = (b: Building) => (b.ends ?? []).filter((e) => joined.has(keyOf(b.id, e.name))).length,
+    arms = buildings
+      .filter((b) => b.type.startsWith("PipelineJunction"))
+      .sort((p, q) => pipesAt(p) - pipesAt(q))
+      .flatMap((b) => (b.ends ?? []).flatMap((e) => ({ b, e, at: armAt(b, e) }) as { b: Building; e: End; at?: Vec3 }))
+      .filter((a): a is { b: Building; e: End; at: Vec3 } => !!a.at);
+  /** All pipes that are joined to this one, not through a machine. */
+  const network = (from: Building) => {
+    const all = new Set([from]);
+    for (const b of all) for (const e of b.ends ?? []) if (e.pipe && e.to && !isWorker(byId.get(e.to[0])!)) all.add(byId.get(e.to[0])!);
+    return all;
+  };
+  /**
+   * A pipe can go straight through the blueprint, thus it is open at both sides. It is one port, as a belt is: an input is at the side where the
+   * belts come in, and an output is at the other side.
+   */
+  const portSide = <E extends { b: Building; at: Vec3 }>(one: E, out: boolean): E | (typeof arms)[number] => {
+    const all = network(one.b),
+      open = [...pipes, ...arms];
+    for (const k of [0, 2]) {
+      const isAt = (p: Vec3, side: Vec3) => Math.abs(p[k] - side[k]) < 0.05,
+        [from, to] = isAt(one.at, min) ? [min, max] : [max, min];
+      if (!isAt(one.at, from)) continue;
+      const other = open.find((o) => o.b !== one.b && all.has(o.b) && isAt(o.at, to) && [0, 1, 2].every((i) => i === k || Math.abs(o.at[i] - one.at[i]) < 0.05));
+      if (!other) continue;
+      // Above 0: the belts go from the lower side to the higher one.
+      const way = ports.reduce((sum, p) => sum + (p.pipe || p.bare ? 0 : (isAt(p.at, min) ? 1 : isAt(p.at, max) ? -1 : 0) * (p.out ? -1 : 1)), 0),
+        first = way < 0 ? max : min;
+      return (from === first) === out ? other : one;
     }
+    return one;
+  };
+  for (const { out, items, most, ...one } of pipes) {
+    const { b, e, at } = portSide(one, out);
+    if (!ports.some((p) => p.pipe && p.out === out && p.end[0] === b.id && p.end[1] === e.name)) add(b, e, { out, pipe: true, at, items, most });
   }
-  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, makes, other, min, max, notes };
+  const order = new Map(buildings.map((b, i) => [b.id, i]));
+  ports.sort((p, q) => order.get(p.end[0])! - order.get(q.end[0])!);
+  for (const one of arms)
+    for (const out of [false, true]) {
+      const items = carries(reach(one.b, out, true), out, true).filter((i) => !ports.some((p) => p.pipe && p.out === out && p.items.includes(i))),
+        { b, e, at } = portSide(one, out);
+      if (items.length) add(b, e, { out, pipe: true, at, items, most: PIPES.at(-1)! });
+    }
+  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, makes, other, min, max, slab, notes };
 }
 
 /** The power that a piece needs in MW, without what its generators make. run is how fast it works: 1 is the speed of the blueprint. */

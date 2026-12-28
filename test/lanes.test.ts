@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { drawCopy, upgraded, upperFloor, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
 import { Model, type Vec3 } from "../src/model/index.js";
-import { flowsOf, lanesOf, pieceOf } from "../src/plan/index.js";
+import { Stack, flowsOf, lanesOf, pieceOf } from "../src/plan/index.js";
 
 const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
 const building = (id: string, type: string, position: Vec3, more: Partial<Building> = {}): Building => ({ id, type, position, rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
@@ -30,6 +30,73 @@ describe("lanesOf", () => {
     expect([...lane.lines]).toEqual(["in", "on"]);
     expect(lane.at).toEqual([-8, 2, -3]);
     expect(lane.next).toEqual([5, 2, -3]);
+  });
+});
+
+describe("a lane that goes on to the next copy", () => {
+  const after = line("after", "ConveyorBeltMk2", [5, 2, -3], [3, 0, 0], [end("ConveyorAny0", ["s2", "Output1"]), end("ConveyorAny1")]),
+    // Both ends of each connection know the other one, as in a file of the game.
+    links = [...plates, after].flatMap((b) => (b.ends ?? []).flatMap((e) => (e.to ? [{ at: e.to, from: [b.id, e.name] as [string, string] }] : []))),
+    whole = blueprint([...plates, after].map((b) => ({ ...b, ends: b.ends?.map((e) => ({ ...e, to: e.to ?? links.find((l) => l.at[0] === b.id && l.at[1] === e.name)?.from })) })));
+  it("is one port", () => {
+    expect(
+      pieceOf(whole)
+        .ports.filter((p) => !p.bare)
+        .map((p) => [p.out, p.at]),
+    ).toEqual([[false, [-8, 2, -3]]]);
+    const [lane] = lanesOf(whole).filter((l) => l.lines.size);
+    expect([...lane.lines]).toEqual(["in", "on", "after"]);
+    expect(lane.next).toEqual([8, 2, -3]);
+  });
+  it("needs no belt between two copies, because its ends meet", () => {
+    const piece = pieceOf(whole);
+    expect(new Stack(piece, { copies: 3 }).joins(lanesOf(whole, piece.ports)).filter((j) => j.port === piece.ports.find((p) => !p.bare))).toEqual([]);
+  });
+  it("is one port for a pipe too, at the side where the belts come in", () => {
+    const pipes = (belt: Building) =>
+      blueprint([
+        ...[-4, 4].map((x) => floor("f" + x, x, 0.5, 0)),
+        line("p0", "Pipeline", [-8, 2.75, 0], [7, 0, 0], [end("PipelineConnection0", undefined, true), end("PipelineConnection1", ["j", "Connection1"], true)]),
+        building("j", "PipelineJunction_Cross", [0, 2.75, 0], {
+          ends: [
+            end("Connection1", ["p0", "PipelineConnection1"], true),
+            end("Connection0", ["p1", "PipelineConnection0"], true),
+            end("Connection2", ["m", "PipeInputFactory"], true),
+          ],
+        }),
+        line("p1", "Pipeline", [1, 2.75, 0], [7, 0, 0], [end("PipelineConnection0", ["j", "Connection0"], true), end("PipelineConnection1", undefined, true)]),
+        building("m", "OilRefinery", [0, 1, 8], {
+          recipeClass: "Recipe_Alternate_PureIronIngot",
+          ends: [end("PipeInputFactory", ["j", "Connection2"], true), end("Input0", ["b", "ConveyorAny1"])],
+        }),
+        belt,
+      ]);
+    const waterAt = (b: Blueprint) =>
+      pieceOf(b)
+        .ports.filter((p) => p.pipe)
+        .map((p) => p.at[0]);
+    expect(waterAt(pipes(line("b", "ConveyorBeltMk1", [-8, 2, 6], [4, 0, 0], [end("ConveyorAny0"), end("ConveyorAny1", ["m", "Input0"])])))).toEqual([-8]);
+    expect(waterAt(pipes(line("b", "ConveyorBeltMk1", [8, 2, 6], [-4, 0, 0], [end("ConveyorAny0"), end("ConveyorAny1", ["m", "Input0"])])))).toEqual([8]);
+  });
+});
+
+describe("a blueprint without its floor", () => {
+  const bare = blueprint(plates.filter((b) => !/^f\d/.test(b.id)));
+  it("takes whole foundations, and needs a floor of 1 m", () => {
+    const { min, max, slab } = pieceOf(bare);
+    expect([min, max, slab]).toEqual([[-8, 1, -8], [8, expect.any(Number), 16], 1]);
+    expect(pieceOf(blueprint(plates)).slab).toBe(0);
+  });
+  it("stands on that floor in a stack, on each level", () => {
+    const piece = pieceOf(bare),
+      stack = new Stack(piece, { copies: 2, floors: 2 });
+    expect(stack.floorHeight).toBe(12);
+    expect([0, 1].map((i) => stack.toWorld([0, piece.min[1], 0], stack.spot(i))[1])).toEqual([1, 13]);
+    expect(stack.solid.min[1]).toBe(0);
+  });
+  it("has an upper floor only if there is one above its machines", () => {
+    expect(upperFloor(bare)).toBeUndefined();
+    expect(upperFloor(blueprint([...bare.buildings, floor("up", 0, 11.5, 0)]))).toBe(12);
   });
 });
 

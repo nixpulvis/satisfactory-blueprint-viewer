@@ -31,6 +31,11 @@ describe("clashes", () => {
     expect(what({ belts: [along, [[10, 2, 0], [10, 2, 10]]] })).toEqual([]); // prettier-ignore
     expect(what({ belts: [[[-10, 8, 0], [10, 8, 0]], lift(0, 0)] })).toEqual(["belt through a lift"]); // prettier-ignore
   });
+  it("lets a lift touch the open end of a belt", () => {
+    expect(what({ belts: [lift(-1, 0), [[0, 8, 0], [10, 8, 0]]] })).toEqual([]); // prettier-ignore
+    expect(what({ belts: [lift(0, 0), [[0, 8, 0], [10, 8, 0]]] })).toEqual(["belt through a lift"]); // prettier-ignore
+    expect(what({ belts: [lift(2, 1), [[0, 8, 0], [10, 8, 0]]] })).toEqual(["belt through a lift"]); // prettier-ignore
+  });
   it("finds pipes that lie in each other or in a belt, but not those that meet at a junction", () => {
     const pipe: Vec3[] = [[-10, 3, 0], [10, 3, 0]]; // prettier-ignore
     expect(what({ pipes: [pipe, [[0, 3, 0], [0, 3, 10]]] })).toEqual([]); // prettier-ignore

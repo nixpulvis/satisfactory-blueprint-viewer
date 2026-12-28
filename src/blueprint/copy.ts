@@ -44,7 +44,8 @@ export function upperFloor({ buildings }: Blueprint): number | undefined {
       const s = floorOf(b);
       return s ? [b.position[1] + s.h / 2] : [];
     }),
-    low = Math.min(...tops),
+    // The machines of a blueprint can stand on a floor that is not in it.
+    low = Math.min(...tops, ...buildings.flatMap((b) => (kindOf(b.type).shape.is === "machine" ? [b.position[1]] : []))),
     high = tops.filter((y) => y > low + DECK);
   return high.length ? Math.min(...high) : undefined;
 }
