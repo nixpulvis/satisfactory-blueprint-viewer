@@ -244,8 +244,17 @@
   font-weight: 600;
   text-underline-offset: 3px;
 }
-.title .close {
+/* The layers go below the name when there is no room for them beside it. */
+.title .row {
   margin-inline-start: auto;
+}
+.title button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: inherit;
+  background: none;
+  border: 1px solid light-dark(#8d909b, #6d707c);
 }
 .close {
   flex: none;
@@ -352,7 +361,7 @@
   background: none;
   border: 1px solid #4d505c;
 }
-.tools button[aria-pressed="true"] {
+:is(.title, .tools) button[aria-pressed="true"] {
   background: var(--or);
   border-color: var(--or);
   color: var(--dk);
@@ -424,7 +433,7 @@
   }
 }
 @media (pointer: coarse) {
-  .tools button {
+  :is(.title, .tools) button {
     min-height: 44px;
   }
 }

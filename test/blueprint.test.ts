@@ -3,10 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import * as THREE from "three";
-import { BlueprintError, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
+import { BlueprintError, chainPower, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
 import { socket, wiring } from "../src/blueprint/power.js";
 import { placed } from "../src/blueprint/read.js";
-import type { Model } from "../src/model/index.js";
+import { MAT, box, ribbon, type Model, type Vec3 } from "../src/model/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -224,6 +224,66 @@ describe("drawBlueprint", () => {
     expect(at("PowerPoleWallDouble_Mk2", [-9, 0, 0])).toEqual([-0.7, 0, 0]);
   });
 
+  it("puts a connector that is away from the shape on a bracket", () => {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4)),
+      connect = (...p: [number, number, number]) => {
+        const joint = new THREE.Vector3(...p),
+          o = socket(new THREE.Group().add(box), joint);
+        return { joint: joint.toArray(), space: new THREE.Box3().setFromObject(new THREE.Group().add(o)) };
+      },
+      beside = connect(3, 4, 0),
+      above = connect(1, 4, 1);
+    expect(beside.joint).toEqual([3, 4, 0]);
+    // The arm reaches the side of the box, and the post reaches its top.
+    expect(beside.space.min.x).toBeCloseTo(2);
+    expect(beside.space.min.y).toBeLessThan(2);
+    expect(above.joint).toEqual([1, 4, 1]);
+    expect(above.space.min.y).toBeCloseTo(2);
+    // Nothing holds one that is far away, thus it goes to the surface.
+    expect(connect(20, 0, 0).joint).toEqual([2, 0, 0]);
+  });
+
+  it("finds the power lines that go through a building", () => {
+    const pole = (id: string, x: number): Partial<Building> => ({ id, type: "PowerPoleMk1", position: [x, 0, 0] }),
+      wire: Partial<Building> = { id: "w", type: "PowerLine", wire: ["a", "b"], line: [[-12, 7, 0], [12, 7, 0]] }, // prettier-ignore
+      crossed = (z: number) => {
+        const buildings = [pole("a", -12), pole("b", 12), { id: "m", type: "ConstructorMk1", position: [0, 0, z] }, wire].map(
+          (b) => ({ position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building,
+        );
+        return drawBlueprint({ root: new THREE.Group() } as unknown as Model, { buildings } as Parameters<typeof drawBlueprint>[1])
+          .crossings()
+          .map(({ wire, building }) => [wire.id, building.id]);
+      };
+    expect(crossed(0)).toEqual([["w", "m"]]);
+    expect(crossed(8)).toEqual([]);
+  });
+
+  it("takes away the poles and joins the machines in one line", () => {
+    const at = (id: string, type: string, x: number, z = 0): Partial<Building> => ({ id, type, position: [x, 0, z] }),
+      wire = (...w: [string, string]): Partial<Building> => ({ id: w.join("-"), type: "PowerLine", wire: w }),
+      chained = (list: Partial<Building>[]) => {
+        const all = list.map((b) => ({ position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building),
+          { buildings } = chainPower({ name: "", description: "", designer: [4, 4, 4], cost: [], gameBuild: 0, buildings: all });
+        return { types: buildings.map((b) => b.type), lines: buildings.flatMap((b) => (b.wire ? [b.wire.toSorted().join("-")] : [])) };
+      },
+      row = [at("c", "SmelterMk1", 24), at("a", "SmelterMk1", 8), at("b", "SmelterMk1", 16), at("p", "PowerPoleMk1", 0, 12), at("q", "PowerPoleMk1", 28, 12)],
+      wires = [wire("p", "a"), wire("p", "b"), wire("p", "q"), wire("q", "c")],
+      { types, lines } = chained([...row, ...wires]);
+    expect(types).not.toContain("PowerPoleMk1");
+    expect(lines.toSorted()).toEqual(["a-b", "b-c"]);
+    // One machine keeps both of its connections free.
+    expect(chained([at("a", "SmelterMk1", 8), at("p", "PowerPoleMk1", 0), wire("p", "a")])).toEqual({ types: ["SmelterMk1"], lines: [] });
+    // Two circuits must not become one.
+    const circuits = [...row, at("s", "PowerSwitch", 40), ...wires, wire("q", "s")];
+    expect(chained(circuits).types).toHaveLength(circuits.length);
+    // The line goes around a machine that is in the way, if it can.
+    const around = [at("a", "ConstructorMk1", 0), at("b", "ConstructorMk1", 30), at("c", "ConstructorMk1", 15, 25), at("x", "OilRefinery", 15), at("p", "PowerPoleMk1", 15, 40)];
+    expect(chained([...around, ...["a", "b", "c"].map((id) => wire("p", id))]).lines.toSorted()).toEqual(["a-c", "b-c"]);
+    // A lift with moving items is no problem.
+    const lift: Building = { ...at("l", "ConveyorLiftMk1", 40), top: [0, 8, 0] };
+    expect(chained([...row, ...wires, lift]).types).toContain("ConveyorLiftMk1");
+  });
+
   it("puts the disc on the outside of a building, and not over an edge", () => {
     const top = new THREE.Group(),
       cube = (size: number, y: number) => {
@@ -255,6 +315,26 @@ describe("drawBlueprint", () => {
 it("finds a place that is relative to a building", () => {
   const p = placed({ position: [1, 2, 3], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }, [1, 0, 0]);
   [1, 2, 2].forEach((v, i) => expect(p[i]).toBeCloseTo(v));
+});
+
+it("has a demo with power for each machine and lamp, and no power line goes through a building", () => {
+  const b = fs.readFileSync(path.join(import.meta.dirname, "../viewer/public/blueprints/Demo.sbp")),
+    blueprint = readBlueprint("Demo", new Uint8Array(b).buffer),
+    model = {
+      root: new THREE.Group(),
+      belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MAT.path }),
+      lift: (group: THREE.Object3D, { bottom, top }: { bottom: number; top: number }) =>
+        box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MAT.path }),
+      flow: () => {},
+    },
+    lines = blueprint.buildings.flatMap((q) => q.wire ?? []),
+    count = (q: Building) => lines.filter((id) => id === q.id).length;
+  expect(drawBlueprint(model as unknown as Model, blueprint).crossings()).toEqual([]);
+  // It needs no upgrade: one line for each machine, and up to seven for a pole.
+  for (const q of blueprint.buildings) {
+    if (kindOf(q.type).shape.is === "machine" || q.type === "StreetLight") expect(count(q)).toBe(1);
+    if (q.type === "PowerPoleMk2") expect(count(q)).toBeLessThanOrEqual(7);
+  }
 });
 
 it("has a demo where each lift is open to the belt that it joins", () => {

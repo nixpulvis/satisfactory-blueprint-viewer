@@ -60,6 +60,7 @@ const LOW = 1,
 for (let x = -20; x <= 20; x += 8)
   for (let z = -20; z <= 20; z += 8) {
     build("Foundation_8x1_01", [x, 0.5, z], { paint: "Concrete" });
+    // Orange, thus not the usual paint of a new foundation.
     if (z > -8) build("Foundation_8x1_01", [x, HIGH - 0.5, z], { paint: "Slot0" });
   }
 // They stand in the lower floor and end below the upper one, a little inside the edges, so that no two faces are at the same place.
@@ -108,28 +109,35 @@ const assembler = machine("AssemblerMk1", "IronPlateReinforced", [-10, HIGH, 8])
 belt([-10, up, 16], [-10, up, 19], [-8, up, 19]);
 build("StorageContainerMk1", [-3, HIGH, 19], {}, { turns: 1 });
 
-// Power: a line of poles on each floor, and one cable up.
+// Power: a line of poles on each floor, and one cable up, in front of the upper floor. No line goes through a building: test/blueprint.test.ts looks at it.
 const pole = (x, floor, z) => joins(build("PowerPoleMk2", [x, floor, z]), x, floor + 7.6, z);
 // The connector of each machine, from src/blueprint/power.ts in the library. The two machines for screws have a half turn.
-const CONNECTOR = { smelter: [2.2, 4.8, -3.1], constructor: [2.1, 6.85, -4.7], assembler: [4.85, 6.75, 0.75] };
+const CONNECTOR = { smelter: [2.2, 4.8, -3.1], constructor: [2.1, 6.85, -4.7], assembler: [4.85, 6.75, 0.75], lamp: [0, 9.49, -1.73] };
 function at(o, kind, x, floor, z, turned = false) {
   const [dx, dy, dz] = CONNECTOR[kind],
     way = turned ? -1 : 1;
   return joins(o, x + way * dx, floor + dy, z + way * dz);
 }
-const A = pole(-4, LOW, -14),
-  B = pole(2, LOW, 8),
-  C = pole(21, LOW, 0),
-  D = pole(21, HIGH, 0),
-  E = pole(-3, HIGH, 8);
+const A = pole(-4, LOW, -18),
+  B = pole(2, LOW, 1.5),
+  C = pole(17, LOW, -21),
+  D = pole(17, HIGH, -6),
+  E = pole(-2, HIGH, -2),
+  F = pole(-2, HIGH, 13.5);
 smelters.forEach((m, i) => wire(A, at(m, "smelter", [-10, 2][i], LOW, -14)));
 low.forEach((m, i) => wire(B, at(m, "constructor", [-13, -4, 8][i], LOW, 8)));
 wire(A, B);
 wire(B, C);
 wire(C, D);
 wire(D, E);
-screws.forEach((m, i) => wire(E, at(m, "constructor", [3.5, 12.5][i], HIGH, 7, true)));
-wire(E, at(assembler, "assembler", -10, HIGH, 8));
+wire(E, F);
+screws.forEach((m, i) => wire(F, at(m, "constructor", [3.5, 12.5][i], HIGH, 7, true)));
+wire(F, at(assembler, "assembler", -10, HIGH, 8));
+// The lamps in front of the lower floor.
+[
+  [A, -22],
+  [C, 12],
+].forEach(([from, x]) => wire(from, at(build("StreetLight", [x, LOW, -22]), "lamp", x, LOW, -22)));
 
 // A hypertube along the side, up to the upper floor.
 build("PipeHyperStart", [22, 2.5, -20]);
@@ -144,10 +152,9 @@ line(
   3,
 );
 
-// Railings at the open side of the upper floor, windows at the back, and lamps in front.
+// Railings at the open side of the upper floor and windows at the back.
 for (let x = -22; x <= 22; x += 4) build("Railing_01", [x, HIGH, -8], {}, { turns: 1 });
 for (let x = -20; x <= 20; x += 8) for (const h of [LOW, LOW + 4, HIGH, HIGH + 4]) build("Wall_Window_8x4_01", [x, h, 24], {}, { turns: 1 });
-for (const x of [-22, 16]) build("StreetLight", [x, LOW, -23]);
 
 // Say what each belt and lift joins, as the game does. Without that, nobody can tell what flows. The belts here stop at the outside of a building,
 // thus its connector is up to 3 m behind their end.
@@ -181,7 +188,7 @@ const { sbp, sbpcfg } = writeBlueprint(
   {
     name: "Demo",
     description:
-      "A small iron factory: 60 iron ore/min become 5 Reinforced Iron Plates/min.\n\nThis is an example made for this page. Turn it, zoom in, and use the buttons below it to hide a layer.",
+      "A small iron factory: 60 iron ore/min become 5 Reinforced Iron Plates/min.\n\nThis is an example made for this page. Turn it, zoom in, and use the buttons above it to hide a layer.",
     designer: [6, 6, 6],
     cost: [],
     buildings: [...buildings.filter(isNew), ...kept],

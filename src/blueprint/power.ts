@@ -172,9 +172,68 @@ function inset(point: THREE.Vector3, face: Face, faces: Face[]) {
   return Math.max(radius, SMALLEST);
 }
 
+/** How far a joint can be from the building and still be on its surface. */
+const ON_SURFACE = 0.3,
+  /** The longest bracket, from the building to the joint. A longer one says that the shape of the building is wrong. */
+  LONGEST = 7,
+  /** The width of a bracket, and the height of the insulator on it. */
+  BRACKET = 0.5,
+  INSULATOR = 0.6,
+  insulator = new THREE.CylinderGeometry(0.32, 0.32, INSULATOR, 16),
+  SIDES = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 0, 1],
+    [0, 0, -1],
+  ].map((v) => new THREE.Vector3(...v));
+
 /**
- * Put a black disc on a building where a wire joins it. The shapes here are simpler than the real buildings, thus the real place can be
- * a little inside or outside of them. So this moves the joint to the nearest point that a person can see on the building.
+ * The bracket of a joint that is away from the building, as the machines of the game have it: an arm out of the building, a post on its end,
+ * and a black insulator on top. It is undefined if no short bracket reaches the building.
+ */
+function bracketAt(group: THREE.Object3D, joint: THREE.Vector3): THREE.Group | undefined {
+  const caster = new THREE.Raycaster(),
+    /** How far it is to the building in a direction, in the coordinates of the building. */
+    reach = (from: THREE.Vector3, way: THREE.Vector3) => {
+      const start = group.localToWorld(from.clone());
+      caster.set(start, group.localToWorld(from.clone().add(way)).sub(start).normalize());
+      const [hit] = caster.intersectObject(group, true).filter(({ object }) => object instanceof THREE.Mesh);
+      return hit && { length: group.worldToLocal(hit.point.clone()).distanceTo(from), material: (hit.object as THREE.Mesh).material };
+    },
+    foot = joint.clone().setY(joint.y - INSULATOR / 2),
+    below = reach(foot, new THREE.Vector3(0, -1, 0)),
+    ways = below ? [{ down: below.length, way: SIDES[0], out: 0, material: below.material }] : [];
+  // The post goes down by a step at a time, until an arm to the side is shortest.
+  for (let down = BRACKET; down <= Math.min(LONGEST, below?.length ?? LONGEST); down += 0.25)
+    for (const way of SIDES) {
+      const side = reach(foot.clone().setY(foot.y - down + BRACKET / 2), way);
+      if (side) ways.push({ down, way, out: side.length, material: side.material });
+    }
+  const [best] = ways.sort((a, b) => a.down + a.out - (b.down + b.out));
+  if (!best || best.down + best.out > LONGEST) return;
+  const g = new THREE.Group(),
+    { down, way, out, material } = best,
+    add = (geometry: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x: number, y: number, z: number) => {
+      const o = new THREE.Mesh(geometry, m);
+      o.position.set(x, y, z);
+      g.add(o);
+    };
+  add(insulator, MAT.dark, 0, 0, 0);
+  add(new THREE.BoxGeometry(BRACKET, down, BRACKET), material, 0, -(INSULATOR + down) / 2, 0);
+  if (out > BRACKET / 2) {
+    // The arm starts at the side of the post, so that no two faces are at the same place.
+    const length = out - BRACKET / 2,
+      middle = way.clone().multiplyScalar(BRACKET / 2 + length / 2);
+    add(new THREE.BoxGeometry(way.x ? length : BRACKET, BRACKET, way.z ? length : BRACKET), material, middle.x, -INSULATOR / 2 - down + BRACKET / 2, middle.z);
+  }
+  g.position.copy(joint);
+  return g;
+}
+
+/**
+ * Draw the connector on a building where a wire joins it: a black disc on its surface, or an insulator on a bracket if the joint is away from it.
+ * The shapes here are simpler than the real buildings, thus the real place can be a little inside of them. Then this moves the joint to the
+ * nearest point that a person can see on the building.
  */
 export function socket(group: THREE.Object3D, joint: THREE.Vector3) {
   group.updateWorldMatrix(true, true);
@@ -183,13 +242,13 @@ export function socket(group: THREE.Object3D, joint: THREE.Vector3) {
   return o;
 }
 
-/** The disc of a socket, for a joint in the coordinates of the building. The matrices of the group must be up to date. */
-export function socketAt(group: THREE.Object3D, joint: THREE.Vector3) {
+/** The connector for a joint in the coordinates of the building. Its position is the joint. The matrices of the group must be up to date. */
+export function socketAt(group: THREE.Object3D, joint: THREE.Vector3): THREE.Object3D {
   const here = joint.clone(),
     faces = facesOf(group),
     meshes = [...new Set(faces.map((f) => f.mesh))].map((mesh) => faces.filter((f) => f.mesh === mesh)),
-    /** Whether another part of the building covers this point. The parts are boxes and cylinders, thus a point behind all sides is inside. */
-    covered = (p: THREE.Vector3, by: THREE.Mesh) =>
+    /** Whether a part of the building covers this point. The parts are boxes and cylinders, thus a point behind all sides is inside. */
+    covered = (p: THREE.Vector3, by?: THREE.Mesh) =>
       meshes.some(([first, ...rest]) => first.mesh !== by && [first, ...rest].every((f) => p.clone().sub(f.corners[0]).dot(f.normal) < 0)),
     best = faces
       .map((face) => {
@@ -198,7 +257,9 @@ export function socketAt(group: THREE.Object3D, joint: THREE.Vector3) {
       })
       .sort((a, b) => a.distance - b.distance)
       .find(({ face, point }) => !covered(point.clone().addScaledVector(face.normal, 0.05), face.mesh)),
-    o = new THREE.Mesh(disc, MAT.dark);
+    bracket = best && best.distance > ON_SURFACE && !covered(here) ? bracketAt(group, here) : undefined;
+  if (bracket) return bracket;
+  const o = new THREE.Mesh(disc, MAT.dark);
   if (best) {
     here.copy(best.point);
     const size = inset(here, best.face, faces) / RADIUS;
