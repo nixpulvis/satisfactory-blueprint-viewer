@@ -3,8 +3,9 @@
 import { LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
 import { kindOf } from "./catalog.js";
 import { idleBelts } from "./idle.js";
+import { socketAt, wiring } from "./power.js";
 import { placed, type Blueprint, type Building } from "./read.js";
-import { liftHead } from "../model/parts.js";
+import { liftHead, wire } from "../model/parts.js";
 import * as THREE from "three";
 import { MAT, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
 
@@ -88,6 +89,17 @@ function slabs(floors: Building[]) {
   return list;
 }
 
+/** The sockets of each type of building. They take a while to find, and a page can draw hundreds of copies. */
+const SOCKETS = new Map<string, THREE.Mesh>();
+function socketOf(g: Group, type: string, joint: THREE.Vector3) {
+  const key = [type, ...joint.toArray().map((v) => v.toFixed(2)), ...g.scale.toArray()].join();
+  if (!SOCKETS.has(key)) {
+    g.updateWorldMatrix(true, true);
+    SOCKETS.set(key, socketAt(g, joint));
+  }
+  return SOCKETS.get(key)!.clone();
+}
+
 /** Draw a blueprint in a group. at is the place of its middle on the ground. */
 export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at, style, against, nameOf }: CopyOptions & { at?: Vec3 } = {}): DrawnCopy {
   // The usual paint of the game is not a choice of the player.
@@ -101,7 +113,12 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     moving = { belts: true, idle: style ? new Set<string>() : idleBelts(buildings) },
     /** If a height is on the upper deck. The bottom of its floor belongs to it. */
     isUp = (y: number) => floor !== undefined && y > floor - 1.01,
-    pipes = new Map<Group, Vec3[][]>();
+    pipes = new Map<Group, Vec3[][]>(),
+    places = new Map(
+      buildings.map((b) => [b.id, new THREE.Matrix4().compose(new THREE.Vector3(...b.position), new THREE.Quaternion(...b.rotation), new THREE.Vector3(...b.scale))]),
+    ),
+    power = wiring(buildings, places),
+    wired = new Set([...power.ends.values()].flat());
   model.lows.push(low);
   model.ups.push(up);
 
@@ -151,6 +168,27 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     const g = place(still.get(deck)!, b);
     g.scale.set(...b.scale);
     shape(model, deck, g, b, kind, moving, near);
+    for (const joint of power.joints.get(b.id) ?? []) {
+      if (!wired.has(joint)) continue;
+      const at = places.get(b.id)!,
+        socket = socketOf(g, b.type, joint.clone().applyMatrix4(at.clone().invert()));
+      g.add(socket);
+      // The power line ends at the socket.
+      joint.copy(socket.position).applyMatrix4(at);
+    }
+  }
+  for (const [b, ends] of power.ends) {
+    // The deck of an end is the one of its building.
+    const [one, two] = ends.map((p, i) => ({ at: p.toArray() as Vec3, up: isUp(byId.get(b.wire![i])?.position[1] ?? p.y) })),
+      [from, to] = one.up ? [two, one] : [one, two];
+    if (from.up === to.up) {
+      const deck = to.up ? up : low;
+      model.note(nameOf?.(b), deck);
+      wire(still.get(deck)!, { from: from.at, to: to.at });
+    } else {
+      model.note(nameOf?.(b), whole);
+      model.deckWire(whole, { from: from.at, to: to.at });
+    }
   }
   for (const [g, list] of pipes) model.pipes(g, list, { arrows: true });
   for (const g of still.values()) merge(g);

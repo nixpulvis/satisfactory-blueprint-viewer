@@ -99,6 +99,22 @@ describe("drawCopy", () => {
     expect(heights(up).max.y).toBeCloseTo(14);
     expect(model.parts.filter(([name]) => name === "hole").map(([, group]) => group)).toEqual([up]);
   });
+  it("draws the power lines, and one between the decks gets longer when they move apart", () => {
+    const model = new Model(undefined as unknown as HTMLElement),
+      pole = (id: string, y: number) => building(id, "PowerPoleMk1", [0, y, 4]),
+      line = (id: string, a: string, b: string, at: Vec3) => building(id, "PowerLine", at, { wire: [a, b], line: [[0, a === "p1" ? 8 : 19, 4], at] }),
+      list = [floor("low", 0, 0.5, 0), floor("up", 0, 11.5, 0), pole("p1", 1), pole("p2", 12), line("w1", "p1", "p2", [0, 19, 4])],
+      { whole, low, up } = drawCopy(model, model.root, blueprint(list)),
+      wire = whole.children.find((o) => o instanceof THREE.Mesh) as THREE.Mesh,
+      top = () => new THREE.Box3().setFromBufferAttribute(wire.geometry.attributes.position as THREE.BufferAttribute);
+    expect([low, up].every((g) => g.children.length)).toBe(true);
+    const before = top();
+    model.pose(0, 10);
+    expect(top().max.y - before.max.y).toBeCloseTo(10);
+    expect(top().min.y).toBeCloseTo(before.min.y);
+    model.pose(0, 0);
+    expect(top().max.y).toBeCloseTo(before.max.y);
+  });
   it("gives each belt the style of the page", () => {
     const model = new Model(undefined as unknown as HTMLElement);
     drawCopy(model, model.root, blueprint(plates), { style: () => ({ mark: 5 }) });

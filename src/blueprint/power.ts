@@ -178,7 +178,14 @@ function inset(point: THREE.Vector3, face: Face, faces: Face[]) {
  */
 export function socket(group: THREE.Object3D, joint: THREE.Vector3) {
   group.updateWorldMatrix(true, true);
-  const here = group.worldToLocal(joint.clone()),
+  const o = socketAt(group, group.worldToLocal(joint.clone()));
+  joint.copy(group.localToWorld(o.position.clone()));
+  return o;
+}
+
+/** The disc of a socket, for a joint in the coordinates of the building. The matrices of the group must be up to date. */
+export function socketAt(group: THREE.Object3D, joint: THREE.Vector3) {
+  const here = joint.clone(),
     faces = facesOf(group),
     meshes = [...new Set(faces.map((f) => f.mesh))].map((mesh) => faces.filter((f) => f.mesh === mesh)),
     /** Whether another part of the building covers this point. The parts are boxes and cylinders, thus a point behind all sides is inside. */
@@ -199,6 +206,5 @@ export function socket(group: THREE.Object3D, joint: THREE.Vector3) {
     o.quaternion.setFromUnitVectors(UP, best.face.normal);
   }
   o.position.copy(here);
-  joint.copy(group.localToWorld(here));
   return o;
 }
