@@ -4,7 +4,7 @@ import { connectorsOf } from "../blueprint/connectors.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { lanesOf } from "./lanes.js";
-import { place, pieceOf, type Port } from "./piece.js";
+import { place, readPiece, type Port } from "./piece.js";
 
 /** The ways of one pipe through its blueprint. All places are those of the blueprint. */
 export interface Through {
@@ -60,9 +60,9 @@ function boxesOf(b: Building): Box[] {
 }
 
 /** The ways of each pipe through a blueprint, by the id of its port. A pipe that has no room for one is not in it, or has only the other one. */
-export function throughOf(blueprint: Blueprint, ports = pieceOf(blueprint).ports): Map<string, Through> {
+export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Map<string, Through> {
   const { buildings } = blueprint,
-    { min, max } = pieceOf(blueprint),
+    { min, max } = readPiece(blueprint),
     depth = max[2] - min[2],
     byId = new Map(buildings.map((b) => [b.id, b])),
     joined = new Map<string, [id: string, end: string]>(),

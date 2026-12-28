@@ -136,6 +136,15 @@ for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (s
 
 Then the fluid can go another way in some copies than in the blueprint alone. `pipeRuns` finds the direction in each pipe from `stack.taps(port, copy)`, and `runs` of `drawCopy` draws it.
 
+`joins(lanes)` has the belts and the pipes from one copy of a row to the next, each with the number of copies behind it. `carries(port, copy)` is that number for a lane inside a copy. In a long row, the copies near the opening need a faster belt than their file has: `upgraded` gives a blueprint with these.
+
+```ts
+const lanes = lanesOf(blueprint, stack.piece.ports);
+for (const { path, copies } of stack.joins(lanes)) beltLine(model, model.root, path, { mark: markFor(30 * copies), moving: true });
+const marks = lanes.flatMap(({ port, lines }) => [...lines].map((id): [string, number] => [id, markFor(30 * stack.carries(port, 0))]));
+drawBlueprint(model, upgraded(blueprint, new Map(marks))); // the first copy
+```
+
 `canHaveRows` says if a blueprint has an opening at the side of the next row.
 
 `wiringSteps(stack)` says how to build the lines in front of the blueprints in the game, and `wiringOf(feed, stack.floorHeight)` what one of them needs.

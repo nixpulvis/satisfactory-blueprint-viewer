@@ -219,3 +219,36 @@ describe("beltParts", () => {
     });
   });
 });
+
+describe("the lanes of a row", () => {
+  const lanes = [
+      { port: a, at: [0, 2.1, 2] as Vec3, next: [6, 2.1, 2] as Vec3 },
+      { port: o, at: [8, 13.1, 30] as Vec3, next: [2, 13.1, 30] as Vec3 },
+    ],
+    /** The places along x, for a row where the middle of the first copy is at 0. */
+    along = (options: StackOptions) => stack(options).joins(lanes).map((j) => [j.port.id, j.copy, j.path[0][0], j.path[1][0], j.copies]); // prettier-ignore
+
+  it("go from each copy to the next one, in the direction of the items", () => {
+    expect(along({ copies: 3 })).toEqual([
+      ["a", 0, 2, 4, 2],
+      ["a", 1, 10, 12, 1],
+      ["o", 0, 4, 6, 1],
+      ["o", 1, 12, 14, 2],
+    ]);
+  });
+  it("stay in their row, and count only what is in it", () => {
+    const s = stack({ copies: 5, rows: 2 });
+    expect(s.joins(lanes).map((j) => [j.port.id, j.copy, j.copies])).toEqual([["a", 0, 2], ["a", 1, 1], ["a", 3, 1], ["o", 0, 1], ["o", 1, 2], ["o", 3, 1]]); // prettier-ignore
+    expect([0, 1, 2, 3, 4].map((copy) => [s.carries(a, copy), s.carries(o, copy)])).toEqual([[3, 1], [2, 2], [1, 3], [2, 1], [1, 2]]); // prettier-ignore
+  });
+  it("start where the row takes its items, also at the other side", () => {
+    const right = opening("r", false, [8, 2.1, 2]),
+      s = new Stack({ ...piece, ports: [right] }, { copies: 3 }),
+      found = s.joins([{ port: right, at: [8, 2.1, 2], next: [2, 2.1, 2] }]);
+    expect(found.map((j) => [j.path[0][0], j.path[1][0], j.copies])).toEqual([[6, 4, 1], [14, 12, 2]]); // prettier-ignore
+  });
+  it("have no belt if they turn, end in the blueprint, or touch the next copy", () => {
+    const next = (at?: Vec3) => stack({ copies: 3 }).joins([{ port: a, at: [0, 2.1, 2], next: at }]);
+    expect([next(), next([6, 2.1, 8]), next([6, 7.1, 2]), next([8, 2.1, 2])]).toEqual([[], [], [], []]);
+  });
+});

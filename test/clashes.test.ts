@@ -36,6 +36,10 @@ describe("clashes", () => {
     expect(what({ pipes: [pipe, [[0, 3, 0], [0, 3, 10]]] })).toEqual([]); // prettier-ignore
     expect(what({ pipes: [pipe, [[10, 3, 0], [4, 3, 0], [4, 3, 8]]] })).toEqual(["pipes"]); // prettier-ignore
     expect(what({ pipes: [pipe], belts: [[[0, 2, -5], [0, 2, 5]]] })).toEqual(["belt and pipe"]); // prettier-ignore
+    // The items need room above a belt, but not below it.
+    const belt: Vec3[] = [[0, 4.25, -5], [0, 4.25, 5]]; // prettier-ignore
+    expect(what({ pipes: [pipe], belts: [belt] })).toEqual([]);
+    expect(what({ pipes: [pipe], belts: [belt.map(([x, y, z]): Vec3 => [x, y - 2.5, z])] })).toEqual(["belt and pipe"]);
   });
   it("finds nothing in the demo of the viewer", () => {
     const { buildings } = readBlueprint("Demo", new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "../viewer/public/blueprints/Demo.sbp"))).buffer),

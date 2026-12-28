@@ -7,3 +7,4 @@ export { createViewer, type Camera, type Decks, type PointerAt, type Scene, type
 export { beltLine, beltParts, branches, cornersOf, type BeltParts, type Branches } from "./line.js";
 export { junctionsOf } from "./pipes.js";
 export { merge } from "./merge.js";
+export { repeat } from "./repeat.js";

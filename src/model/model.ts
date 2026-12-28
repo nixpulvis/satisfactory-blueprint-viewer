@@ -274,10 +274,10 @@ export class Model {
 
   dispose() {
     this.root.traverse((o) => {
-      const { geometry } = o as THREE.Mesh;
+      const { geometry, isInstancedMesh, dispose } = o as THREE.InstancedMesh;
       if (geometry && geometry !== itemShape) geometry.dispose();
+      if (isInstancedMesh) dispose.call(o);
     });
-    for (const { o } of this.items) o.dispose();
     this.labels.forEach((l) => l.e.remove());
   }
 
