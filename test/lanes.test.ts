@@ -33,6 +33,20 @@ describe("lanesOf", () => {
   });
 });
 
+describe("the items of the openings", () => {
+  /** An assembler for 30 plates and 60 screws in a minute at full speed, with a belt for each. */
+  const assembler = (marks: [number, number]) =>
+    blueprint([
+      ...marks.map((mark, i) => line("b" + i, "ConveyorBeltMk" + mark, [-8, 2 + 5 * i, 0], [6, 0, 0], [end("ConveyorAny0"), end("ConveyorAny1", ["m", "Input" + i])])),
+      building("m", "AssemblerMk1", [0, 1, 0], { recipeClass: "Recipe_IronPlateReinforced", clock: 2, ends: [end("Input0"), end("Input1"), end("Output0")] }),
+    ]);
+  it("have the fast belt for the item that needs it", () => {
+    const items = (marks: [number, number]) => pieceOf(assembler(marks)).ports.filter((p) => !p.out).map((p) => p.items[0]); // prettier-ignore
+    expect(items([1, 2])).toEqual(["Desc_IronPlate", "Desc_IronScrew"]);
+    expect(items([2, 1])).toEqual(["Desc_IronScrew", "Desc_IronPlate"]);
+  });
+});
+
 describe("upgraded", () => {
   it("changes only what is too slow", () => {
     const pipe = (id: string, type: string) => building(id, type, [0, 2, 0]),

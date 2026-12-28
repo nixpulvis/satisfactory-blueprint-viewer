@@ -3,7 +3,7 @@
 import { connectorsOf } from "../blueprint/connectors.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
-import { endAt, isOut, pieceOf, place, type Port } from "./piece.js";
+import { endAt, isOut, place, readPiece, type Port } from "./piece.js";
 import { RECIPES, isFluid } from "./recipes.js";
 
 export interface Lane {
@@ -33,7 +33,7 @@ function placeOf(b: Building, name: string): Vec3 {
   return place(connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0], b);
 }
 
-export function lanesOf(blueprint: Blueprint, ports = pieceOf(blueprint).ports): Lane[] {
+export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Lane[] {
   const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     /** What an end joins. A file can say it at one of the two only. */
     joined = joints(blueprint.buildings);
@@ -88,7 +88,7 @@ export function flowsOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
     into = new Map<string, number>(),
     endsOf = (b: Building) => (b.ends ?? []).map((e) => keyOf(b.id, e.name)),
     nodes = buildings.filter((b) => isNode(b) && b.ends?.length),
-    free = new Map(pieceOf(blueprint).ports.map((p) => [keyOf(...p.end), itemAt(p)]));
+    free = new Map(readPiece(blueprint).ports.map((p) => [keyOf(...p.end), itemAt(p)]));
 
   /** The items that can come to a place, from all that it is joined with. */
   const sources = ([start]: Place) => {

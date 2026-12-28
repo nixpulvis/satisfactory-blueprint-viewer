@@ -16,7 +16,7 @@ export interface Port {
   at: Vec3;
   /** The building with this opening, and the name of its end. The ids change when the game saves the blueprint again. */
   end: [id: string, name: string];
-  /** What can go through it. A belt takes everything, thus a port that feeds a machine with two parts has both. An empty list is anything. */
+  /** What can go through it. A belt takes everything, thus a port that feeds a machine with two parts has both. An empty list is anything. The first one is what its belts are made for. */
   items: string[];
   /** The most that its belt or pipe can carry in a minute. */
   most: number;
@@ -65,7 +65,8 @@ export function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: Bui
   return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]].map((v, i) => v + position[i]) as Vec3;
 }
 
-export function pieceOf({ buildings, designer }: Blueprint): Piece {
+/** What pieceOf in items.ts starts from. The items of an opening are in no order. */
+export function readPiece({ buildings, designer }: Blueprint): Piece {
   const byId = new Map(buildings.map((b) => [b.id, b])),
     groups = new Map<string, MachineGroup>(),
     net: Record<string, number> = {},
