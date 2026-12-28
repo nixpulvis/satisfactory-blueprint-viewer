@@ -15,6 +15,8 @@ export interface Stackable<P extends Opening = Port> {
   ports: P[];
   min: Vec3;
   max: Vec3;
+  /** The thickness of the floor below each copy, if it is not in the blueprint. Then the copies stand that much higher. */
+  slab?: number;
 }
 /** Where a copy stands. The columns are along x of the blueprint, and the rows along z. */
 export type Spot = [column: number, row: number, floor: number];
@@ -30,7 +32,7 @@ export interface StackOptions {
   turns?: number;
   /** The row uses its openings at the other end: a blueprint that can send its items both ways. */
   back?: boolean;
-  /** From one floor to the next. The usual one is the height of the blueprint, on the height grid of the game. */
+  /** From one floor to the next. The usual one is the height of the blueprint and of the floor below it, on the height grid of the game. */
   floorHeight?: number;
   /** How many copies one belt or one pipe can serve, by the id of the opening. With more copies, the stack has more lines, each for some of the rows and floors. */
   most?: Record<string, number>;
@@ -160,7 +162,7 @@ export class Stack<P extends Opening = Port> {
     this.lines = Math.ceil(n / this.columns);
     this.rows = Math.min(r, this.lines);
     this.floors = Math.ceil(this.lines / r);
-    this.floorHeight = floorHeight ?? Math.ceil((piece.max[1] - piece.min[1]) / STEP - 0.01) * STEP;
+    this.floorHeight = floorHeight ?? Math.ceil((piece.max[1] - piece.min[1] + (piece.slab ?? 0)) / STEP - 0.01) * STEP;
     this.at = at;
     this.turns = turns;
     this.back = back;
@@ -273,12 +275,14 @@ export class Stack<P extends Opening = Port> {
   toWorld([x, y, z]: Vec3, [column, row, floor]: Spot = [0, 0, 0]): Vec3 {
     const { min, max } = this.piece,
       [a, b] = turn(x - (min[0] + max[0]) / 2 + column * (max[0] - min[0]), z - (min[2] + max[2]) / 2 + row * (max[2] - min[2]), this.turns);
-    return [this.at[0] + a, this.at[1] + y - min[1] + floor * this.floorHeight, this.at[2] + b];
+    return [this.at[0] + a, this.at[1] + (this.piece.slab ?? 0) + y - min[1] + floor * this.floorHeight, this.at[2] + b];
   }
 
-  /** The space of the blueprints only, without the lines. */
+  /** The space of the blueprints and their floors, without the lines. */
   get solid() {
-    return between(this.toWorld(this.piece.min), this.toWorld(this.piece.max, [this.columns - 1, this.rows - 1, this.floors - 1]));
+    const { min, max } = this.piece,
+      [x, y, z] = min;
+    return between(this.toWorld([x, y - (this.piece.slab ?? 0), z]), this.toWorld(max, [this.columns - 1, this.rows - 1, this.floors - 1]));
   }
   /** The space that the copies take, with the lines that join them. */
   get space() {
@@ -471,7 +475,10 @@ export class Stack<P extends Opening = Port> {
         const [p, q] = [inside(floor!.at, from), inside(floor!.at, line)];
         add([p, q], behind(line));
         joints.push(p, q);
-        holes.push({ at: [q[0], this.at[1] + this.spot(line * this.columns)[2] * this.floorHeight + floor!.thickness / 2, q[2]], thickness: floor!.thickness });
+        holes.push({
+          at: [q[0], this.at[1] + this.spot(line * this.columns)[2] * this.floorHeight + floor!.thickness / 2, q[2]],
+          thickness: floor!.thickness,
+        });
       } else {
         const [low, high] = [Math.min(from, line), Math.max(from, line)],
           ends = [inside(row!.from, low), inside(row!.to, high)];

@@ -63,7 +63,7 @@ function boxesOf(b: Building): Box[] {
 /** The ways of each pipe through a blueprint, by the id of its port. A pipe that has no room for one is not in it, or has only the other one. */
 export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Map<string, Through> {
   const { buildings } = blueprint,
-    { min, max } = readPiece(blueprint),
+    { min, max, slab } = readPiece(blueprint),
     depth = max[2] - min[2],
     byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),
@@ -131,7 +131,7 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
       const box = around([at[0], min[1] + thickness, at[2]], [at[0], max[1], at[2]], PIPE, [0, 0]);
       return isFree(box, (o) => o === b) && isFree(around(at, at, JOINT, [0.5, JOINT]), (o) => o === b);
     });
-    if (up) ways.floor = { at: up.at, thickness };
+    if (up) ways.floor = { at: up.at, thickness: slab || thickness };
     if (up || ways.row) found.set(port.id, ways);
   }
   return found;

@@ -48,6 +48,11 @@ function nearest(p: Vec3, [a, b]: Part): Vec3 {
     t = Math.max(0, Math.min(1, d.reduce((sum, v, k) => sum + v * (p[k] - a[k]), 0) / size));
   return a.map((v, k) => v + d[k] * t) as Vec3;
 }
+/** If the open end of a belt or a pipe is in front of a lift. A belt has a flat end, so the lift can touch it. */
+function stopsBefore([end, before]: Part, { x, z }: { x: number; z: number }) {
+  const long = flat(end, before) || 1;
+  return ((x - end[0]) * (end[0] - before[0]) + (z - end[2]) * (end[2] - before[2])) / long > LIFT / 2 - SLACK && Math.hypot(x - end[0], z - end[2]) < LIFT;
+}
 /** The points along a line, without its lifts. */
 const along = (path: Vec3[]) =>
   partsOf(path)
@@ -92,6 +97,7 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
 
   const lines = [...belts.map((path) => ({ path, pipe: false })), ...pipes.map((path) => ({ path, pipe: true }))].map(({ path, pipe }) => ({
     pipe,
+    path,
     points: along(path),
     level: partsOf(path).filter((l) => !isLift(l)),
     ends: [path[0], path.at(-1)!],
@@ -99,11 +105,19 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
     box: [0, 1, 2].map((k) => [Math.min(...path.map((p) => p[k])) - BELT, Math.max(...path.map((p) => p[k])) + BELT]),
   }));
   // A belt meets a lift only at the two ends of the lift.
-  for (const { points, pipe } of lines)
+  for (const { points, pipe, path } of lines) {
+    const ends = [
+      [path[0], path[1]],
+      [path.at(-1)!, path.at(-2)!],
+    ] as Part[];
     for (const l of lifts) {
-      const hit = points.find((p) => p[1] > l.low + TALL && p[1] < l.high - TALL && Math.hypot(p[0] - l.x, p[2] - l.z) < (LIFT + (pipe ? PIPE : BELT)) / 2 - SLACK);
+      const hit = points.find(
+        (p) =>
+          p[1] > l.low + TALL && p[1] < l.high - TALL && Math.hypot(p[0] - l.x, p[2] - l.z) < (LIFT + (pipe ? PIPE : BELT)) / 2 - SLACK && !ends.some((e) => stopsBefore(e, l)),
+      );
       if (hit) found.push({ what: "belt through a lift", at: hit });
     }
+  }
   pairs(lines, (a, b) => {
     if (a.box.some(([min, max], k) => min > b.box[k][1] || max < b.box[k][0])) return;
     const room = ((a.pipe ? PIPE : BELT) + (b.pipe ? PIPE : BELT)) / 2 - SLACK,

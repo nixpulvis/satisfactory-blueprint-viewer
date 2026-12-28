@@ -104,7 +104,7 @@ const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categori
 
 ## Plan with blueprints
 
-`pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside.
+`pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). A lane that goes on to the next copy has one port, not two. `slab` is the thickness of the floor that a person builds below a blueprint without foundations. `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside.
 
 ```ts
 import { copiesOf, pieceOf, solve } from "satisfactory-blueprint-viewer/plan";
