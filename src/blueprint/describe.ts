@@ -2,7 +2,7 @@
 import { MAT, cssColor, modColor } from "../model/index.js";
 import type { Numbers } from "../plan/numbers.js";
 import { recipeOf } from "../plan/joined.js";
-import { BELTS, PIPES, RECIPES, generatorPower, isFluid, isGenerator, itemName, markFor, powerAt, powerOf, shardsFor, sloopsIn } from "../plan/recipes.js";
+import { BELTS, PIPES, RECIPES, generatorPower, isFluid, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, ratesOf, shardsFor, sloopsIn } from "../plan/recipes.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
 import { words } from "./names.js";
 import type { Blueprint, Building } from "./read.js";
@@ -75,9 +75,9 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   if (b.mod || kind.unknown) about.color = cssColor(b.mod ? modColor(b.mod) : MAT.alien.color.getHex());
 
   if (recipe) {
-    const rates = (list: [string, number][], k: number): Rate[] =>
-      list.map(([item, n]) => ({ item: itemName(item), perMinute: ((n * 60) / made!.time) * clock * k, fluid: isFluid(item) }));
-    about.recipe = { name: recipe, in: made ? rates(made.in, 1) : [], out: made ? rates(made.out, b.boost ?? 1) : [] };
+    const rates = made && ratesOf(made, clock, b.boost),
+      list = (rates: [string, number][] = []) => rates.map(([item, rate]): Rate => ({ item: itemName(item), perMinute: rate, fluid: isFluid(item) }));
+    about.recipe = { name: recipe, in: list(rates?.in), out: list(rates?.out) };
   }
   if (recipe || Math.abs(clock - 1) > 0.0001) fact("Clock speed", `${number(clock * 100, 2)}%`);
   if (limit) {
@@ -91,7 +91,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   }
   if (flow) {
     const fluid = shape.is === "pipe",
-      rate = `${number(Math.abs(flow.perMinute), 2)}${fluid ? " m³" : ""}/min`;
+      rate = perMinute(Math.abs(flow.perMinute), fluid);
     fact("Carries", flow.perMinute ? [rate, flow.items.map(itemName).join(" and ")].filter(Boolean).join(" ") : "Nothing");
     if (Math.abs(flow.perMinute) > flow.most * (1 + 1e-4)) fact("Too slow", marks(Math.abs(flow.perMinute), fluid));
   }

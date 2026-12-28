@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeBuilding, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, burning, numbersOf, pieceOf, piecePower, recipesOf, shardsFor, withSettings } from "../src/plan/index.js";
+import { describeBuilding, withMark, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { RECIPES, burning, numbersOf, pieceOf, piecePower, rateText, ratesOf, recipesOf, shardsFor, withSettings } from "../src/plan/index.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
 const building = (id: string, type: string, more: Partial<Building> = {}): Building => ({ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
@@ -134,4 +134,17 @@ describe("withSettings", () => {
     expect(names).toContain("Iron Ingot");
     expect(names.findIndex((n) => n.startsWith("Alternate"))).toBeGreaterThan(names.lastIndexOf("Iron Ingot"));
   });
+});
+
+describe("ratesOf", () => {
+  it("counts the clock speed for both sides, and Somersloops only for what it makes", () => {
+    expect(ratesOf(RECIPES.Recipe_IronPlate, 0.5, 2)).toEqual({ in: [["Desc_IronIngot", 15]], out: [["Desc_IronPlate", 20]] });
+    expect([rateText("Desc_IronPlate", 20), rateText("Desc_Water", 1200)]).toEqual(["20/min", "1,200 m³/min"]);
+  });
+});
+
+it("withMark changes belts, lifts and pipes, and nothing else", () => {
+  const types = ["ConveyorBeltMk1", "ConveyorLiftMk5", "Pipeline", "PipelineMK2_NoIndicator", "PipelineJunction_Cross", "PowerPoleMk1", "PipelinePump"];
+  expect(types.map((t) => withMark(t, 2))).toEqual(["ConveyorBeltMk2", "ConveyorLiftMk2", "PipelineMK2", "PipelineMK2_NoIndicator", ...types.slice(4)]);
+  expect(withMark("PipelineMK2_NoIndicator", 1)).toBe("Pipeline_NoIndicator");
 });

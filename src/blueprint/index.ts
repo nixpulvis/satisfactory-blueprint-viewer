@@ -7,4 +7,5 @@ export { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "./copy.j
 export { idleBelts } from "./idle.js";
 export { connectorsOf, type Connector } from "./connectors.js";
 export { canWrite, iconOf, roundedSpline, usualPaint, writeBlueprint, type BlueprintFiles } from "./write.js";
-export { markOf, upgraded } from "./marks.js";
+export { markOf, upgraded, withMark } from "./marks.js";
+export { fromDrop, fromInput, type Added } from "./files.js";

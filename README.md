@@ -144,7 +144,7 @@ const settings = new Map([
 numbersOf(withSettings(blueprint, settings));
 ```
 
-`recipesOf` lists the recipes of a machine, and the fuels of a generator. `sloopsIn` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
+`ratesOf` gives what one recipe takes and makes in a minute, and `rateText` writes a rate, such as 30/min. `recipesOf` lists the recipes of a machine, and the fuels of a generator. `sloopsIn` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
 
 ### Stack the copies
 

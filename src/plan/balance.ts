@@ -1,7 +1,7 @@
 // What the machines of a blueprint really do. A machine waits if it gets too few parts, and it stops at times if its product has no place to go.
 import type { Building, End } from "../blueprint/read.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
-import { RECIPES, isFluid, isGenerator, sinkPoints } from "./recipes.js";
+import { RECIPES, isFluid, isGenerator, ratesOf, sinkPoints } from "./recipes.js";
 
 export interface Limit {
   /** The part of the time that the machine works, from 0 to 1. */
@@ -84,13 +84,13 @@ export function balanceOf(buildings: Building[], isPort: (b: Building, e: End) =
   const sides = buildings.flatMap((b) => {
       const r = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined;
       if (!r) return [];
-      const rounds = (60 / r.time) * (b.clock ?? 1);
+      const rates = ratesOf(r, b.clock, b.boost);
       return [true, false].flatMap((out) =>
-        r[out ? "out" : "in"].map(([item, n]) => ({
+        rates[out ? "out" : "in"].map(([item, rate]) => ({
           id: b.id,
           out,
           item,
-          rate: n * rounds * (out ? (b.boost ?? 1) : 1),
+          rate,
           nets: new Set(
             (b.ends ?? []).flatMap((e) => {
               const to = e.pipe === isFluid(item) && isOut(b, e) === out ? joined.get(keyOf(b.id, e.name)) : undefined;

@@ -6,8 +6,11 @@ import {
   countBuildings,
   describeBuilding,
   drawBlueprint,
+  fromDrop,
+  fromInput,
   kindOf,
   readBlueprint,
+  type Added,
   type Blueprint,
   type Building,
   type Drawn,
@@ -23,6 +26,7 @@ import {
   itemName,
   number,
   numbersOf,
+  perMinute,
   rateText,
   recipesOf,
   sloopsIn,
@@ -34,7 +38,6 @@ import {
 import { MAT, createViewer, cssColor, modColor, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
-import { fromDrop, fromInput, type Added } from "./files.js";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 /** An element with a text or other elements in it. The texts of a file never become markup. */
@@ -120,7 +123,7 @@ function details() {
   if (!chosen) return $("part").replaceChildren();
   const b = now(chosen),
     about = describeBuilding(b, shown!, numbers),
-    rates = (list: Rate[]) => rows(list.map((r): [string, string] => [r.item, `${r.perMinute.toLocaleString("en-US", { maximumFractionDigits: 2 })}${r.fluid ? " m³" : ""}/min`])),
+    rates = (list: Rate[]) => rows(list.map((r): [string, string] => [r.item, perMinute(r.perMinute, r.fluid)])),
     close = el("button", "Close", { class: "close" }),
     link = (text: string, href: string) => el("p", [el("a", text, { href, target: "_blank", rel: "noopener" })]),
     parts: Node[] = [el("div", [el("h2", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), close], { class: "part-top" })];

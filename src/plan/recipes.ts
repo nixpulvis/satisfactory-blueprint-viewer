@@ -109,6 +109,12 @@ export function powerOf(recipe: Recipe, clock = 1, boost = 1) {
   return powerAt(recipe.mw ?? mw, clock, exponent) * boost ** 2;
 }
 
+/** What a recipe takes and makes in a minute, at a clock speed and with Somersloops. */
+export function ratesOf({ time, in: needs, out }: Recipe, clock = 1, boost = 1) {
+  const rates = (list: Recipe["in"], k: number) => list.map(([item, n]): [item: string, perMinute: number] => [item, ((n * 60) / time) * clock * k]);
+  return { in: rates(needs, 1), out: rates(out, boost) };
+}
+
 /** Items per minute on a belt or a lift, from Mk.1 to Mk.6. */
 export const BELTS = [60, 120, 270, 480, 780, 1200];
 /** m³ per minute in a pipe, Mk.1 and Mk.2. */
@@ -121,4 +127,5 @@ export const number = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v) : +v.t
 /** The unit of a rate: /min for items, and m³/min for a fluid. */
 export const unit = (item: string) => (isFluid(item) ? " m³/min" : "/min");
 /** A rate as text, such as 30/min or 30 m³/min. */
-export const rateText = (item: string, perMinute: number) => number(perMinute) + unit(item);
+export const perMinute = (rate: number, fluid: boolean) => number(rate) + (fluid ? " m³/min" : "/min");
+export const rateText = (item: string, rate: number) => perMinute(rate, isFluid(item));

@@ -5,7 +5,7 @@ import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
 import { endAt, place, readPiece, type Port } from "./piece.js";
-import { RECIPES, isFluid } from "./recipes.js";
+import { RECIPES, isFluid, ratesOf } from "./recipes.js";
 
 export interface Lane {
   port: Port;
@@ -114,12 +114,12 @@ export function flowsOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
   for (const m of buildings) {
     const r = isWorker(m) ? RECIPES[recipeOf(m) ?? ""] : undefined;
     if (!r) continue;
-    const rounds = (60 / r.time) * (m.clock ?? 1) * (limits.get(m.id)?.work ?? 1);
+    const rates = ratesOf(r, (m.clock ?? 1) * (limits.get(m.id)?.work ?? 1), m.boost);
     for (const out of [false, true])
       for (const pipe of [false, true]) {
         const ends = (m.ends ?? []).filter((e) => e.pipe === pipe && isOut(m, e) === out && joined.has(keyOf(m.id, e.name))),
-          items = r[out ? "out" : "in"].filter(([i]) => isFluid(i) === pipe),
-          rate = new Map(items.map(([i, n]) => [i, n * rounds * (out ? (m.boost ?? 1) : 1)])),
+          items = rates[out ? "out" : "in"].filter(([i]) => isFluid(i) === pipe),
+          rate = new Map(items),
           at = new Map<string, string>(),
           open = () => ends.filter((e) => !at.has(e.name)),
           left = () => items.map(([i]) => i).filter((i) => ![...at.values()].includes(i));

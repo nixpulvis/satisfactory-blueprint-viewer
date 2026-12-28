@@ -7,7 +7,7 @@ import { markOf } from "../blueprint/marks.js";
 import { textOf } from "../blueprint/texts.js";
 import { balanceOf, type Limit } from "./balance.js";
 import { isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeOf } from "./joined.js";
-import { BELTS, PIPES, RECIPES, generatorPower, isFluid, isGenerator, isMachine, itemName, powerAt, powerOf, SINK_POWER } from "./recipes.js";
+import { BELTS, PIPES, RECIPES, generatorPower, isFluid, isGenerator, isMachine, itemName, powerAt, powerOf, ratesOf, SINK_POWER } from "./recipes.js";
 import type { Vec3 } from "../model/index.js";
 
 export interface Port {
@@ -146,11 +146,11 @@ export function readPiece(blueprint: Blueprint): Piece {
       work = limits.get(b.id)?.work ?? 1,
       id = [recipe, clock, boost, work.toFixed(4)].join(),
       g = groups.get(id) ?? { recipe: recipe!, count: 0, clock, boost, work },
-      rounds = (60 / r.time) * clock * work;
+      rates = ratesOf(r, clock * work, boost);
     g.count++;
     groups.set(id, g);
-    for (const [i, n] of r.in) net[i] = (net[i] ?? 0) - n * rounds;
-    for (const [i, n] of r.out) net[i] = (net[i] ?? 0) + n * rounds * boost;
+    for (const [i, v] of rates.in) net[i] = (net[i] ?? 0) - v;
+    for (const [i, v] of rates.out) net[i] = (net[i] ?? 0) + v;
   }
   for (const i in sunk) net[i] -= sunk[i];
   for (const i in net) if (Math.abs(net[i]) < 1e-4) delete net[i];

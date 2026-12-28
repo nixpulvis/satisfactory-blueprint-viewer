@@ -4,7 +4,7 @@ import type { Blueprint, Building } from "../blueprint/read.js";
 import { pieceOf } from "./items.js";
 import { flowsOf, itemsOf } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
-import { BELTS, LEAST_CLOCK, MOST_CLOCK, PIPES, RECIPES, boostOf, isGenerator, isMachine, number, sloopsIn } from "./recipes.js";
+import { BELTS, LEAST_CLOCK, MOST_CLOCK, PIPES, RECIPES, boostOf, isGenerator, isMachine, perMinute, sloopsIn } from "./recipes.js";
 
 /** What goes through a belt, a lift or a pipe. */
 export interface Flow {
@@ -35,13 +35,13 @@ export function numbersOf(blueprint: Blueprint): Numbers {
     flows = new Map<string, Flow>(),
     /** For each speed, how many lines are too slow, and the most that one of them must carry. */
     slow = new Map<string, { count: number; rate: number }>();
-  for (const [id, perMinute] of flowsOf(blueprint, (p) => itemAt.get(p.id), piece)) {
+  for (const [id, flow] of flowsOf(blueprint, (p) => itemAt.get(p.id), piece)) {
     const b = byId.get(id)!,
       pipe = b.type.startsWith("Pipeline"),
       mark = markOf(b),
       most = (pipe ? PIPES : BELTS)[mark - 1] ?? Infinity,
-      rate = Math.abs(perMinute);
-    flows.set(id, { perMinute, items: items.get(id) ?? [], most });
+      rate = Math.abs(flow);
+    flows.set(id, { perMinute: flow, items: items.get(id) ?? [], most });
     if (rate <= most * (1 + 1e-4)) continue;
     const key = `Mk.${mark} ${pipe ? "pipe" : b.type.startsWith("ConveyorLift") ? "lift" : "belt"}`,
       s = slow.get(key) ?? { count: 0, rate: 0 };
@@ -53,10 +53,8 @@ export function numbersOf(blueprint: Blueprint): Numbers {
     power: { needs: piecePower(piece), most: mostPower(piece), makes: piece.makes },
     notes: [
       ...[...slow].map(([key, { count, rate }]) => {
-        const per = key.endsWith("pipe") ? " m³/min" : "/min";
-        return count === 1
-          ? `1 ${key} is too slow for the ${number(rate)}${per} that it must carry.`
-          : `${count} ${key}s are too slow. They must carry up to ${number(rate)}${per}.`;
+        const text = perMinute(rate, key.endsWith("pipe"));
+        return count === 1 ? `1 ${key} is too slow for the ${text} that it must carry.` : `${count} ${key}s are too slow. They must carry up to ${text}.`;
       }),
       ...piece.notes,
     ],

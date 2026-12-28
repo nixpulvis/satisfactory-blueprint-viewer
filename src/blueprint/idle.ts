@@ -1,10 +1,8 @@
-import { isWorker, recipeOf } from "../plan/joined.js";
+import { isOut, isWorker, recipeOf } from "../plan/joined.js";
 import { RECIPES, isFluid } from "../plan/recipes.js";
-import type { Building, End } from "./read.js";
+import type { Building } from "./read.js";
 
-const isConveyor = (b: Building) => b.type.startsWith("Conveyor"),
-  isLine = (e: End) => e.name.startsWith("ConveyorAny"),
-  isOut = (e: End) => (isLine(e) ? e.name.endsWith("1") : /out/i.test(e.name));
+const isConveyor = (b: Building) => b.type.startsWith("Conveyor");
 
 /**
  * The ids of the belts, the lifts, the splitters and the mergers that never carry an item, because of the recipes of the machines.
@@ -17,7 +15,7 @@ export function idleBelts(buildings: Building[]): Set<string> {
     joined = (b: Building, out?: boolean) =>
       b.ends!.flatMap((e) => {
         const other = e.to && byId.get(e.to[0]);
-        return other && !e.pipe && (out === undefined || isOut(e) === out) ? [other] : [];
+        return other && !e.pipe && (out === undefined || isOut(b, e) === out) ? [other] : [];
       }),
     /** If a building at the end of a belt can give items (out), or take them. */
     trades = (b: Building, out: boolean) => {
