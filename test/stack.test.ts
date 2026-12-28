@@ -63,13 +63,35 @@ describe("Stack", () => {
     expect(heights.water).toBeLessThan(heights.a);
     expect(heights.a).toBeLessThan(heights.b);
   });
-  it("gives each row its own belts at the side of an opening that is apart", () => {
-    const s = stack({ copies: 4, rows: 2, apart: ["a"] });
+  it("gives each row its own belts, without lines, if no opening on that side can share", () => {
+    const s = stack({ copies: 4, rows: 2, most: { a: 2, b: 3, water: 2 } });
     expect(s.feeds.map((f) => f.port.id)).toEqual(["o"]);
     expect(s.gates(water).map((g) => g.at)).toEqual([[-4, 2, 14], [-4, 2, 46]]); // prettier-ignore
     expect(s.gates(a)[0].out).toEqual([-1, 0]);
     expect(s.gates(o)).toEqual([s.gate(o)]);
     expect(s.space.min[0]).toBe(s.solid.min[0]);
+  });
+  it.each([
+    // [rows, floors, how many copies a pipe can serve, the copies on each pipe]
+    [3, 1, 2, [2, 1]],
+    [3, 2, 2, [2, 2, 2]],
+    [3, 2, 3, [3, 3]],
+    [3, 2, 5, [3, 3]],
+    [5, 1, 4, [3, 2]],
+    [2, 4, 4, [4, 4]],
+    [3, 2, 1, [1, 1, 1, 1, 1, 1]],
+    [3, 2, 6, [6]],
+  ])("splits a pipe for %i rows and %i floors only when it needs more, with %i copies on one", (rows, floors, most, each) => {
+    const s = stack({ copies: rows * floors, rows, floors, most: { water: most } }),
+      feeds = s.feeds.filter((f) => f.port === water);
+    expect(s.gates(water).map((g) => g.copies)).toEqual(each);
+    expect(feeds.map((f) => f.parts[0].share * rows * floors)).toEqual(each.map((n) => expect.closeTo(n)));
+    expect(feeds.map((f) => f.parts[0].path[0])).toEqual(s.gates(water).map((g) => g.at));
+    // Each row has its pipe once, and two pipes never touch.
+    const ends = feeds.flatMap((f) => f.parts.map((p) => p.path.at(-1)!)).filter((q) => q[0] === s.solid.min[0]);
+    expect(new Set(ends.map(String)).size).toBe(rows * floors);
+    const corners = feeds.map((f) => new Set(f.parts.flatMap((p) => p.path.map(String))));
+    corners.forEach((c, i) => corners.slice(i + 1).forEach((o) => expect([...c].filter((q) => o.has(q))).toEqual([])));
   });
   it("uses the height of a floor that the page gives", () => {
     expect(stack({ copies: 2, floors: 2 }).toWorld([0, 0, 0], [0, 0, 1])[1]).toBe(16);

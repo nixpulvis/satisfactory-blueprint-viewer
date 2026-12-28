@@ -132,7 +132,7 @@ for (let i = 0; i < 12; i++) stack.toWorld([0, 0, 0], stack.spot(i)); // where t
 for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (share) => ({ mark: markFor(240 * share), moving: true }) });
 ```
 
-`gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, name the opening in `apart`. Then each row has a belt of its own there, and `gates(port)` has all of them. `canHaveRows` says if a blueprint has an opening at the side of the next row.
+`gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, give `most` the number of copies that one can serve, for each opening. Then the stack has as many belts as it needs there, each for some of the rows and floors, and `gates(port)` has all of them. `canHaveRows` says if a blueprint has an opening at the side of the next row.
 
 ## Draw your own model
 
