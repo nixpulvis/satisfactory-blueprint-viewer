@@ -1,4 +1,20 @@
-import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, turned, type LiftHead, type MaterialName, type Model, type Vec3 } from "../model/index.js";
+import {
+  MARK,
+  MAT,
+  ORIGIN,
+  box,
+  itemShape,
+  liftPath,
+  machine,
+  merge,
+  modMaterial,
+  turned,
+  type Lift,
+  type LiftHead,
+  type MaterialName,
+  type Model,
+  type Vec3,
+} from "../model/index.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
 import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type Shape } from "./catalog.js";
@@ -10,7 +26,7 @@ import type { Blueprint, Building } from "./read.js";
 export const LIFT_TURNS = 1;
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
-/** Items move on the belts only in a model that has fewer belts than this, because each item is a part of its own. */
+/** Items move on the belts only in a model that has fewer belts than this, because the items of each belt are a part of their own. */
 const MOVING_BELTS = 150;
 
 /** A surface over a square of 8 m, from the heights of its corners. */
@@ -135,7 +151,7 @@ function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShap
   PART[name](g, options);
 }
 
-/** Draw one building in its own group. A belt goes in the layer, because its items move. */
+/** Draw one building in its own group. A belt and the items of a lift go in the layer, because the items move. */
 export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, near: Near) {
   switch (s.is) {
     case "machine":
@@ -178,7 +194,13 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
         // The lift ends in its head, or it goes on into the floor.
         past = (end: LiftHead["end"]) => (heads.some((h) => h.end === end) ? 0 : 0.5);
       for (const head of heads) parts.liftHead(g, head);
-      return model.lift(turned(g, { turns: LIFT_TURNS }), { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), mark: s.mark, moving: !moving.idle.has(b.id) });
+      const lift: Lift = { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), down: (b.top?.[1] ?? 4) < 0, mark: s.mark };
+      model.lift(turned(g, { turns: LIFT_TURNS }), lift);
+      if (moving.belts && !moving.idle.has(b.id)) {
+        g.updateMatrix();
+        model.flow(layer, [liftPath(lift).map((p) => V(p).applyMatrix4(g.matrix).toArray() as Vec3)]);
+      }
+      return;
     }
     case "belt":
       // The items on a belt are not a part of the group, because that group becomes one part.

@@ -68,7 +68,13 @@ export function beltLine(model: Model, group: Group, points: Vec3[], style: Belt
       style,
     );
   for (const { x, z, from, to, along, ways } of lifts) {
-    model.lift(turned(group, { at: [x, 0, z], turns: along === "x" ? 1 : 0 }), { at: [0, 0], bottom: Math.min(from, to) - 0.1, top: Math.max(from, to) - 0.1, ...style });
+    model.lift(turned(group, { at: [x, 0, z], turns: along === "x" ? 1 : 0 }), {
+      at: [0, 0],
+      bottom: Math.min(from, to) - 0.1,
+      top: Math.max(from, to) - 0.1,
+      down: from > to,
+      ...style,
+    });
     // The points are on the top of the belt, 0.1 m above the place where it joins.
     [from, to].forEach((y, i) => liftHead(group, { at: [x, y - 0.1, z], way: ways[i], end: y === Math.max(from, to) ? "top" : "bottom", mark: style.mark }));
   }
