@@ -1,7 +1,6 @@
 // All the blueprints that a person added, in the groups of the game. A blueprint file does not say which group it is in: the save
 // file of the session does (see categories.ts in the library).
-import { SaveError, groupBlueprints, readCategories, readSaveInfo, type Category } from "../src/blueprint/index.js";
-import type { Added } from "./files.js";
+import { SaveError, groupBlueprints, readCategories, readSaveInfo, type Added, type Category } from "../src/blueprint/index.js";
 
 export interface Item {
   name: string;

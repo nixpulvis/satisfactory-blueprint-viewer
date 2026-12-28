@@ -1,0 +1,31 @@
+// What each building of a blueprint does in a minute, and its power.
+import type { Building } from "../blueprint/read.js";
+import { textOf } from "../blueprint/texts.js";
+import type { Limit } from "./balance.js";
+import { isSink, isWorker, recipeOf } from "./joined.js";
+import { RECIPES, SINK_POWER, generatorPower, isGenerator, isMachine, powerAt, powerOf, ratesOf } from "./recipes.js";
+
+export interface Work {
+  /** What it takes and makes in a minute: the keys of the items. A machine that waits moves less than at its full speed. */
+  in: [item: string, perMinute: number][];
+  out: [item: string, perMinute: number][];
+  /** The part of the time that it works, from 0 to 1. */
+  time: number;
+  /** In MW, on average: what it needs, and what a generator makes. */
+  needs: number;
+  makes: number;
+}
+
+/** Each building that takes, makes or needs something, by its id. */
+export function worksOf(buildings: Building[], limits: ReadonlyMap<string, Limit>): Map<string, Work> {
+  const works = new Map<string, Work>();
+  for (const b of buildings) {
+    const recipe = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined,
+      { clock = 1, boost = 1 } = b,
+      time = limits.get(b.id)?.work ?? 1,
+      makes = generatorPower(b.type, clock) * time,
+      needs = isSink(b) ? SINK_POWER : recipe ? time * powerOf(recipe, clock, boost) : isMachine(b.type) || isGenerator(b.type) ? 0 : powerAt(textOf(b)?.needs ?? 0, clock);
+    if (recipe || needs || makes) works.set(b.id, { ...(recipe ? ratesOf(recipe, clock * time, boost) : { in: [], out: [] }), time, needs, makes });
+  }
+  return works;
+}

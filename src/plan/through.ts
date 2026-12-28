@@ -3,6 +3,7 @@ import { kindOf } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
+import { joints, keyOf } from "./joined.js";
 import { lanesOf } from "./lanes.js";
 import { place, readPiece, type Port } from "./piece.js";
 
@@ -65,19 +66,13 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
     { min, max } = readPiece(blueprint),
     depth = max[2] - min[2],
     byId = new Map(buildings.map((b) => [b.id, b])),
-    joined = new Map<string, [id: string, end: string]>(),
+    joined = joints(buildings),
     boxes = buildings.flatMap((b) => boxesOf(b).map((box) => ({ b, box }))),
     base = buildings.filter((b) => kindOf(b.type).shape.is === "floor" && Math.abs(boxesOf(b)[0].min[1] - min[1]) < NEAR),
     thickness = base.length ? boxesOf(base[0])[0].max[1] - min[1] : 0,
     found = new Map<string, Through>(),
     // What is not in the blueprint, but can be there: the parts of the lanes that go on to the next copy of a row, and the ways that are already found.
     more: { port: Port; box: Box }[] = [];
-  for (const b of buildings)
-    for (const { name, to } of b.ends ?? []) {
-      if (!to) continue;
-      joined.set(b.id + "\n" + name, to);
-      joined.set(to.join("\n"), [b.id, name]);
-    }
   for (const { port, at, next } of lanesOf(blueprint, ports))
     // A row takes all of its items at one end, so there only the lanes of the same way go on.
     if (next) more.push({ port, box: around(next, [at[0] < (min[0] + max[0]) / 2 ? max[0] : min[0], next[1], next[2]], port.pipe ? PIPE : 1) });
@@ -89,7 +84,7 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
         const b = byId.get(id);
         if (!b || net.has(b) || !(isJoint(b) || isPipe(b))) return;
         net.add(b);
-        for (const c of connectorsAt(b)) visit(joined.get(b.id + "\n" + c)?.[0] ?? "");
+        for (const c of connectorsAt(b)) visit(joined.get(keyOf(b.id, c))?.[0] ?? "");
       };
     visit(port.end[0]);
     const left = port.at[0] < (min[0] + max[0]) / 2,
@@ -101,7 +96,7 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
         [...net].filter(isJoint).flatMap((b) =>
           connectorsOf(b.type).flatMap((c) => {
             const at = place(c.at, b);
-            return !joined.has(b.id + "\n" + c.name) && Math.abs(at[2] - b.position[2] - way * JOINT) < NEAR ? [{ b, at: b.position }] : [];
+            return !joined.has(keyOf(b.id, c.name)) && Math.abs(at[2] - b.position[2] - way * JOINT) < NEAR ? [{ b, at: b.position }] : [];
           }),
         );
     const rows = arms(1)

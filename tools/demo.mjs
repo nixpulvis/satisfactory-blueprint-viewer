@@ -9,7 +9,7 @@
 // a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { canWrite, readBlueprint, roundedSpline, writeBlueprint } from "satisfactory-blueprint-viewer/blueprint";
+import { canWrite, connectorsOf, readBlueprint, roundedSpline, writeBlueprint } from "satisfactory-blueprint-viewer/blueprint";
 
 const OUT = path.join(import.meta.dirname, "../viewer/public/blueprints/Demo"),
   original = new Uint8Array(fs.readFileSync(OUT + ".sbp")).buffer,
@@ -44,8 +44,9 @@ function lift(x, z, from, to) {
     { turns: 1 },
   );
 }
-const splitter = (x, y, z) => build("ConveyorAttachmentSplitter", [x, y, z]);
-const merger = (x, y, z) => build("ConveyorAttachmentMerger", [x, y, z]);
+// The items go through them along +z, or along -z with way = -1.
+const splitter = (x, y, z, way = 1) => build("ConveyorAttachmentSplitter", [x, y, z], {}, { turns: -way });
+const merger = (x, y, z, way = 1) => build("ConveyorAttachmentMerger", [x, y, z], {}, { turns: -way });
 
 /** A power line between two places on two buildings. */
 const wire = ([from, start], [to, end]) => build("PowerLine", [0, 0, 0], { wire: [from.id, to.id], line: [start, end] });
@@ -59,7 +60,7 @@ const LOW = 1,
 for (let x = -20; x <= 20; x += 8)
   for (let z = -20; z <= 20; z += 8) {
     build("Foundation_8x1_01", [x, 0.5, z], { paint: "Concrete" });
-    if (z > -8) build("Foundation_8x1_01", [x, HIGH - 0.5, z]);
+    if (z > -8) build("Foundation_8x1_01", [x, HIGH - 0.5, z], { paint: "Slot0" });
   }
 // They stand in the lower floor and end below the upper one, a little inside the edges, so that no two faces are at the same place.
 for (const x of [-22.5, 22.5]) for (const z of [-6.5, 22.5]) for (let y = 2; y < 12; y += 4) build("Pillar_Small_Metal", [x, y, z]);
@@ -94,13 +95,13 @@ const up = HIGH + BELT;
 lift(-13, 21, y, up);
 lift(8, 21, y, up);
 belt([8, up, 21], [8, up, 19]);
-splitter(8, up, 17);
+splitter(8, up, 17, -1);
 belt([6, up, 17], [3.5, up, 17], [3.5, up, 12]);
 belt([10, up, 17], [12.5, up, 17], [12.5, up, 12]);
 const screws = [3.5, 12.5].map((x) => machine("ConstructorMk1", "Screw", [x, HIGH, 7], 0.75, 2));
 belt([3.5, up, 2], [3.5, up, -1], [6, up, -1]);
 belt([12.5, up, 2], [12.5, up, -1], [10, up, -1]);
-merger(8, up, -1);
+merger(8, up, -1, -1);
 belt([8, up, -3], [8, up, -5], [-8, up, -5], [-8, up, 0]);
 belt([-13, up, 21], [-13, up, 18], [-17, up, 18], [-17, up, -5], [-12, up, -5], [-12, up, 0]);
 const assembler = machine("AssemblerMk1", "IronPlateReinforced", [-10, HIGH, 8]);
@@ -147,6 +148,32 @@ line(
 for (let x = -22; x <= 22; x += 4) build("Railing_01", [x, HIGH, -8], {}, { turns: 1 });
 for (let x = -20; x <= 20; x += 8) for (const h of [LOW, LOW + 4, HIGH, HIGH + 4]) build("Wall_Window_8x4_01", [x, h, 24], {}, { turns: 1 });
 for (const x of [-22, 16]) build("StreetLight", [x, LOW, -23]);
+
+// Say what each belt and lift joins, as the game does. Without that, nobody can tell what flows. The belts here stop at the outside of a building,
+// thus its connector is up to 3 m behind their end.
+const places = buildings.flatMap((b) => {
+    const [, sin, , cos] = b.rotation,
+      [s, c] = [2 * sin * cos, cos * cos - sin * sin],
+      turned = ([x, y, z]) => [x * c + z * s, y, z * c - x * s],
+      place = (p) => turned(p).map((v, i) => v + b.position[i]),
+      line = b.path ? [b.path[0], b.path.at(-1)] : b.top && [[0, 0, 0], b.top];
+    if (line) return line.map((at, i) => ({ b, name: "ConveyorAny" + i, out: i === 1, at: place(at) }));
+    return connectorsOf(b.type).map(({ name, at, way }) => ({ b, name, out: name.startsWith("Out"), at: place(at), way: turned(way) }));
+  }),
+  meet = (p, q) => {
+    if (p.way && q.way) return false;
+    const { at, way = [0, 0, 0] } = p.way ? p : q,
+      gap = (p.way ? q : p).at.map((v, i) => v - at[i]),
+      out = Math.min(3.1, Math.max(0, gap[0] * way[0] + gap[2] * way[2]));
+    return Math.hypot(...gap.map((v, i) => v - way[i] * out)) < 0.6;
+  };
+for (const from of places.filter((p) => p.out)) {
+  if (from.b.ends?.some((e) => e.name === from.name)) continue;
+  const to = places.find((p) => !p.out && p.b !== from.b && meet(p, from));
+  if (!to) continue;
+  (from.b.ends ??= []).push({ name: from.name, pipe: false, to: [to.b.id, to.name] });
+  (to.b.ends ??= []).push({ name: to.name, pipe: false, to: [from.b.id, from.name] });
+}
 
 const isNew = (b) => canWrite(b.type),
   kept = readBlueprint("Demo", original).buildings.filter((b) => !isNew(b));

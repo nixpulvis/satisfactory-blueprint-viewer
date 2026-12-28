@@ -117,7 +117,36 @@ copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
 
 `sinkPoints` says what an AWESOME Sink takes. A connection to a blueprint with a sink carries only what the other connections leave over.
 
-Generators do not count yet.
+### Tell how a blueprint works
+
+`numbersOf` gives all that a page can show about one blueprint: what it needs and makes, its power, what each belt and pipe carries, and what is wrong.
+
+```ts
+import { burning, numbersOf, rateText, withSettings } from "satisfactory-blueprint-viewer/plan";
+
+const { piece, flows, power, notes } = numbersOf(blueprint);
+piece.net; // { Desc_IronIngot: -30, Desc_IronPlate: 20 } in a minute
+flows.get(belt.id); // { perMinute: 30, items: ["Desc_IronIngot"], most: 60 }
+power; // { needs: 4, most: 4, makes: 0 } in MW
+notes; // ["1 machine gets too little Iron Rod, so it waits at times."]
+describeBuilding(belt, blueprint, numbersOf(blueprint)); // then it also tells what the belt carries
+```
+
+`branches` tells what comes in and goes out at each side of a splitter, a merger, a pipeline junction, a container or a sink, and to which building that leads. `piece.works` has the same for each building: what it takes and makes, and its power. `platesOf` makes short texts of all this, with a place for each, for example for `model.label`: one for each machine, and one for each line of belts or pipes.
+
+It uses the recipe, the clock speed and the Somersloops of each machine in the file. A machine that gets too few parts from the others waits, and one whose product has no place to go stops at times. Then the rates and the power are lower, and `power.most` is what the blueprint can need at once. Pumps and lights count too. A blueprint file does not say what a generator burns, thus its power counts, but its fuel does not until a person chooses one.
+
+`withSettings` gives the blueprint with other settings, for example those that a person tries on a page. The file does not change.
+
+```ts
+const settings = new Map([
+  [smelter.id, { clock: 1.5, sloops: 1 }],
+  [generator.id, { recipe: burning("GeneratorCoal", "Desc_Coal") }],
+]);
+numbersOf(withSettings(blueprint, settings));
+```
+
+`ratesOf` gives what one recipe takes and makes in a minute, and `rateText` writes a rate, such as 30/min. `recipesOf` lists the recipes of a machine, and the fuels of a generator. `sloopsIn` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
 
 ### Stack the copies
 

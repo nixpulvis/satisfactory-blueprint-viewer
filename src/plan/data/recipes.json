@@ -166,6 +166,12 @@
     "QuantumEncoder": [0,1.321929],
     "SmelterMk1": [4,1.321929]
   },
+  "generators": {
+    "GeneratorBiomass_Automated": {"mw":30,"water":0,"fuels":[["Desc_Leaves",120],["Desc_Wood",18],["Desc_Mycelia",90],["Desc_GenericBiomass",10],["Desc_Biofuel",4],["Desc_PackagedBiofuel",2.4]]},
+    "GeneratorCoal": {"mw":75,"water":45,"fuels":[["Desc_Coal",15],["Desc_CompactedCoal",7.142857],["Desc_PetroleumCoke",25]]},
+    "GeneratorFuel": {"mw":250,"water":0,"fuels":[["Desc_LiquidFuel",20],["Desc_LiquidTurboFuel",7.5],["Desc_LiquidBiofuel",20],["Desc_RocketFuel",4.166667],["Desc_IonizedFuel",3]]},
+    "GeneratorNuclear": {"mw":2500,"water":240,"fuels":[["Desc_NuclearFuelRod",0.2,["Desc_NuclearWaste",50]],["Desc_PlutoniumFuelRod",0.1,["Desc_PlutoniumWaste",10]],["Desc_FicsoniumFuelRod",1]]}
+  },
   "recipes": {
     "Recipe_AILimiter": {"name":"AI Limiter","machine":"AssemblerMk1","time":12,"in":[["Desc_CopperSheet",5],["Desc_HighSpeedWire",20]],"out":[["Desc_CircuitBoardHighSpeed",1]]},
     "Recipe_AlienDNACapsule": {"name":"Alien DNA Capsule","machine":"ConstructorMk1","time":6,"in":[["Desc_AlienProtein",1]],"out":[["Desc_AlienDNACapsule",1]]},

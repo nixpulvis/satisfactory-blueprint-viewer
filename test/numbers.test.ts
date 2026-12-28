@@ -1,0 +1,222 @@
+import { describe, expect, it } from "vitest";
+import { describeBuilding, withMark, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { RECIPES, burning, numbersOf, pieceOf, piecePower, platesOf, rateText, ratesOf, recipesOf, shardsFor, withSettings } from "../src/plan/index.js";
+
+const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
+const building = (id: string, type: string, more: Partial<Building> = {}): Building => ({ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
+const blueprint = (...buildings: Building[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const belt = (id: string, from?: string, to?: string, mark = 1) =>
+  building(id, "ConveyorBeltMk" + mark, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("ConveyorAny0", from), end("ConveyorAny1", to)] }); // prettier-ignore
+const maker = (id: string, recipe: string, from?: string, to?: string, more: Partial<Building> = {}) =>
+  building(id, "ConstructorMk1", { recipeClass: "Recipe_" + recipe, ends: [end("Input0", from), end("Output0", to)], ...more });
+
+/** 15 ingots make 15 rods, and a second machine makes screws of 10 rods. */
+const screws = (rods: Partial<Building> = {}, screws: Partial<Building> = {}) =>
+  blueprint(
+    belt("in", undefined, "rod Input0"),
+    maker("rod", "IronRod", "in ConveyorAny1", "between ConveyorAny0", rods),
+    belt("between", "rod Output0", "screw Input0"),
+    maker("screw", "Screw", "between ConveyorAny1", "out ConveyorAny0", screws),
+    belt("out", "screw Output0"),
+  );
+const flow = (b: Blueprint) => Object.fromEntries([...numbersOf(b).flows].map(([id, f]) => [id, f.perMinute]));
+
+describe("numbersOf", () => {
+  it("slows a machine down if its product has no place to go", () => {
+    const { piece, notes, power } = numbersOf(screws());
+    expect(piece.net).toEqual({ Desc_IronIngot: expect.closeTo(-10), Desc_IronScrew: 40 });
+    expect(piece.limits.get("rod")).toEqual({ work: expect.closeTo(2 / 3), item: "Desc_IronRod", waits: false });
+    expect(flow(screws())).toEqual({ in: 10, between: 10, out: 40 });
+    expect([power.needs, power.most]).toEqual([expect.closeTo(4 + (4 * 2) / 3), 8]);
+    expect(notes).toEqual(["1 machine makes more Iron Rod than the blueprint can use, so it stops at times."]);
+  });
+  it("slows a machine down if it gets too few parts", () => {
+    const b = screws({ clock: 0.5 }, { clock: 1.5 }),
+      { piece, notes } = numbersOf(b);
+    expect(piece.net).toEqual({ Desc_IronIngot: -7.5, Desc_IronScrew: expect.closeTo(30) });
+    expect(piece.limits.get("screw")).toEqual({ work: expect.closeTo(0.5), item: "Desc_IronRod", waits: true });
+    expect(notes).toEqual(["1 machine gets too little Iron Rod, so it waits at times."]);
+    const about = describeBuilding(b.buildings[3], b, numbersOf(b));
+    expect(about.numbers).toContainEqual(["Works", "50% of the time"]);
+    expect(about.numbers).toContainEqual(["Waits for", "Iron Rod"]);
+    expect(about.recipe!.out).toEqual([{ item: "Screw", perMinute: expect.closeTo(30), full: 60, fluid: false }]);
+  });
+  it("sinks what is left", () => {
+    const b = screws(),
+      [rod, between, screw] = [b.buildings[1], b.buildings[2], b.buildings[3]],
+      splitter = building("s", "ConveyorAttachmentSplitter", { ends: [end("Input1", "between ConveyorAny1"), end("Output1", "a ConveyorAny0"), end("Output2", "b ConveyorAny0")] });
+    between.ends![1].to = ["s", "Input1"];
+    screw.ends![0].to = ["a", "ConveyorAny1"];
+    b.buildings.push(
+      splitter,
+      belt("a", "s Output1", "screw Input0"),
+      belt("b", "s Output2", "sink Input0"),
+      building("sink", "ResourceSink", { ends: [end("Input0", "b ConveyorAny1")] }),
+    );
+    const { piece } = numbersOf(b);
+    expect(piece.limits.size).toBe(0);
+    expect(piece.sunk).toEqual({ Desc_IronRod: 5 });
+    expect(piece.net).toEqual({ Desc_IronIngot: -15, Desc_IronScrew: 40 });
+    expect(flow(b)).toMatchObject({ between: 15, a: 10, b: 5 });
+    expect(rod.id).toBe("rod");
+  });
+  it("tells what is on a belt, and if the belt is too slow", () => {
+    const b = screws({ clock: 1 }, { clock: 1.5, boost: 2 }),
+      { flows, notes } = numbersOf(b);
+    expect(flows.get("out")).toEqual({ perMinute: 120, items: ["Desc_IronScrew"], most: 60 });
+    expect(flows.get("in")!.items).toEqual(["Desc_IronIngot"]);
+    expect(notes).toEqual(["1 Mk.1 belt is too slow for the 120/min that it must carry."]);
+    expect(describeBuilding(b.buildings[4], b, numbersOf(b)).numbers).toContainEqual(["Carries", "120/min Screw"]);
+  });
+  it("passes through a container", () => {
+    const b = screws();
+    b.buildings[2].ends![1].to = ["box", "Input0"];
+    b.buildings[3].ends![0].to = ["last", "ConveyorAny1"];
+    b.buildings.push(
+      building("box", "StorageContainerMk1", { ends: [end("Input0", "between ConveyorAny1"), end("Output1", "last ConveyorAny0")] }),
+      belt("last", "box Output1", "screw Input0"),
+    );
+    expect(flow(b)).toEqual({ in: 10, between: 10, last: 10, out: 40 });
+  });
+  it("counts pumps and lights", () => {
+    expect(numbersOf(blueprint(building("a", "PipelinePump"), building("b", "StreetLight"), building("c", "StreetLight", { mod: "Other" }))).power).toEqual({
+      needs: 5,
+      most: 5,
+      makes: 0,
+    });
+  });
+});
+
+describe("generators", () => {
+  const generator = (more: Partial<Building> = {}) =>
+    blueprint(building("g", "GeneratorCoal", { ends: [end("Input0"), end("FGPipeConnectionFactory", undefined, true)], ...more }));
+  it("make power without a known fuel", () => {
+    const { power, piece, notes } = numbersOf(generator({ clock: 2 }));
+    expect(power).toEqual({ needs: 0, most: 0, makes: 150 });
+    expect(piece.net).toEqual({});
+    expect(notes.join()).toContain("no fuel");
+  });
+  it("burn what a person chooses", () => {
+    const b = withSettings(generator(), new Map([["g", { recipe: burning("GeneratorCoal", "Desc_Coal"), clock: 2 }]])),
+      { power, piece, notes } = numbersOf(b);
+    expect(piece.net).toEqual({ Desc_Coal: -30, Desc_Water: -90 });
+    expect(power.makes).toBe(150);
+    expect(power.needs).toBe(0);
+    expect(notes).toEqual([]);
+    expect(piece.ports.map((p) => [p.out, p.items])).toEqual([[false, ["Desc_Coal"]], [false, ["Desc_Water"]]]); // prettier-ignore
+  });
+  it("leave the waste of the wiki", () => {
+    const { in: needs, out } = RECIPES[burning("GeneratorNuclear", "Desc_NuclearFuelRod")];
+    expect(needs).toEqual([["Desc_NuclearFuelRod", 0.2], ["Desc_Water", 240]]); // prettier-ignore
+    expect(out).toEqual([["Desc_NuclearWaste", 10]]);
+  });
+});
+
+describe("withSettings", () => {
+  it("changes the speed, the Somersloops and the recipe, and not the first blueprint", () => {
+    const b = screws(),
+      c = withSettings(b, new Map([["screw", { clock: 2, sloops: 1 }], ["rod", { clock: 9, sloops: 5, recipe: "Recipe_IngotIron" }], ["in", { clock: 2 }]])); // prettier-ignore
+    expect(c.buildings.find((o) => o.id === "screw")).toMatchObject({ clock: 2, boost: 2 });
+    // A constructor has no such recipe, and the game has no such speed.
+    expect(c.buildings.find((o) => o.id === "rod")).toMatchObject({ clock: 2.5, boost: 2, recipeClass: "Recipe_IronRod" });
+    expect(c.buildings.find((o) => o.id === "in")).toBe(b.buildings[0]);
+    expect(b.buildings.every((o) => o.clock === undefined)).toBe(true);
+  });
+  it("needs four times the power for the double output", () => {
+    const [one, two] = [undefined, 1].map((sloops) => pieceOf(withSettings(blueprint(maker("m", "IronPlate")), new Map([["m", { sloops }]]))));
+    expect(two.net).toEqual({ Desc_IronIngot: -30, Desc_IronPlate: 40 });
+    expect(piecePower(two)).toBe(4 * piecePower(one));
+  });
+  it("knows the Power Shards for a speed", () => {
+    expect([0.5, 1, 1.01, 1.5, 2, 2.5].map(shardsFor)).toEqual([0, 0, 1, 1, 2, 3]);
+  });
+  it("lists the recipes with the alternate ones last", () => {
+    const names = recipesOf("SmelterMk1").map((r) => RECIPES[r].name);
+    expect(names).toContain("Iron Ingot");
+    expect(names.findIndex((n) => n.startsWith("Alternate"))).toBeGreaterThan(names.lastIndexOf("Iron Ingot"));
+  });
+});
+
+describe("ratesOf", () => {
+  it("counts the clock speed for both sides, and Somersloops only for what it makes", () => {
+    expect(ratesOf(RECIPES.Recipe_IronPlate, 0.5, 2)).toEqual({ in: [["Desc_IronIngot", 15]], out: [["Desc_IronPlate", 20]] });
+    expect([rateText("Desc_IronPlate", 20), rateText("Desc_Water", 1200)]).toEqual(["20/min", "1,200 m³/min"]);
+  });
+});
+
+it("withMark changes belts, lifts and pipes, and nothing else", () => {
+  const types = ["ConveyorBeltMk1", "ConveyorLiftMk5", "Pipeline", "PipelineMK2_NoIndicator", "PipelineJunction_Cross", "PowerPoleMk1", "PipelinePump"];
+  expect(types.map((t) => withMark(t, 2))).toEqual(["ConveyorBeltMk2", "ConveyorLiftMk2", "PipelineMK2", "PipelineMK2_NoIndicator", ...types.slice(4)]);
+  expect(withMark("PipelineMK2_NoIndicator", 1)).toBe("Pipeline_NoIndicator");
+});
+
+describe("platesOf", () => {
+  const plates = (b: Blueprint) => platesOf(b, numbersOf(b));
+  it("tells what each machine makes and needs, and what each belt carries", () => {
+    expect(plates(screws()).map((p) => [p.id, p.lines, p.wrong])).toEqual([
+      ["in", ["Iron Ingot 10/min"], false],
+      ["rod", ["Iron Rod 10/min", "2.7 MW"], true],
+      ["between", ["Iron Rod 10/min"], false],
+      ["screw", ["Screw 40/min", "4 MW"], false],
+      ["out", ["Screw 40/min"], false],
+    ]);
+  });
+  it("has one plate, in the middle, for belts that follow each other", () => {
+    const b = blueprint(
+      belt("a", undefined, "b ConveyorAny0"),
+      belt("b", "a ConveyorAny1", "c ConveyorAny0"),
+      belt("c", "b ConveyorAny1", "rod Input0"),
+      maker("rod", "IronRod", "c ConveyorAny1"),
+    );
+    b.buildings.slice(0, 3).forEach((o, i) => (o.position = [i * 4, 0, 0]));
+    expect(plates(b).filter((p) => p.layer === "belts")).toEqual([{ id: "b", layer: "belts", lines: ["Iron Ingot 15/min"], at: [6, 0, 0], size: 12, wrong: false }]);
+  });
+  it("marks a belt that is too slow", () => {
+    expect(plates(screws({ clock: 2.5 }, { clock: 2.5 })).find((p) => p.id === "out")).toMatchObject({ lines: ["Screw 100/min"], wrong: true });
+  });
+});
+
+describe("branches", () => {
+  const split = (more: Partial<Building> = {}) => {
+    const b = blueprint(
+      belt("in", undefined, "s Input1"),
+      building("s", "ConveyorAttachmentSplitter", {
+        ends: [end("Output2", "a ConveyorAny0"), end("Output1"), end("Input1", "in ConveyorAny1"), end("Output3", "rod Input0")],
+        ...more,
+      }),
+      belt("a", "s Output2", "plate Input0"),
+      maker("plate", "IronPlate", "a ConveyorAny1"),
+      maker("rod", "IronRod", "s Output3"),
+    );
+    return { b, about: describeBuilding(b.buildings[1], b, numbersOf(b)) };
+  };
+  it("tells what goes through each side of a splitter, and where to", () => {
+    const { about } = split();
+    expect(about.branches).toEqual([
+      { out: false, items: "Iron Ingot", rate: "45/min" },
+      { out: true, side: "left", items: "Iron Ingot", rate: "15/min", to: { id: "rod", name: "Constructor" } },
+      { out: true, side: "right", items: "Iron Ingot", rate: "30/min", to: { id: "plate", name: "Constructor" } },
+    ]);
+  });
+  it("tells what a Smart Splitter lets through", () => {
+    const { about } = split({
+      type: "ConveyorAttachmentSplitterSmart",
+      rules: [
+        { output: "Output3", rule: "item", item: "Desc_IronIngot" },
+        { output: "Output2", rule: "overflow" },
+      ],
+    });
+    expect(about.facts).toContainEqual(["Lets through, left", "Iron Ingot"]);
+    expect(about.facts).toContainEqual(["Lets through, right", "Overflow"]);
+  });
+  it("tells how fast a container without an output fills up", () => {
+    const b = blueprint(
+      maker("rod", "IronRod", undefined, "out ConveyorAny0"),
+      belt("out", "rod Output0", "box Input0"),
+      building("box", "StorageContainerMk1", { ends: [end("Input0", "out ConveyorAny1"), end("Output1")] }),
+    );
+    const about = describeBuilding(b.buildings[2], b, numbersOf(b));
+    expect(about.branches).toEqual([{ out: false, items: "Iron Rod", rate: "15/min", to: { id: "rod", name: "Constructor" } }]);
+    expect(about.numbers).toContainEqual(["Fills up by", "15/min"]);
+  });
+});

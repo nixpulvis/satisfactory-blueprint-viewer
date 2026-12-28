@@ -41,7 +41,7 @@ export interface Scene {
 }
 
 export interface ViewerOptions<S extends Scene = Scene> {
-  /** An element with buttons that control the view. Each has data-a: top, reset, in, out, labels or heights. */
+  /** An element with buttons that control the view. Each has data-a: top, reset, in, out, labels or heights. The button for the labels can have its two texts in data-show and data-hide. */
   controls?: HTMLElement;
   onShow?(scene: S): void;
   /** The parts that a person can see now, and how many of each. */
@@ -325,7 +325,7 @@ export function createViewer<S extends Scene = Scene>(
       labels() {
         const off = box.classList.toggle("bare"),
           b = button("labels");
-        if (b) b.textContent = off ? "Show labels" : "Hide labels";
+        if (b) b.textContent = (off ? b.dataset.show : b.dataset.hide) ?? (off ? "Show labels" : "Hide labels");
       },
       heights() {
         heights = !heights;

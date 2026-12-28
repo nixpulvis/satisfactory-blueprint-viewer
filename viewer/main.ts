@@ -4,21 +4,42 @@ import {
   BlueprintError,
   LAYERS,
   countBuildings,
-  countRecipes,
   describeBuilding,
   drawBlueprint,
+  fromDrop,
+  fromInput,
   kindOf,
   readBlueprint,
+  type About,
+  type Added,
   type Blueprint,
   type Building,
   type Drawn,
   type Layer,
   type Rate,
 } from "../src/blueprint/index.js";
-import { MAT, createViewer, cssColor, modColor, type PointerAt } from "../src/model/index.js";
+import {
+  LEAST_CLOCK,
+  MOST_CLOCK,
+  RECIPES,
+  canSet,
+  isGenerator,
+  itemName,
+  number,
+  numbersOf,
+  perMinute,
+  platesOf,
+  rateText,
+  recipesOf,
+  sloopsIn,
+  sloopsOf,
+  withSettings,
+  type Numbers,
+  type Setting,
+} from "../src/plan/index.js";
+import { MAT, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
-import { fromDrop, fromInput, type Added } from "./files.js";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 /** An element with a text or other elements in it. The texts of a file never become markup. */
@@ -33,12 +54,18 @@ const rows = (list: [string | Node, string][]) =>
     "ul",
     list.map(([a, b]) => el("li", [el("span", [a]), el("span", b)])),
   );
-const number = (n: number) => n.toLocaleString("en-US");
+const count = (n: number) => n.toLocaleString("en-US");
+const megawatts = (n: number) => `${number(n)} MW`;
 
 // The viewer empties its box if the browser has no 3D graphics.
 const tip = $("tip");
-const viewer = createViewer($("view"), { controls: $("controls"), wheel: "always", onHover: hover, onClick: click });
-let drawn: Drawn | undefined, shown: Blueprint | undefined, pointed: Building | undefined, chosen: Building | undefined;
+const viewer = createViewer($("view"), { controls: $("panel"), wheel: "always", onHover: hover, onClick: click });
+let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | undefined, chosen: Building | undefined;
+/** The blueprint of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
+let original: Blueprint | undefined, shown: Blueprint | undefined, numbers: Numbers | undefined;
+const settings = new Map<string, Setting>();
+/** A building of the model as it is now. */
+const now = (b: Building) => shown!.buildings.find((o) => o.id === b.id)!;
 
 /** A small square in the color that a building of a mod has in the model. */
 const swatch = (color: string) => {
@@ -53,6 +80,19 @@ function title(name: string): (string | Node)[] {
   return mark ? [what, el("span", `Mk.${mark}`, { class: `mk mk${Math.min(+mark, 4)}` })] : [name];
 }
 
+/** A rate. If the machine waits at times, also the one at its full speed. */
+const rateOf = ({ perMinute: rate, full, fluid }: Rate) => (full === undefined ? "" : `${number(rate)} of `) + perMinute(full ?? rate, fluid);
+/** What goes in and out of a machine, without a side that is empty. */
+const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
+  ([[isGenerator(b.type) ? "Burns" : "Takes", needs], ["Makes", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
+
+type Branch = About["branches"][number];
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+/** What goes through a branch. */
+const what = ({ rate, items }: Branch) => [rate ?? (items ? "" : "Not known"), items].filter(Boolean).join(" ");
+/** If the branches with a side are the ones that go out, as on a splitter. */
+const sided = ({ branches }: About) => branches.find((o) => o.side)?.out;
+
 /** The name of what the mouse is on, beside the mouse. */
 function hover(at: PointerAt | undefined) {
   const b = at && drawn?.pick(at.ray);
@@ -61,9 +101,15 @@ function hover(at: PointerAt | undefined) {
     drawn?.mark("hover", b === chosen ? undefined : b);
     viewer.refresh();
     if (b) {
-      const about = describeBuilding(b, shown!),
-        more = about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "");
-      tip.replaceChildren(el("b", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), ...(more ? [el("span", more)] : []));
+      const about = describeBuilding(now(b), shown!, numbers),
+        // What it does, in a few short lines. Without that, what it is.
+        does = [
+          ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item}`).join(", ")}`) : []),
+          ...about.branches.map((o) => `${capital(o.side && sided(about) === o.out ? o.side : o.out ? "out" : "in")}: ${what(o)}`),
+          ...about.numbers.map(([name, value]) => (name === "Carries" ? value : `${name}: ${value}`)),
+        ],
+        more = does.length ? does : [about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "")].filter(Boolean);
+      tip.replaceChildren(el("b", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), ...more.map((line) => el("span", line)));
     }
   }
   tip.hidden = !b;
@@ -85,30 +131,108 @@ function choose(b: Building | undefined) {
   drawn?.mark("chosen", b);
   drawn?.mark("hover");
   viewer.refresh();
-  $("part").hidden = !b;
-  if (!b) return $("part").replaceChildren();
-  const about = describeBuilding(b, shown!),
-    rates = (list: Rate[]) => rows(list.map((r): [string, string] => [r.item, `${r.perMinute.toLocaleString("en-US", { maximumFractionDigits: 2 })}${r.fluid ? " m³" : ""}/min`])),
+  details();
+  if (!b) return;
+  $("part").parentElement!.scrollTop = 0;
+  // On a narrow screen the details are below the model.
+  if (matchMedia("(max-width: 900px)").matches) $("part").scrollIntoView({ block: "nearest" });
+}
+
+function details() {
+  $("part").hidden = !chosen;
+  if (!chosen) return $("part").replaceChildren();
+  const b = now(chosen),
+    about = describeBuilding(b, shown!, numbers),
     close = el("button", "Close", { class: "close" }),
     link = (text: string, href: string) => el("p", [el("a", text, { href, target: "_blank", rel: "noopener" })]),
     parts: Node[] = [el("div", [el("h2", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), close], { class: "part-top" })];
   close.onclick = () => choose(undefined);
-  if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.mod) parts.push(el("p", `This is from the mod ${about.mod}. The viewer shows what the file says about it.`));
   else if (about.color) parts.push(el("p", "This viewer does not know this building. It can be from a newer version of the game."));
-  if (about.recipe) {
-    parts.push(el("h3", `Recipe: ${about.recipe.name}`));
-    if (about.recipe.in.length) parts.push(el("h4", "Takes"), rates(about.recipe.in));
-    if (about.recipe.out.length) parts.push(el("h4", "Makes"), rates(about.recipe.out));
+  // First what it does now, then what a person can set, and what it is.
+  if (about.recipe && !canSet(b)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
+  for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item, rateOf(r)])));
+  for (const out of [false, true]) {
+    const list = about.branches.filter((o) => o.out === out);
+    if (list.length) parts.push(el("h4", out ? "Goes out" : "Comes in"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
   }
-  parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", number(about.count)]]));
+  if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
+  if (canSet(b)) parts.push(el("h3", "Settings"), ...controls(chosen, b));
+  parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", count(about.count)]]));
+  if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.guess) parts.push(el("p", about.color ? "Its size and shape in the model are a guess." : "Its shape or its direction in the model is a guess.", { class: "note" }));
   if (about.mod) parts.push(link("Look for this mod on ficsit.app", "https://ficsit.app/mod/" + encodeURIComponent(about.mod)));
   else if (!about.color) parts.push(link("Look it up in the wiki", "https://satisfactory.wiki.gg/index.php?search=" + encodeURIComponent(about.name)));
   $("part").replaceChildren(...parts);
-  $("part").parentElement!.scrollTop = 0;
-  // On a narrow screen the details are below the model.
-  if (matchMedia("(max-width: 900px)").matches) $("part").scrollIntoView({ block: "nearest" });
+}
+
+/** Where a branch is and where it leads. A click opens the building there. */
+function wayOf({ out, side, to }: Branch) {
+  const name = el("button", to?.name ?? "", { class: "open" });
+  name.onclick = () => choose(original!.buildings.find((o) => o.id === to!.id));
+  const start = side ? `${capital(side)}, ${out ? "to" : "from"} ` : out ? "To " : "From ";
+  return el("span", [start, to ? name : "outside"]);
+}
+
+/** The recipe, the clock speed and the Somersloops of a machine. The numbers follow, and the file stays as it is. */
+function controls(file: Building, b: Building): Node[] {
+  const field = (name: string, input: HTMLElement, after = "") => el("label", [el("span", name), el("span", [input, after])], { class: "field" }),
+    choice = (name: string, options: [value: string, text: string][], value: string, set: (value: string) => Setting) => {
+      const e = el("select", options.map(([v, t]) => el("option", t, { value: v }))) as HTMLSelectElement; // prettier-ignore
+      e.id = "set-" + name;
+      e.value = value;
+      e.onchange = () => change([file], set(e.value));
+      return e;
+    },
+    recipes = recipesOf(b.type).map((r): [string, string] => [r, RECIPES[r].name]),
+    own = b.recipeClass ?? "",
+    fields: Node[] = [];
+  if (!recipes.some(([r]) => r === own)) recipes.unshift([own, own ? (b.recipe ?? own) : "Not set"]);
+  // A water extractor has only one.
+  if (recipes.length > 1)
+    fields.push(
+      field(
+        isGenerator(b.type) ? "Fuel" : "Recipe",
+        choice("recipe", recipes, own, (recipe) => ({ recipe })),
+      ),
+    );
+  const clock = el("input", "", { type: "number", id: "set-clock", min: String(LEAST_CLOCK * 100), max: String(MOST_CLOCK * 100), step: "any" }) as HTMLInputElement;
+  clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
+  clock.onchange = () => (clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: clock.valueAsNumber / 100 }) : details());
+  fields.push(field("Clock speed", clock, " %"));
+  const slots = sloopsIn(b.type);
+  if (slots)
+    fields.push(
+      field(
+        "Somersloops",
+        choice("sloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(sloopsOf(b)), (n) => ({ sloops: +n })), // prettier-ignore
+      ),
+    );
+  // The machines that do the same in the file.
+  const alike = original!.buildings.filter((o) => o.type === file.type && o.recipeClass === file.recipeClass && canSet(o)),
+    same = (o: Building) => o.recipeClass === b.recipeClass && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
+  if (alike.length > 1 && !alike.every((o) => same(now(o)))) {
+    const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${file.recipe}` : ""}`, { class: "close" });
+    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { sloops: sloopsOf(b) }) });
+    fields.push(el("p", [all]));
+  }
+  return fields;
+}
+
+function change(list: Building[], setting: Setting) {
+  for (const { id } of list) settings.set(id, { ...settings.get(id), ...setting });
+  update();
+}
+/** Work out the numbers again, and show them. The place in the page stays. */
+function update() {
+  const focus = document.activeElement?.id;
+  shown = withSettings(original!, settings);
+  numbers = numbersOf(shown);
+  pointed = undefined;
+  details();
+  info(shown);
+  plates();
+  if (focus) document.getElementById(focus)?.focus();
 }
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && chosen) choose(undefined);
@@ -118,7 +242,9 @@ function show(b: Blueprint) {
   choose(undefined);
   pointed = undefined;
   tip.hidden = true;
-  shown = b;
+  settings.clear();
+  original = shown = b;
+  numbers = numbersOf(b);
   $("panel").hidden = false;
   $("name").textContent = b.name;
   const [x, z, up] = b.designer.map((n) => n * 8);
@@ -131,7 +257,10 @@ function show(b: Blueprint) {
   viewer.show({
     key: b.name,
     label: `3D model of the blueprint ${b.name}, ${b.buildings.length} buildings`,
-    build: (model) => (drawn = drawBlueprint(model, b)),
+    build(m) {
+      drawn = drawBlueprint((model = m), b);
+      plates();
+    },
     camera() {
       const { min, max } = drawn!.size;
       if (drawn!.size.isEmpty()) return { az: -2.45, el: 0.5, dist: 60, cx: 0, cz: 0 };
@@ -147,6 +276,22 @@ function show(b: Blueprint) {
   });
   layers();
   info(b);
+  $("info").parentElement!.scrollTop = 0;
+}
+
+/** The numbers on the model, which a button shows. White is a machine, dark is a belt or a pipe, and a red edge is something to look at. */
+function plates() {
+  if (!model || !shown || !numbers) return;
+  model.clearLabels();
+  for (const { layer, lines, at, size, wrong } of platesOf(shown, numbers))
+    if (drawn!.layers[layer]?.visible)
+      model.label(lines[0], at, {
+        ...(lines.length > 1 && { sub: lines.slice(1).join("\n") }),
+        ...(wrong && { color: "#e0452f" }),
+        stamp: { size, n: 1 },
+        dark: layer === "belts" || layer === "pipes",
+      });
+  viewer.refresh();
 }
 
 // One button for each layer that the blueprint has.
@@ -160,6 +305,7 @@ function layers() {
         group.visible = !group.visible;
         button.setAttribute("aria-pressed", String(group.visible));
         if (chosen && !group.visible && kindOf(chosen.type).layer === k) choose(undefined);
+        plates();
         viewer.refresh();
       };
       return [button];
@@ -167,28 +313,80 @@ function layers() {
   );
 }
 
+/** What the blueprint needs and makes in a minute, its power, and its machines. */
+function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
+  const parts: Node[] = [],
+    part = (name: string, list: [string, number][]) => {
+      if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [itemName(i), rateText(i, v)])));
+    },
+    net = Object.entries(piece.net);
+  part("Needs", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
+  part("Makes", net.filter(([, v]) => v > 0)); // prettier-ignore
+  part("Goes to the AWESOME Sink", Object.entries(piece.sunk));
+  const watts: [string, string][] = [];
+  if (power.needs) watts.push(["Needs", megawatts(power.needs) + (power.most > power.needs * 1.001 ? `, up to ${megawatts(power.most)}` : "")]);
+  if (power.makes) watts.push(["Makes", megawatts(power.makes)]);
+  if (watts.length) parts.push(el("h3", "Power"), rows(watts));
+  for (const n of notes) parts.push(el("p", n, { class: "note" }));
+  if (settings.size) {
+    const back = el("button", "Back to the file", { class: "close" });
+    back.onclick = () => {
+      settings.clear();
+      update();
+    };
+    parts.push(
+      el("p", [`These numbers are with your settings for ${settings.size === 1 ? "1 machine" : `${count(settings.size)} machines`}. The file stays as it is. `, back], {
+        class: "note",
+      }),
+    );
+  }
+  // The machines that do the same are one row. A click opens the first one.
+  const groups = new Map<string, Building[]>();
+  for (const m of b.buildings) {
+    if (!canSet(m)) continue;
+    const key = [m.type, m.recipeClass, m.clock ?? 1, m.boost ?? 1].join();
+    groups.set(key, [...(groups.get(key) ?? []), m]);
+  }
+  if (groups.size)
+    parts.push(
+      el("h3", "Machines"),
+      rows(
+        [...groups.values()]
+          .sort((p, q) => q.length - p.length)
+          .map((list): [Node, string] => {
+            const [m] = list,
+              open = el("button", RECIPES[m.recipeClass ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
+              clock = m.clock ?? 1,
+              sloops = sloopsOf(m);
+            open.onclick = () => choose(original!.buildings.find((o) => o.id === m.id));
+            return [
+              open,
+              `${count(list.length)} × ${kindOf(m.type).name}` +
+                (Math.abs(clock - 1) > 0.001 ? `, ${number(clock * 100)}%` : "") +
+                (sloops ? `, ${sloops} ${sloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
+            ];
+          }),
+      ),
+    );
+  return parts;
+}
+
 const colorOf = ({ mod }: { mod?: string }) => cssColor(mod ? modColor(mod) : MAT.alien.color.getHex());
 function info(b: Blueprint) {
   const parts: Node[] = [],
-    recipes = countRecipes(b),
     kinds = countBuildings(b),
     guesses = kinds.filter((k) => k.guess);
   if (b.description) parts.push(el("h3", "Description"), el("p", b.description, { class: "about" }));
-  if (recipes.length)
-    parts.push(
-      el("h3", "Recipes"),
-      rows(recipes.map((r): [string, string] => [r.recipe, `${r.count} × ${r.machine}${r.clock && Math.abs(r.clock - 1) > 0.001 ? `, ${Math.round(r.clock * 100)}%` : ""}`])),
-    );
+  parts.push(...works(b, numbers!));
   parts.push(
-    el("h3", `Buildings, ${number(b.buildings.length)}`),
-    rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), number(k.count)])),
+    el("h3", `Buildings, ${count(b.buildings.length)}`),
+    rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
   );
-  if (b.cost.length) parts.push(el("h3", "Items to build it"), rows(b.cost.map(([n, c]): [string, string] => [n, number(c)])));
+  if (b.cost.length) parts.push(el("h3", "Items to build it"), rows(b.cost.map(([n, c]): [string, string] => [n, count(c)])));
   const mods = [...new Set(kinds.flatMap((k) => k.mod ?? []))];
   if (mods.length) parts.push(el("p", `The colored squares are from ${mods.length > 1 ? "mods" : "a mod"}: ${mods.join(", ")}.`, { class: "note" }));
   if (guesses.length) parts.push(el("p", `The shape or the direction of these is a guess: ${guesses.map((k) => k.name).join(", ")}.`, { class: "note" }));
   $("info").replaceChildren(...parts);
-  $("info").parentElement!.scrollTop = 0;
 }
 
 function fail(message: string) {
@@ -251,13 +449,13 @@ async function openItem(item: Item) {
 }
 
 function showList(list: Session[]) {
-  const count = list.reduce((n, s) => n + s.count, 0),
+  const all = list.reduce((n, s) => n + s.count, 0),
     open = new Set([...document.querySelectorAll<HTMLDetailsElement>("#sessions details[open]")].map((d) => d.dataset.name)),
     first = !$("sessions").childElementCount;
   buttons.clear();
-  $("list").hidden = count < 2;
-  $("count").textContent = `Your blueprints, ${number(count)}`;
-  $("search").closest("label")!.hidden = count < 12;
+  $("list").hidden = all < 2;
+  $("count").textContent = `Your blueprints, ${count(all)}`;
+  $("search").closest("label")!.hidden = all < 12;
   $("sessions").replaceChildren(
     ...list.flatMap((s, i) => {
       const inside = groups(s.groups, (item) => {
@@ -267,7 +465,7 @@ function showList(list: Session[]) {
         return b;
       });
       if (list.length === 1) return inside;
-      const d = el("details", [el("summary", `${s.name || "Single files"}, ${number(s.count)}`), ...inside], { "data-name": s.name });
+      const d = el("details", [el("summary", `${s.name || "Single files"}, ${count(s.count)}`), ...inside], { "data-name": s.name });
       d.toggleAttribute("open", first ? !i : open.has(s.name));
       return [d];
     }),

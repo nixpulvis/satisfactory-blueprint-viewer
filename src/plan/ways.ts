@@ -4,6 +4,7 @@ import { connectorsOf } from "../blueprint/connectors.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import type { Lane } from "./lanes.js";
+import { joints, keyOf } from "./joined.js";
 import { place } from "./piece.js";
 import type { Tap } from "./stack.js";
 
@@ -29,26 +30,20 @@ const NEAR = 0.05,
  */
 export function pipeRuns({ buildings }: Blueprint, { port, at, next }: Lane, flows: Map<string, number>, taps: Tap[]): Map<string, PipeRun[]> | undefined {
   const byId = new Map(buildings.map((b) => [b.id, b])),
-    joined = new Map<string, [id: string, end: string]>(),
+    joined = joints(buildings),
     /** What each place takes, for an input. For an output it is what each place gives, and all goes the other way. */
     takes = new Map<string, number>(),
-    joints = new Map<string, Vec3>(),
+    places = new Map<string, Vec3>(),
     seen = new Set<string>();
   let edges: Edge[] = [],
     own = 0;
-  for (const b of buildings)
-    for (const { name, to } of b.ends ?? []) {
-      if (!to) continue;
-      joined.set(b.id + "\n" + name, to);
-      joined.set(to.join("\n"), [b.id, name]);
-    }
   const visit = (id: string) => {
     const b = byId.get(id);
     if (!b || seen.has(id)) return;
     seen.add(id);
     if (isJoint(b)) {
-      joints.set(id, b.position);
-      for (const { name } of connectorsOf(b.type)) visit(joined.get(id + "\n" + name)?.[0] ?? "");
+      places.set(id, b.position);
+      for (const { name } of connectorsOf(b.type)) visit(joined.get(keyOf(id, name))?.[0] ?? "");
     } else if (isPipe(b) && b.path) {
       const ends = [0, 1].map((i) => {
         const to = joined.get(`${id}\nPipelineConnection${i}`),
@@ -73,7 +68,7 @@ export function pipeRuns({ buildings }: Blueprint, { port, at, next }: Lane, flo
   const nodeAt = (p: Vec3) => {
     for (const { ends, at } of edges) for (const i of [0, 1]) if (far(at[i], p) < NEAR) return ends[i];
     // A place can also be the middle of a junction, or a free arm of it.
-    for (const [id, middle] of joints) if (far(middle, p) < 1 + NEAR) return id;
+    for (const [id, middle] of places) if (far(middle, p) < 1 + NEAR) return id;
     const edge = edges.find(({ at: [a, b] }) => far(a, p) + far(p, b) < far(a, b) + NEAR);
     if (!edge) return;
     const node = "tap " + p.join();
