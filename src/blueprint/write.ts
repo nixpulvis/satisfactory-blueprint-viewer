@@ -14,6 +14,7 @@ import {
 } from "@etothepii/satisfactory-file-parser";
 import type { Vec3 } from "../model/index.js";
 import { RECIPES, isFluid } from "../plan/recipes.js";
+import icons from "./data/icons.json" with { type: "json" };
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
 import { BlueprintError, building, placed, type Blueprint, type Building, type End, type Quat, type SplinePoint } from "./read.js";
@@ -58,6 +59,9 @@ export function connectorsOf(type: string): Connector[] {
   const { ends = {}, parts = {} } = buildings[type] ?? {};
   return Object.entries(ends).map(([name, [at, way]]) => ({ name, pipe: isPipePart(parts[name]), at, way }));
 }
+
+/** The number of the icon of an item, by its class, such as Desc_IronPlate. It is for `icon` of a blueprint. */
+export const iconOf = (item: string): number | undefined => (icons as Record<string, number>)[item];
 
 /** Whether writeBlueprint knows how the game saves this type of building. */
 export const canWrite = (type: string): boolean => type in buildings;
@@ -320,7 +324,8 @@ function open(file: ArrayBuffer) {
 const NEW_HEADER = { headerVersion: 2, saveVersion: 52, buildVersion: 463028 },
   COMPRESSION = { chunkHeaderVersion: 572662306, packageFileTag: 2653586369, maxUncompressedChunkContentSize: 131072, compressionAlgorithm: 3 } as const,
   ORANGE = "#fa9549",
-  ICON = 14;
+  /** A question mark. */
+  ICON = 782;
 
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   rgb = (hex: string) => [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255));

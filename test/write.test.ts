@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
-import { BlueprintError, canWrite, connectorsOf, curve, readBlueprint, roundedSpline, writeBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { BlueprintError, canWrite, connectorsOf, curve, iconOf, readBlueprint, roundedSpline, writeBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -205,5 +205,14 @@ describe("roundedSpline", () => {
   });
   it("starts and ends in a corner if there is no room before it", () => {
     expect(roundedSpline([[0, 0, 0], [2, 0, 0], [2, 0, 2]])).toHaveLength(2); // prettier-ignore
+  });
+});
+
+describe("iconOf", () => {
+  it("has the number of the game for an item", () => {
+    expect(iconOf("Desc_IronPlate")).toBeGreaterThan(0);
+    expect(iconOf("NoSuchItem")).toBeUndefined();
+    const { sbp, sbpcfg } = writeBlueprint({ ...blueprint(building("m", "ConstructorMk1")), icon: iconOf("Desc_IronPlate") });
+    expect(readBlueprint("x", sbp.buffer, sbpcfg.buffer).icon).toBe(iconOf("Desc_IronPlate"));
   });
 });

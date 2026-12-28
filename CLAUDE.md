@@ -13,7 +13,7 @@ Three apps use it, so a change here can change all of them:
 - `src/model`: machines, belts, pipes, other parts, and the viewer (camera, mouse, touch). It knows nothing about files.
 - `src/blueprint`: reads `.sbp`, `.sbpcfg` and `.sav` files, and `write.ts` writes the first two. `catalog.ts` has the shape of each building, and `power.ts` has the places where wires join it.
 - `src/plan`: recipes, power, and how many copies a factory needs.
-- `tools`: scripts that make the data. Do not edit `descriptions.json` and `saved.json` in `src/blueprint/data`, or `src/plan/data/recipes.json`, by hand.
+- `tools`: scripts that make the data. Do not edit `descriptions.json`, `icons.json` and `saved.json` in `src/blueprint/data`, or `src/plan/data/recipes.json`, by hand.
 
 ## The rules that matter most
 
