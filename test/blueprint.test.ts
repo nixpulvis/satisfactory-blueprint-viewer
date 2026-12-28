@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { Parser } from "@etothepii/satisfactory-file-parser";
 import * as THREE from "three";
 import { BlueprintError, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
 import { socket, wiring } from "../src/blueprint/power.js";
@@ -44,6 +45,40 @@ describe("readBlueprint", () => {
     expect(alone.description).toBe("");
     expect(alone.buildings).toHaveLength(10);
     expect(readBlueprint("x", file("container-and-belts.sbp"), new ArrayBuffer(3)).buildings).toHaveLength(10);
+  });
+
+  /** A file with a change that the game or a broken disk could make. */
+  const changed = (name: string, change: (objects: ReturnType<typeof Parser.ParseBlueprintFiles>["objects"]) => void) => {
+    const blueprint = Parser.ParseBlueprintFiles(name, file(name + ".sbp"), file(name + ".sbpcfg")),
+      parts: Uint8Array[] = [];
+    let head = new Uint8Array();
+    change(blueprint.objects);
+    Parser.WriteBlueprintFiles(
+      blueprint,
+      (header) => (head = header),
+      (chunk) => parts.push(chunk),
+    );
+    return new Uint8Array(Buffer.concat([head, ...parts])).buffer;
+  };
+
+  it("reads belts without their last four bytes, as some files of game version 1.1 have them", () => {
+    const short = changed("container-and-belts", (objects) => {
+      for (const o of objects) if (o.typePath.includes("ConveyorBelt")) o.specialProperties = { type: "EmptySpecialProperties" };
+    });
+    expect(readBlueprint("x", short).buildings).toEqual(open("container-and-belts").buildings);
+  });
+
+  it("does not make room for a list that is longer than the file", () => {
+    const wrong = changed("container-and-belts", (objects) => {
+      // The length of the list in mSplineData comes after its name, its type and its size.
+      const belt = objects.find((o) => "mSplineData" in o.properties)!;
+      const { mSplineData } = belt.properties as Record<string, { values: unknown[] }>;
+      const points = [...mSplineData.values];
+      mSplineData.values = new Proxy(points, { get: (list, key) => (key === "length" ? 0x7fffffff : key === "forEach" ? points.forEach.bind(points) : Reflect.get(list, key)) });
+    });
+    const { buildings } = readBlueprint("x", wrong);
+    expect(buildings).toHaveLength(10);
+    expect(buildings.filter((b) => b.path)).toHaveLength(3);
   });
 
   it("shows the buildings of a mod as a guess", () => {

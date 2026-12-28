@@ -1,16 +1,9 @@
 // Reads the files that the game saves for a blueprint. All of it runs in the browser, and no part of the file leaves the page.
-import {
-  BlueprintConfig,
-  BlueprintConfigReader,
-  BlueprintHeader,
-  BlueprintReader,
-  HierarchyVersion,
-  type SaveComponent,
-  type SaveEntity,
-} from "@etothepii/satisfactory-file-parser";
+import { BlueprintConfig, BlueprintConfigReader, BlueprintHeader, HierarchyVersion, type SaveComponent, type SaveEntity } from "@etothepii/satisfactory-file-parser";
 import { Quaternion, Vector3 } from "three";
 import type { Vec3 } from "../model/index.js";
 import { nameOf, words } from "./names.js";
+import { ObjectReader } from "./objects.js";
 import { asPoint, entry, listOf, namesOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
 
 export type Quat = [x: number, y: number, z: number, w: number];
@@ -260,11 +253,10 @@ export function readBlueprint(name: string, main: ArrayBuffer, config?: ArrayBuf
   let header: BlueprintHeader, objects: (SaveEntity | SaveComponent)[];
   try {
     checkHeader(main);
-    const reader = new BlueprintReader(main);
-    reader.context.throwErrors = false;
+    const reader = new ObjectReader(main);
     header = BlueprintHeader.Parse(reader);
     reader.inflateChunks();
-    objects = BlueprintReader.ParseObjects(reader);
+    objects = reader.readObjects();
   } catch (cause) {
     throw new BlueprintError("This is not a blueprint file, or it comes from a version of the game that this page can't read.", { cause });
   }
