@@ -122,4 +122,40 @@ describe("beltParts", () => {
       },
     ]);
   });
+  describe("with a pipe that goes through the blueprint", () => {
+    const row = { from: [2, 2, 24] as Vec3, to: [2, 2, 4] as Vec3 },
+      floor = { at: [4, 2, 10] as Vec3, thickness: 1 },
+      through = (ways: Opening["through"], z = 4) => ({ ...piece, ports: [{ ...water, at: [0, 2, z] as Vec3, through: ways }] }),
+      feedOf = (ways: Opening["through"], options: StackOptions, z?: number) => {
+        const s = new Stack(through(ways, z), options);
+        return { s, feeds: s.feeds };
+      };
+    it("joins the rows and the floors inside, and needs no room outside", () => {
+      const { s, feeds } = feedOf({ row, floor }, { copies: 4, rows: 2, floors: 2, at: [4, 0, 16] });
+      expect(s.space).toEqual(s.solid);
+      expect(feeds).toHaveLength(1);
+      expect(feeds[0].parts).toEqual([
+        { path: [[2, 2, 24], [2, 2, 36]], share: 0.25 },
+        { path: [[4, 2, 10], [4, 18, 10]], share: 0.5 },
+        { path: [[2, 18, 24], [2, 18, 36]], share: 0.25 },
+      ]); // prettier-ignore
+      expect(feeds[0].holes).toEqual([{ at: [4, 16.5, 10], thickness: 1 }]);
+      expect(s.gate(s.piece.ports[0]).at).toEqual([0, 2, 4]);
+    });
+    it("starts at the row with the opening that is the nearest to the outside", () => {
+      const { s, feeds } = feedOf({ row }, { copies: 3, rows: 3, at: [4, 0, 16] }, 30);
+      expect(s.gate(s.piece.ports[0]).at).toEqual([0, 2, 94]);
+      expect(feeds[0].parts.map((p) => p.share)).toEqual([expect.closeTo(2 / 3), expect.closeTo(1 / 3)]);
+      expect(feeds[0].parts[0].path).toEqual([[2, 2, 68], [2, 2, 56]]); // prettier-ignore
+    });
+    it("still goes outside for the direction that has no way", () => {
+      const { s, feeds } = feedOf({ floor }, { copies: 4, rows: 2, floors: 2, at: [4, 0, 16] });
+      expect(s.space.min[0]).toBeLessThan(0);
+      const outside = feeds[0].parts.filter((p) => p.path.every((q) => q[0] < 0));
+      expect(outside.every((p) => p.path.every((q) => q[1] === 2))).toBe(true);
+      expect(feeds[0].holes).toHaveLength(2);
+      // The items of the upper floor come in through the row below it.
+      expect(feeds[0].parts.filter((p) => p.path.at(-1)![0] === 0).map((p) => p.share)).toEqual([0.5, 0.5]);
+    });
+  });
 });
