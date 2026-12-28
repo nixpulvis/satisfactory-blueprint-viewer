@@ -41,6 +41,15 @@ export interface Gate {
   /** How many copies get their items through it. */
   copies: number;
 }
+/**
+ * A place where the pipe of a copy joins others or the outside. copies is how many get their items through it from this copy. It is below 0
+ * where the items of this copy come in.
+ */
+export interface Tap {
+  /** A place in the blueprint. Without one, it is the opening. */
+  at?: Vec3;
+  copies: number;
+}
 /** Some of the rows and floors, which share one belt or one pipe. */
 interface Block {
   /** The first row and floor, and how many. */
@@ -304,6 +313,28 @@ export class Stack<P extends Opening = Port> {
   /** The first of these places. It is the only one if one belt or pipe can carry everything. */
   gate(port: P): Gate {
     return this.gateAt(port, this.blocks(port)[0]);
+  }
+
+  /**
+   * Where the pipe of a copy joins the other rows and floors inside the blueprints, for pipeRuns. For an output, read it the other way: the
+   * items go out where copies is below 0. What it does not name goes on to the next copies of the row. Only the copy at the opening of its
+   * row has any.
+   */
+  taps(port: P, copy: number): Tap[] {
+    const line = Math.floor(copy / this.columns),
+      { far } = sideOf(this.piece, port, this.back),
+      block = this.blocks(port).find((b) => this.linesOf(b).includes(line));
+    if (this.lines < 2 || !block || copy !== (far ? this.end(line) : line * this.columns)) return [];
+    const { row, floor } = this.throughOf(port),
+      steps = this.steps(port, block),
+      { from, up, inside } = steps.find((s) => s.line === line)!,
+      behind = (i: number): number => steps.filter((s) => s.from === i && s.inside).reduce((sum, s) => sum + behind(s.line), this.count(i)),
+      /** The end in this copy of a way to another line. */
+      end = (other: number, isUp: boolean) => (isUp ? floor!.at : other > line ? row!.from : row!.to);
+    return [
+      { ...(from !== undefined && inside && { at: end(from, up) }), copies: -behind(line) },
+      ...steps.filter((s) => s.from === line && s.inside).map((s) => ({ at: end(s.line, s.up), copies: behind(s.line) })),
+    ];
   }
 
   /**

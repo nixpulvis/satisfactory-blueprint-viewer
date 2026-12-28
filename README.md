@@ -134,6 +134,8 @@ for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (s
 
 `gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, give `most` the number of copies that one can serve, for each opening. Then the stack has as many belts as it needs there, each for some of the rows and floors, and `gates(port)` has all of them. A pipe does not have to go around the blueprints. `throughOf(blueprint)` finds where each pipe can go straight on to the next row and up to the next floor. Give a port what it found as `through`, and the stack joins the copies there.
 
+Then the fluid can go another way in some copies than in the blueprint alone. `pipeRuns` finds the direction in each pipe from `stack.taps(port, copy)`, and `runs` of `drawCopy` draws it.
+
 `canHaveRows` says if a blueprint has an opening at the side of the next row.
 
 ## Draw your own model

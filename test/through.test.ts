@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { connectorsOf, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { pieceOf, throughOf } from "../src/plan/index.js";
+import { Stack, flowsOf, lanesOf, pieceOf, pipeRuns, throughOf } from "../src/plan/index.js";
 
 /** The names of the arms of a junction, from their directions in the data of the game. */
 const NAMES = Object.fromEntries(connectorsOf("PipelineJunction_Cross").map((c) => [Math.abs(c.way[0]) > 0.5 ? (c.way[0] > 0 ? "+x" : "-x") : c.way[2] > 0 ? "+z" : "-z", c.name])),
@@ -50,5 +50,35 @@ describe("throughOf", () => {
   });
   it("goes up beside what is above the pipe", () => {
     expect(waysOf(refinery(...pipes, building("s", "ConveyorAttachmentSplitter", [-10, 9, -6])))!.floor!.at).toEqual([-10, 2.75, -3]);
+  });
+});
+
+describe("pipeRuns", () => {
+  const b = refinery(...pipes),
+    piece = pieceOf(b),
+    lane = lanesOf(b).find((l) => l.port.pipe)!,
+    port = { ...lane.port, through: waysOf(b) },
+    /** The start and the end of each part along one axis, or nothing for a part without flow. */
+    along = (stack: Stack, copy: number, id: string, axis: number) =>
+      pipeRuns(b, lane, flowsOf(b), stack.taps(port, copy))!
+        .get(id)!
+        .map((r) => r.moving && r.path.map((p) => p[axis])),
+    stack = new Stack({ ...piece, ports: [port] }, { copies: 4, rows: 2, floors: 2 });
+  it("goes from the opening to the machine and to the next row", () => {
+    expect(along(stack, 0, "p1", 0)).toEqual([[-12, -11]]);
+    expect(along(stack, 0, "p2", 2)).toEqual([[-6, 3], [-7, -6]]); // prettier-ignore
+  });
+  it("has no flow at the opening of a copy that gets all from another row", () => {
+    expect(along(stack, 1, "p1", 0)).toEqual([false]);
+    expect(along(stack, 1, "p2", 2)).toEqual([[-7, 3]]);
+  });
+  it("starts at the floor hole on an upper floor", () => {
+    expect(along(stack, 2, "p2", 2)).toEqual([false, [-6, 3]]);
+    expect(along(stack, 2, "p3", 0)).toEqual([[-9, -5]]);
+  });
+  it("sends nothing from a hole back to the opening", () => {
+    const runs = pipeRuns(b, lane, flowsOf(b), [{ at: [-7, 2.75, 4], copies: -1 }])!;
+    expect(runs.get("p2")!.map((r) => r.moving)).toEqual([false]);
+    expect(runs.get("p3")!.filter((r) => r.moving).map((r) => r.path.map((p) => p[0]))).toEqual([[-7, -5]]); // prettier-ignore
   });
 });

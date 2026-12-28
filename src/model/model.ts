@@ -31,8 +31,8 @@ export interface BeltStyle {
 }
 
 export interface PipeStyle {
-  /** Small arrows on its top show the way of the fluid, from the first point to the last, because a pipe has no items on it. */
-  arrows?: boolean;
+  /** Small arrows on its top show the way of the fluid, from the first point to the last, because a pipe has no items on it. A function says it for each pipe of a list. */
+  arrows?: boolean | ((pipe: number) => boolean);
 }
 
 /** A lift from one height to another, which does not change. */
@@ -152,7 +152,10 @@ export class Model {
     if (!paths.length) return;
     const g = new THREE.Group();
     this.note("pipe", group);
-    for (const points of paths) for (let i = 1; i < points.length; i++) straightPipe(g, points[i - 1], points[i], arrows);
+    paths.forEach((points, n) => {
+      const has = typeof arrows === "function" ? arrows(n) : arrows;
+      for (let i = 1; i < points.length; i++) straightPipe(g, points[i - 1], points[i], has);
+    });
     for (const at of junctionsOf(paths)) pipelineJunction(g, { at });
     merge(g);
     group.add(g);
