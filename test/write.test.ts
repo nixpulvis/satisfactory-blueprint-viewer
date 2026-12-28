@@ -249,6 +249,8 @@ describe("iconOf", () => {
 
   it("knows the icons of buildings too", () => {
     expect(iconOf("Build_StreetLight")).toBeGreaterThan(0);
+    // The numbers 61 to 64 were the walkways once. Now the game shows other things there.
+    expect(["Straight", "Cross", "T", "Ramp", "Trun"].map((t) => iconOf("Build_Walkway" + t))).toEqual([379, 380, 381, 382, 790]);
     expect(iconOf("Build_StreetLight")).not.toBe(iconOf("Build_PillarMiddle"));
   });
 
