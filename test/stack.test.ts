@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beltParts, junctionsOf, type Vec3 } from "../src/model/index.js";
-import { Stack, canHaveRows, clashes, type Opening, type StackOptions, type Stackable } from "../src/plan/index.js";
+import { Stack, canHaveRows, clashes, wiringOf, wiringSteps, type Opening, type StackOptions, type Stackable } from "../src/plan/index.js";
 
 const opening = (id: string, out: boolean, at: Vec3, pipe = false): Opening => ({ id, out, pipe, at });
 /** 8 m wide, 32 m long and 14.5 m high: two inputs one above the other, a pipe, and an output at the other end. */
@@ -90,6 +90,26 @@ describe("Stack", () => {
       const shared = ([p, q]: [Vec3, Vec3], [r, s]: [Vec3, Vec3]) =>
         [0, 1, 2].map((k) => Math.min(Math.max(p[k], q[k]), Math.max(r[k], s[k])) - Math.max(Math.min(p[k], q[k]), Math.min(r[k], s[k])));
       all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(shared(a, b).every((v) => v > -0.01) && shared(a, b).some((v) => v > 0.01)).toBe(false)));
+    }
+  });
+  it("says how to build the lines in front", () => {
+    const s = stack({ copies: 6, rows: 2, floors: 3 }),
+      say = (id: string) =>
+        wiringOf(
+          s.feeds.find((f) => f.port.id === id)!,
+          s.floorHeight,
+        );
+    expect(say("water")).toBe("5 junctions, level with the openings, and 2 pipes of 16 m from floor to floor");
+    expect(say("o")).toBe("5 mergers, level with the openings, and 2 lifts of 16 m from floor to floor");
+    expect(say("b")).toMatch(/^5 splitters, \d+ m above the openings, with a lift of \d+ m down to each row/);
+    expect(wiringSteps(s)).toHaveLength(5);
+    expect(wiringSteps(stack({ copies: 3 }))).toEqual([]);
+    // The numbers are those of the lines.
+    for (const { port, parts, line } of s.feeds) {
+      const lifts = parts.flatMap(({ path }) => pairs(path).map(([p, q]) => Math.abs(p[1] - q[1]))).filter((h) => h > 0.01);
+      expect(lifts.filter((h) => h === s.floorHeight)).toHaveLength(line!.up);
+      if (!port.pipe) for (const h of lifts) expect(h).toBeGreaterThan(3.99);
+      expect(lifts.filter((h) => Math.abs(h - line!.raise) < 0.01)).toHaveLength(line!.raise ? line!.rows : 0);
     }
   });
   it("puts the pipe below the belts", () => {

@@ -67,6 +67,8 @@ export interface Feed<P extends Opening = Port> {
   joints: Vec3[];
   /** The middle of each hole that a pipe needs in a floor, and how thick the floor is. */
   holes: { at: Vec3; thickness: number }[];
+  /** How the line in front of the stack is built: how far it is above the opening and to its side, how many rows it serves, and how many times it goes up. A feed inside the blueprints has none. */
+  line?: { raise: number; aside: number; rows: number; up: number };
 }
 /** A row of a block, and how the items come to it. */
 interface Step {
@@ -83,8 +85,8 @@ const AWAY = 4,
   HIGHER = 4,
   /** From the middle of a splitter to the middle of a lift: half of each one. The lifts to the rows are before the line, and those to the next floor behind it. */
   LIFT = 3,
-  /** The least height of a lift. */
-  LEAST = 3,
+  /** The least height of a lift in the game. */
+  LEAST = 4,
   BESIDE = 2.5,
   ROOM = 8,
   /** The height grid of the game. */
@@ -278,10 +280,10 @@ export class Stack<P extends Opening = Port> {
       let y = -Infinity;
       for (const { port } of all) {
         const low = port.at[1];
-        // Belts are at whole meters.
-        y = Math.max(low, port.pipe ? y + HIGHER : Math.ceil(y + HIGHER - 0.01));
-        if (y > low + 0.01) y = Math.max(y, low + LEAST);
-        for (const h of heights) if (Math.abs(h - y) < HIGHER - 1) y = h + HIGHER;
+        // A lift has whole meters.
+        const from = (v: number) => (v > low + 0.01 ? low + Math.max(LEAST, Math.ceil(v - low - 0.01)) : low);
+        y = from(y + HIGHER);
+        for (const h of heights) if (Math.abs(h - y) < HIGHER - 1) y = from(h + HIGHER);
         lines.set(port.id, { y, aside: 0, beside: 0 });
       }
       // The lifts of two openings that are one above the other stand side by side, away from the next row. The upper one goes straight in, and
@@ -450,6 +452,8 @@ export class Stack<P extends Opening = Port> {
         if (goesOn) joints.push(q);
       } else add([...way, ...last], behind(line));
     }
-    return { port, parts, joints, holes: [...new Map(holes.map((h) => [h.at.join(), h])).values()] };
+    const outside = steps.filter((s) => !s.inside),
+      line = outside.length > 1 && { raise, aside: Math.abs(aside), rows: outside.length, up: outside.filter((s) => s.up).length };
+    return { port, parts, joints, holes: [...new Map(holes.map((h) => [h.at.join(), h])).values()], ...(line && { line }) };
   }
 }

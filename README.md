@@ -138,6 +138,8 @@ Then the fluid can go another way in some copies than in the blueprint alone. `p
 
 `canHaveRows` says if a blueprint has an opening at the side of the next row.
 
+`wiringSteps(stack)` says how to build the lines in front of the blueprints in the game, and `wiringOf(feed, stack.floorHeight)` what one of them needs.
+
 ### Find what nobody can build
 
 `clashes` finds belts, lifts, splitters and pipes that stand in each other. The checks of the apps use it.
