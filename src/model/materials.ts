@@ -30,6 +30,8 @@ export const cssColor = (color: number) => "#" + color.toString(16).padStart(6, 
 export const MAT = {
   /** Splitters and mergers. */
   splitter: flat(0xffd45e),
+  /** The sign of an output that takes only what the others leave over. */
+  overflow: flat(0x5cc8ff),
   /** Power poles and wall outlets. */
   power: flat(0x6fcf7f),
   dark: flat(0x2b2c31),
