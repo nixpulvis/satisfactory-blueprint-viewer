@@ -443,12 +443,22 @@ export function wallOutlet(group: Group, { at: [x, y, z] = ORIGIN, axis }: Place
   box(group, { size: [axis === "x" ? 0.4 : 0.8, 0.8, axis === "z" ? 0.4 : 0.8], at: [x, y, z], material: MAT.power });
 }
 
-export function wire(group: Group, { from, to, radius = 0.08 }: { from: Vec3; to: Vec3; radius?: number }) {
+export interface Wire {
+  from: Vec3;
+  to: Vec3;
+  radius?: number;
+}
+/** The shape of a power line that hangs between two places, or nothing if they are at the same place. */
+export function wireShape({ from, to, radius = 0.08 }: Wire): THREE.TubeGeometry | undefined {
   const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)],
     middle = a.clone().add(b).divideScalar(2);
   if (a.distanceTo(b) < 0.01) return;
   middle.y -= Math.min(3, Math.hypot(b.x - a.x, b.z - a.z) * 0.08);
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, middle, b), 12, radius, 5), MAT.path));
+  return new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, middle, b), 12, radius, 5);
+}
+export function wire(group: Group, options: Wire) {
+  const shape = wireShape(options);
+  if (shape) group.add(new THREE.Mesh(shape, MAT.path));
 }
 
 export function quad(group: Group, { corners, material }: { corners: [Vec3, Vec3, Vec3, Vec3]; material: THREE.Material }) {

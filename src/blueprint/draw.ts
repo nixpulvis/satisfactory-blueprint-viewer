@@ -1,10 +1,13 @@
-import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, type LiftHead, type MaterialName, type Model, type Vec3 } from "../model/index.js";
+import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, turned, type LiftHead, type MaterialName, type Model, type Vec3 } from "../model/index.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
 import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socket, wiring } from "./power.js";
 import type { Blueprint, Building } from "./read.js";
+
+/** A lift of the game is open along its x, and the model draws one that is open along z. */
+export const LIFT_TURNS = 1;
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
 /** Items move on the belts only in a model that has fewer belts than this, because each item is a part of its own. */
@@ -52,14 +55,14 @@ function wayOf(b: Building, tubes: Building[]) {
 }
 
 /** The buildings that others join or go through. */
-interface Near {
+export interface Near {
   tubes: Building[];
   floors: Building[];
   byId: Map<string, Building>;
 }
 
 /** The two heads of a lift, as the lift sees them. An end in a floor hole has none, because another lift goes on there. */
-function liftHeads(b: Building, mark: number, { byId }: Near): LiftHead[] {
+export function liftHeads(b: Building, mark: number, { byId }: Near): LiftHead[] {
   const top = V(b.top ?? [0, 4, 0]),
     turn = new THREE.Quaternion(...(b.topTurn ?? [0, 0, 0, 1]));
   return [new THREE.Vector3(), top].flatMap((at, i) => {
@@ -87,6 +90,12 @@ function reachOf(b: Building, at: THREE.Vector3, way: THREE.Vector3, other: Buil
   return Math.min(LONGEST_REACH, Math.abs(alongX ? from.x : from.z) - (alongX ? w : l) / 2);
 }
 
+export const nearOf = (buildings: Building[]): Near => ({
+  tubes: buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
+  floors: buildings.filter((b) => kindOf(b.type).shape.is === "floor"),
+  byId: new Map(buildings.map((b) => [b.id, b])),
+});
+
 /** The floor that a hole is in: its middle, as the hole sees it, and how thick it is. */
 function floorOf(b: Building, floors: Building[]) {
   for (const floor of floors) {
@@ -106,7 +115,8 @@ function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShap
   PART[name](g, options);
 }
 
-function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, near: Near) {
+/** Draw one building in its own group. A belt goes in the layer, because its items move. */
+export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, near: Near) {
   switch (s.is) {
     case "machine":
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
@@ -144,7 +154,7 @@ function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Buildi
         // The lift ends in its head, or it goes on into the floor.
         past = (end: LiftHead["end"]) => (heads.some((h) => h.end === end) ? 0 : 0.5);
       for (const head of heads) parts.liftHead(g, head);
-      return model.lift(g, { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), mark: s.mark, moving: !moving.idle.has(b.id) });
+      return model.lift(turned(g, { turns: LIFT_TURNS }), { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), mark: s.mark, moving: !moving.idle.has(b.id) });
     }
     case "belt":
       // The items on a belt are not a part of the group, because that group becomes one part.
@@ -209,11 +219,7 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
       return layers[name];
     };
   const moving = { belts: buildings.filter((b) => kindOf(b.type).shape.is === "belt").length < MOVING_BELTS, idle: idleBelts(buildings) },
-    near: Near = {
-      tubes: buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
-      floors: buildings.filter((b) => kindOf(b.type).shape.is === "floor"),
-      byId: new Map(buildings.map((b) => [b.id, b])),
-    },
+    near = nearOf(buildings),
     // The parts of each building, which the merge below leaves as they were.
     solids: { building: Building; layer: Layer; parts: THREE.Mesh[] }[] = [],
     solid = (building: Building, layer: Layer, groups: THREE.Object3D[]) => {

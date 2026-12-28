@@ -32,7 +32,18 @@ function line(type, points, radius) {
   return build(type, points[0], { spline, path: spline.map((p) => p.at) });
 }
 const belt = (...points) => line("ConveyorBeltMk1", points);
-const lift = (x, z, from, to) => build("ConveyorLiftMk1", [x, from, z], { top: [0, to - from, 0] });
+/** A lift that is open to -z at both ends. It stops in the middle of the upper floor, at a floor hole, and a second lift goes on from there. */
+function lift(x, z, from, to) {
+  const middle = HIGH - 0.5,
+    hole = build("FoundationPassthrough_Lift", [x, middle, z], { length: 1 }),
+    above = build("ConveyorLiftMk1", [x, middle, z], { top: [0, to - middle, 0], holes: [hole.id] }, { turns: 1 });
+  build(
+    "ConveyorLiftMk1",
+    [x, from, z],
+    { top: [0, middle - from, 0], holes: [undefined, hole.id], ends: [{ name: "ConveyorAny1", pipe: false, to: [above.id, "ConveyorAny0"] }] },
+    { turns: 1 },
+  );
+}
 const splitter = (x, y, z) => build("ConveyorAttachmentSplitter", [x, y, z]);
 const merger = (x, y, z) => build("ConveyorAttachmentMerger", [x, y, z]);
 
@@ -82,7 +93,6 @@ belt([8, y, 13], [8, y, 21]);
 const up = HIGH + BELT;
 lift(-13, 21, y, up);
 lift(8, 21, y, up);
-for (const x of [-13, 8]) build("FoundationPassthrough_Lift", [x, HIGH - 0.5, 21], { length: 1 });
 belt([8, up, 21], [8, up, 19]);
 splitter(8, up, 17);
 belt([6, up, 17], [3.5, up, 17], [3.5, up, 12]);

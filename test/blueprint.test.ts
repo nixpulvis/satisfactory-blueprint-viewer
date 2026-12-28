@@ -256,3 +256,30 @@ it("finds a place that is relative to a building", () => {
   const p = placed({ position: [1, 2, 3], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }, [1, 0, 0]);
   [1, 2, 2].forEach((v, i) => expect(p[i]).toBeCloseTo(v));
 });
+
+it("has a demo where each lift is open to the belt that it joins", () => {
+  const b = fs.readFileSync(path.join(import.meta.dirname, "../viewer/public/blueprints/Demo.sbp")),
+    { buildings } = readBlueprint("Demo", b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer),
+    place = (q: Building, p: readonly number[]) => new THREE.Vector3(...p).applyQuaternion(new THREE.Quaternion(...q.rotation)).add(new THREE.Vector3(...q.position)),
+    // Each end of each belt, and the point next to it.
+    belts = buildings.filter((q) => q.type.startsWith("ConveyorBelt")).flatMap((q) => [q.path!, [...q.path!].reverse()].map((p) => [place(q, p[0]), place(q, p[1])])),
+    lifts = buildings.filter((q) => q.type.startsWith("ConveyorLift")),
+    open = lifts.flatMap((q) =>
+      [[0, 0, 0], q.top!].flatMap((at, i) => {
+        if (q.holes?.[i]) return [];
+        const way = new THREE.Vector3(1, 0, 0);
+        if (i) way.applyQuaternion(new THREE.Quaternion(...(q.topTurn ?? [0, 0, 0, 1])));
+        const start = place(q, at),
+          [from, to] = belts.find(([p]) => p.distanceTo(start) < 0.2)!;
+        return [
+          to
+            .clone()
+            .sub(from)
+            .normalize()
+            .dot(way.applyQuaternion(new THREE.Quaternion(...q.rotation))),
+        ];
+      }),
+    );
+  expect(open).toHaveLength(4);
+  for (const dot of open) expect(dot).toBeCloseTo(1, 1);
+});

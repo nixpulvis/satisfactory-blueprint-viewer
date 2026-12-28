@@ -16,6 +16,7 @@ export {
   type Purity,
   type Recipe,
 } from "./recipes.js";
+export { flowsOf, lanesOf, type Lane } from "./lanes.js";
 export { pieceOf, piecePower, type MachineGroup, type Piece, type Port } from "./piece.js";
 export { copiesOf, solve, type Link, type Solution, type Stop } from "./solve.js";
 export { Stack, canHaveRows, type Feed, type Gate, type Opening, type Spot, type StackOptions, type Stackable } from "./stack.js";

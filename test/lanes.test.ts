@@ -1,0 +1,124 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { drawCopy, upperFloor, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { Model, type Vec3 } from "../src/model/index.js";
+import { flowsOf, lanesOf, pieceOf } from "../src/plan/index.js";
+
+const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
+const building = (id: string, type: string, position: Vec3, more: Partial<Building> = {}): Building => ({ id, type, position, rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
+const line = (id: string, type: string, position: Vec3, to: Vec3, ends: End[]) => building(id, type, position, { path: [[0, 0, 0], to], ends });
+const blueprint = (buildings: Building[]): Blueprint => ({ name: "x", description: "", designer: [2, 2, 2], cost: [], buildings, gameBuild: 0 });
+const floor = (id: string, x: number, y: number, z: number, type = "Foundation_8x1_01") => building(id, type, [x, y, z]);
+
+/** An ingot lane with two splitters along x. Each feeds a constructor, and the second one runs at half speed. */
+const plates = [
+  floor("f1", -4, 0.5, 0),
+  floor("f2", 4, 0.5, 0),
+  line("in", "ConveyorBeltMk2", [-8, 2, -3], [3, 0, 0], [end("ConveyorAny0"), end("ConveyorAny1", ["s1", "Input1"])]),
+  building("s1", "ConveyorAttachmentSplitter", [-4, 2, -3], { ends: [end("Input1"), end("Output1"), end("Output2"), end("Output3")] }),
+  line("on", "ConveyorBeltMk2", [-3, 2, -3], [6, 0, 0], [end("ConveyorAny0", ["s1", "Output1"]), end("ConveyorAny1", ["s2", "Input1"])]),
+  building("s2", "ConveyorAttachmentSplitter", [4, 2, -3], { ends: [end("Input1"), end("Output1"), end("Output2"), end("Output3")] }),
+  line("a", "ConveyorBeltMk1", [-4, 2, -2], [0, 0, 2], [end("ConveyorAny0", ["s1", "Output2"]), end("ConveyorAny1", ["c1", "Input0"])]),
+  line("b", "ConveyorBeltMk1", [4, 2, -2], [0, 0, 2], [end("ConveyorAny0", ["s2", "Output2"]), end("ConveyorAny1", ["c2", "Input0"])]),
+  building("c1", "ConstructorMk1", [-4, 1, 5], { recipeClass: "Recipe_IronPlate", ends: [end("Input0"), end("Output0")] }),
+  building("c2", "ConstructorMk1", [4, 1, 5], { recipeClass: "Recipe_IronPlate", clock: 0.5, ends: [end("Input0"), end("Output0")] }),
+];
+
+describe("lanesOf", () => {
+  it("goes straight through the splitters, up to the place where the next copy joins", () => {
+    const [lane] = lanesOf(blueprint(plates)).filter((l) => l.lines.size);
+    expect([...lane.lines]).toEqual(["in", "on"]);
+    expect(lane.at).toEqual([-8, 2, -3]);
+    expect(lane.next).toEqual([5, 2, -3]);
+  });
+});
+
+describe("flowsOf", () => {
+  it("adds what the machines behind a belt take", () => {
+    expect(Object.fromEntries(flowsOf(blueprint(plates)))).toEqual({ in: 45, on: 15, a: 30, b: 15 });
+  });
+  it("knows which part is on which belt, if it knows what comes in", () => {
+    const belt = (id: string, z: number, input: string) => line(id, "ConveyorBeltMk1", [-8, 2, z], [4, 0, 0], [end("ConveyorAny0"), end("ConveyorAny1", ["m", input])]),
+      b = blueprint([
+        belt("one", -2, "Input0"),
+        belt("two", 2, "Input1"),
+        building("m", "AssemblerMk1", [0, 1, 0], { recipeClass: "Recipe_IronPlateReinforced", ends: [end("Input0"), end("Input1")] }),
+      ]),
+      flows = flowsOf(b, (port) => (port.end[0] === "one" ? "Desc_IronScrew" : "Desc_IronPlate"));
+    expect(Object.fromEntries(flows)).toEqual({ one: 60, two: 30 });
+  });
+  it("takes the first opening for the inputs, if a lane is open at both ends", () => {
+    const after = line("after", "ConveyorBeltMk2", [5, 2, -3], [3, 0, 0], [end("ConveyorAny0", ["s2", "Output1"]), end("ConveyorAny1")]);
+    expect(flowsOf(blueprint([...plates, after])).get("after")).toBe(0);
+    expect(flowsOf(blueprint([...plates, after])).get("in")).toBe(45);
+  });
+  it("gives a number below 0 to a pipe that a player built from its end", () => {
+    const pipe = (from: number, to: number, ends: End[]) => line("p", "Pipeline", [from, 2.75, -9], [to - from, 0, 0], ends),
+      r = building("r", "OilRefinery", [0, 1, 0], { recipeClass: "Recipe_Plastic", ends: [end("PipeInputFactory", undefined, true)] });
+    expect(flowsOf(blueprint([pipe(-8, -2, [end("PipelineConnection0", undefined, true), end("PipelineConnection1", ["r", "PipeInputFactory"], true)]), r])).get("p")).toBe(30);
+    expect(flowsOf(blueprint([pipe(-2, -8, [end("PipelineConnection0", ["r", "PipeInputFactory"], true), end("PipelineConnection1", undefined, true)]), r])).get("p")).toBe(-30);
+  });
+});
+
+describe("pieceOf", () => {
+  it("finds an output pipe that ends in a junction at the side", () => {
+    const b = blueprint([
+        floor("f1", 0, 0.5, 0),
+        building("r", "OilRefinery", [0, 1, 0], { recipeClass: "Recipe_Plastic", ends: [end("PipeOutputFactory", ["p", "PipelineConnection0"], true)] }),
+        line("p", "Pipeline", [-1, 2.75, 0], [3, 0, 0], [end("PipelineConnection0", ["r", "PipeOutputFactory"], true), end("PipelineConnection1", ["j", "Connection0"], true)]),
+        building("j", "PipelineJunction_Cross", [3, 2.75, 0], {
+          ends: ["0", "1", "2", "3"].map((n) => end("Connection" + n, n === "0" ? ["p", "PipelineConnection1"] : undefined, true)),
+        }),
+      ]),
+      ports = pieceOf(b).ports.filter((p) => p.pipe && p.out);
+    expect(ports.map((p) => [p.at, p.items])).toEqual([[[4, 2.75, 0], ["Desc_HeavyOilResidue"]]]);
+  });
+});
+
+describe("drawCopy", () => {
+  const upper = [
+    ...plates,
+    floor("up", -4, 11.5, 0),
+    building("hole", "FoundationPassthrough_Lift", [-4, 11.5, 0], { length: 1 }),
+    building("l1", "ConveyorLiftMk1", [-4, 2, 0], { top: [0, 9.5, 0], holes: [undefined, "hole"] }),
+    building("l2", "ConveyorLiftMk1", [-4, 11.5, 0], { top: [0, 1.5, 0], holes: ["hole"] }),
+  ];
+  it("finds the upper floor", () => {
+    expect(upperFloor(blueprint(plates))).toBeUndefined();
+    expect(upperFloor(blueprint(upper))).toBe(12);
+  });
+  it("draws the two lifts at a floor hole as one, which gets longer when the decks move apart", () => {
+    const model = new Model(undefined as unknown as HTMLElement),
+      { low, up } = drawCopy(model, model.root, blueprint(upper.filter((b) => !b.type.startsWith("Constructor"))), {
+        nameOf: (b) => (b.type.includes("Passthrough") ? "hole" : undefined),
+      });
+    expect(model.lifts.map(({ bottom, floor, down }) => ({ bottom, floor, down }))).toEqual([{ bottom: 1.9, floor: 11.9, down: false }]);
+    // The heads go with their decks: one at 2 m and one at 13 m.
+    const heights = (deck: THREE.Object3D) => new THREE.Box3().setFromObject(deck);
+    expect(heights(low).max.y).toBeCloseTo(3);
+    expect(heights(up).max.y).toBeCloseTo(14);
+    expect(model.parts.filter(([name]) => name === "hole").map(([, group]) => group)).toEqual([up]);
+  });
+  it("draws the power lines, and one between the decks gets longer when they move apart", () => {
+    const model = new Model(undefined as unknown as HTMLElement),
+      pole = (id: string, y: number) => building(id, "PowerPoleMk1", [0, y, 4]),
+      line = (id: string, a: string, b: string, at: Vec3) => building(id, "PowerLine", at, { wire: [a, b], line: [[0, a === "p1" ? 8 : 19, 4], at] }),
+      list = [floor("low", 0, 0.5, 0), floor("up", 0, 11.5, 0), pole("p1", 1), pole("p2", 12), line("w1", "p1", "p2", [0, 19, 4])],
+      { whole, low, up } = drawCopy(model, model.root, blueprint(list)),
+      wire = whole.children.find((o) => o instanceof THREE.Mesh) as THREE.Mesh,
+      top = () => new THREE.Box3().setFromBufferAttribute(wire.geometry.attributes.position as THREE.BufferAttribute);
+    expect([low, up].every((g) => g.children.length)).toBe(true);
+    const before = top();
+    model.pose(0, 10);
+    expect(top().max.y - before.max.y).toBeCloseTo(10);
+    expect(top().min.y).toBeCloseTo(before.min.y);
+    model.pose(0, 0);
+    expect(top().max.y).toBeCloseTo(before.max.y);
+  });
+  it("gives each belt the style of the page", () => {
+    const model = new Model(undefined as unknown as HTMLElement);
+    drawCopy(model, model.root, blueprint(plates), { style: () => ({ mark: 5 }) });
+    expect(new Set(model.parts.map(([name]) => name))).toEqual(new Set(["mk5"]));
+    expect(model.items).toEqual([]);
+  });
+});
