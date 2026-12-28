@@ -5,6 +5,7 @@ export { describeBuilding, type About, type Rate } from "./describe.js";
 export { countBuildings, countRecipes, drawBlueprint, type Drawn } from "./draw.js";
 export { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "./copy.js";
 export { idleBelts } from "./idle.js";
+export { chainPower } from "./chain.js";
 export { connectorsOf, type Connector } from "./connectors.js";
 export { canWrite, iconOf, roundedSpline, usualPaint, writeBlueprint, type BlueprintFiles } from "./write.js";
 export { markOf, upgraded } from "./marks.js";

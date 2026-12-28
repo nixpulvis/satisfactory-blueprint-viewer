@@ -86,6 +86,10 @@ A new building needs its `type`, `position` and `rotation`, and what is special 
 
 `src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game. The files are in the form of game version 1.1, which later versions read too. The tests compare them with files from the game, but no file that was made without an original has been opened in the game yet.
 
+## Power without poles
+
+`chainPower(blueprint)` gives the blueprint without its power poles. Its power lines go from building to building, which needs the research Upgraded Power Connectors in the game. Each group of buildings that shared poles becomes one line, with a free connection at both ends. It looks for the order where the fewest power lines go through a building.
+
 ## Group blueprints as in the game
 
 The game keeps the categories of the build menu in the save file (`.sav`), and not in the files of the blueprints. `readCategories` finds them, also in a large save, because it opens only the part of the file that has them.

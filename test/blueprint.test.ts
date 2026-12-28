@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import * as THREE from "three";
-import { BlueprintError, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
+import { BlueprintError, chainPower, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
 import { socket, wiring } from "../src/blueprint/power.js";
 import { placed } from "../src/blueprint/read.js";
 import { MAT, box, ribbon, type Model, type Vec3 } from "../src/model/index.js";
@@ -256,6 +256,29 @@ describe("drawBlueprint", () => {
       };
     expect(crossed(0)).toEqual([["w", "m"]]);
     expect(crossed(8)).toEqual([]);
+  });
+
+  it("takes away the poles and joins the machines in one line", () => {
+    const at = (id: string, type: string, x: number, z = 0): Partial<Building> => ({ id, type, position: [x, 0, z] }),
+      wire = (...w: [string, string]): Partial<Building> => ({ id: w.join("-"), type: "PowerLine", wire: w }),
+      chained = (list: Partial<Building>[]) => {
+        const all = list.map((b) => ({ position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building),
+          { buildings } = chainPower({ name: "", description: "", designer: [4, 4, 4], cost: [], gameBuild: 0, buildings: all });
+        return { types: buildings.map((b) => b.type), lines: buildings.flatMap((b) => (b.wire ? [b.wire.toSorted().join("-")] : [])) };
+      },
+      row = [at("c", "SmelterMk1", 24), at("a", "SmelterMk1", 8), at("b", "SmelterMk1", 16), at("p", "PowerPoleMk1", 0, 12), at("q", "PowerPoleMk1", 28, 12)],
+      wires = [wire("p", "a"), wire("p", "b"), wire("p", "q"), wire("q", "c")],
+      { types, lines } = chained([...row, ...wires]);
+    expect(types).not.toContain("PowerPoleMk1");
+    expect(lines.toSorted()).toEqual(["a-b", "b-c"]);
+    // One machine keeps both of its connections free.
+    expect(chained([at("a", "SmelterMk1", 8), at("p", "PowerPoleMk1", 0), wire("p", "a")])).toEqual({ types: ["SmelterMk1"], lines: [] });
+    // Two circuits must not become one.
+    const circuits = [...row, at("s", "PowerSwitch", 40), ...wires, wire("q", "s")];
+    expect(chained(circuits).types).toHaveLength(circuits.length);
+    // The line goes around a machine that is in the way, if it can.
+    const around = [at("a", "ConstructorMk1", 0), at("b", "ConstructorMk1", 30), at("c", "ConstructorMk1", 15, 25), at("x", "OilRefinery", 15), at("p", "PowerPoleMk1", 15, 40)];
+    expect(chained([...around, ...["a", "b", "c"].map((id) => wire("p", id))]).lines.toSorted()).toEqual(["a-c", "b-c"]);
   });
 
   it("puts the disc on the outside of a building, and not over an edge", () => {
