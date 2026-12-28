@@ -27,7 +27,7 @@ describe("describeBuilding", () => {
     expect(about.facts).toContainEqual(["Clock speed", "50%"]);
     expect(about.facts).toContainEqual(["Size (width × depth × height)", "8 × 10 × 8.5 m"]);
     expect(tell(make("ConveyorBeltMk1")).facts).toContainEqual(["Speed", "up to 60 items/min"]);
-    expect(about.numbers).toContainEqual(["Power", "1.6 MW"]);
+    expect(about.numbers).toContainEqual(["Power required", "1.6 MW"]);
     expect(about.color).toBeUndefined();
   });
 
