@@ -141,8 +141,8 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   }
   if (known) {
     if (made && made.machine === b.type && !isGenerator(b.type))
-      does("Power it needs", `${number(powerOf(made, clock, b.boost) * (limit?.work ?? 1))} MW${made.mw || limit ? " on average" : ""}`);
-    else if (text?.needs) does("Power it needs", `${number(powerAt(text.needs, clock))} MW`);
+      does("Power", `${number(powerOf(made, clock, b.boost) * (limit?.work ?? 1))} MW${made.mw || limit ? " on average" : ""}`);
+    else if (text?.needs) does("Power", `${number(powerAt(text.needs, clock))} MW`);
     if (isGenerator(b.type)) does("Power it makes", `${number(generatorPower(b.type, clock) * (limit?.work ?? 1))} MW${limit ? " on average" : ""}`);
     if (shape.is === "belt" || shape.is === "lift") fact("Speed", BELTS[shape.mark - 1] ? `up to ${number(BELTS[shape.mark - 1])} items/min` : undefined);
     if (shape.is === "pipe") fact("Flow", `up to ${PIPES[/MK2/i.test(b.type) ? 1 : 0]} m³/min`);
