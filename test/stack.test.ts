@@ -86,6 +86,18 @@ describe("beltParts", () => {
   it("finds the lifts between the level parts", () => {
     const { level, lifts } = beltParts([[0, 1, 0], [4, 1, 0], [8, 1, 0], [8, 9, 0], [8, 9, 6]]); // prettier-ignore
     expect(level).toEqual([[[0, 1, 0], [8, 1, 0]], [[8, 9, 0], [8, 9, 6]]]); // prettier-ignore
-    expect(lifts).toEqual([{ x: 8, z: 0, from: 1, to: 9, along: "x" }]);
+    expect(lifts).toEqual([
+      {
+        x: 8,
+        z: 0,
+        from: 1,
+        to: 9,
+        along: "x",
+        ways: [
+          [-1, 0],
+          [0, 1],
+        ],
+      },
+    ]);
   });
 });
