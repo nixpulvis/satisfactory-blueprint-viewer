@@ -1,3 +1,4 @@
+export { clashes, linesIn, type Clash, type Lines } from "./clashes.js";
 export {
   BELTS,
   ORES,
@@ -22,3 +23,4 @@ export { copiesOf, solve, type Link, type Solution, type Stop } from "./solve.js
 export { Stack, canHaveRows, type Feed, type Gate, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
 export { throughOf, type Through } from "./through.js";
 export { pipeRuns, type PipeRun } from "./ways.js";
+export { wiringOf, wiringSteps } from "./wiring.js";

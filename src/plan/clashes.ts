@@ -1,0 +1,129 @@
+// Finds belts, lifts, splitters and pipes that nobody can build, because one stands in another one.
+import { placed, type Building } from "../blueprint/index.js";
+import type { Vec3 } from "../model/index.js";
+
+/** Lines in the world. The points of a belt are on its top, those of a pipe in its middle, and a splitter or a merger has its place 1 m above its foot. */
+export interface Lines {
+  belts?: Vec3[][];
+  pipes?: Vec3[][];
+  splitters?: Vec3[];
+  /** Where pipes meet. Without these, they can meet where one ends. */
+  junctions?: Vec3[];
+}
+export interface Clash {
+  what: "lifts" | "lift at a splitter" | "splitters" | "belt through a lift" | "belts" | "pipes" | "belt and pipe";
+  at: Vec3;
+}
+type Part = [from: Vec3, to: Vec3];
+interface Lift {
+  x: number;
+  z: number;
+  low: number;
+  high: number;
+}
+
+/** The widths of a lift, a belt, a pipe and a splitter, and the height that a belt with its items needs. */
+const LIFT = 2,
+  BELT = 2,
+  PIPE = 1.3,
+  SPLITTER = 4,
+  TALL = 1.5,
+  /** The parts of a belt that belong to the splitter at its end. */
+  JOINT = SPLITTER / 2 + 0.6,
+  /** How far two parts can be in each other: rounded numbers, and corners that the game draws a little beside the point. */
+  SLACK = 0.2,
+  /** The steps along a part, in meters. */
+  STEP = 0.5;
+
+const flat = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
+const beside = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z));
+const partsOf = (path: Vec3[]) => path.slice(1).map((q, i): Part => [path[i], q]);
+const isLift = ([p, q]: Part) => flat(p, q) < 0.05 && Math.abs(p[1] - q[1]) > 0.5;
+/** The point of a part that is the nearest to a point. */
+function nearest(p: Vec3, [a, b]: Part): Vec3 {
+  const d = b.map((v, k) => v - a[k]),
+    size = d.reduce((sum, v) => sum + v * v, 0) || 1,
+    t = Math.max(0, Math.min(1, d.reduce((sum, v, k) => sum + v * (p[k] - a[k]), 0) / size));
+  return a.map((v, k) => v + d[k] * t) as Vec3;
+}
+/** The points along a line, without its lifts. */
+const along = (path: Vec3[]) =>
+  partsOf(path)
+    .filter((l) => !isLift(l))
+    .flatMap(([p, q]) => {
+      const n = Math.max(1, Math.ceil(flat(p, q) / STEP));
+      return Array.from({ length: n + 1 }, (_, i) => p.map((v, k) => v + ((q[k] - v) * i) / n) as Vec3);
+    });
+
+/** The belts, the lifts, the pipes, and the splitters and mergers of a blueprint. */
+export function linesIn(buildings: Building[]): Required<Lines> {
+  const lines: Required<Lines> = { belts: [], pipes: [], splitters: [], junctions: [] };
+  for (const b of buildings) {
+    if (b.path) (/^Pipeline/.test(b.type) ? lines.pipes : /^Conveyor/.test(b.type) ? lines.belts : []).push(b.path.map((p) => placed(b, p)));
+    else if (b.top && /^ConveyorLift/.test(b.type)) lines.belts.push([placed(b, [0, 0, 0]), placed(b, b.top)]);
+    else if (/^ConveyorAttachment/.test(b.type)) lines.splitters.push(b.position);
+    else if (/^PipelineJunction/.test(b.type)) lines.junctions.push(b.position);
+  }
+  return lines;
+}
+
+/** What nobody can build. Lines that go on from each other, meet in a splitter or a merger, or join at a junction are right. */
+export function clashes({ belts = [], pipes = [], splitters = [], junctions = [] }: Lines): Clash[] {
+  const found: Clash[] = [],
+    lifts = belts.flatMap((path) =>
+      partsOf(path)
+        .filter(isLift)
+        .map(([[x, y0, z], [, y1]]): Lift => ({ x, z, low: Math.min(y0, y1), high: Math.max(y0, y1) })),
+    ),
+    pairs = <T>(list: T[], f: (a: T, b: T) => void) => list.forEach((a, i) => list.slice(i + 1).forEach((b) => f(a, b))),
+    atSplitter = (p: Vec3) => splitters.some((s) => Math.abs(s[0] - p[0]) < JOINT && Math.abs(s[2] - p[2]) < JOINT && Math.abs(s[1] - p[1]) < TALL);
+  pairs(lifts, (a, b) => {
+    const low = Math.max(a.low, b.low);
+    if (beside(a, b) < LIFT - SLACK && Math.min(a.high, b.high) - low > 0.9) found.push({ what: "lifts", at: [a.x, low, a.z] });
+  });
+  pairs(splitters, (a, b) => {
+    if (beside({ x: a[0], z: a[2] }, { x: b[0], z: b[2] }) < SPLITTER - SLACK && Math.abs(a[1] - b[1]) < 2 - SLACK) found.push({ what: "splitters", at: a });
+  });
+  for (const l of lifts)
+    for (const [x, y, z] of splitters)
+      if (beside(l, { x, z }) < (LIFT + SPLITTER) / 2 - SLACK && l.low < y + 0.6 && l.high > y - 0.4) found.push({ what: "lift at a splitter", at: [l.x, y, l.z] });
+
+  const lines = [...belts.map((path) => ({ path, pipe: false })), ...pipes.map((path) => ({ path, pipe: true }))].map(({ path, pipe }) => ({
+    pipe,
+    points: along(path),
+    level: partsOf(path).filter((l) => !isLift(l)),
+    ends: [path[0], path.at(-1)!],
+    // The space around it, to skip what is far away.
+    box: [0, 1, 2].map((k) => [Math.min(...path.map((p) => p[k])) - BELT, Math.max(...path.map((p) => p[k])) + BELT]),
+  }));
+  // A belt meets a lift only at the two ends of the lift.
+  for (const { points, pipe } of lines)
+    for (const l of lifts) {
+      const hit = points.find((p) => p[1] > l.low + TALL && p[1] < l.high - TALL && Math.hypot(p[0] - l.x, p[2] - l.z) < (LIFT + (pipe ? PIPE : BELT)) / 2 - SLACK);
+      if (hit) found.push({ what: "belt through a lift", at: hit });
+    }
+  pairs(lines, (a, b) => {
+    if (a.box.some(([min, max], k) => min > b.box[k][1] || max < b.box[k][0])) return;
+    const room = ((a.pipe ? PIPE : BELT) + (b.pipe ? PIPE : BELT)) / 2 - SLACK,
+      // Two that go on from each other, or that meet at a junction, are near to each other there.
+      joints =
+        a.pipe === b.pipe
+          ? [
+              ...a.ends.filter((p) => b.level.some((l) => a.pipe && near(p, nearest(p, l)))),
+              ...b.ends.filter((p) => a.level.some((l) => b.pipe && near(p, nearest(p, l)))),
+              ...a.ends.filter((p) => b.ends.some((q) => near(p, q))),
+            ]
+          : [];
+    const hit = a.points.find((p) => {
+      if ([...joints, ...(a.pipe && b.pipe ? junctions : [])].some((q) => flat(p, q) < BELT + SLACK && Math.abs(p[1] - q[1]) < BELT) || (!a.pipe && !b.pipe && atSplitter(p)))
+        return false;
+      return b.level.some((l) => {
+        const q = nearest(p, l);
+        return flat(p, q) < room && Math.abs(p[1] - q[1]) < (a.pipe && b.pipe ? PIPE : TALL) - SLACK && (a.pipe || b.pipe || !atSplitter(q));
+      });
+    });
+    if (hit) found.push({ what: a.pipe && b.pipe ? "pipes" : a.pipe || b.pipe ? "belt and pipe" : "belts", at: hit });
+  });
+  return found;
+}
+const near = (p: Vec3, q: Vec3) => flat(p, q) < 0.6 && Math.abs(p[1] - q[1]) < 0.6;

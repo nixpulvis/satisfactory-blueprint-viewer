@@ -121,7 +121,7 @@ Generators do not count yet.
 
 ### Stack the copies
 
-`Stack` places the copies of a blueprint in rows, columns and floors. Rows go along x, the next row is along z, and the columns follow from the number of copies. `feeds` has the belts and the pipes that take the items to all rows and floors, and `branches` draws them.
+`Stack` places the copies of a blueprint in rows, columns and floors. Rows go along x, the next row is along z, and the columns follow from the number of copies. `feeds` has the belts and the pipes that take the items to all rows and floors, and `branches` draws them. A belt goes along the rows, up at the end of them, and back along the rows of the next floor. Each lift has a place of its own, and belts part only on level ground, because a splitter fits there.
 
 ```ts
 import { branches } from "satisfactory-blueprint-viewer/model";
@@ -137,6 +137,18 @@ for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (s
 Then the fluid can go another way in some copies than in the blueprint alone. `pipeRuns` finds the direction in each pipe from `stack.taps(port, copy)`, and `runs` of `drawCopy` draws it.
 
 `canHaveRows` says if a blueprint has an opening at the side of the next row.
+
+`wiringSteps(stack)` says how to build the lines in front of the blueprints in the game, and `wiringOf(feed, stack.floorHeight)` what one of them needs.
+
+### Find what nobody can build
+
+`clashes` finds belts, lifts, splitters and pipes that stand in each other. The checks of the apps use it.
+
+```ts
+import { clashes, linesIn } from "satisfactory-blueprint-viewer/plan";
+
+clashes(linesIn(blueprint.buildings)); // [{ what: "lifts", at: [3, 2, 6] }]
+```
 
 ## Draw your own model
 
