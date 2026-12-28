@@ -337,7 +337,9 @@ export class Stack<P extends Opening = Port> {
       add = (path: Vec3[], amount: number) => parts.push({ path: port.out ? path.reverse() : path, share: amount / copies });
     for (const { line, from, up, inside: within } of steps) {
       const { at, out } = this.gateOf(port, line),
-        outside = after(line, false).length > 0;
+        goesOn = after(line, false).length > 0,
+        // A block that is only one row still starts as high as the other lines of its opening, because those of other openings pass below.
+        outside = goesOn || (from === undefined && this.layout.lines.has(port.id));
       if (from === undefined) {
         const gate = this.gateAt(port, block).at;
         if (outside) add([gate, pointOf(line)], behind(line));
@@ -359,7 +361,7 @@ export class Stack<P extends Opening = Port> {
       // Down at the line, to the side, and then straight in.
       add([q, ...(raise ? [[q[0], at[1], q[2]] as Vec3] : []), ...(aside ? [front] : []), at], behind(line, true));
       // Something goes on from here, to the next row or up.
-      if (outside) joints.push(q);
+      if (goesOn) joints.push(q);
     }
     return { port, parts, joints, holes: [...new Map(holes.map((h) => [h.at.join(), h])).values()] };
   }

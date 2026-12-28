@@ -148,6 +148,12 @@ describe("beltParts", () => {
       expect(feeds[0].parts.map((p) => p.share)).toEqual([expect.closeTo(2 / 3), expect.closeTo(1 / 3)]);
       expect(feeds[0].parts[0].path).toEqual([[2, 2, 68], [2, 2, 56]]); // prettier-ignore
     });
+    it("has only straight lines if the last pipe serves a single row", () => {
+      const ports = [water, { ...water, id: "oil", at: [0, 2, 26] as Vec3 }],
+        s = new Stack({ ...piece, ports }, { copies: 3, rows: 3, floors: 1, most: { water: 2, oil: 2 } });
+      expect(s.gates(ports[1]).map((g) => g.copies)).toEqual([2, 1]);
+      for (const [p, q] of s.feeds.flatMap((f) => f.parts).flatMap((l) => pairs(l.path))) expect(p.filter((v, k) => Math.abs(v - q[k]) > 0.01)).toHaveLength(1);
+    });
     it("still goes outside for the direction that has no way", () => {
       const { s, feeds } = feedOf({ floor }, { copies: 4, rows: 2, floors: 2, at: [4, 0, 16] });
       expect(s.space.min[0]).toBeLessThan(0);
