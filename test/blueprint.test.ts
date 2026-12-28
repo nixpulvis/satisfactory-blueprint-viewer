@@ -180,7 +180,7 @@ describe("drawBlueprint", () => {
   it("draws the heads of a lift up to what they join, and none in a floor hole", () => {
     const draw = (...buildings: Partial<Building>[]) => {
         const plates: number[] = [],
-          model = { root: new THREE.Group(), lift: (_: unknown, { bottom, top }: { bottom: number; top: number }) => plates.push(bottom, top) },
+          model = { root: new THREE.Group(), lift: (_: unknown, { bottom, top }: { bottom: number; top: number }) => plates.push(bottom, top), flow: () => {} },
           all = buildings.map((b, i) => ({ id: String(i), position: [0, 1, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building);
         return { plates, ...drawBlueprint(model as unknown as Model, { buildings: all } as Parameters<typeof drawBlueprint>[1]) };
       },
