@@ -59,6 +59,8 @@ export type Shape =
       mid?: boolean;
       /** The origin is the back of the box, and the box goes along x from there. */
       back?: boolean;
+      /** It is a splitter or a merger, with arrows at its inputs and outputs. */
+      ports?: PortName[];
     }
   /** A floor, 8 m or 4 m wide. */
   | { is: "floor"; w: number; l: number; h: number; glass?: boolean }
@@ -86,6 +88,9 @@ export type Shape =
   | { is: "belt"; mark: number }
   | { is: "lift"; mark: number }
   | { is: "pipe" | "tube" | "rail" | "wire" };
+
+/** The names of the belt connections of splitters and mergers in the game. */
+export type PortName = `${"Input" | "Output"}${1 | 2 | 3}`;
 
 export type Side = "-x" | "+x" | "-z" | "+z";
 
@@ -121,6 +126,11 @@ const part = <K extends PartName>(name: K, layer: Layer, options?: PartOptions<K
   layer,
   shape: { is: "part", name, options },
 });
+
+const SPLITTER: PortName[] = ["Input1", "Output1", "Output2", "Output3"],
+  MERGER: PortName[] = ["Input1", "Input2", "Input3", "Output1"],
+  /** A splitter or a merger. */
+  joint = (ports: PortName[]): Partial<Kind> => ({ layer: "belts", shape: { is: "box", w: 4, l: 4, h: 2, color: "splitter", mid: true, ports } });
 
 const blocks = (h: number, list: Extract<Shape, { is: "blocks" }>["list"]): Partial<Kind> => ({ layer: "machines", shape: { is: "blocks", h, list } });
 
@@ -182,11 +192,11 @@ const KNOWN: Record<string, Partial<Kind>> = {
     [0, 0.8, -4.7, 2.8, 5.5, 4.7, "slate"],
     [-2.6, 0.8, -4.7, 0, 1.3, 4.7, "orange"],
   ]),
-  ConveyorAttachmentSplitter: box(4, 4, 2, "splitter", "belts", true),
-  ConveyorAttachmentMerger: box(4, 4, 2, "splitter", "belts", true),
-  ConveyorAttachmentMergerPriority: { name: "Priority Merger", ...box(4, 4, 2, "splitter", "belts", true) },
-  ConveyorAttachmentSplitterSmart: box(4, 4, 2, "splitter", "belts", true),
-  ConveyorAttachmentSplitterProgrammable: box(4, 4, 2, "splitter", "belts", true),
+  ConveyorAttachmentSplitter: joint(SPLITTER),
+  ConveyorAttachmentMerger: joint(MERGER),
+  ConveyorAttachmentMergerPriority: { name: "Priority Merger", ...joint(MERGER) },
+  ConveyorAttachmentSplitterSmart: joint(SPLITTER),
+  ConveyorAttachmentSplitterProgrammable: joint(SPLITTER),
   PipelineJunction_Cross: part("pipelineJunction", "pipes"),
   PipelinePump: box(2, 2, 2, "steel", "pipes", true),
   PipelinePumpMk2: box(2, 2, 2, "steel", "pipes", true),

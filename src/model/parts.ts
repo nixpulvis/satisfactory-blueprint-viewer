@@ -13,11 +13,6 @@ export function pipelineJunction(group: Group, { at = ORIGIN }: Place = {}) {
   box(group, { size: [2, 2, 2], at, material: MAT.steel, edges: true });
 }
 
-/** A splitter or a merger, which have the same shape. */
-export function splitter(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
-  box(group, { size: [4, 2, 4], at: [x, y + 1, z], material: MAT.splitter, edges: true });
-}
-
 /** Half the size of the head of a lift, which is a cube of 2 m. */
 const LIFT_HEAD = 1;
 /** The head of a conveyor lift, at its top or at its bottom. Items go in or out through its mouth. */

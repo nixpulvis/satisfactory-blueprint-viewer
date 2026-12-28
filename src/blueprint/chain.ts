@@ -23,6 +23,7 @@ function crossed(blueprint: Blueprint, lines: Building[]) {
     belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MAT.path }),
     lift: (group: THREE.Object3D, { bottom, top }: { bottom: number; top: number }) =>
       box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MAT.path }),
+    flow: () => {},
   } as unknown as Model;
   return new Set(
     drawBlueprint(model, { ...blueprint, buildings: [...blueprint.buildings, ...lines] })

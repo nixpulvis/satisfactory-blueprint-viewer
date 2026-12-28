@@ -180,7 +180,7 @@ describe("drawBlueprint", () => {
   it("draws the heads of a lift up to what they join, and none in a floor hole", () => {
     const draw = (...buildings: Partial<Building>[]) => {
         const plates: number[] = [],
-          model = { root: new THREE.Group(), lift: (_: unknown, { bottom, top }: { bottom: number; top: number }) => plates.push(bottom, top) },
+          model = { root: new THREE.Group(), lift: (_: unknown, { bottom, top }: { bottom: number; top: number }) => plates.push(bottom, top), flow: () => {} },
           all = buildings.map((b, i) => ({ id: String(i), position: [0, 1, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building);
         return { plates, ...drawBlueprint(model as unknown as Model, { buildings: all } as Parameters<typeof drawBlueprint>[1]) };
       },
@@ -279,6 +279,9 @@ describe("drawBlueprint", () => {
     // The line goes around a machine that is in the way, if it can.
     const around = [at("a", "ConstructorMk1", 0), at("b", "ConstructorMk1", 30), at("c", "ConstructorMk1", 15, 25), at("x", "OilRefinery", 15), at("p", "PowerPoleMk1", 15, 40)];
     expect(chained([...around, ...["a", "b", "c"].map((id) => wire("p", id))]).lines.toSorted()).toEqual(["a-c", "b-c"]);
+    // A lift with moving items is no problem.
+    const lift: Building = { ...at("l", "ConveyorLiftMk1", 40), top: [0, 8, 0] };
+    expect(chained([...row, ...wires, lift]).types).toContain("ConveyorLiftMk1");
   });
 
   it("puts the disc on the outside of a building, and not over an edge", () => {
@@ -322,6 +325,7 @@ it("has a demo with power for each machine and lamp, and no power line goes thro
       belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MAT.path }),
       lift: (group: THREE.Object3D, { bottom, top }: { bottom: number; top: number }) =>
         box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MAT.path }),
+      flow: () => {},
     },
     lines = blueprint.buildings.flatMap((q) => q.wire ?? []),
     count = (q: Building) => lines.filter((id) => id === q.id).length;
