@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beltParts, junctionsOf, type Vec3 } from "../src/model/index.js";
-import { Stack, canHaveRows, type Opening, type StackOptions, type Stackable } from "../src/plan/index.js";
+import { Stack, canHaveRows, clashes, type Opening, type StackOptions, type Stackable } from "../src/plan/index.js";
 
 const opening = (id: string, out: boolean, at: Vec3, pipe = false): Opening => ({ id, out, pipe, at });
 /** 8 m wide, 32 m long and 14.5 m high: two inputs one above the other, a pipe, and an output at the other end. */
@@ -56,6 +56,40 @@ describe("Stack", () => {
         // The first part starts, and that of an output ends, where a belt from outside joins it.
         expect(port.out ? parts[0].path.at(-1) : parts[0].path[0]).toEqual(s.gate(port).at);
       }
+    }
+  });
+  it.each([
+    [2, 1],
+    [1, 2],
+    [1, 4],
+    [2, 2],
+    [3, 3],
+    [2, 4],
+  ])("has a place of its own for each lift and splitter, with %i rows and %i floors", (rows, floors) => {
+    for (const turns of [0, 1, 2, 3])
+      for (const copies of [rows * floors, 2 * rows * floors - 1]) {
+        const { feeds } = stack({ copies, rows, floors, turns }),
+          of = (pipe: boolean) => feeds.filter((f) => f.port.pipe === pipe),
+          paths = (pipe: boolean) => of(pipe).flatMap((f) => f.parts.map((p) => p.path));
+        expect(clashes({ belts: paths(false), pipes: paths(true), splitters: of(false).flatMap((f) => f.joints) })).toEqual([]);
+      }
+  });
+  it("sends the lower one of two openings to the side, below the other one", () => {
+    const { feeds } = stack({ copies: 2, rows: 2 }),
+      last = (id: string) => pairs(feeds.find((f) => f.port.id === id)!.parts[1].path).at(-2)!;
+    expect(last("a")[0][2]).not.toBe(last("a")[1][2]);
+    expect(last("b")[0][1]).not.toBe(last("b")[1][1]);
+  });
+  it("has only right angles, also where a line goes to the side at its own height", () => {
+    const ports = [opening("low", false, [0, 2, 2], true), opening("high", false, [0, 9, 2], true)],
+      { feeds } = new Stack({ ...piece, ports }, { copies: 4, rows: 2, floors: 2 });
+    for (const { parts } of feeds) {
+      const all = parts.flatMap(({ path }) => pairs(path));
+      for (const [p, q] of all) expect(p.filter((v, k) => Math.abs(v - q[k]) > 0.01)).toHaveLength(1);
+      // No two parts of a feed are in each other.
+      const shared = ([p, q]: [Vec3, Vec3], [r, s]: [Vec3, Vec3]) =>
+        [0, 1, 2].map((k) => Math.min(Math.max(p[k], q[k]), Math.max(r[k], s[k])) - Math.max(Math.min(p[k], q[k]), Math.min(r[k], s[k])));
+      all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(shared(a, b).every((v) => v > -0.01) && shared(a, b).some((v) => v > 0.01)).toBe(false)));
     }
   });
   it("puts the pipe below the belts", () => {

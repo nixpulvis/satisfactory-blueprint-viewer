@@ -1,3 +1,4 @@
+export { clashes, linesIn, type Clash, type Lines } from "./clashes.js";
 export {
   BELTS,
   ORES,
