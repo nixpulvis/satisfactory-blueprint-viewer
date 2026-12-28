@@ -63,9 +63,9 @@ export const MAT = {
 };
 export type MaterialName = keyof typeof MAT;
 
-const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61].map((c) => flat(c));
-/** The color of a belt: Mk.1 to Mk.3 have their own, and all faster ones share the last. */
-export const beltMaterial = (mark: number) => BELTS[Math.min(Math.max(mark, 1), 4) - 1];
+const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61, 0x3fe6f5, 0xff4fc0].map((c) => flat(c));
+/** The color of a belt or a lift: each mark has its own. */
+export const beltMaterial = (mark: number) => BELTS[Math.min(Math.max(mark, 1), BELTS.length) - 1];
 
 /** The dark lines on the edges of the parts, and the thin light lines of a box around a blueprint. */
 export const LINE = {
