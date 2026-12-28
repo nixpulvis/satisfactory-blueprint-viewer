@@ -63,8 +63,8 @@ export const MAT = {
 };
 export type MaterialName = keyof typeof MAT;
 
-const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61, 0x3fe6f5, 0xff4fc0].map((c) => flat(c));
-/** The color of a belt or a lift: each mark has its own. */
+const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61, 0x4cff3a, 0x3fe6f5].map((c) => flat(c));
+/** The color of a belt or a lift: each mark has its own. Mk.6 is cyan in the game too. */
 export const beltMaterial = (mark: number) => BELTS[Math.min(Math.max(mark, 1), BELTS.length) - 1];
 
 /** The dark lines on the edges of the parts, and the thin light lines of a box around a blueprint. */
