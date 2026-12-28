@@ -31,16 +31,14 @@
 </section>
 <section class="panel" id="panel" hidden>
 <div class="title"><h2 id="name"></h2><div class="designer" id="designer"></div>
-<button class="close" data-a="labels" data-show="Show numbers" data-hide="Hide numbers">Show numbers</button>
+<div class="row" id="layers" role="group" aria-label="Layers"></div>
 </div>
 <div class="stage">
 <div class="model">
 <div id="view"><div class="tip" id="tip" hidden></div></div>
-<div class="tools">
-<div class="row" id="layers" role="group" aria-label="Layers"></div>
-<div class="row" id="controls">
-<button data-a="top">Top view</button><button data-a="reset">Reset view</button>
-</div>
+<div class="tools" id="controls">
+<button data-a="labels" data-show="Show numbers" data-hide="Hide numbers">Show numbers</button>
+<div class="row"><button data-a="top">Top view</button><button data-a="reset">Reset view</button></div>
 </div>
 </div>
 <div class="side">

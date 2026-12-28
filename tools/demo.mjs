@@ -188,7 +188,7 @@ const { sbp, sbpcfg } = writeBlueprint(
   {
     name: "Demo",
     description:
-      "A small iron factory: 60 iron ore/min become 5 Reinforced Iron Plates/min.\n\nThis is an example made for this page. Turn it, zoom in, and use the buttons below it to hide a layer.",
+      "A small iron factory: 60 iron ore/min become 5 Reinforced Iron Plates/min.\n\nThis is an example made for this page. Turn it, zoom in, and use the buttons above it to hide a layer.",
     designer: [6, 6, 6],
     cost: [],
     buildings: [...buildings.filter(isNew), ...kept],
