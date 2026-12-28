@@ -1,25 +1,40 @@
 export { clashes, linesIn, type Clash, type Lines } from "./clashes.js";
 export {
   BELTS,
+  LEAST_CLOCK,
+  MOST_CLOCK,
   ORES,
   PIPES,
   PURITIES,
   RECIPES,
+  boostOf,
+  burning,
   extraction,
+  generatorPower,
   isFluid,
+  isGenerator,
+  isMachine,
   itemName,
   machinePower,
   markFor,
+  number,
   powerAt,
   powerOf,
+  rateText,
+  recipesOf,
+  shardsFor,
   sinkPoints,
+  sloopsIn,
+  unit,
   SINK_POWER,
   type Purity,
   type Recipe,
 } from "./recipes.js";
-export { flowsOf, lanesOf, type Lane } from "./lanes.js";
+export { type Limit } from "./balance.js";
+export { flowsOf, itemsOf, lanesOf, type Lane } from "./lanes.js";
 export { pieceOf } from "./items.js";
-export { piecePower, type MachineGroup, type Piece, type Port } from "./piece.js";
+export { canSet, numbersOf, sloopsOf, withSettings, type Flow, type Numbers, type Setting } from "./numbers.js";
+export { mostPower, piecePower, type MachineGroup, type Piece, type Port } from "./piece.js";
 export { copiesOf, solve, type Link, type Solution, type Stop } from "./solve.js";
 export { Stack, canHaveRows, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
 export { throughOf, type Through } from "./through.js";

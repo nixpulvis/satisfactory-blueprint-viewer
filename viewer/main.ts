@@ -4,7 +4,6 @@ import {
   BlueprintError,
   LAYERS,
   countBuildings,
-  countRecipes,
   describeBuilding,
   drawBlueprint,
   kindOf,
@@ -15,6 +14,23 @@ import {
   type Layer,
   type Rate,
 } from "../src/blueprint/index.js";
+import {
+  LEAST_CLOCK,
+  MOST_CLOCK,
+  RECIPES,
+  canSet,
+  isGenerator,
+  itemName,
+  number,
+  numbersOf,
+  rateText,
+  recipesOf,
+  sloopsIn,
+  sloopsOf,
+  withSettings,
+  type Numbers,
+  type Setting,
+} from "../src/plan/index.js";
 import { MAT, createViewer, cssColor, modColor, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
@@ -33,12 +49,18 @@ const rows = (list: [string | Node, string][]) =>
     "ul",
     list.map(([a, b]) => el("li", [el("span", [a]), el("span", b)])),
   );
-const number = (n: number) => n.toLocaleString("en-US");
+const count = (n: number) => n.toLocaleString("en-US");
+const megawatts = (n: number) => `${number(n)} MW`;
 
 // The viewer empties its box if the browser has no 3D graphics.
 const tip = $("tip");
 const viewer = createViewer($("view"), { controls: $("controls"), wheel: "always", onHover: hover, onClick: click });
-let drawn: Drawn | undefined, shown: Blueprint | undefined, pointed: Building | undefined, chosen: Building | undefined;
+let drawn: Drawn | undefined, pointed: Building | undefined, chosen: Building | undefined;
+/** The blueprint of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
+let original: Blueprint | undefined, shown: Blueprint | undefined, numbers: Numbers | undefined;
+const settings = new Map<string, Setting>();
+/** A building of the model as it is now. */
+const now = (b: Building) => shown!.buildings.find((o) => o.id === b.id)!;
 
 /** A small square in the color that a building of a mod has in the model. */
 const swatch = (color: string) => {
@@ -61,8 +83,9 @@ function hover(at: PointerAt | undefined) {
     drawn?.mark("hover", b === chosen ? undefined : b);
     viewer.refresh();
     if (b) {
-      const about = describeBuilding(b, shown!),
-        more = about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "");
+      const about = describeBuilding(now(b), shown!, numbers),
+        carries = numbers?.flows.has(b.id) ? about.facts.find(([name]) => name === "Carries")?.[1] : undefined,
+        more = carries ?? about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "");
       tip.replaceChildren(el("b", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), ...(more ? [el("span", more)] : []));
     }
   }
@@ -85,9 +108,18 @@ function choose(b: Building | undefined) {
   drawn?.mark("chosen", b);
   drawn?.mark("hover");
   viewer.refresh();
-  $("part").hidden = !b;
-  if (!b) return $("part").replaceChildren();
-  const about = describeBuilding(b, shown!),
+  details();
+  if (!b) return;
+  $("part").parentElement!.scrollTop = 0;
+  // On a narrow screen the details are below the model.
+  if (matchMedia("(max-width: 900px)").matches) $("part").scrollIntoView({ block: "nearest" });
+}
+
+function details() {
+  $("part").hidden = !chosen;
+  if (!chosen) return $("part").replaceChildren();
+  const b = now(chosen),
+    about = describeBuilding(b, shown!, numbers),
     rates = (list: Rate[]) => rows(list.map((r): [string, string] => [r.item, `${r.perMinute.toLocaleString("en-US", { maximumFractionDigits: 2 })}${r.fluid ? " m³" : ""}/min`])),
     close = el("button", "Close", { class: "close" }),
     link = (text: string, href: string) => el("p", [el("a", text, { href, target: "_blank", rel: "noopener" })]),
@@ -96,19 +128,77 @@ function choose(b: Building | undefined) {
   if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.mod) parts.push(el("p", `This is from the mod ${about.mod}. The viewer shows what the file says about it.`));
   else if (about.color) parts.push(el("p", "This viewer does not know this building. It can be from a newer version of the game."));
+  if (canSet(b)) parts.push(el("h3", "Settings"), ...controls(chosen, b));
   if (about.recipe) {
-    parts.push(el("h3", `Recipe: ${about.recipe.name}`));
-    if (about.recipe.in.length) parts.push(el("h4", "Takes"), rates(about.recipe.in));
+    if (!canSet(b)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
+    if (about.recipe.in.length) parts.push(el("h4", isGenerator(b.type) ? "Burns" : "Takes"), rates(about.recipe.in));
     if (about.recipe.out.length) parts.push(el("h4", "Makes"), rates(about.recipe.out));
   }
-  parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", number(about.count)]]));
+  parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", count(about.count)]]));
   if (about.guess) parts.push(el("p", about.color ? "Its size and shape in the model are a guess." : "Its shape or its direction in the model is a guess.", { class: "note" }));
   if (about.mod) parts.push(link("Look for this mod on ficsit.app", "https://ficsit.app/mod/" + encodeURIComponent(about.mod)));
   else if (!about.color) parts.push(link("Look it up in the wiki", "https://satisfactory.wiki.gg/index.php?search=" + encodeURIComponent(about.name)));
   $("part").replaceChildren(...parts);
-  $("part").parentElement!.scrollTop = 0;
-  // On a narrow screen the details are below the model.
-  if (matchMedia("(max-width: 900px)").matches) $("part").scrollIntoView({ block: "nearest" });
+}
+
+/** The recipe, the clock speed and the Somersloops of a machine. The numbers follow, and the file stays as it is. */
+function controls(file: Building, b: Building): Node[] {
+  const field = (name: string, input: HTMLElement, after = "") => el("label", [el("span", name), el("span", [input, after])], { class: "field" }),
+    choice = (name: string, options: [value: string, text: string][], value: string, set: (value: string) => Setting) => {
+      const e = el("select", options.map(([v, t]) => el("option", t, { value: v }))) as HTMLSelectElement; // prettier-ignore
+      e.id = "set-" + name;
+      e.value = value;
+      e.onchange = () => change([file], set(e.value));
+      return e;
+    },
+    recipes = recipesOf(b.type).map((r): [string, string] => [r, RECIPES[r].name]),
+    own = b.recipeClass ?? "",
+    fields: Node[] = [];
+  if (!recipes.some(([r]) => r === own)) recipes.unshift([own, own ? (b.recipe ?? own) : "Not set"]);
+  // A water extractor has only one.
+  if (recipes.length > 1)
+    fields.push(
+      field(
+        isGenerator(b.type) ? "Fuel" : "Recipe",
+        choice("recipe", recipes, own, (recipe) => ({ recipe })),
+      ),
+    );
+  const clock = el("input", "", { type: "number", id: "set-clock", min: String(LEAST_CLOCK * 100), max: String(MOST_CLOCK * 100), step: "any" }) as HTMLInputElement;
+  clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
+  clock.onchange = () => (clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: clock.valueAsNumber / 100 }) : details());
+  fields.push(field("Clock speed", clock, " %"));
+  const slots = sloopsIn(b.type);
+  if (slots)
+    fields.push(
+      field(
+        "Somersloops",
+        choice("sloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(sloopsOf(b)), (n) => ({ sloops: +n })), // prettier-ignore
+      ),
+    );
+  // The machines that do the same in the file.
+  const alike = original!.buildings.filter((o) => o.type === file.type && o.recipeClass === file.recipeClass && canSet(o)),
+    same = (o: Building) => o.recipeClass === b.recipeClass && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
+  if (alike.length > 1 && !alike.every((o) => same(now(o)))) {
+    const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${file.recipe}` : ""}`, { class: "close" });
+    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { sloops: sloopsOf(b) }) });
+    fields.push(el("p", [all]));
+  }
+  return fields;
+}
+
+function change(list: Building[], setting: Setting) {
+  for (const { id } of list) settings.set(id, { ...settings.get(id), ...setting });
+  update();
+}
+/** Work out the numbers again, and show them. The place in the page stays. */
+function update() {
+  const focus = document.activeElement?.id;
+  shown = withSettings(original!, settings);
+  numbers = numbersOf(shown);
+  pointed = undefined;
+  details();
+  info(shown);
+  if (focus) document.getElementById(focus)?.focus();
 }
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && chosen) choose(undefined);
@@ -118,7 +208,9 @@ function show(b: Blueprint) {
   choose(undefined);
   pointed = undefined;
   tip.hidden = true;
-  shown = b;
+  settings.clear();
+  original = shown = b;
+  numbers = numbersOf(b);
   $("panel").hidden = false;
   $("name").textContent = b.name;
   const [x, z, up] = b.designer.map((n) => n * 8);
@@ -147,6 +239,7 @@ function show(b: Blueprint) {
   });
   layers();
   info(b);
+  $("info").parentElement!.scrollTop = 0;
 }
 
 // One button for each layer that the blueprint has.
@@ -167,28 +260,80 @@ function layers() {
   );
 }
 
+/** What the blueprint needs and makes in a minute, its power, and its machines. */
+function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
+  const parts: Node[] = [],
+    part = (name: string, list: [string, number][]) => {
+      if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [itemName(i), rateText(i, v)])));
+    },
+    net = Object.entries(piece.net);
+  part("Needs", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
+  part("Makes", net.filter(([, v]) => v > 0)); // prettier-ignore
+  part("Goes to the AWESOME Sink", Object.entries(piece.sunk));
+  const watts: [string, string][] = [];
+  if (power.needs) watts.push(["Needs", megawatts(power.needs) + (power.most > power.needs * 1.001 ? `, up to ${megawatts(power.most)}` : "")]);
+  if (power.makes) watts.push(["Makes", megawatts(power.makes)]);
+  if (watts.length) parts.push(el("h3", "Power"), rows(watts));
+  for (const n of notes) parts.push(el("p", n, { class: "note" }));
+  if (settings.size) {
+    const back = el("button", "Back to the file", { class: "close" });
+    back.onclick = () => {
+      settings.clear();
+      update();
+    };
+    parts.push(
+      el("p", [`These numbers are with your settings for ${settings.size === 1 ? "1 machine" : `${count(settings.size)} machines`}. The file stays as it is. `, back], {
+        class: "note",
+      }),
+    );
+  }
+  // The machines that do the same are one row. A click opens the first one.
+  const groups = new Map<string, Building[]>();
+  for (const m of b.buildings) {
+    if (!canSet(m)) continue;
+    const key = [m.type, m.recipeClass, m.clock ?? 1, m.boost ?? 1].join();
+    groups.set(key, [...(groups.get(key) ?? []), m]);
+  }
+  if (groups.size)
+    parts.push(
+      el("h3", "Machines"),
+      rows(
+        [...groups.values()]
+          .sort((p, q) => q.length - p.length)
+          .map((list): [Node, string] => {
+            const [m] = list,
+              open = el("button", RECIPES[m.recipeClass ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
+              clock = m.clock ?? 1,
+              sloops = sloopsOf(m);
+            open.onclick = () => choose(original!.buildings.find((o) => o.id === m.id));
+            return [
+              open,
+              `${count(list.length)} × ${kindOf(m.type).name}` +
+                (Math.abs(clock - 1) > 0.001 ? `, ${number(clock * 100)}%` : "") +
+                (sloops ? `, ${sloops} ${sloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
+            ];
+          }),
+      ),
+    );
+  return parts;
+}
+
 const colorOf = ({ mod }: { mod?: string }) => cssColor(mod ? modColor(mod) : MAT.alien.color.getHex());
 function info(b: Blueprint) {
   const parts: Node[] = [],
-    recipes = countRecipes(b),
     kinds = countBuildings(b),
     guesses = kinds.filter((k) => k.guess);
   if (b.description) parts.push(el("h3", "Description"), el("p", b.description, { class: "about" }));
-  if (recipes.length)
-    parts.push(
-      el("h3", "Recipes"),
-      rows(recipes.map((r): [string, string] => [r.recipe, `${r.count} × ${r.machine}${r.clock && Math.abs(r.clock - 1) > 0.001 ? `, ${Math.round(r.clock * 100)}%` : ""}`])),
-    );
+  parts.push(...works(b, numbers!));
   parts.push(
-    el("h3", `Buildings, ${number(b.buildings.length)}`),
-    rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), number(k.count)])),
+    el("h3", `Buildings, ${count(b.buildings.length)}`),
+    rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
   );
-  if (b.cost.length) parts.push(el("h3", "Items to build it"), rows(b.cost.map(([n, c]): [string, string] => [n, number(c)])));
+  if (b.cost.length) parts.push(el("h3", "Items to build it"), rows(b.cost.map(([n, c]): [string, string] => [n, count(c)])));
   const mods = [...new Set(kinds.flatMap((k) => k.mod ?? []))];
   if (mods.length) parts.push(el("p", `The colored squares are from ${mods.length > 1 ? "mods" : "a mod"}: ${mods.join(", ")}.`, { class: "note" }));
   if (guesses.length) parts.push(el("p", `The shape or the direction of these is a guess: ${guesses.map((k) => k.name).join(", ")}.`, { class: "note" }));
   $("info").replaceChildren(...parts);
-  $("info").parentElement!.scrollTop = 0;
 }
 
 function fail(message: string) {
@@ -251,13 +396,13 @@ async function openItem(item: Item) {
 }
 
 function showList(list: Session[]) {
-  const count = list.reduce((n, s) => n + s.count, 0),
+  const all = list.reduce((n, s) => n + s.count, 0),
     open = new Set([...document.querySelectorAll<HTMLDetailsElement>("#sessions details[open]")].map((d) => d.dataset.name)),
     first = !$("sessions").childElementCount;
   buttons.clear();
-  $("list").hidden = count < 2;
-  $("count").textContent = `Your blueprints, ${number(count)}`;
-  $("search").closest("label")!.hidden = count < 12;
+  $("list").hidden = all < 2;
+  $("count").textContent = `Your blueprints, ${count(all)}`;
+  $("search").closest("label")!.hidden = all < 12;
   $("sessions").replaceChildren(
     ...list.flatMap((s, i) => {
       const inside = groups(s.groups, (item) => {
@@ -267,7 +412,7 @@ function showList(list: Session[]) {
         return b;
       });
       if (list.length === 1) return inside;
-      const d = el("details", [el("summary", `${s.name || "Single files"}, ${number(s.count)}`), ...inside], { "data-name": s.name });
+      const d = el("details", [el("summary", `${s.name || "Single files"}, ${count(s.count)}`), ...inside], { "data-name": s.name });
       d.toggleAttribute("open", first ? !i : open.has(s.name));
       return [d];
     }),

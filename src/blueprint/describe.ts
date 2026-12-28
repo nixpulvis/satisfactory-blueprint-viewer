@@ -1,10 +1,12 @@
 // What a page can tell about one building: the text of the game about it, and what this one does.
 import { MAT, cssColor, modColor } from "../model/index.js";
-import { BELTS, PIPES, RECIPES, isFluid, itemName, powerAt, powerOf } from "../plan/recipes.js";
+import type { Numbers } from "../plan/numbers.js";
+import { recipeOf } from "../plan/joined.js";
+import { BELTS, PIPES, RECIPES, generatorPower, isFluid, isGenerator, itemName, markFor, powerAt, powerOf, shardsFor, sloopsIn } from "../plan/recipes.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
-import texts from "./data/descriptions.json" with { type: "json" };
 import { words } from "./names.js";
 import type { Blueprint, Building } from "./read.js";
+import { textOf } from "./texts.js";
 
 /** How much of an item goes through a machine in a minute. */
 export interface Rate {
@@ -34,19 +36,11 @@ export interface About {
   count: number;
 }
 
-interface Text {
-  text: string;
-  /** The power that it always needs, and the power that a generator makes, in MW. */
-  needs?: number;
-  makes?: number;
-  unlock?: string;
-}
-// The text of the game itself. tools/descriptions.mjs makes this file, and nobody writes in it.
-const TEXTS: Record<string, Text> = texts;
-
 const number = (n: number, digits = 1) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
 const metres = (n: number) => `${number(n)} m`;
 const lengthOf = (path: Building["path"] = []) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
+/** The belt or the pipe that is fast enough. */
+const marks = (rate: number, fluid: boolean) => (markFor(rate, fluid) ? `it needs Mk.${markFor(rate, fluid)}` : `no ${fluid ? "pipe" : "belt"} carries that much`);
 const PAINTS: Record<string, string> = { Slot0: "FICSIT orange", Slot16: "FICSIT Foundation" };
 
 function sizeOf(s: Shape): string | undefined {
@@ -55,17 +49,20 @@ function sizeOf(s: Shape): string | undefined {
   if (s.is === "wall") return `${number(s.w)} × ${number(s.h)} m`;
 }
 
-/** What to tell a person about one building of a blueprint. */
-export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "buildings">): About {
+/** What to tell a person about one building of a blueprint. With the numbers of the blueprint, it also tells what goes through a belt, and if a machine waits. */
+export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "buildings">, numbers?: Pick<Numbers, "piece" | "flows">): About {
   const kind = kindOf(b.type),
     { shape } = kind,
     facts: About["facts"] = [],
     fact = (name: string, value: string | undefined) => value && facts.push([name, value]),
     clock = b.clock ?? 1,
-    made = b.recipeClass ? RECIPES[b.recipeClass] : undefined,
+    made = RECIPES[recipeOf(b) ?? ""],
+    recipe = b.recipe ?? made?.name,
+    limit = numbers?.piece.limits.get(b.id),
+    flow = numbers?.flows.get(b.id),
     // A mod can use the name of a building of the game for something else.
     known = !b.mod,
-    text = known && Object.hasOwn(TEXTS, b.type) ? TEXTS[b.type] : undefined,
+    text = textOf(b),
     about: About = {
       name: kind.name,
       group: LAYERS[kind.layer],
@@ -77,17 +74,31 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   if (b.mod) about.mod = b.mod;
   if (b.mod || kind.unknown) about.color = cssColor(b.mod ? modColor(b.mod) : MAT.alien.color.getHex());
 
-  if (b.recipe) {
+  if (recipe) {
     const rates = (list: [string, number][], k: number): Rate[] =>
       list.map(([item, n]) => ({ item: itemName(item), perMinute: ((n * 60) / made!.time) * clock * k, fluid: isFluid(item) }));
-    about.recipe = { name: b.recipe, in: made ? rates(made.in, 1) : [], out: made ? rates(made.out, b.boost ?? 1) : [] };
+    about.recipe = { name: recipe, in: made ? rates(made.in, 1) : [], out: made ? rates(made.out, b.boost ?? 1) : [] };
   }
-  if (b.recipe || Math.abs(clock - 1) > 0.0001) fact("Clock speed", `${number(clock * 100, 2)}%`);
-  if (b.boost && b.boost > 1) fact("Output with Somersloops", `× ${number(b.boost, 2)}`);
+  if (recipe || Math.abs(clock - 1) > 0.0001) fact("Clock speed", `${number(clock * 100, 2)}%`);
+  if (limit) {
+    fact("Works", `${number(limit.work * 100)}% of the time`);
+    fact(limit.waits ? "Waits for" : "Has no place for more", itemName(limit.item));
+  }
+  if (known && shardsFor(clock)) fact("Power Shards", String(shardsFor(clock)));
+  if (b.boost && b.boost > 1) {
+    fact("Somersloops", sloopsIn(b.type) ? `${number((b.boost - 1) * sloopsIn(b.type))} of ${sloopsIn(b.type)}` : undefined);
+    fact("Output with Somersloops", `× ${number(b.boost, 2)}`);
+  }
+  if (flow) {
+    const fluid = shape.is === "pipe",
+      rate = `${number(Math.abs(flow.perMinute), 2)}${fluid ? " m³" : ""}/min`;
+    fact("Carries", flow.perMinute ? [rate, flow.items.map(itemName).join(" and ")].filter(Boolean).join(" ") : "Nothing");
+    if (Math.abs(flow.perMinute) > flow.most * (1 + 1e-4)) fact("Too slow", marks(Math.abs(flow.perMinute), fluid));
+  }
   if (known) {
-    if (made && made.machine === b.type) fact("Power it needs", `${number(powerOf(made, clock, b.boost))} MW${made.mw ? " on average" : ""}`);
+    if (made && made.machine === b.type && !isGenerator(b.type)) fact("Power it needs", `${number(powerOf(made, clock, b.boost))} MW${made.mw ? " on average" : ""}`);
     else if (text?.needs) fact("Power it needs", `${number(powerAt(text.needs, clock))} MW`);
-    if (text?.makes) fact("Power it makes", `${number(text.makes * clock)} MW`);
+    if (isGenerator(b.type)) fact("Power it makes", `${number(generatorPower(b.type, clock))} MW`);
     if (shape.is === "belt" || shape.is === "lift") fact("Speed", BELTS[shape.mark - 1] ? `up to ${number(BELTS[shape.mark - 1])} items/min` : undefined);
     if (shape.is === "pipe") fact("Flow", `up to ${PIPES[/MK2/i.test(b.type) ? 1 : 0]} m³/min`);
   }

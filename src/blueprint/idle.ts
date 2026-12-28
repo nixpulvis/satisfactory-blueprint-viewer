@@ -1,4 +1,5 @@
-import { RECIPES, isFluid, isMachine } from "../plan/recipes.js";
+import { isWorker, recipeOf } from "../plan/joined.js";
+import { RECIPES, isFluid } from "../plan/recipes.js";
 import type { Building, End } from "./read.js";
 
 const isConveyor = (b: Building) => b.type.startsWith("Conveyor"),
@@ -20,7 +21,7 @@ export function idleBelts(buildings: Building[]): Set<string> {
       }),
     /** If a building at the end of a belt can give items (out), or take them. */
     trades = (b: Building, out: boolean) => {
-      const recipe = isMachine(b.type) && b.recipeClass ? RECIPES[b.recipeClass] : undefined;
+      const recipe = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined;
       return !recipe || recipe[out ? "out" : "in"].some(([item]) => !isFluid(item));
     },
     /** All conveyors that can be reached from the first ones. out is the direction, and without it both are good. */

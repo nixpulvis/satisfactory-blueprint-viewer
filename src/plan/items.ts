@@ -16,7 +16,7 @@ export function pieceOf(blueprint: Blueprint): Piece {
     marks = new Map(blueprint.buildings.map((b) => [b.id, markOf(b)])),
     /** How many belts or pipes are too slow for what they carry. */
     slow = (items: Map<string, string | undefined>, pipe: boolean) =>
-      [...flowsOf(blueprint, (port) => items.get(port.id))].filter(([id, v]) => {
+      [...flowsOf(blueprint, (port) => items.get(port.id), piece)].filter(([id, v]) => {
         const need = markFor(Math.abs(v), pipe);
         return /^Pipeline/.test(typeOf.get(id)!) === pipe && (!need || need > marks.get(id)!);
       }).length,

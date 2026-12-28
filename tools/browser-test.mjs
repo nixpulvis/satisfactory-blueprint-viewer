@@ -123,6 +123,34 @@ await Promise.all([
     await page.mouse.click(x + width / 2, y + height / 2);
     check("details: tells which mod a building is from", (await part.innerText()).includes("FicsitWiremod") && (await part.locator(".swatch").count()) === 1);
   }),
+  visit("numbers", "", {}, async (page) => {
+    await shows(page, "Demo");
+    const info = page.locator("#info"),
+      has = async (what, ...texts) => {
+        const text = (await info.innerText()).replace(/\s+/g, " ");
+        check(`numbers: ${what}`, texts.every((t) => text.includes(t))); // prettier-ignore
+      };
+    await has("tells what a blueprint needs and makes, and its power", "Needs Iron Ore 60/min", "Makes Reinforced Iron Plate 5/min", "Power Needs 49.9 MW");
+    await info.locator(".open", { hasText: "Iron Ingot" }).click();
+    const part = page.locator("#part");
+    check("numbers: a click on a recipe opens its machine", (await part.locator("h2").innerText()) === "Smelter");
+    await page.fill("#set-clock", "50");
+    await page.press("#set-clock", "Enter");
+    await has("a slower smelter leaves the others without ingots", "Needs Iron Ore 45/min", "too little Iron Ingot", "settings for 1 machine");
+    check("numbers: the field keeps the focus", await page.locator("#set-clock").evaluate((e) => e === document.activeElement));
+    await part.locator("button", { hasText: "Use for all 2" }).click();
+    await has("one setting goes to all that are alike", "Needs Iron Ore 30/min", "2 × Smelter, 50%", "settings for 2 machines");
+    await page.selectOption("#set-sloops", "1");
+    await part.locator("button", { hasText: "Use for all 2" }).click();
+    await has("Somersloops give the double", "Needs Iron Ore 30/min", "Makes Reinforced Iron Plate 5/min", "50%, 1 Somersloop");
+    await info.locator("button", { hasText: "Back to the file" }).click();
+    await has("goes back to the file", "Needs Iron Ore 60/min", "Power Needs 49.9 MW");
+    check("numbers: the note is gone", !(await info.innerText()).includes("your settings"));
+    await page.keyboard.press("Escape");
+    await page.locator("#view").scrollIntoViewIfNeeded();
+    await pointAt(page, "Conveyor Belt");
+    check("numbers: a belt tells what it carries", /[\d.]+\/min [A-Z]/.test(await page.locator("#tip").innerText()));
+  }),
   visit("details on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
     await shows(page, "Demo");
     await page.locator("#view canvas").scrollIntoViewIfNeeded();

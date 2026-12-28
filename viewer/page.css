@@ -250,6 +250,44 @@
   background: none;
   border: 1px solid light-dark(#8d909b, #6d707c);
 }
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+.field > span:last-child {
+  min-width: 0;
+  white-space: nowrap;
+}
+.field :is(input, select) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  font: inherit;
+  color: inherit;
+  background: light-dark(#fff, #1b1c21);
+  border: 1px solid light-dark(#8d909b, #6d707c);
+}
+.field input {
+  width: 100px;
+  text-align: end;
+}
+.open {
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
 .swatch {
   display: inline-block;
   width: 0.8em;

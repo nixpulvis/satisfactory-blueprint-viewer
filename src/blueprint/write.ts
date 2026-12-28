@@ -13,7 +13,7 @@ import {
   type ObjectReference,
 } from "@etothepii/satisfactory-file-parser";
 import type { Vec3 } from "../model/index.js";
-import { RECIPES, isFluid } from "../plan/recipes.js";
+import { RECIPES, isFluid, shardsFor } from "../plan/recipes.js";
 import icons from "./data/icons.json" with { type: "json" };
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
@@ -173,7 +173,7 @@ const FLUID_ROOM = 50000, // An inventory has room for 50 m³ of a fluid, and th
 
 /** What is in the slots for shards and Somersloops. The game takes the clock speed back if a machine does not have them. */
 function boosters({ clock = 1, boost = 1 }: Building, slots: number[]): [item: string, count: number][] {
-  const shards = Math.min(SLOOP_SLOT, Math.ceil((clock - 1) / 0.5 - 1e-6)),
+  const shards = shardsFor(clock),
     sloops = Math.round((boost - 1) * (slots[SLOOP_SLOT] ?? 0));
   return slots.map((_, i) => (i < shards ? [SHARD, 1] : i === SLOOP_SLOT && sloops > 0 ? [SLOOP, sloops] : ["", 0]));
 }
