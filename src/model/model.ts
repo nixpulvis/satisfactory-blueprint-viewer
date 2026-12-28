@@ -199,8 +199,11 @@ export class Model {
     [-0.85, 0.85].forEach((k) => box(group, { size: [0.25, top - bottom, 1.8], at: [x + k, (top + bottom) / 2, z], material: m }));
     if (!style.moving) return;
     for (let k = 0; k < 2; k++) {
+      const y = bottom + 1.5 + k * 2.2;
+      // A short lift, such as one above a floor hole, has room for only one item.
+      if (y > top - 0.3) break;
       const o = new THREE.Mesh(itemShape, MAT.item);
-      o.position.set(x, bottom + 1.5 + k * 2.2, z);
+      o.position.set(x, y, z);
       group.add(o);
     }
   }
