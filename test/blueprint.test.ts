@@ -68,6 +68,13 @@ describe("readBlueprint", () => {
     expect(readBlueprint("x", short).buildings).toEqual(open("container-and-belts").buildings);
   });
 
+  it("leaves out what a player can't build", () => {
+    const node = changed("container-and-belts", (objects) => {
+      objects.find((o) => o.typePath.includes("ConveyorPole"))!.typePath = "/Game/FactoryGame/Resource/BP_ResourceNode.BP_ResourceNode_C";
+    });
+    expect(readBlueprint("x", node).buildings).toHaveLength(9);
+  });
+
   it("does not make room for a list that is longer than the file", () => {
     const wrong = changed("container-and-belts", (objects) => {
       // The length of the list in mSplineData comes after its name, its type and its size.

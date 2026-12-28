@@ -135,6 +135,8 @@ export function curve(points: SplinePoint[]): Vec3[] {
 }
 
 const isEntity = (o: SaveEntity | SaveComponent): o is SaveEntity => o.type === "SaveEntity";
+/** A file can also have things of the world that a player can't build, such as the resource node of a miner, which can be kilometers away. */
+const isBuilding = (o: SaveEntity | SaveComponent): o is SaveEntity => isEntity(o) && (!!modOf(o.typePath) || /^Build_/i.test(className(o.typePath)));
 const owner = (path: string) => path.slice(0, path.lastIndexOf("."));
 
 /** The place of a point of a building, such as a connector, in the blueprint. */
@@ -277,7 +279,7 @@ export function readBlueprint(name: string, main: ArrayBuffer, config?: ArrayBuf
     icon: about?.iconID,
     designer: [x, y, z],
     cost: header.itemCosts.map(([item, n]): [string, number] => [nameOf(className(item.pathName)), n]).sort((a, b) => b[1] - a[1]),
-    buildings: addEnds(objects.filter(isEntity).map(building), objects),
+    buildings: addEnds(objects.filter(isBuilding).map(building), objects),
     gameBuild: header.buildVersion,
   };
 }
