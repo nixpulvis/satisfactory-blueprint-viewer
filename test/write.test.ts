@@ -159,6 +159,23 @@ describe("writeBlueprint", () => {
     expect(now).toMatchObject({ description: "A test.", color: "#6db0ff", designer: [4, 4, 4] });
   });
 
+  it("writes a hypertube on two supports", () => {
+    const path: Building["path"] = [
+        [0, 0, 0],
+        [24, 0, 0],
+      ],
+      now = again(
+        blueprint(
+          building("one", "PipeHyperSupport", { position: [4, 4.5, 4], length: 1.75 }),
+          building("two", "PipeHyperSupport", { position: [28, 4.5, 4], length: 1.75 }),
+          building("tube", "PipeHyper", { position: [4, 6.25, 4], path }),
+        ),
+      );
+    expect(now.buildings.map((b) => b.type)).toEqual(["PipeHyperSupport", "PipeHyperSupport", "PipeHyper"]);
+    expect(now.buildings[0]).toMatchObject({ position: [4, 4.5, 4], length: 1.75, paint: "Slot17" });
+    expect(now.buildings[2].path).toEqual(path);
+  });
+
   it("gives each slot of a machine its item, and room for a fluid", () => {
     const { sbp, sbpcfg } = writeBlueprint(blueprint(building("r", "OilRefinery", { recipeClass: "Recipe_Plastic" }))),
       { objects } = parse(sbp.buffer, sbpcfg.buffer),

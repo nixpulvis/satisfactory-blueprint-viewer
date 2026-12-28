@@ -84,7 +84,7 @@ const { sbp, sbpcfg } = writeBlueprint(blueprint, original); // the bytes of the
 
 A new building needs its `type`, `position` and `rotation`, and what is special about it: `recipeClass` and `clock`, `spline` for a belt or a pipe, `top`, `topTurn` and `holes` for a lift, and `wire` for a power line. `ends` says what is joined. `connectorsOf(type)` has the place, the direction and the name of each connector of a building, and `roundedSpline` makes a belt with round corners. `iconOf(type)` has the number of the icon of an item or a building, such as `Desc_IronPlate` or `Build_StreetLight`, for `icon` of a blueprint. `canWrite(type)` tells if this package knows how the game saves a building.
 
-`src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game. The files are in the form of game version 1.1, which later versions read too. The tests compare them with files from the game, but no file that was made without an original has been opened in the game yet.
+`src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game, and in saves for what no blueprint there has. The files are in the form of game version 1.1, which later versions read too. The tests compare them with files from the game, but no file that was made without an original has been opened in the game yet.
 
 ## Power without poles
 
