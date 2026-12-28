@@ -40,5 +40,7 @@ export { mostPower, piecePower, type MachineGroup, type Piece, type Port } from 
 export { copiesOf, solve, type Link, type Solution, type Stop } from "./solve.js";
 export { Stack, canHaveRows, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
 export { throughOf, type Through } from "./through.js";
+export { platesOf, type Plate } from "./plates.js";
+export { type Work } from "./works.js";
 export { pipeRuns, type PipeRun } from "./ways.js";
 export { wiringOf, wiringSteps } from "./wiring.js";

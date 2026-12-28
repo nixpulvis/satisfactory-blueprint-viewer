@@ -13,6 +13,8 @@ export interface Rate {
   item: string;
   /** Items, or m³ of a fluid. */
   perMinute: number;
+  /** The rate at the full speed of the machine, if it waits or stops at times. */
+  full?: number;
   fluid: boolean;
 }
 
@@ -24,7 +26,9 @@ export interface About {
   description?: string;
   /** What this one is set to, and its size: names and values for a list. */
   facts: [name: string, value: string][];
-  /** What its recipe takes and makes at its clock speed. */
+  /** What it does now: what a belt carries, the power, and why a machine waits. */
+  numbers: [name: string, value: string][];
+  /** What its recipe takes and makes at its clock speed. If the machine waits at times, it is less than this. */
   recipe?: { name: string; in: Rate[]; out: Rate[] };
   /** The mod that has it, by the name of its folder. */
   mod?: string;
@@ -54,7 +58,9 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   const kind = kindOf(b.type),
     { shape } = kind,
     facts: About["facts"] = [],
-    fact = (name: string, value: string | undefined) => value && facts.push([name, value]),
+    now: About["numbers"] = [],
+    fact = (name: string, value: string | undefined, list = facts) => value && list.push([name, value]),
+    does = (name: string, value: string | undefined) => fact(name, value, now),
     clock = b.clock ?? 1,
     made = RECIPES[recipeOf(b) ?? ""],
     recipe = b.recipe ?? made?.name,
@@ -67,6 +73,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
       name: kind.name,
       group: LAYERS[kind.layer],
       facts,
+      numbers: now,
       guess: !!kind.guess,
       count: buildings.filter((o) => o.type === b.type && o.mod === b.mod).length,
     };
@@ -76,13 +83,14 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
 
   if (recipe) {
     const rates = made && ratesOf(made, clock, b.boost),
-      list = (rates: [string, number][] = []) => rates.map(([item, rate]): Rate => ({ item: itemName(item), perMinute: rate, fluid: isFluid(item) }));
+      list = (rates: [string, number][] = []) =>
+        rates.map(([item, rate]): Rate => ({ item: itemName(item), perMinute: rate * (limit?.work ?? 1), ...(limit && { full: rate }), fluid: isFluid(item) }));
     about.recipe = { name: recipe, in: list(rates?.in), out: list(rates?.out) };
   }
   if (recipe || Math.abs(clock - 1) > 0.0001) fact("Clock speed", `${number(clock * 100, 2)}%`);
   if (limit) {
-    fact("Works", `${number(limit.work * 100)}% of the time`);
-    fact(limit.waits ? "Waits for" : "Has no place for more", itemName(limit.item));
+    does("Works", `${number(limit.work * 100)}% of the time`);
+    does(limit.waits ? "Waits for" : "Has no place for more", itemName(limit.item));
   }
   if (known && shardsFor(clock)) fact("Power Shards", String(shardsFor(clock)));
   if (b.boost && b.boost > 1) {
@@ -92,13 +100,14 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   if (flow) {
     const fluid = shape.is === "pipe",
       rate = perMinute(Math.abs(flow.perMinute), fluid);
-    fact("Carries", flow.perMinute ? [rate, flow.items.map(itemName).join(" and ")].filter(Boolean).join(" ") : "Nothing");
-    if (Math.abs(flow.perMinute) > flow.most * (1 + 1e-4)) fact("Too slow", marks(Math.abs(flow.perMinute), fluid));
+    does("Carries", flow.perMinute ? [rate, flow.items.map(itemName).join(" and ")].filter(Boolean).join(" ") : "Nothing");
+    if (Math.abs(flow.perMinute) > flow.most * (1 + 1e-4)) does("Too slow", marks(Math.abs(flow.perMinute), fluid));
   }
   if (known) {
-    if (made && made.machine === b.type && !isGenerator(b.type)) fact("Power it needs", `${number(powerOf(made, clock, b.boost))} MW${made.mw ? " on average" : ""}`);
-    else if (text?.needs) fact("Power it needs", `${number(powerAt(text.needs, clock))} MW`);
-    if (isGenerator(b.type)) fact("Power it makes", `${number(generatorPower(b.type, clock))} MW`);
+    if (made && made.machine === b.type && !isGenerator(b.type))
+      does("Power it needs", `${number(powerOf(made, clock, b.boost) * (limit?.work ?? 1))} MW${made.mw || limit ? " on average" : ""}`);
+    else if (text?.needs) does("Power it needs", `${number(powerAt(text.needs, clock))} MW`);
+    if (isGenerator(b.type)) does("Power it makes", `${number(generatorPower(b.type, clock) * (limit?.work ?? 1))} MW${limit ? " on average" : ""}`);
     if (shape.is === "belt" || shape.is === "lift") fact("Speed", BELTS[shape.mark - 1] ? `up to ${number(BELTS[shape.mark - 1])} items/min` : undefined);
     if (shape.is === "pipe") fact("Flow", `up to ${PIPES[/MK2/i.test(b.type) ? 1 : 0]} m³/min`);
   }

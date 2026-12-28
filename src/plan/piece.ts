@@ -4,10 +4,10 @@ import type { Blueprint, Building, End } from "../blueprint/read.js";
 import { kindOf } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
 import { markOf } from "../blueprint/marks.js";
-import { textOf } from "../blueprint/texts.js";
 import { balanceOf, type Limit } from "./balance.js";
 import { isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeOf } from "./joined.js";
-import { BELTS, PIPES, RECIPES, generatorPower, isFluid, isGenerator, isMachine, itemName, powerAt, powerOf, ratesOf, SINK_POWER } from "./recipes.js";
+import { worksOf, type Work } from "./works.js";
+import { BELTS, PIPES, RECIPES, isFluid, isGenerator, isMachine, itemName, powerOf, SINK_POWER } from "./recipes.js";
 import type { Vec3 } from "../model/index.js";
 
 export interface Port {
@@ -49,6 +49,8 @@ export interface Piece {
   sunk: Record<string, number>;
   /** The machines that work less than their clock speed permits, by the id of the building. */
   limits: Map<string, Limit>;
+  /** What each building takes, makes and needs, by its id. */
+  works: Map<string, Work>;
   /** The power that its generators make, in MW. */
   makes: number;
   /** The power of all that is not a machine or a sink, such as pumps and lights, in MW. */
@@ -117,6 +119,7 @@ export function readPiece(blueprint: Blueprint): Piece {
       return at && [0, 2].some((i) => Math.min(Math.abs(at[i] - min[i]), Math.abs(at[i] - max[i])) < 0.05) ? at : undefined;
     },
     { limits, sunk } = balanceOf(buildings, (b, e) => !!armAt(b, e)),
+    works = worksOf(buildings, limits),
     byId = new Map(buildings.map((b) => [b.id, b])),
     groups = new Map<string, MachineGroup>(),
     net: Record<string, number> = {},
@@ -128,13 +131,14 @@ export function readPiece(blueprint: Blueprint): Piece {
     other = 0;
   for (const b of buildings) {
     const recipe = recipeOf(b),
-      r = recipe ? RECIPES[recipe] : undefined;
+      r = recipe ? RECIPES[recipe] : undefined,
+      own = works.get(b.id);
     if (isGenerator(b.type)) {
-      makes += generatorPower(b.type, b.clock) * (limits.get(b.id)?.work ?? 1);
+      makes += own?.makes ?? 0;
       if (!r) generators++;
     }
     if (!isWorker(b)) {
-      if (!isSink(b) && !isMachine(b.type)) other += powerAt(textOf(b)?.needs ?? 0, b.clock ?? 1);
+      if (!isSink(b) && !isMachine(b.type)) other += own?.needs ?? 0;
       continue;
     }
     if (!r) {
@@ -145,12 +149,11 @@ export function readPiece(blueprint: Blueprint): Piece {
       boost = b.boost ?? 1,
       work = limits.get(b.id)?.work ?? 1,
       id = [recipe, clock, boost, work.toFixed(4)].join(),
-      g = groups.get(id) ?? { recipe: recipe!, count: 0, clock, boost, work },
-      rates = ratesOf(r, clock * work, boost);
+      g = groups.get(id) ?? { recipe: recipe!, count: 0, clock, boost, work };
     g.count++;
     groups.set(id, g);
-    for (const [i, v] of rates.in) net[i] = (net[i] ?? 0) - v;
-    for (const [i, v] of rates.out) net[i] = (net[i] ?? 0) + v;
+    for (const [i, v] of own!.in) net[i] = (net[i] ?? 0) - v;
+    for (const [i, v] of own!.out) net[i] = (net[i] ?? 0) + v;
   }
   for (const i in sunk) net[i] -= sunk[i];
   for (const i in net) if (Math.abs(net[i]) < 1e-4) delete net[i];
@@ -280,7 +283,7 @@ export function readPiece(blueprint: Blueprint): Piece {
       }
     }
   }
-  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, makes, other, min, max, notes };
+  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, makes, other, min, max, notes };
 }
 
 /** The power that a piece needs in MW, without what its generators make. run is how fast it works: 1 is the speed of the blueprint. */

@@ -149,6 +149,21 @@ await Promise.all([
     await page.keyboard.press("Escape");
     await page.locator("#view").scrollIntoViewIfNeeded();
     await pointAt(page, "Conveyor Belt");
+    check("numbers: they are not on the model at first", await page.locator("#view").evaluate((e) => e.classList.contains("bare")));
+    const plates = async () =>
+      (await page.locator(".lb").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText))).join(", ").replace(/\n/g, " ");
+    await page.click("[data-a=labels]");
+    await page.waitForTimeout(200);
+    const all = await plates();
+    check(
+      "numbers: a button shows them on the model",
+      all.includes("Reinforced Iron Plate 5/min 15 MW") && all.includes("Iron Ore 30/min") && !(await page.locator("#view").evaluate((e) => e.classList.contains("bare"))),
+    );
+    await page.locator("#layers button", { hasText: "Belts" }).click();
+    await page.waitForTimeout(200);
+    check("numbers: they go away with their layer", !(await plates()).includes("Iron Ore 30/min"));
+    await page.locator("#layers button", { hasText: "Belts" }).click();
+    await page.click("[data-a=labels]");
     check("numbers: a belt tells what it carries", /[\d.]+\/min [A-Z]/.test(await page.locator("#tip").innerText()));
   }),
   visit("details on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {

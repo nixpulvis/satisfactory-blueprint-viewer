@@ -210,7 +210,7 @@
 .info {
   padding: 14px 18px;
 }
-.part {
+.info.part {
   border-bottom: 1px solid light-dark(#b4b7c1, #4d505c);
   border-inline-start: 5px solid var(--or);
   background: light-dark(#f4f5f8, #26272d);
@@ -228,6 +228,9 @@
 .part p {
   margin-top: 8px;
 }
+.part .now {
+  margin-top: 8px;
+}
 .part .text {
   white-space: pre-line;
 }
@@ -240,6 +243,9 @@
   color: inherit;
   font-weight: 600;
   text-underline-offset: 3px;
+}
+.title .close {
+  margin-inline-start: auto;
 }
 .close {
   flex: none;

@@ -27,6 +27,7 @@ import {
   number,
   numbersOf,
   perMinute,
+  platesOf,
   rateText,
   recipesOf,
   sloopsIn,
@@ -35,7 +36,7 @@ import {
   type Numbers,
   type Setting,
 } from "../src/plan/index.js";
-import { MAT, createViewer, cssColor, modColor, type PointerAt } from "../src/model/index.js";
+import { MAT, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
 
@@ -57,8 +58,8 @@ const megawatts = (n: number) => `${number(n)} MW`;
 
 // The viewer empties its box if the browser has no 3D graphics.
 const tip = $("tip");
-const viewer = createViewer($("view"), { controls: $("controls"), wheel: "always", onHover: hover, onClick: click });
-let drawn: Drawn | undefined, pointed: Building | undefined, chosen: Building | undefined;
+const viewer = createViewer($("view"), { controls: $("panel"), wheel: "always", onHover: hover, onClick: click });
+let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | undefined, chosen: Building | undefined;
 /** The blueprint of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
 let original: Blueprint | undefined, shown: Blueprint | undefined, numbers: Numbers | undefined;
 const settings = new Map<string, Setting>();
@@ -78,6 +79,12 @@ function title(name: string): (string | Node)[] {
   return mark ? [what, el("span", `Mk.${mark}`, { class: `mk mk${Math.min(+mark, 4)}` })] : [name];
 }
 
+/** A rate. If the machine waits at times, also the one at its full speed. */
+const rateOf = ({ perMinute: rate, full, fluid }: Rate) => (full === undefined ? "" : `${number(rate)} of `) + perMinute(full ?? rate, fluid);
+/** What goes in and out of a machine, without a side that is empty. */
+const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
+  ([[isGenerator(b.type) ? "Burns" : "Takes", needs], ["Makes", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
+
 /** The name of what the mouse is on, beside the mouse. */
 function hover(at: PointerAt | undefined) {
   const b = at && drawn?.pick(at.ray);
@@ -87,9 +94,13 @@ function hover(at: PointerAt | undefined) {
     viewer.refresh();
     if (b) {
       const about = describeBuilding(now(b), shown!, numbers),
-        carries = numbers?.flows.has(b.id) ? about.facts.find(([name]) => name === "Carries")?.[1] : undefined,
-        more = carries ?? about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "");
-      tip.replaceChildren(el("b", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), ...(more ? [el("span", more)] : []));
+        // What it does, in a few short lines. Without that, what it is.
+        does = [
+          ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item}`).join(", ")}`) : []),
+          ...about.numbers.map(([name, value]) => (name === "Carries" ? value : `${name}: ${value}`)),
+        ],
+        more = does.length ? does : [about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "")].filter(Boolean);
+      tip.replaceChildren(el("b", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), ...more.map((line) => el("span", line)));
     }
   }
   tip.hidden = !b;
@@ -123,21 +134,19 @@ function details() {
   if (!chosen) return $("part").replaceChildren();
   const b = now(chosen),
     about = describeBuilding(b, shown!, numbers),
-    rates = (list: Rate[]) => rows(list.map((r): [string, string] => [r.item, perMinute(r.perMinute, r.fluid)])),
     close = el("button", "Close", { class: "close" }),
     link = (text: string, href: string) => el("p", [el("a", text, { href, target: "_blank", rel: "noopener" })]),
     parts: Node[] = [el("div", [el("h2", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), close], { class: "part-top" })];
   close.onclick = () => choose(undefined);
-  if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.mod) parts.push(el("p", `This is from the mod ${about.mod}. The viewer shows what the file says about it.`));
   else if (about.color) parts.push(el("p", "This viewer does not know this building. It can be from a newer version of the game."));
+  // First what it does now, then what a person can set, and what it is.
+  if (about.recipe && !canSet(b)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
+  for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item, rateOf(r)])));
+  if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
   if (canSet(b)) parts.push(el("h3", "Settings"), ...controls(chosen, b));
-  if (about.recipe) {
-    if (!canSet(b)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
-    if (about.recipe.in.length) parts.push(el("h4", isGenerator(b.type) ? "Burns" : "Takes"), rates(about.recipe.in));
-    if (about.recipe.out.length) parts.push(el("h4", "Makes"), rates(about.recipe.out));
-  }
   parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", count(about.count)]]));
+  if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.guess) parts.push(el("p", about.color ? "Its size and shape in the model are a guess." : "Its shape or its direction in the model is a guess.", { class: "note" }));
   if (about.mod) parts.push(link("Look for this mod on ficsit.app", "https://ficsit.app/mod/" + encodeURIComponent(about.mod)));
   else if (!about.color) parts.push(link("Look it up in the wiki", "https://satisfactory.wiki.gg/index.php?search=" + encodeURIComponent(about.name)));
@@ -201,6 +210,7 @@ function update() {
   pointed = undefined;
   details();
   info(shown);
+  plates();
   if (focus) document.getElementById(focus)?.focus();
 }
 addEventListener("keydown", (e) => {
@@ -226,7 +236,10 @@ function show(b: Blueprint) {
   viewer.show({
     key: b.name,
     label: `3D model of the blueprint ${b.name}, ${b.buildings.length} buildings`,
-    build: (model) => (drawn = drawBlueprint(model, b)),
+    build(m) {
+      drawn = drawBlueprint((model = m), b);
+      plates();
+    },
     camera() {
       const { min, max } = drawn!.size;
       if (drawn!.size.isEmpty()) return { az: -2.45, el: 0.5, dist: 60, cx: 0, cz: 0 };
@@ -245,6 +258,21 @@ function show(b: Blueprint) {
   $("info").parentElement!.scrollTop = 0;
 }
 
+/** The numbers on the model, which a button shows. White is a machine, dark is a belt or a pipe, and a red edge is something to look at. */
+function plates() {
+  if (!model || !shown || !numbers) return;
+  model.clearLabels();
+  for (const { layer, lines, at, size, wrong } of platesOf(shown, numbers))
+    if (drawn!.layers[layer]?.visible)
+      model.label(lines[0], at, {
+        ...(lines.length > 1 && { sub: lines.slice(1).join("\n") }),
+        ...(wrong && { color: "#e0452f" }),
+        stamp: { size, n: 1 },
+        dark: layer === "belts" || layer === "pipes",
+      });
+  viewer.refresh();
+}
+
 // One button for each layer that the blueprint has.
 function layers() {
   $("layers").replaceChildren(
@@ -256,6 +284,7 @@ function layers() {
         group.visible = !group.visible;
         button.setAttribute("aria-pressed", String(group.visible));
         if (chosen && !group.visible && kindOf(chosen.type).layer === k) choose(undefined);
+        plates();
         viewer.refresh();
       };
       return [button];
