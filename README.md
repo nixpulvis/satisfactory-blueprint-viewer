@@ -175,6 +175,16 @@ function build({ root }: Model) {
 
 The buildings that are not machines are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
 
+`splitter` draws a splitter or a merger with a small arrow at each port. Orange goes in and white goes out, as in the game. `portsAt` finds the ports from the belts that meet there. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
+
+| Sign | Setting |
+| --- | --- |
+| A white arrow | Any, or Any Undefined |
+| A white arrow with a square | One item, or some items |
+| Two blue arrows | Overflow |
+| No arrow | None |
+| One, two or three orange lines | Low, medium or high priority |
+
 ## Add a building
 
 `src/blueprint/catalog.ts` says which shape each building has. A building that is not there appears as a box with `guess: true`. One line in `KNOWN` fixes that.
