@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { drawCopy, upperFloor, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { drawCopy, upgraded, upperFloor, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
 import { Model, type Vec3 } from "../src/model/index.js";
 import { flowsOf, lanesOf, pieceOf } from "../src/plan/index.js";
 
@@ -30,6 +30,16 @@ describe("lanesOf", () => {
     expect([...lane.lines]).toEqual(["in", "on"]);
     expect(lane.at).toEqual([-8, 2, -3]);
     expect(lane.next).toEqual([5, 2, -3]);
+  });
+});
+
+describe("upgraded", () => {
+  it("changes only what is too slow", () => {
+    const pipe = (id: string, type: string) => building(id, type, [0, 2, 0]),
+      old = blueprint([...plates, building("lift", "ConveyorLiftMk1", [0, 2, 0]), pipe("p", "Pipeline"), pipe("q", "Pipeline_NoIndicator"), pipe("r", "PipelineMK2")]),
+      { buildings } = upgraded(old, new Map([["in", 4], ["on", 1], ["lift", 3], ["p", 2], ["q", 2], ["r", 1]])), // prettier-ignore
+      types = Object.fromEntries(buildings.filter((b, i) => b !== old.buildings[i]).map((b) => [b.id, b.type]));
+    expect(types).toEqual({ in: "ConveyorBeltMk4", lift: "ConveyorLiftMk3", p: "PipelineMK2", q: "PipelineMK2_NoIndicator" });
   });
 });
 

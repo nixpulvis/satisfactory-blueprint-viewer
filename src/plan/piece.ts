@@ -3,6 +3,7 @@
 import type { Blueprint, Building, End } from "../blueprint/read.js";
 import { kindOf } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
+import { markOf } from "../blueprint/marks.js";
 import { BELTS, PIPES, RECIPES, isFluid, isMachine, itemName, powerOf, SINK_POWER } from "./recipes.js";
 import type { Vec3 } from "../model/index.js";
 
@@ -154,7 +155,7 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
       if (joined.has(key(b.id, e.name))) continue;
       const { pipe } = e;
       if (isLine(e)) {
-        const mark = +(b.type.match(/Mk(\d)/i)?.[1] ?? 1),
+        const mark = markOf(b),
           most = (pipe ? PIPES : BELTS)[mark - 1] ?? (pipe ? PIPES : BELTS).at(-1)!,
           at = endAt(b, e);
         if (!pipe) {

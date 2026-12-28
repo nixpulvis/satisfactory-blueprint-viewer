@@ -1,6 +1,7 @@
 // Where the copies of a blueprint stand: in a row, or in a stack of rows, columns and floors. From the outside a stack is like one large
 // blueprint: each belt and each pipe has one opening, and the lines behind it go to all rows and floors.
 import type { Vec2, Vec3 } from "../model/index.js";
+import type { Lane } from "./lanes.js";
 import type { Port } from "./piece.js";
 import type { Through } from "./through.js";
 
@@ -70,6 +71,15 @@ export interface Feed<P extends Opening = Port> {
   /** How the line in front of the stack is built: how far it is above the opening and to its side, how many rows it serves, and how many times it goes up. A feed inside the blueprints has none. */
   line?: { raise: number; aside: number; rows: number; up: number };
 }
+/** A belt or a pipe from one copy of a row to the one beside it, in the direction of the items. */
+export interface Join<P extends Opening = Port> {
+  port: P;
+  path: [from: Vec3, to: Vec3];
+  /** The number of the first of the two copies. The other one is the next. */
+  copy: number;
+  /** How many copies get their items through it, or send them. */
+  copies: number;
+}
 /** A row of a block, and how the items come to it. */
 interface Step {
   line: number;
@@ -90,7 +100,9 @@ const AWAY = 4,
   BESIDE = 2.5,
   ROOM = 8,
   /** The height grid of the game. */
-  STEP = 4;
+  STEP = 4,
+  /** Places that are closer than this are the same. */
+  SAME = 0.05;
 
 const turn = (x: number, z: number, turns: number): Vec2 =>
   [
@@ -171,6 +183,32 @@ export class Stack<P extends Opening = Port> {
   /** The copies in a line. */
   private count(line: number) {
     return this.end(line) - line * this.columns + 1;
+  }
+  /** How many copies of its row use the lane of an opening in this copy: itself, and those behind it. All go through the copy at the opening of the row. */
+  carries(port: P, copy: number): number {
+    const line = Math.floor(copy / this.columns),
+      column = copy % this.columns;
+    return sideOf(this.piece, port, this.back).far ? column + 1 : this.count(line) - column;
+  }
+  /**
+   * The belts and the pipes between the copies of each row, from the lanes of the blueprint (lanesOf, with the ports of the piece). A lane that
+   * does not go straight through the blueprint has none.
+   */
+  joins(lanes: (Pick<Lane, "at" | "next"> & { port: P })[]): Join<P>[] {
+    const wide = this.piece.max[0] - this.piece.min[0];
+    return lanes.flatMap(({ port, at, next }) => {
+      if (!next || [1, 2].some((k) => Math.abs(at[k] - next[k]) > SAME)) return [];
+      const [left, right] = at[0] < next[0] ? [at, next] : [next, at];
+      if (left[0] + wide - right[0] < SAME) return [];
+      const { far } = sideOf(this.piece, port, this.back);
+      return Array.from({ length: this.copies }, (_, i) => i).flatMap((copy): Join<P>[] => {
+        if (copy === this.end(Math.floor(copy / this.columns))) return [];
+        const path: Join["path"] = [this.toWorld(right, this.spot(copy)), this.toWorld(left, this.spot(copy + 1))];
+        // An input goes away from the opening of the row, and an output goes to it.
+        if (far !== port.out) path.reverse();
+        return [{ port, path, copy, copies: this.carries(port, far ? copy : copy + 1) }];
+      });
+    });
   }
   /** The rows and floors that share one line, with as few lines as possible. A line goes along the rows first, and then up. */
   private blocks({ id }: P): Block[] {
