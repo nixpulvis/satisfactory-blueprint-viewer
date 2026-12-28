@@ -117,6 +117,14 @@ export function ramp(group: Group, { at, length, height, width, material, down =
   withEdges(group, q, o);
 }
 
+/** A flat shape in x and y that is as wide along z as its width. The middle of the width is at 0. */
+export function extrude(group: Group, { corners, width, material, edges = false }: Shape & { corners: [x: number, y: number][]; width: number; edges?: boolean }) {
+  const q = new THREE.ExtrudeGeometry(new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y))), { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2),
+    o = new THREE.Mesh(q, material);
+  group.add(o);
+  if (edges) withEdges(group, q, o);
+}
+
 /** A thin box of lines around a space. at is its middle. */
 export function frame(group: Group, { size, at }: Pick<Box, "size" | "at">) {
   const f = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)), LINE.frame);
