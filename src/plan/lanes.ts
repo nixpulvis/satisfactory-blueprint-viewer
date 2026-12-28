@@ -1,0 +1,208 @@
+// The lanes of a blueprint: the belts and the pipes that go straight through it from an opening. A row of copies joins them from one copy to
+// the next. And how much goes through each belt, lift and pipe.
+import { connectorsOf } from "../blueprint/connectors.js";
+import type { Blueprint, Building } from "../blueprint/read.js";
+import type { Vec3 } from "../model/index.js";
+import { endAt, isOut, pieceOf, place, type Port } from "./piece.js";
+import { RECIPES, isFluid } from "./recipes.js";
+
+export interface Lane {
+  port: Port;
+  /** The exact place of its opening. A port that is a splitter without a belt has only its middle. */
+  at: Vec3;
+  /** The ids of the belts, the lifts and the pipes in it. All of them need the same mark, because in a row they carry what the other copies use. */
+  lines: Set<string>;
+  /** Where it can go on to the next copy of a row: the free end behind its last splitter, merger or junction. */
+  next?: Vec3;
+}
+
+type Place = [id: string, end: string];
+const isLine = ({ type }: Building) => /^(ConveyorBelt|ConveyorLift|Pipeline(MK2)?(_NoIndicator)?$)/.test(type),
+  isJoint = ({ type }: Building) => /^(ConveyorAttachment|PipelineJunction)/.test(type);
+
+/** The end at the other side of a line or a joint, straight through it. */
+function across(b: Building, name: string): string | undefined {
+  if (isLine(b)) return name.slice(0, -1) + (name.endsWith("0") ? 1 : 0);
+  const all = connectorsOf(b.type),
+    from = all.find((c) => c.name === name);
+  return from && all.find((c) => c.way.every((v, i) => Math.abs(v + from.way[i]) < 0.01))?.name;
+}
+/** The place of an end of a building in the blueprint. */
+function placeOf(b: Building, name: string): Vec3 {
+  if (isLine(b)) return endAt(b, { name, pipe: false });
+  return place(connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0], b);
+}
+
+export function lanesOf(blueprint: Blueprint, ports = pieceOf(blueprint).ports): Lane[] {
+  const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
+    /** What an end joins. A file can say it at one of the two only. */
+    joined = joints(blueprint.buildings);
+  return ports.map((port) => {
+    const lines = new Set<string>(),
+      seen = new Set<string>();
+    let [id, end] = port.end,
+      next: Vec3 | undefined;
+    for (;;) {
+      const b = byId.get(id)!;
+      if (seen.has(id) || !(isLine(b) || isJoint(b))) break;
+      seen.add(id);
+      if (isLine(b)) lines.add(id);
+      const far = across(b, end);
+      if (!far) break;
+      const to = joined.get(id + "\n" + far);
+      if (!to) {
+        next = placeOf(b, far);
+        break;
+      }
+      [id, end] = to;
+    }
+    return { port, at: placeOf(byId.get(port.end[0])!, port.end[1]), lines, ...(next && { next }) };
+  });
+}
+
+function joints(buildings: Building[]) {
+  const joined = new Map<string, Place>();
+  for (const b of buildings)
+    for (const { name, to } of b.ends ?? []) {
+      if (!to) continue;
+      joined.set(b.id + "\n" + name, to);
+      joined.set(to.join("\n"), [b.id, name]);
+    }
+  return joined;
+}
+
+/**
+ * How much goes through each belt, lift and pipe in a minute, by the id of the building. In a pipe, a number below 0 goes against its path.
+ * What flows in at a splitter or a junction flows out of it again, so the machines and the free ends give all numbers. A line is not in the
+ * list if that is not enough, such as in a loop.
+ *
+ * itemAt tells what comes in at a port. It is only needed for a machine with more than one belt, because the file does not say which item is on which.
+ */
+export function flowsOf(blueprint: Blueprint, itemAt: (port: Port) => string | undefined = () => undefined): Map<string, number> {
+  const { buildings } = blueprint,
+    byId = new Map(buildings.map((b) => [b.id, b])),
+    joined = joints(buildings),
+    isNode = (b: Building) => isLine(b) || isJoint(b),
+    keyOf = (id: string, name: string) => id + "\n" + name,
+    // Each end of a line or a joint, with what comes in there. What goes out is below 0.
+    into = new Map<string, number>(),
+    endsOf = (b: Building) => (b.ends ?? []).map((e) => keyOf(b.id, e.name)),
+    nodes = buildings.filter((b) => isNode(b) && b.ends?.length),
+    free = new Map(pieceOf(blueprint).ports.map((p) => [keyOf(...p.end), itemAt(p)]));
+
+  /** The items that can come to a place, from all that it is joined with. */
+  const sources = ([start]: Place) => {
+    const found = new Set<string>(),
+      seen = new Set([start]);
+    for (const id of seen) {
+      const b = byId.get(id)!;
+      if (!isNode(b)) continue;
+      for (const e of b.ends ?? []) {
+        if (!e.pipe && isOut(b, e)) continue;
+        const k = keyOf(id, e.name),
+          to = joined.get(k),
+          item = free.get(k);
+        if (item) found.add(item);
+        if (!to) continue;
+        const other = byId.get(to[0])!;
+        if (isNode(other)) seen.add(other.id);
+        else if (/out/i.test(to[1])) for (const [i] of RECIPES[other.recipeClass ?? ""]?.out ?? []) if (isFluid(i) === e.pipe) found.add(i);
+      }
+    }
+    return found;
+  };
+  const known = (k: string, v: number) => {
+    into.set(k, v);
+    const to = joined.get(k);
+    if (to && isNode(byId.get(to[0])!)) into.set(to.join("\n"), -v);
+  };
+  for (const m of buildings) {
+    const r = RECIPES[m.recipeClass ?? ""];
+    if (!r || isNode(m)) continue;
+    const rounds = (60 / r.time) * (m.clock ?? 1);
+    for (const out of [false, true])
+      for (const pipe of [false, true]) {
+        const ends = (m.ends ?? []).filter((e) => e.pipe === pipe && isOut(m, e) === out && joined.has(keyOf(m.id, e.name))),
+          items = r[out ? "out" : "in"].filter(([i]) => isFluid(i) === pipe),
+          rate = new Map(items.map(([i, n]) => [i, n * rounds * (out ? (m.boost ?? 1) : 1)])),
+          at = new Map<string, string>(),
+          open = () => ends.filter((e) => !at.has(e.name)),
+          left = () => items.map(([i]) => i).filter((i) => ![...at.values()].includes(i));
+        if (!ends.length || !items.length) continue;
+        // First the ends where only one item can come, and then the item that is left.
+        if (items.length > 1 && !out) {
+          const can = new Map(ends.map((e) => [e.name, sources(joined.get(keyOf(m.id, e.name))!)]));
+          for (let more = true; more;) {
+            more = false;
+            for (const e of open()) {
+              const [item, another] = left().filter((i) => can.get(e.name)!.has(i));
+              if (!item || another) continue;
+              at.set(e.name, item);
+              more = true;
+            }
+          }
+        }
+        for (const e of open()) at.set(e.name, left()[0] ?? items[0][0]);
+        for (const e of ends) {
+          const item = at.get(e.name)!,
+            share = ends.filter((o) => at.get(o.name) === item).length,
+            to = joined.get(keyOf(m.id, e.name))!;
+          if (isNode(byId.get(to[0])!)) known(to.join("\n"), ((out ? 1 : -1) * rate.get(item)!) / share);
+        }
+      }
+  }
+  // The end of a splitter that joins nothing has no flow, if it is not a port.
+  for (const b of nodes) for (const k of endsOf(b)) if (!joined.has(k) && !free.has(k)) known(k, 0);
+  const settle = () => {
+    for (let more = true; more;) {
+      more = false;
+      for (const b of nodes) {
+        const ends = endsOf(b),
+          open = ends.filter((k) => !into.has(k));
+        if (open.length !== 1) continue;
+        known(open[0], 0 - ends.reduce((sum, k) => sum + (into.get(k) ?? 0), 0));
+        more = true;
+      }
+    }
+  };
+  settle();
+  // Belts and pipes with more than one free end, such as a lane that is open at both sides. A row grows along x: its inputs come in at the
+  // start and its outputs leave at the end. Thus one free end has the flow, and the others only go to the next copy.
+  const done = new Set<string>();
+  for (const start of nodes) {
+    if (done.has(start.id)) continue;
+    const net = new Set([start]);
+    for (const b of net)
+      for (const e of b.ends!) {
+        const to = joined.get(keyOf(b.id, e.name)),
+          other = to && byId.get(to[0]);
+        if (other && isNode(other)) net.add(other);
+      }
+    let made = 0;
+    const open: { k: string; fits: boolean; x: number }[] = [];
+    for (const b of net) {
+      done.add(b.id);
+      for (const e of b.ends!) {
+        const k = keyOf(b.id, e.name),
+          to = joined.get(k);
+        if (to && !isNode(byId.get(to[0])!)) made += into.get(k) ?? 0;
+        else if (!to && !into.has(k)) open.push({ k, fits: isOut(b, e), x: placeOf(b, e.name)[0] });
+      }
+    }
+    const [, ...others] = open.map((o) => (made < 0 ? { ...o, fits: !o.fits, x: -o.x } : o)).sort((p, q) => (start.ends![0].pipe ? 0 : +q.fits - +p.fits) || q.x - p.x);
+    if (!others.length) continue;
+    for (const { k } of others) known(k, 0);
+    settle();
+  }
+
+  const flows = new Map<string, number>();
+  for (const b of nodes) {
+    if (!isLine(b)) continue;
+    const at = (end: string) => into.get(endsOf(b).find((k) => k.endsWith(end)) ?? ""),
+      out = at("1"),
+      v = at("0") ?? (out === undefined ? undefined : -out);
+    // The game saves a clock speed with about seven digits.
+    if (v !== undefined) flows.set(b.id, Math.round(v * 1e3) / 1e3 || 0);
+  }
+  return flows;
+}

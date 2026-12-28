@@ -47,6 +47,8 @@ export interface DeckLift extends BeltStyle {
   at: Vec2;
   /** The height of its lower end, in the lower part of the model. The usual one is the floor of the lower deck. */
   bottom?: number;
+  /** The height of the upper deck, before it moves up. */
+  floor?: number;
   /** The items go down. */
   down: boolean;
 }
@@ -114,7 +116,7 @@ export class Model {
   readonly frames: THREE.Object3D[] = [];
   readonly lows: THREE.Object3D[] = [];
   readonly ups: THREE.Object3D[] = [];
-  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean; bottom: number }[] = [];
+  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean; bottom: number; floor: number }[] = [];
   /** The items that move on belts. Each entry is one part, also if it is for many belts. */
   readonly items: { o: THREE.InstancedMesh; paths: Vec3[][]; belts: Track[] }[] = [];
   readonly riders: { o: THREE.Mesh; path: THREE.CurvePath<THREE.Vector3>; length: number; start: number; once: boolean }[] = [];
@@ -173,7 +175,7 @@ export class Model {
   }
 
   /** A lift to the upper deck. It gets longer when the decks move apart. */
-  deckLift(group: Group, { at: [x, z], down, bottom = 1, ...style }: DeckLift) {
+  deckLift(group: Group, { at: [x, z], down, bottom = 1, floor = 12, ...style }: DeckLift) {
     const lift = new THREE.Group();
     lift.position.set(x, 0, z);
     group.add(lift);
@@ -189,7 +191,7 @@ export class Model {
         lift.add(o);
         return o;
       });
-    this.lifts.push({ group: lift, sides, items, down, bottom });
+    this.lifts.push({ group: lift, sides, items, down, bottom, floor });
   }
 
   /** A lift that does not change. */
@@ -265,9 +267,8 @@ export class Model {
   /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the decks. */
   pose(time: number, gap: number) {
     this.ups.forEach((group) => (group.position.y = gap));
-    const hi = 12.6 + gap;
     this.lifts.forEach((l) => {
-      const lo = l.bottom + 0.6;
+      const [lo, hi] = [l.bottom + 0.6, l.floor + 0.6 + gap];
       l.sides.forEach((o) => {
         o.scale.y = hi - lo + 1;
         o.position.y = (hi + lo) / 2;

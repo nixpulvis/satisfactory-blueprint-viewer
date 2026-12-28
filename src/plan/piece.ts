@@ -2,6 +2,7 @@
 // only follows the belts and the pipes and reads the recipes of the machines.
 import type { Blueprint, Building, End } from "../blueprint/read.js";
 import { kindOf } from "../blueprint/catalog.js";
+import { connectorsOf } from "../blueprint/connectors.js";
 import { BELTS, PIPES, RECIPES, isFluid, isMachine, itemName, powerOf, SINK_POWER } from "./recipes.js";
 import type { Vec3 } from "../model/index.js";
 
@@ -12,6 +13,8 @@ export interface Port {
   pipe: boolean;
   /** The place in the blueprint. */
   at: Vec3;
+  /** The building with this opening, and the name of its end. The ids change when the game saves the blueprint again. */
+  end: [id: string, name: string];
   /** What can go through it. A belt takes everything, thus a port that feeds a machine with two parts has both. An empty list is anything. */
   items: string[];
   /** The most that its belt or pipe can carry in a minute. */
@@ -44,18 +47,18 @@ export interface Piece {
 }
 
 const key = (id: string, name: string) => id + "\n" + name;
-const isOut = (b: Building, e: End) => (/^ConveyorAny/.test(e.name) ? e.name.endsWith("1") : /out/i.test(e.name));
+export const isOut = (b: Building, e: End) => (/^ConveyorAny/.test(e.name) ? e.name.endsWith("1") : /out/i.test(e.name));
 const isSink = (b: Building) => b.type === "ResourceSink";
 const isLine = (e: End) => /^(ConveyorAny|PipelineConnection)/.test(e.name);
 
 /** The place of the free end of a belt, a lift or a pipe. */
-function endAt(b: Building, e: End): Vec3 {
+export function endAt(b: Building, e: End): Vec3 {
   const last = e.name.endsWith("1"),
     p: Vec3 = b.path ? b.path.at(last ? -1 : 0)! : b.top && last ? b.top : [0, 0, 0];
   return place(p, b);
 }
 /** A point of a building, in the blueprint. */
-function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: Building): Vec3 {
+export function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: Building): Vec3 {
   // The usual formula for a turn with a quaternion.
   const t = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
   return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]].map((v, i) => v + position[i]) as Vec3;
@@ -138,12 +141,12 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
   };
   const ports: Port[] = [],
     names = new Map<string, number>(),
-    add = (b: Building, e: End, p: Omit<Port, "id">) => {
+    add = (b: Building, e: End, p: Omit<Port, "id" | "end">) => {
       // The ids of the game change when a person saves the blueprint again, thus use the type and the place.
       const base = [p.out ? "out" : "in", b.type, ...p.at.map((v) => Math.round(v * 2) / 2)].join(" "),
         n = names.get(base) ?? 0;
       names.set(base, n + 1);
-      ports.push({ id: n ? `${base} ${n}` : base, ...p });
+      ports.push({ id: n ? `${base} ${n}` : base, end: [b.id, e.name], ...p });
     },
     joined = new Set(buildings.flatMap((b) => (b.ends ?? []).flatMap((e) => (e.to ? [key(b.id, e.name), key(...e.to)] : []))));
   for (const b of buildings)
@@ -212,6 +215,22 @@ export function pieceOf({ buildings, designer }: Blueprint): Piece {
   if (!buildings.length) {
     min.fill(0);
     max.splice(0, 3, designer[0] * 8, 1, designer[1] * 8);
+  }
+  // A pipe can end in a junction whose free arm is at the side of the blueprint. The other free arms of junctions lead nowhere.
+  // Of more than one, the port is the one at the end of the line, which joins the fewest pipes.
+  const joints = buildings.filter((b) => b.type.startsWith("PipelineJunction")),
+    pipesAt = (b: Building) => (b.ends ?? []).filter((e) => joined.has(key(b.id, e.name))).length;
+  for (const b of joints.sort((p, q) => pipesAt(p) - pipesAt(q))) {
+    for (const e of b.ends ?? []) {
+      const arm = connectorsOf(b.type).find((c) => c.name === e.name);
+      if (!arm || joined.has(key(b.id, e.name))) continue;
+      const at = place(arm.at, b);
+      if (![0, 2].some((i) => Math.min(Math.abs(at[i] - min[i]), Math.abs(at[i] - max[i])) < 0.05)) continue;
+      for (const out of [false, true]) {
+        const items = carries(reach(b, out, true), out, true).filter((i) => !ports.some((p) => p.pipe && p.out === out && p.items.includes(i)));
+        if (items.length) add(b, e, { out, pipe: true, at, items, most: PIPES.at(-1)! });
+      }
+    }
   }
   return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, min, max, notes };
 }

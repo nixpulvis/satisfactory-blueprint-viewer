@@ -1,0 +1,176 @@
+// Draws a blueprint as one of many copies in a model: at a place, with two decks that the viewer can move apart, and with belts that show
+// what they carry there. drawBlueprint is for a page that shows a single file, with its layers.
+import { LIFT_TURNS, nearOf, shape } from "./draw.js";
+import { kindOf } from "./catalog.js";
+import { idleBelts } from "./idle.js";
+import { placed, type Blueprint, type Building } from "./read.js";
+import * as THREE from "three";
+import { MAT, box, merge, turned, type BeltStyle, type Group, type Model, type Vec3 } from "../model/index.js";
+
+export interface CopyOptions {
+  /** How to draw a belt or a lift. Without it, a belt has the mark of the file, and items if the machines use it. */
+  style?(line: Building): BeltStyle;
+  /** If the fluid in a pipe goes against its path. The arrows on the pipes show the way. */
+  against?(pipe: Building): boolean;
+  /** The name of a building for the legend. The belts and the pipes have theirs from the model. */
+  nameOf?(building: Building): string | undefined;
+}
+
+/** The parts of a copy. Without an upper floor, all is in low. */
+export interface DrawnCopy {
+  /** What does not move: the parts between the decks. */
+  whole: Group;
+  low: Group;
+  up: Group;
+}
+
+/** The model draws the top of a belt this far above its connectors. */
+const BELT_TOP = 0.1,
+  /** A floor that is this much higher than the lowest one is a deck of its own. */
+  DECK = 6;
+
+const floorOf = (b: Building) => {
+  const { shape: s } = kindOf(b.type);
+  return s.is === "floor" ? s : undefined;
+};
+
+/** The height of the top of the upper floor, or nothing if the blueprint has only one floor. */
+export function upperFloor({ buildings }: Blueprint): number | undefined {
+  const tops = buildings.flatMap((b) => {
+      const s = floorOf(b);
+      return s ? [b.position[1] + s.h / 2] : [];
+    }),
+    low = Math.min(...tops),
+    high = tops.filter((y) => y > low + DECK);
+  return high.length ? Math.min(...high) : undefined;
+}
+
+/** Floors side by side become one slab, so that only the outside has an edge. */
+function slabs(floors: Building[]) {
+  const sets = new Map<string, Building[]>(),
+    list: { b: Building; from: Vec3; to: Vec3 }[] = [];
+  for (const b of floors) {
+    const key = [b.type, b.position[1].toFixed(2), b.paint].join();
+    sets.set(key, [...(sets.get(key) ?? []), b]);
+  }
+  for (const set of sets.values()) {
+    const { w, l, h } = floorOf(set[0])!,
+      [x0, , z0] = set[0].position,
+      whole = (v: number) => Math.abs(v - Math.round(v)) < 0.01,
+      cells = new Map<string, Building>(),
+      runs: { b: Building; x: number; from: number; to: number; wide: number }[] = [];
+    for (const b of set) {
+      const [i, k] = [(b.position[0] - x0) / w, (b.position[2] - z0) / l];
+      // Only squares on one grid fit together in each direction.
+      if (w !== l || !whole(i) || !whole(k) || Math.abs(b.rotation[0]) + Math.abs(b.rotation[2]) > 0.01 || !whole((4 * Math.asin(Math.min(1, Math.abs(b.rotation[1])))) / Math.PI))
+        list.push({ b, from: [-w / 2, -h / 2, -l / 2], to: [w / 2, h / 2, l / 2] });
+      else cells.set([Math.round(i), Math.round(k)].join(), b);
+    }
+    const spots = [...cells].map(([at, b]) => ({ b, at: at.split(",").map(Number) })).sort((p, q) => p.at[0] - q.at[0] || p.at[1] - q.at[1]);
+    for (const { b, at } of spots) {
+      const last = runs.at(-1);
+      if (last && last.x === at[0] && last.to === at[1]) last.to++;
+      else runs.push({ b, x: at[0], from: at[1], to: at[1] + 1, wide: 1 });
+    }
+    const joined: typeof runs = [];
+    for (const run of runs) {
+      const before = joined.find((q) => q.x + q.wide === run.x && q.from === run.from && q.to === run.to);
+      if (before) before.wide++;
+      else joined.push(run);
+    }
+    for (const { b, x, from, to, wide } of joined) {
+      const y = b.position[1],
+        corner = (i: number, k: number, up: number): Vec3 => [x0 + (i - 0.5) * w, y + (up * h) / 2, z0 + (k - 0.5) * l];
+      list.push({ b: { ...b, position: [0, 0, 0], rotation: [0, 0, 0, 1] }, from: corner(x, from, -1), to: corner(x + wide, to, 1) });
+    }
+  }
+  return list;
+}
+
+/** Draw a blueprint in a group. at is the place of its middle on the ground. */
+export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at, style, against, nameOf }: CopyOptions & { at?: Vec3 } = {}): DrawnCopy {
+  // The usual paint of the game is not a choice of the player.
+  const buildings = blueprint.buildings.map((b) => (b.paint === "Slot0" ? { ...b, paint: undefined } : b)),
+    byId = new Map(buildings.map((b) => [b.id, b])),
+    whole = turned(parent, { at }),
+    [low, up] = [turned(whole), turned(whole)],
+    still = new Map([whole, low, up].map((g) => [g, turned(g)])),
+    floor = upperFloor(blueprint),
+    near = nearOf(buildings),
+    moving = { belts: true, idle: style ? new Set<string>() : idleBelts(buildings) },
+    /** If a height is on the upper deck. The bottom of its floor belongs to it. */
+    isUp = (y: number) => floor !== undefined && y > floor - 1.01,
+    pipes = new Map<Group, Vec3[][]>();
+  model.lows.push(low);
+  model.ups.push(up);
+
+  for (const { b, from, to } of slabs(buildings.filter(floorOf))) {
+    const y = placed(b, to)[1],
+      g = isUp(y) ? up : low,
+      h = place(still.get(g)!, b),
+      material = floorOf(b)!.glass ? MAT.glassFloor : b.paint === "Concrete" ? MAT.path : g === up ? MAT.slabUpper : MAT.slab;
+    box(h, { size: to.map((v, i) => v - from[i]) as Vec3, at: to.map((v, i) => (v + from[i]) / 2) as Vec3, material, edges: true });
+  }
+
+  for (const b of buildings) {
+    const kind = kindOf(b.type),
+      s = kind.shape,
+      path = b.path?.map((p) => placed(b, p)),
+      heights = path?.map((p) => p[1]) ?? [b.position[1]],
+      deck = isUp(Math.min(...heights)) ? up : low;
+    if (s.is === "floor" || s.is === "wire") continue;
+    if (s.is === "lift") {
+      const run = through(b, byId);
+      if (!run) continue;
+      const [bottom, top] = [run.from, run.to].sort((p, q) => p - q),
+        look = style?.(b) ?? { mark: s.mark, moving: !moving.idle.has(b.id) },
+        between = floor !== undefined && !isUp(bottom) && isUp(top),
+        g = place(between ? whole : deck, { ...b, position: [b.position[0], 0, b.position[2]] }, LIFT_TURNS);
+      if (between) model.deckLift(g, { at: [0, 0], down: run.from > run.to, bottom: bottom - 1, floor: top - 1, ...look });
+      else model.lift(g, { at: [0, 0], bottom: bottom - 0.5, top: top + 0.5, ...look });
+      continue;
+    }
+    if (s.is === "belt") {
+      if (path && path.length > 1) model.belt(deck, path.map(([x, y, z]): Vec3 => [x, y + BELT_TOP, z]), style?.(b) ?? { mark: s.mark, moving: !moving.idle.has(b.id) }); // prettier-ignore
+      continue;
+    }
+    if (s.is === "pipe" && path?.length === 2) {
+      pipes.set(deck, [...(pipes.get(deck) ?? []), against?.(b) ? path.reverse() : path]);
+      continue;
+    }
+    if (s.is === "pipe") model.note("pipe", deck);
+    model.note(nameOf?.(b), deck);
+    const g = place(still.get(deck)!, b);
+    g.scale.set(...b.scale);
+    shape(model, deck, g, b, kind, moving, near);
+  }
+  for (const [g, list] of pipes) model.pipes(g, list, { arrows: true });
+  for (const g of still.values()) merge(g);
+  return { whole, low, up };
+}
+
+/** A group with the place and the direction of a building. */
+function place(parent: Group, { position, rotation }: Building, turns = 0) {
+  const g = new THREE.Group();
+  g.position.set(...position);
+  g.quaternion.set(...rotation);
+  parent.add(g);
+  return turns ? turned(g, { turns }) : g;
+}
+
+/** The two heights of a lift. At a floor hole, the game has one lift below it and one above. The model draws them as one, from the first of the two. */
+function through(first: Building, byId: Map<string, Building>) {
+  const startOf = (b: Building) => b.holes?.[0],
+    endOf = (b: Building) => b.holes?.[1],
+    lifts = [...byId.values()].filter((b) => b.top && b.holes),
+    before = startOf(first) && lifts.some((b) => endOf(b) === startOf(first));
+  if (before) return;
+  let last = first;
+  for (const seen = new Set([first]); endOf(last);) {
+    const next = lifts.find((b) => startOf(b) === endOf(last));
+    if (!next || seen.has(next)) break;
+    seen.add(next);
+    last = next;
+  }
+  return { from: first.position[1], to: last.position[1] + (last.top?.[1] ?? 4) };
+}

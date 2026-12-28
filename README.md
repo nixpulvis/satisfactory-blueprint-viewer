@@ -40,6 +40,21 @@ export async function open(file: File) {
 
 `readBlueprint` also takes the content of the `.sbpcfg` file, for the description. `countBuildings` and `countRecipes` make lists of what is in a blueprint, and `drawn.layers` has one group for each layer, so a page can hide the walls or the belts.
 
+### Draw many copies
+
+`drawCopy` draws a blueprint at a place in a larger model, such as a row of copies. If the blueprint has an upper floor, the viewer can move it away from the lower one (`decks` of a scene).
+
+```ts
+const flows = flowsOf(blueprint); // from satisfactory-blueprint-viewer/plan
+drawCopy(model, model.root, blueprint, {
+  at: [32, 0, 0],
+  style: (belt) => ({ mark: markFor(flows.get(belt.id) ?? 0), moving: true }),
+  against: (pipe) => (flows.get(pipe.id) ?? 0) < 0,
+});
+```
+
+`flowsOf` finds how much goes through each belt, lift and pipe in a minute, from the recipes and the clock speeds. `lanesOf` finds the belts and the pipes that go straight through a blueprint, and the place (`next`) where such a lane goes on to the next copy.
+
 ### Tell what a building is
 
 `createViewer` tells a page where the mouse is and where the person clicks or taps, `drawn.pick` finds the building there, and `describeBuilding` tells what it is.

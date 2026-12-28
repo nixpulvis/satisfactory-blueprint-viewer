@@ -42,23 +42,7 @@ interface Saved {
 }
 const { recipes, items, buildings } = data as unknown as { recipes: Record<string, string>; items: Record<string, string>; buildings: Record<string, Saved> };
 
-/** A place where a belt or a pipe joins a building, as the building sees it. */
-export interface Connector {
-  name: string;
-  pipe: boolean;
-  at: Vec3;
-  /** The direction out of the building. */
-  way: Vec3;
-}
-
-const isPipePart = ({ class: c }: Part) => c.includes("FGPipe"),
-  isPowerPart = ({ class: c }: Part) => c.endsWith(".FGPowerConnectionComponent");
-
-/** The places where belts and pipes join a type of building, measured in blueprints that the game saved. */
-export function connectorsOf(type: string): Connector[] {
-  const { ends = {}, parts = {} } = buildings[type] ?? {};
-  return Object.entries(ends).map(([name, [at, way]]) => ({ name, pipe: isPipePart(parts[name]), at, way }));
-}
+const isPowerPart = ({ class: c }: Part) => c.endsWith(".FGPowerConnectionComponent");
 
 /** The number of the icon of an item, by its class, such as Desc_IronPlate. It is for `icon` of a blueprint. */
 export const iconOf = (item: string): number | undefined => (icons as Record<string, number>)[item];
