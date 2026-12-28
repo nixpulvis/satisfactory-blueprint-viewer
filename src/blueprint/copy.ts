@@ -1,11 +1,12 @@
 // Draws a blueprint as one of many copies in a model: at a place, with two decks that the viewer can move apart, and with belts that show
 // what they carry there. drawBlueprint is for a page that shows a single file, with its layers.
-import { LIFT_TURNS, nearOf, shape } from "./draw.js";
+import { LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
 import { kindOf } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { placed, type Blueprint, type Building } from "./read.js";
+import { liftHead } from "../model/parts.js";
 import * as THREE from "three";
-import { MAT, box, merge, turned, type BeltStyle, type Group, type Model, type Vec3 } from "../model/index.js";
+import { MAT, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
 
 export interface CopyOptions {
   /** How to draw a belt or a lift. Without it, a belt has the mark of the file, and items if the machines use it. */
@@ -125,9 +126,16 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       const [bottom, top] = [run.from, run.to].sort((p, q) => p - q),
         look = style?.(b) ?? { mark: s.mark, moving: !moving.idle.has(b.id) },
         between = floor !== undefined && !isUp(bottom) && isUp(top),
-        g = place(between ? whole : deck, { ...b, position: [b.position[0], 0, b.position[2]] }, LIFT_TURNS);
-      if (between) model.deckLift(g, { at: [0, 0], down: run.from > run.to, bottom: bottom - 1, floor: top - 1, ...look });
-      else model.lift(g, { at: [0, 0], bottom: bottom - 0.5, top: top + 0.5, ...look });
+        g = place(between ? whole : deck, { ...b, position: [b.position[0], 0, b.position[2]] }, LIFT_TURNS),
+        // The first lift has the head at the start, and the last one has the head at the end.
+        heads = [...new Set([b, run.last])].flatMap((lift) => liftHeads(lift, look.mark ?? s.mark, near).map((head) => ({ lift, head }))),
+        // The lift ends in its head, or it goes on into the floor.
+        past = (end: LiftHead["end"]) => (heads.some(({ head }) => head.end === end) ? 0 : 0.5),
+        [from, to] = [bottom - past("bottom"), top + past("top")];
+      // Each head moves with its own deck.
+      for (const { lift, head } of heads) liftHead(place(still.get(between && head.end === "top" ? up : between ? low : deck)!, lift), head);
+      if (between) model.deckLift(g, { at: [0, 0], down: run.from > run.to, bottom: from - 0.1, floor: to - 1.1, ...look });
+      else model.lift(g, { at: [0, 0], bottom: from, top: to, ...look });
       continue;
     }
     if (s.is === "belt") {
@@ -158,7 +166,7 @@ function place(parent: Group, { position, rotation }: Building, turns = 0) {
   return turns ? turned(g, { turns }) : g;
 }
 
-/** The two heights of a lift. At a floor hole, the game has one lift below it and one above. The model draws them as one, from the first of the two. */
+/** The two heights of a lift, and its last part. At a floor hole, the game has one lift below it and one above. The model draws them as one, from the first of the two. */
 function through(first: Building, byId: Map<string, Building>) {
   const startOf = (b: Building) => b.holes?.[0],
     endOf = (b: Building) => b.holes?.[1],
@@ -172,5 +180,5 @@ function through(first: Building, byId: Map<string, Building>) {
     seen.add(next);
     last = next;
   }
-  return { from: first.position[1], to: last.position[1] + (last.top?.[1] ?? 4) };
+  return { last, from: first.position[1], to: last.position[1] + (last.top?.[1] ?? 4) };
 }

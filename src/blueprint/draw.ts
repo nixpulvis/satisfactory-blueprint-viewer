@@ -1,4 +1,4 @@
-import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, turned, type MaterialName, type Model, type Vec3 } from "../model/index.js";
+import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, turned, type LiftHead, type MaterialName, type Model, type Vec3 } from "../model/index.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
 import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape } from "./catalog.js";
@@ -58,11 +58,42 @@ function wayOf(b: Building, tubes: Building[]) {
 export interface Near {
   tubes: Building[];
   floors: Building[];
+  byId: Map<string, Building>;
+}
+
+/** The two heads of a lift, as the lift sees them. An end in a floor hole has none, because another lift goes on there. */
+export function liftHeads(b: Building, mark: number, { byId }: Near): LiftHead[] {
+  const top = V(b.top ?? [0, 4, 0]),
+    turn = new THREE.Quaternion(...(b.topTurn ?? [0, 0, 0, 1]));
+  return [new THREE.Vector3(), top].flatMap((at, i) => {
+    if (b.holes?.[i]) return [];
+    const way = new THREE.Vector3(1, 0, 0);
+    if (i) way.applyQuaternion(turn);
+    const to = b.ends?.find((e) => e.name === `ConveyorAny${i}`)?.to,
+      other = to && byId.get(to[0]);
+    return [{ at: at.toArray(), way: [way.x, way.z], end: at.y * 2 > top.y ? "top" : "bottom", reach: other && reachOf(b, at, way, other), mark }];
+  });
+}
+
+/** In the game, a lift joins a machine that is up to 3 m away. */
+const LONGEST_REACH = 3;
+/** How far it is from the axis of a lift to the side of what it joins. */
+function reachOf(b: Building, at: THREE.Vector3, way: THREE.Vector3, other: Building) {
+  const { shape: s } = kindOf(other.type),
+    [w, l] = s.is === "machine" || (s.is === "box" && !s.back) ? [s.w, s.l] : [];
+  if (!w || !l) return;
+  const turn = new THREE.Quaternion(...b.rotation),
+    back = new THREE.Quaternion(...other.rotation).invert(),
+    from = at.clone().applyQuaternion(turn).add(V(b.position)).sub(V(other.position)).applyQuaternion(back),
+    to = way.clone().applyQuaternion(turn).applyQuaternion(back),
+    alongX = Math.abs(to.x) > Math.abs(to.z);
+  return Math.min(LONGEST_REACH, Math.abs(alongX ? from.x : from.z) - (alongX ? w : l) / 2);
 }
 
 export const nearOf = (buildings: Building[]): Near => ({
   tubes: buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
   floors: buildings.filter((b) => kindOf(b.type).shape.is === "floor"),
+  byId: new Map(buildings.map((b) => [b.id, b])),
 });
 
 /** The floor that a hole is in: its middle, as the hole sees it, and how thick it is. */
@@ -119,7 +150,11 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
     case "lift": {
       // The start of a lift can be its top.
       const [a, e] = [0, b.top?.[1] ?? 4].sort((x, y) => x - y);
-      return model.lift(turned(g, { turns: LIFT_TURNS }), { at: [0, 0], bottom: a - 0.5, top: e + 0.5, mark: s.mark, moving: !moving.idle.has(b.id) });
+      const heads = liftHeads(b, s.mark, near),
+        // The lift ends in its head, or it goes on into the floor.
+        past = (end: LiftHead["end"]) => (heads.some((h) => h.end === end) ? 0 : 0.5);
+      for (const head of heads) parts.liftHead(g, head);
+      return model.lift(turned(g, { turns: LIFT_TURNS }), { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), mark: s.mark, moving: !moving.idle.has(b.id) });
     }
     case "belt":
       // The items on a belt are not a part of the group, because that group becomes one part.

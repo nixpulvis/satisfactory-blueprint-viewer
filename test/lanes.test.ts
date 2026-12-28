@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { drawCopy, upperFloor, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
 import { Model, type Vec3 } from "../src/model/index.js";
@@ -88,8 +89,14 @@ describe("drawCopy", () => {
   });
   it("draws the two lifts at a floor hole as one, which gets longer when the decks move apart", () => {
     const model = new Model(undefined as unknown as HTMLElement),
-      { up } = drawCopy(model, model.root, blueprint(upper), { nameOf: (b) => (b.type.includes("Passthrough") ? "hole" : undefined) });
-    expect(model.lifts.map(({ bottom, floor, down }) => ({ bottom, floor, down }))).toEqual([{ bottom: 1, floor: 12, down: false }]);
+      { low, up } = drawCopy(model, model.root, blueprint(upper.filter((b) => !b.type.startsWith("Constructor"))), {
+        nameOf: (b) => (b.type.includes("Passthrough") ? "hole" : undefined),
+      });
+    expect(model.lifts.map(({ bottom, floor, down }) => ({ bottom, floor, down }))).toEqual([{ bottom: 1.9, floor: 11.9, down: false }]);
+    // The heads go with their decks: one at 2 m and one at 13 m.
+    const heights = (deck: THREE.Object3D) => new THREE.Box3().setFromObject(deck);
+    expect(heights(low).max.y).toBeCloseTo(3);
+    expect(heights(up).max.y).toBeCloseTo(14);
     expect(model.parts.filter(([name]) => name === "hole").map(([, group]) => group)).toEqual([up]);
   });
   it("gives each belt the style of the page", () => {

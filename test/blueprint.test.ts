@@ -177,6 +177,31 @@ describe("drawBlueprint", () => {
     expect(both[0][2]).toBeCloseTo(-20, 0);
   });
 
+  it("draws the heads of a lift up to what they join, and none in a floor hole", () => {
+    const draw = (...buildings: Partial<Building>[]) => {
+        const plates: number[] = [],
+          model = { root: new THREE.Group(), lift: (_: unknown, { bottom, top }: { bottom: number; top: number }) => plates.push(bottom, top) },
+          all = buildings.map((b, i) => ({ id: String(i), position: [0, 1, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as Building);
+        return { plates, ...drawBlueprint(model as unknown as Model, { buildings: all } as Parameters<typeof drawBlueprint>[1]) };
+      },
+      // The mouth at the start is along +x, and the one at the end is along -z.
+      lift: Partial<Building> = { type: "ConveyorLiftMk1", top: [0, 8, 0], topTurn: [0, half, 0, half] },
+      down = new THREE.Vector3(0, -1, 0),
+      above = new THREE.Ray(new THREE.Vector3(2.2, 50, 0), down);
+    const alone = draw(lift);
+    expect([alone.size.min.y, alone.size.max.y, alone.plates]).toEqual([0, 10, [0, 8]]);
+    expect(alone.size.max.x).toBeCloseTo(1.08);
+    expect(alone.size.min.z).toBeCloseTo(-1.08);
+    expect(alone.pick(above)).toBeUndefined();
+
+    const hole = draw({ ...lift, holes: [undefined, "hole"] });
+    expect([hole.size.max.y, hole.plates]).toEqual([2, [0, 8.5]]);
+
+    // The side of the splitter is 2.5 m from the axis of the lift.
+    const joined = draw({ ...lift, ends: [{ name: "ConveyorAny0", pipe: false, to: ["1", "Input1"] }] }, { type: "ConveyorAttachmentSplitter", position: [4.5, 1, 0] });
+    expect(joined.pick(above)?.type).toBe("ConveyorLiftMk1");
+  });
+
   it("puts a wall outlet and a wall light in front of the wall", () => {
     for (const type of ["PowerPoleWall", "FloodlightWall"]) expect(space({ type })[0][0]).toBeGreaterThanOrEqual(-0.11);
   });

@@ -1,8 +1,8 @@
 // The buildings and the parts of the game that are not machines: generators, stations, tubes, signs, rails, lamps and more.
 // Each function adds one part to a group. The sizes are in meters, and y is up.
 import * as THREE from "three";
-import { LINE, MAT, signMaterial } from "./materials.js";
-import { ORIGIN, beam, box, cylinder, chain, drum, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
+import { LINE, MAT, beltMaterial, signMaterial } from "./materials.js";
+import { ORIGIN, beam, box, cylinder, chain, drum, extrude, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
 
 type Place = Pick<Turned, "at">;
 /** A direction on the ground: 0 is +x, 1 is +z, 2 is -x and 3 is -z. */
@@ -16,6 +16,36 @@ export function pipelineJunction(group: Group, { at = ORIGIN }: Place = {}) {
 /** A splitter or a merger, which have the same shape. */
 export function splitter(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   box(group, { size: [4, 2, 4], at: [x, y + 1, z], material: MAT.splitter, edges: true });
+}
+
+/** Half the size of the head of a lift, which is a cube of 2 m. */
+const LIFT_HEAD = 1;
+/** The head of a conveyor lift, at its top or at its bottom. Items go in or out through its mouth. */
+export interface LiftHead {
+  /** The place on the axis of the lift where a belt joins it. */
+  at: Vec3;
+  /** The direction out of the mouth. */
+  way: Vec2;
+  end: "top" | "bottom";
+  /** How far the mouth reaches from the axis, up to the machine that the lift joins. */
+  reach?: number;
+  mark?: number;
+}
+/** Draw the head of a lift. Its corner at the back is cut, as in the game. */
+export function liftHead(group: Group, { at, way: [dx, dz], end, reach = LIFT_HEAD, mark = 1 }: LiftHead) {
+  const h = turned(group, { at, turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
+    r = LIFT_HEAD,
+    up = end === "top" ? 1 : -1,
+    corners: [number, number][] = [
+      [r, -r],
+      [r, r],
+      [-r / 4, r],
+      [-r, r / 4],
+      [-r, -r],
+    ],
+    far = Math.max(reach, r + 0.08);
+  extrude(h, { corners: corners.map(([x, y]) => [x, up * y]), width: 2 * r, material: beltMaterial(mark), edges: true });
+  box(h, { size: [far - r, 1.5, 1.5], at: [(far + r) / 2, 0, 0], material: MAT.dark });
 }
 
 /** A coal generator, 10 x 26 m. The two ports are on the front, 11 m from the center. */
