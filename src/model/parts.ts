@@ -51,7 +51,8 @@ export function coalGenerator(group: Group, { at, turns }: Turned = {}) {
   box(h, { size: [8, 3.8, 11], at: [0, 2.9, 7.6], material: MAT.generator, edges: true });
   drum(h, { radius: 1.3, bottom: 9, top: 31.4, at: [2.8, -8.75], material: MAT.generator });
   drum(h, { radius: 1.45, bottom: 31.4, top: 32, at: [2.8, -8.75], material: MAT.dark });
-  [-2, 2].forEach((k) => box(h, { size: [2.4, 2.4, 0.4], at: [k, 1.6, -12.5], material: MAT.dark }));
+  // The belt at +2 and the pipe at -2 go into the low end. The power line joins the high end. A save shows it.
+  [-2, 2].forEach((k) => box(h, { size: [2.4, 2.4, 0.4], at: [k, 1.6, 13.1], material: MAT.dark }));
 }
 
 /** A fuel generator, 20 x 20 m with cut corners. The one port is on the front. */
@@ -185,8 +186,15 @@ export function hypertubeRegulator(group: Group, { at: [x, y, z] = ORIGIN, axis 
   group.add(h);
 }
 
+/** The openings of the junction with three equal ways, 120 degrees apart. */
+export const THREE_WAYS: Vec3[] = [
+  [0, 0, 1],
+  [0.87, 0, -0.5],
+  [-0.87, 0, -0.5],
+];
+
 /** A branch or a junction: one short, thick tube for each opening. */
-export function hypertubeJunction(group: Group, { at: [x, y, z] = ORIGIN, openings }: Place & { openings: Vec3[] }) {
+export function hypertubeJunction(group: Group, { at: [x, y, z] = ORIGIN, openings = THREE_WAYS }: Place & { openings?: Vec3[] } = {}) {
   const o = new THREE.Mesh(new THREE.SphereGeometry(1.2, 18, 12), MAT.orange);
   o.position.set(x, y, z);
   group.add(o);
@@ -233,7 +241,7 @@ export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: P
 
 export function sign(group: Group, { at: [x, y, z] = ORIGIN, width, height, text, facing = "x" }: Place & { width: number; height: number; text: string; facing?: "x" | "z" }) {
   const across = facing === "x",
-    front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMaterial(text));
+    front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMaterial(text, width / height));
   if (across) front.rotation.y = Math.PI / 2;
   front.position.set(x + (across ? 0.13 : 0), y, z + (across ? 0 : 0.13));
   group.add(front);
@@ -277,7 +285,7 @@ export function railway(group: Group, { points }: { points: Vec3[] }) {
 }
 
 /** A train station or a platform, 16 m along the track and 34 m across. The openings are on the back. */
-export function trainPlatform(group: Group, { at, turns, kind }: Turned & { kind: "station" | "item" | "fluid" }) {
+export function trainPlatform(group: Group, { at, turns, kind = "station" }: Turned & { kind?: "station" | "item" | "fluid" } = {}) {
   const h = turned(group, { at, turns }),
     st = kind === "station";
   railway(h, {
@@ -377,7 +385,7 @@ export function trainCar(group: Group, { at: [x, y, z] = ORIGIN, engine = false 
  * A signal on a joint. dir is the direction of the train, in quarter turns from x to z. The signal stands on the right side of the track.
  * A block signal has one light, and a path signal has two.
  */
-export function trainSignal(group: Group, { at: [x, y, z] = ORIGIN, kind, direction = 0 }: Place & { kind: "block" | "path"; direction?: Direction }) {
+export function trainSignal(group: Group, { at: [x, y, z] = ORIGIN, kind = "block", direction = 0 }: Place & { kind?: "block" | "path"; direction?: Direction } = {}) {
   const X = x + [0, -3.4, 0, 3.4][direction],
     Z = z + [3.4, 0, -3.4, 0][direction];
   box(group, { size: [0.35, 6, 0.35], at: [X, y + 3, Z], material: MAT.post });

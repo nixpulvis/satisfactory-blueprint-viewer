@@ -76,6 +76,8 @@
   "Build_FrackingSmasher": 22,
   "Build_Gate_Automated_8x4": 446,
   "Build_GeneratorBiomass": 13,
+  "Build_GeneratorCoal": 67,
+  "Build_GeneratorFuel": 95,
   "Build_GeneratorGeoThermal": 114,
   "Build_GeneratorIntegratedBiomass": 13,
   "Build_GeneratorNuclear": 108,

@@ -159,6 +159,23 @@ describe("writeBlueprint", () => {
     expect(now).toMatchObject({ description: "A test.", color: "#6db0ff", designer: [4, 4, 4] });
   });
 
+  it("writes a hypertube on two supports", () => {
+    const path: Building["path"] = [
+        [0, 0, 0],
+        [24, 0, 0],
+      ],
+      now = again(
+        blueprint(
+          building("one", "PipeHyperSupport", { position: [4, 4.5, 4], length: 1.75 }),
+          building("two", "PipeHyperSupport", { position: [28, 4.5, 4], length: 1.75 }),
+          building("tube", "PipeHyper", { position: [4, 6.25, 4], path }),
+        ),
+      );
+    expect(now.buildings.map((b) => b.type)).toEqual(["PipeHyperSupport", "PipeHyperSupport", "PipeHyper"]);
+    expect(now.buildings[0]).toMatchObject({ position: [4, 4.5, 4], length: 1.75, paint: "Slot17" });
+    expect(now.buildings[2].path).toEqual(path);
+  });
+
   it("gives each slot of a machine its item, and room for a fluid", () => {
     const { sbp, sbpcfg } = writeBlueprint(blueprint(building("r", "OilRefinery", { recipeClass: "Recipe_Plastic" }))),
       { objects } = parse(sbp.buffer, sbpcfg.buffer),
@@ -268,5 +285,95 @@ describe("iconOf", () => {
     expect(Object.fromEntries(Object.keys(paints).map((t) => [t, usualPaint(t)]))).toEqual(paints);
     const [floor, chosen] = again(blueprint(building("a", "Foundation_8x1_01"), building("b", "Foundation_8x1_01", { position: [8, 1, 0], paint: "Concrete" }))).buildings;
     expect([floor.paint, chosen.paint]).toEqual(["Slot16", "Concrete"]);
+  });
+});
+
+describe("railways, stations and hypertubes", () => {
+  const track = (id: string, x: number, more: Partial<Building> = {}) => building(id, "RailroadTrack", { position: [x, 1, 0], path: [[0, 0, 0], [20, 0, 0]], ...more }); // prettier-ignore
+  const objects = (...buildings: Building[]) => {
+      const { sbp, sbpcfg } = writeBlueprint(blueprint(...buildings));
+      return Parser.ParseBlueprintFiles("x", sbp.buffer, sbpcfg.buffer).objects;
+    },
+    // What a property names, without the numbers of the buildings.
+    refs = (p: unknown) => {
+      const { value, values } = p as { value?: { pathName: string }; values?: { pathName: string }[] };
+      return (values ?? [value!]).map((r) => r.pathName.replace(/.*Build_|_C_\d+/g, ""));
+    };
+
+  it("joins a track to more than one other track, with a switch", () => {
+    const list = objects(
+        track("a", 0, { ends: ["b", "c"].map((id) => ({ name: "TrackConnection1", pipe: false, to: [id, "TrackConnection0"] })) }),
+        track("b", 20),
+        track("c", 20),
+        building("s", "RailroadSwitchControl", { position: [20, 1, 0], ends: [{ name: "ControlledConnection", pipe: false, to: ["a", "TrackConnection1"] }] }),
+      ),
+      joined = list.flatMap((o) => (o.properties.mConnectedComponents ? [refs(o.properties.mConnectedComponents)] : []));
+    expect(joined).toEqual([["RailroadTrack.TrackConnection0", "RailroadTrack.TrackConnection0"], ["RailroadTrack.TrackConnection1"], ["RailroadTrack.TrackConnection1"]]);
+    expect(refs(list.find((o) => o.properties.mControlledConnections)!.properties.mControlledConnections)).toEqual(["RailroadTrack.TrackConnection1"]);
+  });
+
+  it("writes the two tracks at a signal", () => {
+    const signal = objects(
+      track("a", 0, { ends: [{ name: "TrackConnection1", pipe: false, to: ["b", "TrackConnection0"] }] }),
+      track("b", 20),
+      building("s", "RailroadBlockSignal", {
+        position: [20, 1, 0],
+        ends: [
+          { name: "GuardedConnection", pipe: false, to: ["a", "TrackConnection1"] },
+          { name: "ObservedConnection", pipe: false, to: ["b", "TrackConnection0"] },
+        ],
+      }),
+    ).find((o) => o.typePath.includes("Signal"))!;
+    expect(refs(signal.properties.mGuardedConnections)).toEqual(["RailroadTrack.TrackConnection1"]);
+    expect(refs(signal.properties.mObservedConnections)).toEqual(["RailroadTrack.TrackConnection0"]);
+  });
+
+  it("gives a platform its own track and the next platform", () => {
+    const platform = (id: string, type: string, more: Partial<Building> = {}, ends: Building["ends"] = []) =>
+        building(id, type, {
+          ...more,
+          ends: [...[0, 1].map((i) => ({ name: `PlatformConnection${i}`, pipe: false, to: [`${id} track`, `TrackConnection${i}`] as [string, string] })), ...ends],
+        }),
+      list = objects(
+        platform("station", "TrainStation", {}, [{ name: "PlatformConnection0", pipe: false, to: ["freight", "PlatformConnection0"] }]),
+        platform("freight", "TrainDockingStation", { reversed: true }),
+        ...["station", "freight"].map((id) => ({ ...track(`${id} track`, 0), type: "RailroadTrackIntegrated" })),
+      ),
+      station = list.find((o) => o.typePath.includes("Build_TrainStation"))!,
+      end = list.find((o) => o.instanceName === `${station.instanceName}.PlatformConnection0`)!;
+    expect(refs(station.properties.mRailroadTrack)).toEqual(["RailroadTrackIntegrated"]);
+    expect(refs(end.properties.mRailroadTrackConnection)).toEqual(["RailroadTrackIntegrated.TrackConnection0"]);
+    expect(refs(end.properties.mConnectedTo)).toEqual(["TrainDockingStation.PlatformConnection0"]);
+    expect(list.filter((o) => o.properties.mIsOrientationReversed)).toHaveLength(1);
+  });
+
+  it("writes the rules of a Smart Splitter", () => {
+    const rules: Building["rules"] = [
+      { output: "Output1", rule: "any" },
+      { output: "Output2", rule: "overflow" },
+      { output: "Output3", rule: "item", item: "Desc_IronPlate" },
+    ];
+    expect(again(blueprint(building("s", "ConveyorAttachmentSplitterSmart", { rules }))).buildings[0].rules).toEqual(rules);
+  });
+
+  it("does not give a new generator the clock speed of the measured one", () => {
+    expect(again(blueprint(building("g", "GeneratorFuel"))).buildings[0].clock ?? 1).toBe(1);
+  });
+
+  it("knows a shape for each of them", () => {
+    const types = [
+      "PipeHyperStart",
+      "HyperTubeJunction",
+      "HypertubeTJunction",
+      "IndustrialTank",
+      "CentralStorage",
+      "Mam",
+      "Workshop",
+      "ResourceSinkShop",
+      "LargeFan",
+      "Stair_Concrete_8x4",
+    ];
+    expect(types.filter((t) => !canWrite(t))).toEqual([]);
+    expect(types.filter((t) => kindOf(t).unknown)).toEqual([]);
   });
 });
