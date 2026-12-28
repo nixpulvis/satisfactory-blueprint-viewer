@@ -15,48 +15,35 @@ export interface BeltPort {
   priority?: number;
 }
 
-/** The thickness of the plate on the top and of the signs on it. */
-const PLATE = 0.06,
-  SIGN = 0.06;
+/** The thickness of the signs on the top. */
+const SIGN = 0.04;
 
-/** Draw the sign of one port. An arrow shows the way of the items, and what is behind it shows the setting. */
+/** Draw the sign of one port: a small arrow that shows the way of the items, with the setting behind it. An output that lets nothing through has none. */
 function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: BeltPort, y: number) {
+  if (out && rules.every((rule) => rule === "none")) return;
   // The port is at +x of this group.
   const g = turned(group, { at: [0, y, 0], turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
     flat = turned(g),
-    has = (rule: SplitterRule) => rules.includes(rule),
-    overflow = out && has("overflow"),
-    closed = out && rules.every((rule) => rule === "none"),
-    material = !out ? MAT.orange : overflow ? MAT.overflow : closed ? MAT.concrete : MAT.steel,
-    bar = (x: number, width: number, length: number, z = 0) => box(g, { size: [width, SIGN, length], at: [x, 0, z], material }),
-    arrow = (base: number, tip: number) => extrude(flat, { corners: [[base, -0.7], [tip, 0], [base, 0.7]], width: SIGN, material }); // prettier-ignore
+    overflow = out && rules.includes("overflow"),
+    material = overflow ? MAT.overflow : out ? MAT.steel : MAT.dark,
+    bar = (x: number, width: number, length: number) => box(g, { size: [width, SIGN, length], at: [x, 0, 0], material }),
+    arrow = (base: number, tip: number) => extrude(flat, { corners: [[base, -0.35], [tip, 0], [base, 0.35]], width: SIGN, material }); // prettier-ignore
   flat.rotation.x = -Math.PI / 2;
-  if (closed) return bar(1.4, 0.2, 1.4);
-  if (overflow) {
-    arrow(0.95, 1.35);
-    arrow(1.4, 1.8);
-  } else if (out) arrow(1, 1.8);
-  else arrow(1.8, 1);
+  if (out) arrow(1.3, 1.75);
+  else arrow(1.75, 1.3);
+  if (overflow) arrow(0.9, 1.35);
   // The game shows a priority with one to three lines too.
-  if (!out) for (let i = 0; i <= (priority ?? -1); i++) bar(0.85 - i * 0.18, 0.1, 0.8);
-  // One item is a full square, as the items on the belts, and the rest of the items is an open one.
-  else if (has("item")) bar(0.68, 0.4, 0.4);
-  else if (has("undefined")) {
-    for (const k of [-1, 1]) {
-      bar(0.68 + k * 0.16, 0.08, 0.4);
-      bar(0.68, 0.4, 0.08, k * 0.16);
-    }
-  }
+  if (!out) for (let i = 0; i <= (priority ?? -1); i++) bar(1.15 - i * 0.16, 0.07, 0.5);
+  // A square for an item, as on the belts.
+  else if (rules.includes("item")) bar(overflow ? 0.7 : 1.1, 0.24, 0.24);
 }
 
 /** A splitter or a merger, which have the same shape. Its ports get an arrow each. With them it is still 2 m high, so that another one fits on it. */
 export function splitter(group: Group, { at: [x, y, z] = ORIGIN, ports = [] }: Pick<Turned, "at"> & { ports?: BeltPort[] } = {}) {
-  const body = 2 - (ports.length ? PLATE + SIGN : 0);
+  const body = 2 - (ports.length ? SIGN : 0),
+    top = turned(group, { at: [x, y + body, z] });
   box(group, { size: [4, body, 4], at: [x, y + body / 2, z], material: MAT.splitter, edges: true });
-  if (!ports.length) return;
-  const top = turned(group, { at: [x, y + body, z] });
-  box(top, { size: [3.7, PLATE, 3.7], at: [0, PLATE / 2, 0], material: MAT.dark });
-  for (const port of ports) sign(top, port, PLATE + SIGN / 2);
+  for (const port of ports) sign(top, port, SIGN / 2);
 }
 
 /** A belt that can go to a splitter, away from it or through it, in the direction of its items. */

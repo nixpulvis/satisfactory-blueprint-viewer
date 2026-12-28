@@ -31,7 +31,7 @@ export const MAT = {
   /** Splitters and mergers. */
   splitter: flat(0xffd45e),
   /** The sign of an output that takes only what the others leave over. */
-  overflow: flat(0x5cc8ff),
+  overflow: flat(0x2f7fd6),
   /** Power poles and wall outlets. */
   power: flat(0x6fcf7f),
   dark: flat(0x2b2c31),
