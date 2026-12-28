@@ -179,7 +179,7 @@ The buildings that are not machines are in `src/model/parts.ts`, and the basic s
 
 `src/blueprint/catalog.ts` says which shape each building has. A building that is not there appears as a box with `guess: true`. One line in `KNOWN` fixes that.
 
-`src/blueprint/power.ts` has the places where a power line can join each building. A black disc shows each one. `tools/joints.mjs` measures them in blueprints that the game saved.
+`src/blueprint/power.ts` has the places where a power line can join each building. A black disc shows each one, or a black insulator on a bracket where the simple shape does not reach the real place. `crossings()` of a drawn blueprint finds the power lines that go through a building. `tools/joints.mjs` measures them in blueprints that the game saved.
 
 The names and the sizes in `src/blueprint/data` come from the documentation file of game Update 8. Newer buildings are in `catalog.ts`.
 

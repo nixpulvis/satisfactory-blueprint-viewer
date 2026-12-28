@@ -422,6 +422,8 @@ export function streetLight(group: Group, { at: [x, y, z] = ORIGIN, direction = 
   beam(group, { from: at(0, 0), to: at(0, 7.9), width: 0.4, material: MAT.post });
   beam(group, { from: at(0, 7.8), to: at(-1.6, 9.4), width: 0.4, material: MAT.post });
   beam(group, { from: at(-1.6, 9.4), to: at(6, 10.3), width: 0.35, material: MAT.post });
+  // The insulator where the power lines join it.
+  cylinder(group, { radius: 0.3, height: 0.7, at: at(-1.85, 9.3), material: MAT.dark });
   box(group, { size: [a ? 1.3 : 0.7, 0.35, a ? 0.7 : 1.3], at: at(6.4, 10.2), material: MAT.light });
 }
 
@@ -433,9 +435,12 @@ export function floodlight(group: Group, { at: [x, y, z] = ORIGIN }: Place = {})
   box(group, { size: [7.2, 0.12, 2.9], at: [x, y - 0.66, z + 3.3], material: MAT.light });
 }
 
+/** A power pole. height is the top of the black insulator, where the power lines end. They hang down from there beside its small plate. */
 export function powerPole(group: Group, { at: [x, y, z] = ORIGIN, height }: Place & { height: number }) {
-  box(group, { size: [0.4, height, 0.4], at: [x, y + height / 2, z], material: MAT.power });
-  box(group, { size: [1.4, 0.35, 1.4], at: [x, y + height, z], material: MAT.power });
+  const foot = height - 0.9;
+  box(group, { size: [0.4, foot, 0.4], at: [x, y + foot / 2, z], material: MAT.power });
+  box(group, { size: [1, 0.3, 1], at: [x, y + height - 0.75, z], material: MAT.power });
+  cylinder(group, { radius: 0.32, height: 0.6, at: [x, y + height - 0.3, z], material: MAT.dark });
 }
 
 /** A wall outlet. d is the axis that it points along. */
@@ -448,13 +453,18 @@ export interface Wire {
   to: Vec3;
   radius?: number;
 }
-/** The shape of a power line that hangs between two places, or nothing if they are at the same place. */
-export function wireShape({ from, to, radius = 0.08 }: Wire): THREE.TubeGeometry | undefined {
+/** The curve of a power line that hangs between two places. */
+export function wireCurve({ from, to }: Pick<Wire, "from" | "to">) {
   const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)],
     middle = a.clone().add(b).divideScalar(2);
-  if (a.distanceTo(b) < 0.01) return;
   middle.y -= Math.min(3, Math.hypot(b.x - a.x, b.z - a.z) * 0.08);
-  return new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, middle, b), 12, radius, 5);
+  return new THREE.QuadraticBezierCurve3(a, middle, b);
+}
+/** The shape of a power line that hangs between two places, or nothing if they are at the same place. */
+export function wireShape({ from, to, radius = 0.08 }: Wire): THREE.TubeGeometry | undefined {
+  const curve = wireCurve({ from, to });
+  if (curve.v0.distanceTo(curve.v2) < 0.01) return;
+  return new THREE.TubeGeometry(curve, 12, radius, 5);
 }
 export function wire(group: Group, options: Wire) {
   const shape = wireShape(options);

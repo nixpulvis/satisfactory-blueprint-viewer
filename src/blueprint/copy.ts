@@ -92,7 +92,7 @@ function slabs(floors: Building[]) {
 }
 
 /** The sockets of each type of building. They take a while to find, and a page can draw hundreds of copies. */
-const SOCKETS = new Map<string, THREE.Mesh>();
+const SOCKETS = new Map<string, THREE.Object3D>();
 function socketOf(g: Group, type: string, joint: THREE.Vector3) {
   const key = [type, ...joint.toArray().map((v) => v.toFixed(2)), ...g.scale.toArray()].join();
   if (!SOCKETS.has(key)) {

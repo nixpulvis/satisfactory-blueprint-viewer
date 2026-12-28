@@ -144,7 +144,8 @@ const KNOWN: Record<string, Partial<Kind>> = {
     [-3.8, 9, -6, 3.8, 10.2, 0, "orange"],
     [-2.6, 1, 0, 2.6, 4, 6.6, "steel"],
   ]),
-  HadronCollider: box(24, 38, 32, "slate"),
+  // Its long side is along x: the wires in saved blueprints join it 18 m from its middle there.
+  HadronCollider: box(38, 24, 32, "slate"),
   Converter: { name: "Converter", ...box(16, 16, 18, "slate") },
   QuantumEncoder: { name: "Quantum Encoder", ...box(22, 48, 17, "slate") },
   GeneratorCoal: part("coalGenerator", "power"),
@@ -153,6 +154,10 @@ const KNOWN: Record<string, Partial<Kind>> = {
   GeneratorBiomass: box(8, 8, 7, "generator", "power"),
   GeneratorNuclear: box(36, 43, 49, "generator", "power"),
   PowerStorageMk1: box(6, 6, 12, "power", "power"),
+  // The sizes are from the wiki, and the directions from the wires in saved blueprints.
+  TrainStation: { name: "Train Station", ...box(16, 34, 20, "slate") },
+  TruckStation: { name: "Truck Station", ...box(16, 22, 12, "slate") },
+  DroneStation: { name: "Drone Port", ...box(24, 24, 15, "slate") },
   StorageContainerMk1: box(5, 10, 4, "orange"),
   StorageContainerMk2: part("industrialContainer", "machines"),
   StoragePlayer: box(1, 2, 1, "orange"),
@@ -200,12 +205,22 @@ const KNOWN: Record<string, Partial<Kind>> = {
   PowerPoleMk3: { layer: "power", shape: { is: "pole", h: 8.9 } },
   PowerTower: { name: "Power Tower", layer: "power", shape: { is: "pole", h: 26 } },
   PowerTowerPlatform: { name: "Power Tower Platform", layer: "power", shape: { is: "pole", h: 26 } },
-  PowerSwitch: box(1, 1, 2, "power", "power"),
-  PriorityPowerSwitch: box(1, 1, 2, "power", "power"),
-  LightsControlPanel: box(1, 1, 2, "dark", "power"),
+  PowerSwitch: box(2, 1, 3, "power", "power"),
+  PriorityPowerSwitch: box(2, 1, 3, "power", "power"),
+  LightsControlPanel: box(2, 1, 3, "dark", "power"),
   // Its light goes to +z.
   StreetLight: part("streetLight", "other", { direction: 1 }),
-  FloodlightPole: { layer: "other", shape: { is: "pole", h: 24 } },
+  FloodlightPole: {
+    layer: "other",
+    shape: {
+      is: "blocks",
+      h: 24,
+      list: [
+        [-0.2, 0, -0.2, 0.2, 23.8, 0.2, "power"],
+        [-0.7, 23.8, -0.7, 0.7, 24.2, 0.7, "power"],
+      ],
+    },
+  },
   FloodlightWall: { layer: "other", shape: { is: "part", name: "floodlight", turn: 1 } },
   CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), guess: true },
   Ladder: box(0.2, 0.8, 2, "orange", "other"),

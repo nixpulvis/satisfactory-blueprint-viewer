@@ -228,7 +228,12 @@ export interface Drawn {
   pick(ray: THREE.Ray): Building | undefined;
   /** Mark the building that a person points at, or the one that they chose. Without a building, the mark goes away. */
   mark(how: "hover" | "chosen", building?: Building): void;
+  /** The power lines that go through a building, each with the first building that is in its way. */
+  crossings(): { wire: Building; building: Building }[];
 }
+
+/** The end of a power line is in the connector of its building, thus this much of it does not count as a crossing. */
+const IN_CONNECTOR = 0.6;
 
 /** Draw a blueprint in a model. */
 export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
@@ -287,9 +292,9 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
   for (const { parts } of solids) for (const o of parts) o.updateWorldMatrix(true, false);
 
   const caster = new THREE.Raycaster();
-  caster.far = Infinity;
   const pick = (ray: THREE.Ray) => {
     caster.ray.copy(ray);
+    caster.far = Infinity;
     const hits = solids
       .filter((s) => layers[s.layer]!.visible)
       .flatMap((s) => {
@@ -325,7 +330,30 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
       }
     model.root.add(g);
   };
-  return { layers, size, pick, mark };
+
+  const crossings: Drawn["crossings"] = () =>
+    [...power.ends].flatMap(([wire, ends]) => {
+      const [from, to] = ends.map((p) => p.toArray()),
+        points = parts.wireCurve({ from, to }).getPoints(40),
+        near = new THREE.Box3().setFromPoints(points),
+        others = solids.filter((s) => !s.building.wire).map((s) => ({ ...s, parts: s.parts.filter((o) => near.intersectsBox(new THREE.Box3().setFromObject(o))) })),
+        // Both ways, because a line can start in a building and come out of it.
+        steps = points.slice(1).flatMap((p, i) => [
+          [points[i], p],
+          [p, points[i]],
+        ]);
+      for (const [a, b] of steps) {
+        caster.set(a, b.clone().sub(a).normalize());
+        caster.far = a.distanceTo(b);
+        for (const { building, parts } of others) {
+          const joint = ends[wire.wire!.indexOf(building.id)],
+            [hit] = caster.intersectObjects(parts, false).filter(({ point }) => !joint || point.distanceTo(joint) > IN_CONNECTOR);
+          if (hit) return [{ wire, building }];
+        }
+      }
+      return [];
+    });
+  return { layers, size, pick, mark, crossings };
 }
 
 /** The buildings of a blueprint in groups, for a list: the name, how many, the layer, and if this package only guesses their shape. */
