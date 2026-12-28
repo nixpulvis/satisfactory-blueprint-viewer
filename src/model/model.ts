@@ -5,8 +5,9 @@ import { pipelineJunction, wireShape } from "./parts.js";
 import { junctionsOf, straightPipe } from "./pipes.js";
 import { box, chain, ribbon, type Group, type Vec2, type Vec3 } from "./shapes.js";
 
+const ITEM_HEIGHT = 0.7;
 /** The shape of the items on a belt. All models share it, thus nothing may dispose it. */
-export const itemShape = new THREE.BoxGeometry(0.9, 0.7, 0.9);
+export const itemShape = new THREE.BoxGeometry(0.9, ITEM_HEIGHT, 0.9);
 const PLACE = new THREE.Matrix4();
 /** A belt with items: how far each point is from its start, its length, and the number of items. */
 interface Track {
@@ -40,6 +41,17 @@ export interface Lift extends BeltStyle {
   at: Vec2;
   bottom: number;
   top: number;
+  /** The items go down. */
+  down?: boolean;
+}
+
+/** The way of the items in a lift, as `flow` takes it. An item stays between the two ends. */
+export function liftPath({ at: [x, z], bottom, top, down }: Lift): Vec3[] {
+  const path: Vec3[] = [
+    [x, bottom, z],
+    [x, top - ITEM_HEIGHT, z],
+  ];
+  return down ? path.reverse() : path;
 }
 
 /** A lift that ends on the upper deck. Its top moves with that deck. */
@@ -163,7 +175,7 @@ export class Model {
     group.add(g);
   }
 
-  /** The items of many belts as one part, which is much faster to draw than one part for each item. most is the limit for all belts together. */
+  /** The items of many belts or lifts as one part, which is much faster to draw than one part for each item. most is the limit for all belts together. */
   flow(group: Group, paths: Vec3[][], most = 2000) {
     const belts = paths.filter((p) => p.length > 1).map(trackOf),
       all = belts.reduce((sum, b) => sum + b.n, 0),
@@ -178,7 +190,24 @@ export class Model {
     // The items move, thus the space that they took at first says nothing.
     o.frustumCulled = false;
     group.add(o);
-    this.items.push({ o, paths, belts });
+    const items = { o, paths, belts };
+    this.items.push(items);
+    // The size of the model needs the places of the items before the first picture.
+    this.moveItems(items, 0);
+  }
+
+  private moveItems({ o, belts }: Model["items"][number], time: number) {
+    let k = 0;
+    for (const { path, far, length, n } of belts)
+      for (let j = 0; j < n; j++) {
+        const s = ((j / n + (time * 3) / length) % 1) * length;
+        let i = 1;
+        while (i < far.length - 1 && far[i] < s) i++;
+        const u = (s - far[i - 1]) / (far[i] - far[i - 1] || 1),
+          [a, b] = [path[i - 1], path[i]];
+        o.setMatrixAt(k++, PLACE.makeTranslation(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + ITEM_HEIGHT / 2, a[2] + (b[2] - a[2]) * u));
+      }
+    o.instanceMatrix.needsUpdate = true;
   }
 
   /** A lift to the upper deck. It gets longer when the decks move apart. */
@@ -214,19 +243,16 @@ export class Model {
   }
 
   /** A lift that does not change. */
-  lift(group: Group, { at: [x, z], bottom, top, ...style }: Lift) {
-    this.noteBelt(group, style);
-    const m = beltMaterial(style.mark ?? 1);
+  lift(group: Group, lift: Lift) {
+    const {
+      at: [x, z],
+      bottom,
+      top,
+    } = lift;
+    this.noteBelt(group, lift);
+    const m = beltMaterial(lift.mark ?? 1);
     [-0.85, 0.85].forEach((k) => box(group, { size: [0.25, top - bottom, 1.8], at: [x + k, (top + bottom) / 2, z], material: m }));
-    if (!style.moving) return;
-    for (let k = 0; k < 2; k++) {
-      const y = bottom + 1.5 + k * 2.2;
-      // A short lift, such as one above a floor hole, has room for only one item.
-      if (y > top - 0.3) break;
-      const o = new THREE.Mesh(itemShape, MAT.item);
-      o.position.set(x, y, z);
-      group.add(o);
-    }
+    if (lift.moving) this.flow(group, [liftPath(lift)]);
   }
 
   /** A person that rides through a tube. once is true if the person does not come back. */
@@ -316,18 +342,6 @@ export class Model {
       r.o.lookAt(r.o.position.clone().add(r.path.getTangentAt(u)));
       r.o.visible = w > 0 && w < 1;
     });
-    for (const { o, belts } of this.items) {
-      let k = 0;
-      for (const { path, far, length, n } of belts)
-        for (let j = 0; j < n; j++) {
-          const s = ((j / n + (time * 3) / length) % 1) * length;
-          let i = 1;
-          while (i < far.length - 1 && far[i] < s) i++;
-          const u = (s - far[i - 1]) / (far[i] - far[i - 1] || 1),
-            [a, b] = [path[i - 1], path[i]];
-          o.setMatrixAt(k++, PLACE.makeTranslation(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 0.35, a[2] + (b[2] - a[2]) * u));
-        }
-      o.instanceMatrix.needsUpdate = true;
-    }
+    for (const items of this.items) this.moveItems(items, time);
   }
 }

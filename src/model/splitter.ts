@@ -1,0 +1,82 @@
+// Splitters and mergers, with signs on the top that show where the items go in and out, and what the player set.
+import { MAT } from "./materials.js";
+import { ORIGIN, box, extrude, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
+
+/** What an output of a Smart Splitter lets through. any is the usual one, and undefined is all that no other output has a rule for. */
+export type SplitterRule = "any" | "none" | "undefined" | "overflow" | "item";
+/** A side of a splitter or a merger where a belt joins it. */
+export interface BeltPort {
+  /** The direction out of the building. */
+  way: Vec2;
+  out: boolean;
+  /** The rules of an output. An output of a Programmable Splitter can have more than one. */
+  rules?: SplitterRule[];
+  /** The priority of an input of a Priority Merger: 0 is low, 1 is medium and 2 is high. */
+  priority?: number;
+}
+
+/** The thickness of the signs on the top. */
+const SIGN = 0.04;
+
+/** Draw the sign of one port: a small arrow that shows the way of the items, with the setting behind it. An output that lets nothing through has none. */
+function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: BeltPort, y: number) {
+  if (out && rules.every((rule) => rule === "none")) return;
+  // The port is at +x of this group.
+  const g = turned(group, { at: [0, y, 0], turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
+    flat = turned(g),
+    overflow = out && rules.includes("overflow"),
+    material = overflow ? MAT.overflow : out ? MAT.steel : MAT.orange,
+    bar = (x: number, width: number, length: number) => box(g, { size: [width, SIGN, length], at: [x, 0, 0], material }),
+    arrow = (base: number, tip: number) => extrude(flat, { corners: [[base, -0.35], [tip, 0], [base, 0.35]], width: SIGN, material }); // prettier-ignore
+  flat.rotation.x = -Math.PI / 2;
+  if (out) arrow(1.3, 1.75);
+  else arrow(1.75, 1.3);
+  if (overflow) arrow(0.9, 1.35);
+  // The game shows a priority with one to three lines too.
+  if (!out) for (let i = 0; i <= (priority ?? -1); i++) bar(1.15 - i * 0.16, 0.07, 0.5);
+  // A square for an item, as on the belts.
+  else if (rules.includes("item")) bar(overflow ? 0.7 : 1.1, 0.24, 0.24);
+}
+
+/** A splitter or a merger, which have the same shape. Its ports get an arrow each. With them it is still 2 m high, so that another one fits on it. */
+export function splitter(group: Group, { at: [x, y, z] = ORIGIN, ports = [] }: Pick<Turned, "at"> & { ports?: BeltPort[] } = {}) {
+  const body = 2 - (ports.length ? SIGN : 0),
+    top = turned(group, { at: [x, y + body, z] });
+  box(group, { size: [4, body, 4], at: [x, y + body / 2, z], material: MAT.splitter, edges: true });
+  for (const port of ports) sign(top, port, SIGN / 2);
+}
+
+/** A belt that can go to a splitter, away from it or through it, in the direction of its items. */
+export interface PortLine extends Pick<BeltPort, "rules" | "priority"> {
+  path: Vec3[];
+}
+
+/** Two points that are closer than this are the same place. The top of a belt is a little above the place where it joins. */
+const SAME = 0.15;
+
+/** The ports of a splitter or a merger where lines meet. A line that starts there with rules, or that ends there with a priority, gives them to its port. */
+export function portsAt(at: Vec3, lines: PortLine[]): BeltPort[] {
+  const ports: BeltPort[] = [],
+    /** Add the port toward a point, if that is level and somewhere else. */
+    add = (to: Vec3, port: Omit<BeltPort, "way">) => {
+      const [x, z] = [to[0] - at[0], to[2] - at[2]],
+        n = Math.hypot(x, z);
+      if (n < SAME || Math.abs(to[1] - at[1]) > SAME) return;
+      const way: Vec2 = [x / n, z / n],
+        known = ports.find((p) => p.way[0] * way[0] + p.way[1] * way[1] > 0.9);
+      if (known) Object.assign(known, port);
+      else ports.push({ way, ...port });
+    };
+  for (const { path, rules, priority } of lines)
+    path.slice(1).forEach((q, i) => {
+      const p = path[i],
+        part = q.map((v, k) => v - p[k]),
+        length = Math.hypot(...part);
+      if (!length) return;
+      const along = Math.min(1, Math.max(0, part.reduce((sum, v, k) => sum + v * (at[k] - p[k]), 0) / length ** 2));
+      if (Math.hypot(...part.map((v, k) => p[k] + v * along - at[k])) > SAME) return;
+      add(p, { out: false, ...(priority !== undefined && { priority }) });
+      add(q, { out: true, ...(rules && { rules }) });
+    });
+  return ports;
+}

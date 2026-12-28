@@ -1,7 +1,8 @@
 // A line from one place to another: a belt with its lifts, or a pipe.
 import type { BeltStyle, Model, PipeStyle } from "./model.js";
-import { floorHole, liftHead, splitter } from "./parts.js";
+import { floorHole, liftHead } from "./parts.js";
 import { smooth, turned, type Group, type Vec2, type Vec3 } from "./shapes.js";
+import { portsAt, splitter } from "./splitter.js";
 
 /** Two points or two lines that are closer than this are the same. */
 const SAME = 0.05;
@@ -68,7 +69,13 @@ export function beltLine(model: Model, group: Group, points: Vec3[], style: Belt
       style,
     );
   for (const { x, z, from, to, along, ways } of lifts) {
-    model.lift(turned(group, { at: [x, 0, z], turns: along === "x" ? 1 : 0 }), { at: [0, 0], bottom: Math.min(from, to) - 0.1, top: Math.max(from, to) - 0.1, ...style });
+    model.lift(turned(group, { at: [x, 0, z], turns: along === "x" ? 1 : 0 }), {
+      at: [0, 0],
+      bottom: Math.min(from, to) - 0.1,
+      top: Math.max(from, to) - 0.1,
+      down: from > to,
+      ...style,
+    });
     // The points are on the top of the belt, 0.1 m above the place where it joins.
     [from, to].forEach((y, i) => liftHead(group, { at: [x, y - 0.1, z], way: ways[i], end: y === Math.max(from, to) ? "top" : "bottom", mark: style.mark }));
   }
@@ -90,5 +97,5 @@ export function branches(model: Model, group: Group, { pipe, parts, joints, hole
   // The model finds the junctions of pipes.
   if (pipe) return model.pipes(group, parts.map((p) => p.path), { arrows }); // prettier-ignore
   for (const { path, share } of parts) beltLine(model, group, path, style?.(share));
-  for (const [x, y, z] of joints) splitter(group, { at: [x, y - 1.1, z] });
+  for (const at of joints) splitter(group, { at: [at[0], at[1] - 1.1, at[2]], ports: portsAt(at, parts) });
 }

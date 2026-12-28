@@ -1,7 +1,26 @@
-import { MARK, MAT, ORIGIN, box, itemShape, machine, merge, modMaterial, turned, type LiftHead, type MaterialName, type Model, type Vec3 } from "../model/index.js";
+import {
+  MARK,
+  MAT,
+  ORIGIN,
+  box,
+  itemShape,
+  liftPath,
+  machine,
+  merge,
+  modMaterial,
+  splitter,
+  turned,
+  type BeltPort,
+  type Lift,
+  type LiftHead,
+  type MaterialName,
+  type Model,
+  type Vec2,
+  type Vec3,
+} from "../model/index.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
-import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type Shape } from "./catalog.js";
+import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socket, wiring } from "./power.js";
 import type { Blueprint, Building } from "./read.js";
@@ -10,7 +29,7 @@ import type { Blueprint, Building } from "./read.js";
 export const LIFT_TURNS = 1;
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
-/** Items move on the belts only in a model that has fewer belts than this, because each item is a part of its own. */
+/** Items move on the belts only in a model that has fewer belts than this, because the items of each belt are a part of their own. */
 const MOVING_BELTS = 150;
 
 /** A surface over a square of 8 m, from the heights of its corners. */
@@ -135,12 +154,31 @@ function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShap
   PART[name](g, options);
 }
 
-/** Draw one building in its own group. A belt goes in the layer, because its items move. */
+/** The direction of each connection of a splitter or a merger, as in connectorsOf, which does not have all of them. */
+const WAYS: Record<PortName, Vec2> = { Input1: [-1, 0], Input2: [0, 1], Input3: [0, -1], Output1: [1, 0], Output2: [0, 1], Output3: [0, -1] };
+/** The ports of a splitter or a merger, with what the player set. */
+export function portsOf({ type, rules, priorities = [] }: Pick<Building, "type" | "rules" | "priorities">, names: PortName[]): BeltPort[] {
+  const smart = /Splitter(Smart|Programmable)$/.test(type),
+    first = /MergerPriority$/.test(type);
+  return names.map((name) => {
+    const port: BeltPort = { way: WAYS[name], out: name.startsWith("Output") };
+    if (port.out && smart) {
+      // A new splitter lets all through its middle, and nothing to its sides.
+      const own = (rules ?? [{ output: "Output1", rule: "any" }]).filter((r) => r.output === name).map((r) => r.rule);
+      port.rules = own.length ? own : ["none"];
+    }
+    if (!port.out && first) port.priority = priorities[+name.slice(-1) - 1] ?? 0;
+    return port;
+  });
+}
+
+/** Draw one building in its own group. A belt and the items of a lift go in the layer, because the items move. */
 export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, near: Near) {
   switch (s.is) {
     case "machine":
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
     case "box":
+      if (s.ports) return splitter(g, { at: [0, -s.h / 2, 0], ports: portsOf(b, s.ports) });
       return box(g, { size: [s.w, s.h, s.l], at: [s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0], material: MAT[s.color], edges: true });
     case "blocks":
       for (const [x0, y0, z0, x1, y1, z1, m] of s.list) parts.blocksAt(g)(x0, y0, z0, x1, y1, z1, MAT[m]);
@@ -178,7 +216,13 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
         // The lift ends in its head, or it goes on into the floor.
         past = (end: LiftHead["end"]) => (heads.some((h) => h.end === end) ? 0 : 0.5);
       for (const head of heads) parts.liftHead(g, head);
-      return model.lift(turned(g, { turns: LIFT_TURNS }), { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), mark: s.mark, moving: !moving.idle.has(b.id) });
+      const lift: Lift = { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), down: (b.top?.[1] ?? 4) < 0, mark: s.mark };
+      model.lift(turned(g, { turns: LIFT_TURNS }), lift);
+      if (moving.belts && !moving.idle.has(b.id)) {
+        g.updateMatrix();
+        model.flow(layer, [liftPath(lift).map((p) => V(p).applyMatrix4(g.matrix).toArray() as Vec3)]);
+      }
+      return;
     }
     case "belt":
       // The items on a belt are not a part of the group, because that group becomes one part.

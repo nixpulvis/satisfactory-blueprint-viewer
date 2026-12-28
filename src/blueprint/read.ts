@@ -1,7 +1,7 @@
 // Reads the files that the game saves for a blueprint. All of it runs in the browser, and no part of the file leaves the page.
 import { BlueprintConfig, BlueprintConfigReader, BlueprintHeader, HierarchyVersion, type SaveComponent, type SaveEntity } from "@etothepii/satisfactory-file-parser";
 import { Quaternion, Vector3 } from "three";
-import type { Vec3 } from "../model/index.js";
+import type { SplitterRule, Vec3 } from "../model/index.js";
 import { nameOf, words } from "./names.js";
 import { ObjectReader } from "./objects.js";
 import { asPoint, entry, listOf, namesOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
@@ -47,8 +47,20 @@ export interface Building {
   clock?: number;
   /** How much more it makes with Somersloops: 2 is the double. */
   boost?: number;
+  /** The rules of a Smart Splitter or a Programmable Splitter. A file without them has the usual ones of the game. */
+  rules?: OutputRule[];
+  /** The priorities of the inputs of a Priority Merger, from Input1 to Input3: 0 is low, 1 is medium and 2 is high. */
+  priorities?: number[];
   /** The places where a belt or a pipe can join this building. */
   ends?: End[];
+}
+
+/** What one output of a splitter lets through. An output can have more than one rule. */
+export interface OutputRule {
+  output: "Output1" | "Output2" | "Output3";
+  rule: SplitterRule;
+  /** The class of the item without _C, such as Desc_IronPlate, if the rule is for one item. */
+  item?: string;
 }
 
 /** A point of a curve: its place, and the directions in which the curve comes in and goes out. */
@@ -148,6 +160,17 @@ export const placed = ({ position, rotation }: Pick<Building, "position" | "rota
     .add(new Vector3(...position))
     .toArray();
 
+const RULES: Record<string, SplitterRule> = { Desc_Wildcard: "any", Desc_None: "none", Desc_AnyUndefined: "undefined", Desc_Overflow: "overflow" };
+/** The rules of a splitter. In blueprints of the game, the outputs with a rule other than None are the ones that belts join, and that gives their order. */
+function rulesOf(o: SaveEntity): OutputRule[] {
+  return listOf(o, "mSortRules").flatMap((r): OutputRule[] => {
+    const output = (["Output1", "Output2", "Output3"] as const)[numberOf(r, "OutputIndex") ?? 0],
+      name = className(pathOf(r, "ItemClass"));
+    if (!output || !name) return [];
+    return [Object.hasOwn(RULES, name) ? { output, rule: RULES[name] } : { output, rule: "item", item: name }];
+  });
+}
+
 /** One building of the file. */
 export function building(o: SaveEntity): Building {
   const { translation, rotation, scale3d } = o.transform,
@@ -198,6 +221,10 @@ export function building(o: SaveEntity): Building {
   if (clock !== undefined) b.clock = clock;
   const boost = numberOf(o, "mCurrentProductionBoost") ?? numberOf(o, "mPendingProductionBoost");
   if (boost !== undefined && boost > 0) b.boost = boost;
+  const rules = rulesOf(o);
+  if (rules.length) b.rules = rules;
+  const priorities = listOf(o, "mInputPriorities").filter((v) => typeof v === "number");
+  if (priorities.length) b.priorities = priorities;
   if (b.mod) b.settings = settingsOf(o);
   return b;
 }

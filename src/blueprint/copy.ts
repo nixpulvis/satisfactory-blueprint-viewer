@@ -154,7 +154,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       // Each head moves with its own deck.
       for (const { lift, head } of heads) liftHead(place(still.get(between && head.end === "top" ? up : between ? low : deck)!, lift), head);
       if (between) model.deckLift(g, { at: [0, 0], down: run.from > run.to, bottom: from - 0.1, floor: to - 1.1, ...look });
-      else model.lift(g, { at: [0, 0], bottom: from, top: to, ...look });
+      else model.lift(g, { at: [0, 0], bottom: from, top: to, down: run.from > run.to, ...look });
       continue;
     }
     if (s.is === "belt") {
