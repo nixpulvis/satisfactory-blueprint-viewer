@@ -51,7 +51,13 @@ export interface Building {
   rules?: OutputRule[];
   /** The priorities of the inputs of a Priority Merger, from Input1 to Input3: 0 is low, 1 is medium and 2 is high. */
   priorities?: number[];
-  /** The places where a belt or a pipe can join this building. */
+  /** If a train platform looks the other way than the station that it belongs to. */
+  reversed?: boolean;
+  /**
+   * The places where a belt or a pipe can join this building. In a new blueprint, a railway has ends too: TrackConnection0 and 1 of a track join
+   * other tracks, and PlatformConnection0 and 1 of a train platform join its own track and the next platform. A signal has a GuardedConnection to
+   * the track before it and an ObservedConnection to the one after it, and a switch has a ControlledConnection to the end that parts.
+   */
   ends?: End[];
 }
 

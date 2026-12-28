@@ -27,6 +27,10 @@ export type PartName =
   | "awesomeSink"
   | "miner"
   | "waterExtractor"
+  | "fan"
+  | "hypertubeJunction"
+  | "trainPlatform"
+  | "trainSignal"
   | "streetLight"
   | "floodlight"
   | "pipelineJunction";
@@ -165,7 +169,9 @@ const KNOWN: Record<string, Partial<Kind>> = {
   GeneratorNuclear: box(36, 43, 49, "generator", "power"),
   PowerStorageMk1: box(6, 6, 12, "power", "power"),
   // The sizes are from the wiki, and the directions from the wires in saved blueprints.
-  TrainStation: { name: "Train Station", ...box(16, 34, 20, "slate") },
+  TrainStation: { name: "Train Station", ...part("trainPlatform", "machines", { kind: "station" }) },
+  TrainDockingStation: { name: "Freight Platform", ...part("trainPlatform", "machines", { kind: "item" }) },
+  TrainDockingStationLiquid: { name: "Fluid Freight Platform", ...part("trainPlatform", "machines", { kind: "fluid" }) },
   TruckStation: { name: "Truck Station", ...box(16, 22, 12, "slate") },
   DroneStation: { name: "Drone Port", ...box(24, 24, 15, "slate") },
   StorageContainerMk1: box(5, 10, 4, "orange"),
@@ -174,7 +180,8 @@ const KNOWN: Record<string, Partial<Kind>> = {
   CentralStorage: { name: "Dimensional Depot Uploader", ...part("dimensionalDepot", "machines") },
   PipeStorageTank: box(6, 6, 8, "extractor"),
   IndustrialTank: part("fluidBuffer", "machines"),
-  ResourceSink: part("awesomeSink", "machines"),
+  // In the game its input is at +z, and its middle is at +2.
+  ResourceSink: { layer: "machines", shape: { is: "part", name: "awesomeSink", turn: 2 } },
   // The front of these three is at -x.
   ResourceSinkShop: blocks(5, [
     [-2, 0, -3, 2, 0.6, 3, "dark"],
@@ -234,6 +241,13 @@ const KNOWN: Record<string, Partial<Kind>> = {
   FloodlightWall: { layer: "other", shape: { is: "part", name: "floodlight", turn: 1 } },
   CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), guess: true },
   Ladder: box(0.2, 0.8, 2, "orange", "other"),
+  LargeFan: { layer: "other", shape: { is: "part", name: "fan", turn: 1 } },
+  // A signal is at the joint of two tracks, and trains go toward its +x.
+  RailroadBlockSignal: { name: "Block Signal", ...part("trainSignal", "other", { kind: "block" }) },
+  RailroadPathSignal: { name: "Path Signal", ...part("trainSignal", "other", { kind: "path" }) },
+  RailroadSwitchControl: { name: "Railroad Switch Control", ...box(1, 1, 1, "steel", "other"), guess: true },
+  HyperTubeJunction: { name: "Hypertube Junction", ...part("hypertubeJunction", "pipes") },
+  HypertubeTJunction: { name: "Hypertube Branch", ...part("hypertubeJunction", "pipes", { openings: [[1, 0, 0], [-1, 0, 0], [-0.5, 0, 0.87]] }) }, // prettier-ignore
   RailroadTrack: { layer: "other", shape: { is: "rail" } },
 };
 
@@ -297,6 +311,8 @@ export function kindOf(type: string): Kind {
     // The origin of a corner is its bottom, and the origin of a straight one is its middle.
     return is("walls", { is: "slope", corners: corner ? (c.map((v) => v + h / 2) as typeof c) : c, solid: false });
   }
+  // The high side and the origin of stairs are the same as those of a ramp. A save shows it.
+  if (has(/^Stair_/)) return is("floors", { is: "slope", corners: slope(h ?? 4), solid: true });
   if (has(/Ramp/i) && !has(/Railing|Walkway|Catwalk|Wall/)) {
     const double = has(/Double|8x8x8/),
       corner = has(/DownCorner|Diagonal_8x\d_01|DCorner|Corner_02/) ? "out" : has(/UpCorner|Diagonal_8x\d_02|UCorner|Corner_01/) ? "in" : undefined;

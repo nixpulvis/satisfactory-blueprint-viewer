@@ -12,12 +12,12 @@ import {
   type FPropertyTagNode,
   type ObjectReference,
 } from "@etothepii/satisfactory-file-parser";
-import type { Vec3 } from "../model/index.js";
+import type { SplitterRule, Vec3 } from "../model/index.js";
 import { RECIPES, isFluid, shardsFor } from "../plan/recipes.js";
 import icons from "./data/icons.json" with { type: "json" };
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
-import { BlueprintError, building, placed, type Blueprint, type Building, type End, type Quat, type SplinePoint } from "./read.js";
+import { BlueprintError, building, placed, type Blueprint, type Building, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
 import { nameOf } from "./names.js";
 import { pathOf } from "./properties.js";
 
@@ -101,6 +101,7 @@ class Values {
   float = (value: number): Unnamed => ({ type: "FloatProperty", propertyTagType: this.node("FloatProperty"), value });
   int = (value: number): Unnamed => ({ type: "IntProperty", propertyTagType: this.node("IntProperty"), value });
   byte = (value: number): Unnamed => ({ type: "ByteProperty", propertyTagType: this.node("ByteProperty"), value: { type: "None", value } });
+  bool = (value: boolean): Unnamed => ({ type: "BoolProperty", propertyTagType: this.node("BoolProperty"), value });
   ref = (value: ObjectReference): Unnamed => ({ type: "ObjectProperty", propertyTagType: this.node("ObjectProperty"), value });
   refs = (values: ObjectReference[]): Unnamed => ({ type: "ArrayProperty", propertyTagType: this.node("ArrayProperty", this.node("ObjectProperty")), values });
   ints = (values: number[]): Unnamed => ({ type: "ArrayProperty", propertyTagType: this.node("ArrayProperty", this.node("IntProperty")), values });
@@ -260,6 +261,9 @@ function look(v: Values, b: Building, { special, recipe }: Saved): Record<string
     mCurrentRecipe: recipeClass ? v.ref(toClass(full(recipes[recipeClass]))) : undefined,
     mPendingPotential: clock !== undefined && clock !== 1 ? v.float(clock) : undefined,
     mPendingProductionBoost: boost !== undefined && boost !== 1 ? v.float(boost) : undefined,
+    mSortRules: b.rules && sortRules(v, b.rules),
+    // The game says it only for a platform that looks the other way than its station.
+    mIsOrientationReversed: b.reversed ? v.bool(true) : undefined,
     mCustomizationData: v.struct(
       "FactoryCustomizationData",
       v.named({
@@ -269,6 +273,29 @@ function look(v: Values, b: Building, { special, recipe }: Saved): Record<string
     mBuiltWithRecipe: v.ref(toClass(full(recipe))),
   };
 }
+
+/** What the rules of a splitter are in the game. */
+const FILTERS: Record<Exclude<SplitterRule, "item">, string> = { any: "Desc_Wildcard", none: "Desc_None", undefined: "Desc_AnyUndefined", overflow: "Desc_Overflow" };
+
+/** The rules of a Smart Splitter or a Programmable Splitter. The game counts its outputs from 0. */
+const sortRules = (v: Values, rules: OutputRule[]) =>
+  v.structs(
+    "mSortRules",
+    "SplitterSortRule",
+    rules.map(({ output, rule, item = "" }) =>
+      v.named({
+        ItemClass: v.ref(toClass(rule === "item" ? itemPath(item) : full(`/Game/FactoryGame/Resource/FilteringRules/${FILTERS[rule]}`))),
+        OutputIndex: v.int(+output.slice(-1) - 1),
+      }),
+    ),
+  );
+
+/** The ends of the parts of a railway, by the property that names what they join. A signal and a switch are at the ends of tracks. */
+const RAILWAY: Record<string, string> = {
+  GuardedConnection: "mGuardedConnections",
+  ObservedConnection: "mObservedConnections",
+  ControlledConnection: "mControlledConnections",
+};
 
 /** The two ends of a wire, and the parts of the buildings that it joins. */
 interface Wire {
@@ -290,10 +317,12 @@ function wireOf(b: Building, byId: Map<string, Building>, idOf: Map<string, stri
 }
 
 const length = (v: Vec3) => Math.hypot(...v);
-/** How many times a building costs what its recipe says. A belt and a lift count each 2 m, and a pipe each 4 m. */
+/** For how many meters a line costs what its recipe says. */
+const PIECE = (type: string) => (type.startsWith("Pipeline") ? 4 : type.startsWith("RailroadTrack") ? 12 : 2);
+/** How many times a building costs what its recipe says. */
 function units(b: Building) {
   const path = b.path?.reduce((sum, p, i, all) => sum + (i ? length(minus(p, all[i - 1])) : 0), 0) ?? (b.top && length(b.top));
-  return path === undefined ? 1 : Math.max(1, Math.round(path / (b.type.startsWith("Pipeline") ? 4 : 2)));
+  return path === undefined ? 1 : Math.max(1, Math.round(path / PIECE(b.type)));
 }
 
 /** What the blueprint costs. The game shows it in the menu. */
@@ -386,11 +415,38 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     join = (from: string, to: string) => {
       if ((joined.get(from) ?? to) !== to) throw new BlueprintError(`Two belts or pipes join the same end: ${last(owner(from))}.${last(from)}.`);
       joined.set(from, to);
+    },
+    /** What a railway saves about its ends, by the name of the part or the building that has the property. A track can go on in more than one. */
+    railway = new Map<string, Record<string, Unnamed>>(),
+    setRail = (of: string, property: string, value: Unnamed) => railway.set(of, { ...railway.get(of), [property]: value }),
+    addRail = (of: string, property: string, to: string) => {
+      const old = (railway.get(of)?.[property]?.values as ObjectReference[] | undefined) ?? [];
+      if (!old.some((r) => r.pathName === to)) setRail(of, property, v.refs([...old, toObject(to)]));
+    },
+    joinRails = (b: Building, name: string, other: Building, otherName: string) => {
+      const to = nameIn(other, otherName);
+      if (RAILWAY[name]) return addRail(idOf.get(b.id)!, RAILWAY[name], to);
+      const from = nameIn(b, name);
+      if (name.startsWith("Track")) {
+        addRail(from, "mConnectedComponents", to);
+        addRail(to, "mConnectedComponents", from);
+      } else if (otherName.startsWith("Track")) {
+        // A platform has a track of its own.
+        setRail(from, "mRailroadTrackConnection", v.ref(toObject(to)));
+        setRail(idOf.get(b.id)!, "mRailroadTrack", v.ref(toObject(idOf.get(other.id)!)));
+      } else {
+        setRail(from, "mConnectedTo", v.ref(toObject(to)));
+        setRail(to, "mConnectedTo", v.ref(toObject(from)));
+      }
     };
   for (const b of all)
     for (const { name, to } of b.ends ?? ([] as End[])) {
       const other = to && byId.get(to[0]);
       if (!other) continue;
+      if (/^(Track|Platform|Guarded|Observed|Controlled)Connection/.test(name)) {
+        joinRails(b, name, other, to[1]);
+        continue;
+      }
       const [one, two] = [nameIn(b, name), nameIn(other, to[1])];
       join(one, two);
       join(two, one);
@@ -495,7 +551,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     o.transform = transform;
     o.parentObject = toObject(`${PREFIX}BuildableSubsystem`);
     o.properties = v.named({ ...Object.fromEntries(Object.entries(saved.props ?? {}).map(([k, p]) => [k, v.short(p, id)])), ...look(v, b, saved) });
-    Object.assign(o.properties, v.named(throughFloor(b)));
+    Object.assign(o.properties, v.named({ ...throughFloor(b), ...railway.get(id) }));
     if (saved.special === "ConveyorSpecialProperties") o.specialProperties = { type: saved.special };
     if (wire) {
       // A wire is at its second end, and it is not turned.
@@ -526,6 +582,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
                 Array.from({ length: part.feet }, (_, i) => v.named({ FeetIndex: v.byte(i + 1), OffsetZ: v.float(0) })),
               )
             : undefined,
+          ...railway.get(c.instanceName),
         }),
       });
       o.components.push(toObject(c.instanceName));

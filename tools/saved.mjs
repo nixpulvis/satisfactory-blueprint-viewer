@@ -99,7 +99,8 @@ const count = (list, key) => (list[key] = (list[key] ?? 0) + 1),
   };
 
 /** What a building of a save does at that moment, or how a player built it. A new building does not have that. */
-const NOW = /^(mBuiltWithRecipe|mCurrentRecipe|mColorSlot|mCustomizationData|BuiltBy|mBlueprintProxy|mIsProducing|mUploadTimer|mSelectedPoleVersion|mBuiltWithPipeline.*)$/;
+const NOW =
+  /^(mBuiltWithRecipe|mCurrentRecipe|mColorSlot|mCustomizationData|mCurrentFuelClass|m(Pending|Current)(Potential|ProductionBoost)|mProducingTimer|BuiltBy|mBlueprintProxy|mIsProducing|mUploadTimer|mSelectedPoleVersion|mBuiltWithPipeline.*)$/;
 
 const found = {};
 let files = 0;
@@ -148,7 +149,8 @@ for (const name of [...names.filter((f) => f.endsWith(".sbp")), ...names.filter(
         at = round(end.at.sub(point(o.transform.translation)).applyQuaternion(q));
       if (end.lift) count((f.lifts[after(pathName)] ??= {}), JSON.stringify(at));
       // The way out of the building is against the way out of the belt.
-      else count((f.ends[after(pathName)] ??= {}), JSON.stringify([at, round(end.way.applyQuaternion(q).negate()).map((n) => Math.round(n) + 0)]));
+      else
+        count((f.ends[after(pathName)] ??= {}), JSON.stringify([at, round(end.way.applyQuaternion(q).negate()).map((n) => (/^HyperTubeJ/i.test(type) ? n : Math.round(n)) + 0)]));
     }
   }
 }
