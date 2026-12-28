@@ -15,6 +15,7 @@ export interface Recipe {
 const DATA = raw as unknown as {
   items: Record<string, [name: string, fluid?: number, points?: number]>;
   machines: Record<string, [mw: number, exponent: number]>;
+  generators: Record<string, { mw: number; water: number; fuels: [item: string, perMinute: number, left?: [item: string, count: number]][] }>;
   recipes: Record<string, Recipe>;
 };
 
@@ -42,7 +43,19 @@ for (const [machine, [rate, mw, items]] of Object.entries(EXTRACTORS)) {
       if (item !== "Desc_Water" || k === 1) DATA.recipes[extraction(machine, item, purity)] = { name: DATA.items[item][0], machine, time: 60, in: [], out: [[item, rate * k]] };
 }
 
-/** All recipes for machines, and what the miners and the pumps do. The key is the class without _C, such as Recipe_IronPlate_C without its end. */
+/** The recipe of a generator that burns a fuel. */
+export const burning = (generator: string, fuel: string) => ["Burn", generator, fuel].join(" ");
+for (const [machine, { water, fuels }] of Object.entries(DATA.generators))
+  for (const [fuel, rate, left] of fuels)
+    DATA.recipes[burning(machine, fuel)] = {
+      name: DATA.items[fuel][0],
+      machine,
+      time: 60,
+      in: [[fuel, rate], ...(water ? [["Desc_Water", water] as [string, number]] : [])],
+      out: left ? [[left[0], left[1] * rate]] : [],
+    };
+
+/** All recipes for machines, what the miners and the pumps do, and what the generators burn. The key is the class without _C, such as Recipe_IronPlate_C without its end. */
 export const RECIPES = DATA.recipes;
 /** The name of an item, from its class without _C, such as Desc_IronPlate. */
 export const itemName = (item: string) => DATA.items[item]?.[0] ?? item.replace(/^(Desc|BP)_/, "");
@@ -51,16 +64,55 @@ export const isFluid = (item: string) => !!DATA.items[item]?.[1];
 export const sinkPoints = (item: string) => (isFluid(item) ? 0 : (DATA.items[item]?.[2] ?? 0));
 /** The power of an AWESOME Sink in MW, while it works. */
 export const SINK_POWER = 30;
-export const isMachine = (type: string) => type in DATA.machines;
+export const isMachine = (type: string) => Object.hasOwn(DATA.machines, type);
+export const isGenerator = (type: string) => Object.hasOwn(DATA.generators, type);
+/** The power that a generator makes in MW. It grows evenly with the clock speed, and so does what it burns. */
+export const generatorPower = (type: string, clock = 1) => (isGenerator(type) ? DATA.generators[type].mw * clock : 0);
+/** What a machine or a generator can be set to: the keys of its recipes in RECIPES, by name, with the alternate ones last. */
+export function recipesOf(type: string): string[] {
+  const alternate = (r: string) => +RECIPES[r].name.startsWith("Alternate");
+  return Object.keys(RECIPES)
+    .filter((r) => RECIPES[r].machine === type)
+    .sort((a, b) => alternate(a) - alternate(b) || RECIPES[a].name.localeCompare(RECIPES[b].name));
+}
+
+/** The highest clock speed, with three Power Shards. The lowest one is 1%. */
+export const MOST_CLOCK = 2.5;
+export const LEAST_CLOCK = 0.01;
+/** The Power Shards that a clock speed needs. */
+export const shardsFor = (clock: number) => Math.min(3, Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-6)));
+// How many Somersloops fit in each machine: https://satisfactory.wiki.gg/wiki/Production_Amplifier. The others take none.
+const SLOOPS: Record<string, number> = {
+  SmelterMk1: 1,
+  ConstructorMk1: 1,
+  AssemblerMk1: 2,
+  FoundryMk1: 2,
+  OilRefinery: 2,
+  Converter: 2,
+  ManufacturerMk1: 4,
+  Blender: 4,
+  HadronCollider: 4,
+  QuantumEncoder: 4,
+};
+export const sloopsIn = (type: string) => (Object.hasOwn(SLOOPS, type) ? SLOOPS[type] : 0);
+/** How much more a machine makes with some Somersloops: 2 is the double, with all of its slots full. */
+export const boostOf = (type: string, sloops: number) => 1 + (sloopsIn(type) ? sloops / sloopsIn(type) : 0);
 
 /** The power of a machine at a clock speed, from its power at 100%. */
 export const powerAt = (mw: number, clock: number, exponent = EXPONENT) => mw * clock ** exponent;
 /** The power of a machine at 100%, in MW. The recipes of some machines have a power of their own (powerOf). */
 export const machinePower = (machine: string) => DATA.machines[machine][0];
-/** The power of one machine in MW. boost is what Somersloops do: 2 is the double output for four times the power. */
+/** The power that one machine needs in MW. A generator needs none. boost is what Somersloops do: 2 is the double output for four times the power. */
 export function powerOf(recipe: Recipe, clock = 1, boost = 1) {
+  if (isGenerator(recipe.machine)) return 0;
   const [mw, exponent] = DATA.machines[recipe.machine];
   return powerAt(recipe.mw ?? mw, clock, exponent) * boost ** 2;
+}
+
+/** What a recipe takes and makes in a minute, at a clock speed and with Somersloops. */
+export function ratesOf({ time, in: needs, out }: Recipe, clock = 1, boost = 1) {
+  const rates = (list: Recipe["in"], k: number) => list.map(([item, n]): [item: string, perMinute: number] => [item, ((n * 60) / time) * clock * k]);
+  return { in: rates(needs, 1), out: rates(out, boost) };
 }
 
 /** Items per minute on a belt or a lift, from Mk.1 to Mk.6. */
@@ -69,3 +121,11 @@ export const BELTS = [60, 120, 270, 480, 780, 1200];
 export const PIPES = [300, 600];
 /** The lowest mark that is fast enough. It is 0 if no belt or pipe is. */
 export const markFor = (rate: number, fluid = false) => (fluid ? PIPES : BELTS).findIndex((v) => v >= rate - 1e-6) + 1;
+
+/** A number as the apps write it: two digits after the point if it is small, and none if it is large. */
+export const number = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v) : +v.toFixed(Math.abs(v) < 10 ? 2 : 1)).toLocaleString("en-US");
+/** The unit of a rate: /min for items, and m³/min for a fluid. */
+export const unit = (item: string) => (isFluid(item) ? " m³/min" : "/min");
+/** A rate as text, such as 30/min or 30 m³/min. */
+export const perMinute = (rate: number, fluid: boolean) => number(rate) + (fluid ? " m³/min" : "/min");
+export const rateText = (item: string, rate: number) => perMinute(rate, isFluid(item));

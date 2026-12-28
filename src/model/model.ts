@@ -113,6 +113,8 @@ export interface LabelStyle {
   color?: string;
   stamp?: Label["stamp"];
   tall?: boolean;
+  /** A dark plate, also for a stamp. */
+  dark?: boolean;
 }
 
 /**
@@ -268,21 +270,24 @@ export class Model {
     this.note("box", f);
   }
 
-  label(text: string, p: Vec3, { sub, deck = 0, lane = false, out = false, color, stamp, tall = false }: LabelStyle = {}) {
+  label(text: string, p: Vec3, { sub, deck = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
     const e = document.createElement("div");
     // White is a blueprint, orange is what goes in or out, and dark is all the rest.
-    e.className = "lb" + (stamp ? "" : lane ? " lane" : " part") + (color ? " mc" : "");
+    e.className = "lb" + (stamp && !dark ? "" : lane ? " lane" : " part") + (color ? " mc" : "");
     if (color) e.style.borderColor = color;
     e.textContent = text;
-    if (sub) {
-      e.appendChild(document.createElement("br"));
-      e.append(sub);
-    }
+    for (const line of sub?.split("\n") ?? []) e.append(document.createElement("br"), line);
     this.plates.appendChild(e);
     this.labels.push({
       ...{ e, text, p, deck, lane, out, stamp, tall },
       ...{ v: new THREE.Vector3(), w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, Y: 0, off: 0, on: false, lead: false },
     });
+  }
+
+  /** Take all plates away, so that a page can put others in their place. */
+  clearLabels() {
+    this.labels.forEach((l) => l.e.remove());
+    this.labels.length = 0;
   }
 
   /** Give a blueprint in the model a plate with its name. */
@@ -304,7 +309,7 @@ export class Model {
       if (geometry && geometry !== itemShape) geometry.dispose();
       if (isInstancedMesh) dispose.call(o);
     });
-    this.labels.forEach((l) => l.e.remove());
+    this.clearLabels();
   }
 
   /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the decks. */

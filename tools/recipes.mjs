@@ -4,12 +4,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const { items, recipes, buildings } = JSON.parse(fs.readFileSync(process.argv[2], "utf8")),
+const { items, recipes, buildings, generators } = JSON.parse(fs.readFileSync(process.argv[2], "utf8")),
   short = (c) => c.replace(/_C$/, ""),
   machine = (c) => short(c).replace(/^Desc_/, ""),
   list = (l) => l.map(({ item, amount }) => [short(item), amount]),
   made = Object.values(recipes).filter((r) => r.inMachine && !r.forBuilding && r.producedIn.length),
-  used = new Set(made.flatMap((r) => [...r.ingredients, ...r.products]).map((i) => i.item)),
+  // The data does not have what is left of a fuel rod. These numbers are from the wiki: https://satisfactory.wiki.gg/wiki/Nuclear_Power_Plant
+  WASTE = { Desc_NuclearFuelRod: ["Desc_NuclearWaste", 50], Desc_PlutoniumFuelRod: ["Desc_PlutoniumWaste", 10] },
+  used = new Set([...made.flatMap((r) => [...r.ingredients, ...r.products]).map((i) => i.item), ...Object.values(generators).flatMap((g) => g.fuel)]),
   sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 const out = {
   // The name, 1 for a fluid, and the points in an AWESOME Sink. Without points, the sink does not take it.
@@ -27,6 +29,19 @@ const out = {
   machines: sorted(
     Object.fromEntries(
       [...new Set(made.flatMap((r) => r.producedIn))].map((c) => [machine(c), [buildings[c].metadata.powerConsumption, buildings[c].metadata.powerConsumptionExponent]]),
+    ),
+  ),
+  // The power in MW, the water in m³ per minute, and for each fuel: how many it burns in a minute, and what is left of one.
+  generators: sorted(
+    Object.fromEntries(
+      Object.values(generators).map((g) => [
+        machine(g.className),
+        {
+          mw: g.powerProduction,
+          water: (g.powerProduction * g.waterToPowerRatio * 60) / 1000,
+          fuels: g.fuel.map((c) => [short(c), +((g.powerProduction * 60) / items[c].energyValue).toFixed(6), ...(WASTE[short(c)] ? [WASTE[short(c)]] : [])]),
+        },
+      ]),
     ),
   ),
   recipes: sorted(
