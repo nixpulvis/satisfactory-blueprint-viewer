@@ -1,0 +1,111 @@
+import fs from "node:fs";
+import path from "node:path";
+import { Parser } from "@etothepii/satisfactory-file-parser";
+import { describe, expect, it } from "vitest";
+import { kindOf, readBlueprint, writeBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { portsOf } from "../src/blueprint/draw.js";
+import { portsAt, type Vec3 } from "../src/model/index.js";
+
+const ports = (b: Pick<Building, "type" | "rules" | "priorities">) => {
+  const { shape } = kindOf(b.type);
+  return shape.is === "box" && shape.ports ? portsOf(b, shape.ports) : [];
+};
+
+describe("the ports of splitters and mergers", () => {
+  it("are one input and three outputs, or the other way round", () => {
+    expect(ports({ type: "ConveyorAttachmentSplitter" })).toEqual([
+      { way: [-1, 0], out: false },
+      { way: [1, 0], out: true },
+      { way: [0, 1], out: true },
+      { way: [0, -1], out: true },
+    ]);
+    expect(ports({ type: "ConveyorAttachmentMerger" }).map((p) => p.out)).toEqual([false, false, false, true]);
+  });
+
+  it("have the rules of a Smart Splitter, and those of a new one if the file has none", () => {
+    const rules = (b: Pick<Building, "rules">) => ports({ type: "ConveyorAttachmentSplitterSmart", ...b }).map((p) => p.rules);
+    expect(rules({})).toEqual([undefined, ["any"], ["none"], ["none"]]);
+    expect(
+      rules({
+        rules: [
+          { output: "Output1", rule: "item", item: "Desc_IronPlate" },
+          { output: "Output3", rule: "undefined" },
+          { output: "Output3", rule: "overflow" },
+        ],
+      }),
+    ).toEqual([undefined, ["item"], ["none"], ["undefined", "overflow"]]);
+  });
+
+  it("have the priorities of a Priority Merger, which are all low in a new one", () => {
+    const priorities = (b: Pick<Building, "priorities">) => ports({ type: "ConveyorAttachmentMergerPriority", ...b }).map((p) => p.priority);
+    expect(priorities({})).toEqual([0, 0, 0, undefined]);
+    expect(priorities({ priorities: [0, 2, 1] })).toEqual([0, 2, 1, undefined]);
+  });
+
+  it("come from the lines that meet there", () => {
+    const at: Vec3 = [0, 2, 0],
+      through = { path: [[-8, 2, 0], [8, 2, 0]] as Vec3[] }, // prettier-ignore
+      aside = { path: [[0, 2, 0], [0, 2, 5], [0, 9, 5]] as Vec3[], rules: ["overflow" as const] }, // prettier-ignore
+      elsewhere = { path: [[-8, 6, 0], [8, 6, 0]] as Vec3[] }; // prettier-ignore
+    expect(portsAt(at, [through, aside, elsewhere])).toEqual([
+      { way: [-1, 0], out: false },
+      { way: [1, 0], out: true },
+      { way: [0, 1], out: true, rules: ["overflow"] },
+    ]);
+  });
+});
+
+it("reads the rules and the priorities of a file", () => {
+  const building = (type: string, x: number): Building => ({ id: type, type, position: [x, 2, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
+    blueprint: Blueprint = {
+      ...readBlueprint("x", new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "fixtures/container-and-belts.sbp"))).buffer),
+      buildings: [building("ConveyorAttachmentSplitterSmart", 0), building("ConveyorAttachmentMergerPriority", 8)],
+    },
+    { sbp, sbpcfg } = writeBlueprint(blueprint),
+    parsed = Parser.ParseBlueprintFiles("x", sbp.buffer, sbpcfg.buffer),
+    property = (name: string, type: string, value: unknown) => ({ type, name, propertyTagType: { name: type, children: [] }, value }),
+    rule = (item: string, output: number) => ({
+      type: "SplitterSortRule",
+      properties: {
+        ItemClass: property("ItemClass", "ObjectProperty", { levelName: "", pathName: item }),
+        OutputIndex: property("OutputIndex", "IntProperty", output),
+      },
+    }),
+    list = (name: string, of: object, more: object) => ({ type: "ArrayProperty", name, propertyTagType: { name: "ArrayProperty", children: [of] }, ...more });
+  for (const o of parsed.objects as unknown as { typePath: string; properties: Record<string, unknown> }[]) {
+    if (o.typePath.endsWith("SplitterSmart_C")) {
+      const struct = { name: "StructProperty", children: [{ name: "SplitterSortRule", children: [] }] };
+      o.properties.mSortRules = list("mSortRules", struct, {
+        structTag: {
+          propertyName: "mSortRules",
+          binarySize: 0,
+          propertyTagType: struct,
+          propertyType: "StructProperty",
+          index: 0,
+          subtype: "SplitterSortRule",
+          structGuid: [0, 0, 0, 0],
+        },
+        values: [
+          rule("/Game/FactoryGame/Resource/FilteringRules/Desc_Overflow.Desc_Overflow_C", 0),
+          rule("/Game/FactoryGame/Resource/FilteringRules/Desc_AnyUndefined.Desc_AnyUndefined_C", 1),
+          rule("/Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C", 2),
+        ],
+      });
+    }
+    if (o.typePath.endsWith("MergerPriority_C")) o.properties.mInputPriorities = list("mInputPriorities", { name: "IntProperty", children: [] }, { values: [0, 2, 1] });
+  }
+  const parts: Uint8Array[] = [];
+  let head = new Uint8Array();
+  Parser.WriteBlueprintFiles(
+    parsed,
+    (h) => (head = h),
+    (c) => parts.push(c),
+  );
+  const [splitter, merger] = readBlueprint("x", new Uint8Array(Buffer.concat([head, ...parts])).buffer).buildings;
+  expect(splitter.rules).toEqual([
+    { output: "Output1", rule: "overflow" },
+    { output: "Output2", rule: "undefined" },
+    { output: "Output3", rule: "item", item: "Desc_IronPlate" },
+  ]);
+  expect(merger.priorities).toEqual([0, 2, 1]);
+});
