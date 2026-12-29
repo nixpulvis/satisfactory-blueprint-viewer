@@ -65,6 +65,14 @@ export function numbersOf(blueprint: Blueprint): Numbers {
   };
 }
 
+/** How much faster than now the whole blueprint can run, if all its machines get a higher clock speed: until one of them is at 250%, or until the fastest belt or pipe is full. */
+export function mostSpeed(blueprint: Blueprint): number {
+  const { piece, flows } = numbersOf(blueprint),
+    byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
+    lines = [...flows].map(([id, f]) => (byId.get(id)!.type.startsWith("Pipeline") ? PIPES : BELTS).at(-1)! / Math.abs(f.perMinute));
+  return Math.max(1, Math.min(MOST_CLOCK / Math.max(1, ...piece.machines.map((g) => g.clock)), ...lines));
+}
+
 /** What a person can set on a machine or a generator. What is not here stays as it is in the file. */
 export interface Setting {
   /** The key of the recipe in RECIPES (recipesOf). For a generator, it is what it burns. */

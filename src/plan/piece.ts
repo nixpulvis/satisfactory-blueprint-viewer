@@ -7,7 +7,7 @@ import { markOf } from "../blueprint/marks.js";
 import { balanceOf, type Limit } from "./balance.js";
 import { isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeOf } from "./joined.js";
 import { worksOf, type Work } from "./works.js";
-import { BELTS, PIPES, RECIPES, isFluid, isGenerator, isMachine, itemName, powerOf, SINK_POWER } from "./recipes.js";
+import { BELTS, PIPES, RECIPES, isFluid, isGenerator, isMachine, itemName, powerOf, shardsFor, SINK_POWER } from "./recipes.js";
 import type { Vec3 } from "../model/index.js";
 
 export interface Port {
@@ -364,3 +364,5 @@ export const piecePower = ({ machines, sinks, other }: Pick<Piece, "machines" | 
   machines.reduce((sum, g) => sum + g.count * g.work * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), run ? sinks * SINK_POWER + other : 0);
 /** The most power that it needs at once, when no machine waits. */
 export const mostPower = (piece: Pick<Piece, "machines" | "sinks" | "other">) => piecePower({ ...piece, machines: piece.machines.map((g) => ({ ...g, work: 1 })) });
+/** The Power Shards that all its machines need. run is how fast it works: 1 is the speed of the blueprint. */
+export const pieceShards = ({ machines }: Pick<Piece, "machines">, run = 1) => machines.reduce((sum, g) => sum + g.count * shardsFor(g.clock * run), 0);

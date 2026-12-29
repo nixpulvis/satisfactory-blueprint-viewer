@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, copiesOf, extraction, pieceOf, piecePower, sinkPoints, solve } from "../src/plan/index.js";
+import { RECIPES, copiesOf, extraction, pieceOf, piecePower, shortfalls, sinkPoints, solve } from "../src/plan/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -222,6 +222,82 @@ describe("solve", () => {
     expect(copiesOf(8.333333)).toEqual({ copies: 9, speed: 8.333333 / 9 });
     expect(copiesOf(2.0000000001).copies).toBe(2);
     expect(copiesOf(0)).toEqual({ copies: 0, speed: 0 });
+  });
+
+  it("takes fewer copies if they may be faster, and uses all that there are", () => {
+    expect(copiesOf(5, { clock: 2.5 })).toEqual({ copies: 2, speed: 2.5 });
+    expect(copiesOf(3.72, { clock: 2 })).toEqual({ copies: 2, speed: 1.86 });
+    expect(copiesOf(5, { clock: 2.5, have: 4 })).toEqual({ copies: 4, speed: 1.25 });
+    expect(copiesOf(3, { clock: 2.5, have: 4 })).toEqual({ copies: 4, speed: 0.75 });
+    expect(copiesOf(0, { have: 4 })).toEqual({ copies: 0, speed: 0 });
+    expect(copiesOf(3, { clock: 0.5 })).toEqual({ copies: 6, speed: 0.5 });
+    expect(copiesOf(0, { clock: 2 })).toEqual({ copies: 0, speed: 0 });
+  });
+
+  it("makes as much as the limits permit, after the other goals", () => {
+    const item = "Desc_IronPlateReinforced",
+      goal = { item, rate: 5, most: true },
+      free = solve(stops({ goal }), links);
+    // Without a limit, there is no most.
+    expect([free.most, free.runs.rip]).toEqual([{}, expect.closeTo(1)]);
+    const held = solve(stops({ goal }, { limit: 6 }), links);
+    expect([held.most.rip, held.runs.rip, held.reached.rip]).toEqual([expect.closeTo(20), expect.closeTo(4), 1]);
+    expect(solve(stops({ goal, limit: 0 }), links).most.rip).toBeCloseTo(0);
+    // Two ends share the plates: the one with a rate gets all of it, and two with most get the same.
+    const two = (a: object, b: object) => {
+      const { most, runs } = solve(
+        [...stops({ goal, ...a }, { limit: 6 }), { id: "other", piece: net("Recipe_IronPlateReinforced"), goal, ...b }],
+        [...links, link("plate", "other", "Desc_IronPlate"), link("screw", "other", "Desc_IronScrew")],
+      );
+      return [most.rip, most.other, runs.rip, runs.other].map((v) => v && +v.toFixed(6));
+    };
+    expect(two({}, {})).toEqual([10, 10, 2, 2]);
+    expect(two({}, { goal: { item, rate: 15 } })).toEqual([5, undefined, 1, 3]);
+    expect(two({}, { limit: 1 })).toEqual([15, 5, 3, 1]);
+  });
+
+  it("grows an open end until a stop with a clock speed of its own is full", () => {
+    const goal = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
+      usual = solve(stops({ goal }), links),
+      of = (rip: object, plate: object) => {
+        const { runs, grown } = solve(stops({ goal, ...rip }, plate), links);
+        return [+runs.rip.toFixed(6), +runs.plate.toFixed(6), grown];
+      };
+    expect(usual.runs.plate).toBeCloseTo(1.5);
+    expect(of({}, { full: 2 })).toEqual([1.333333, 2, { rip: "plate" }]);
+    // Two copies at 80% are already more than one, and they fill up.
+    expect(of({}, { full: 0.8 })).toEqual([1.066667, 1.6, { rip: "plate" }]);
+    expect(of({}, { full: 1.5 })).toEqual([1, 1.5, { rip: "plate" }]);
+    // One copy is nearer to 105% than two, thus the plan gets a little smaller, and not twice as large.
+    expect(of({}, { full: 1.4 })).toEqual([0.933333, 1.4, { rip: "plate" }]);
+    // A rate of the person and a limit come first.
+    expect(of({ goal: { ...goal, most: false } }, { full: 2 })).toEqual([1, 1.5, {}]);
+    expect(of({ limit: 0.5 }, { full: 2 })).toEqual([0.5, 0.75, {}]);
+    // The one that needs the most decides.
+    expect(of({ full: 2 }, { full: 2 })).toEqual([2, 3, { rip: "rip" }]);
+  });
+
+  it("uses all of a limit, also if another stop could make the rest", () => {
+    const goal = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
+      of = (limit: number) => {
+        const { runs, most, grown } = solve([...stops({ goal }, { limit }), { id: "other", piece: net("Recipe_IronPlate") }], [...links, link("other", "rip", "Desc_IronPlate")]);
+        return { ...runs, most, grown };
+      },
+      { plate, rip, most, grown } = of(6) as unknown as { plate: number; rip: number; most: object; grown: object };
+    expect([plate, most, grown]).toEqual([expect.closeTo(6), {}, { rip: "plate" }]);
+    expect(rip).toBeGreaterThanOrEqual(4 - 1e-6);
+  });
+
+  it("names the limits that hold a goal back, and what they would have to be", () => {
+    const goal = { item: "Desc_IronPlateReinforced", rate: 10 },
+      short = (rip: object, plate: object) => {
+        const all = stops({ goal, ...rip }, plate);
+        return shortfalls(all, links, solve(all, links)).map(({ id, by }) => [id, ...by.map((b) => [b.id, +b.run.toFixed(6)])]);
+      };
+    expect(short({}, {})).toEqual([]);
+    expect(short({ limit: 2 }, { limit: 4 })).toEqual([]);
+    expect(short({}, { limit: 1 })).toEqual([["rip", ["plate", 3]]]);
+    expect(short({ limit: 1 }, { limit: 0 })).toEqual([["rip", ["plate", 3], ["rip", 2]]]);
   });
 
   it("is quick for a large plan", () => {

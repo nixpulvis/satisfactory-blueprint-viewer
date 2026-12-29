@@ -115,7 +115,12 @@ const stops = [
 ];
 const { runs } = solve(stops, [{ id: "a", from: "plates", to: "frames", item: "Desc_IronPlateReinforced" }]);
 copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
+copiesOf(runs.plates, { clock: 2 }); // { copies: 2, speed: 1.86 }
 ```
+
+A goal with `most: true` makes as much as the limits of the other blueprints permit. If there is no limit, `full: 2` at a blueprint gives the goal the size where whole copies of that blueprint run at 200%.
+
+`mostSpeed` says how far all machines of a blueprint can be overclocked, and `pieceShards` how many Power Shards that takes. If a `limit` holds a goal back, `shortfalls` says which one, and how much the goal needs.
 
 `src/plan/data/recipes.json` has the recipes of game version 1.0. `tools/recipes.mjs` makes it from the data of [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools).
 
@@ -210,12 +215,12 @@ The buildings that are not machines are in `src/model/parts.ts`, and the basic s
 
 `splitter` draws a splitter or a merger with a small arrow at each port. Orange goes in and white goes out, as in the game. `portsAt` finds the ports from the belts that meet there. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
 
-| Sign | Setting |
-| --- | --- |
-| A white arrow | Any, or Any Undefined |
-| A white arrow with a square | One item, or some items |
-| Two blue arrows | Overflow |
-| No arrow | None |
+| Sign                           | Setting                      |
+| ------------------------------ | ---------------------------- |
+| A white arrow                  | Any, or Any Undefined        |
+| A white arrow with a square    | One item, or some items      |
+| Two blue arrows                | Overflow                     |
+| No arrow                       | None                         |
 | One, two or three orange lines | Low, medium or high priority |
 
 ## Add a building

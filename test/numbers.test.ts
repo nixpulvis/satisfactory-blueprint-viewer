@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeBuilding, withMark, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, burning, numbersOf, pieceOf, piecePower, platesOf, rateText, ratesOf, recipesOf, shardsFor, withSettings } from "../src/plan/index.js";
+import { RECIPES, burning, mostSpeed, numbersOf, pieceOf, piecePower, pieceShards, platesOf, rateText, ratesOf, recipesOf, shardsFor, withSettings } from "../src/plan/index.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
 const building = (id: string, type: string, more: Partial<Building> = {}): Building => ({ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
@@ -218,5 +218,31 @@ describe("branches", () => {
     const about = describeBuilding(b.buildings[2], b, numbersOf(b));
     expect(about.branches).toEqual([{ out: false, items: "Iron Rod", rate: "15/min", to: { id: "rod", name: "Constructor" } }]);
     expect(about.numbers).toContainEqual(["Fills up by", "15/min"]);
+  });
+});
+
+describe("mostSpeed", () => {
+  it("stops at 250% of the fastest machine", () => {
+    expect(mostSpeed(screws())).toBe(2.5);
+    expect(mostSpeed(screws({ clock: 0.5 }, { clock: 1.25 }))).toBe(2);
+  });
+  it("stops when the fastest belt is full", () => {
+    // 20 machines on one belt make 800 screws, and a Mk.6 belt takes 1200.
+    const many = Array.from({ length: 20 }, (_, i) => maker("m" + i, "Screw", undefined, `j${i} Input2`)),
+      b = blueprint(
+        ...many,
+        ...many.map((_, i) =>
+          building("j" + i, "ConveyorAttachmentMerger", {
+            ends: [end("Input1", i ? `b${i - 1} ConveyorAny1` : undefined), end("Input2", `m${i} Output0`), end("Output1", `b${i} ConveyorAny0`)],
+          }),
+        ),
+        ...many.map((_, i) => belt("b" + i, `j${i} Output1`, i < 19 ? `j${i + 1} Input1` : undefined, 6)),
+      );
+    expect(numbersOf(b).flows.get("b19")?.perMinute).toBeCloseTo(800);
+    expect(mostSpeed(b)).toBeCloseTo(1.5);
+  });
+  it("counts the Power Shards", () => {
+    const { piece } = numbersOf(screws());
+    expect([1, 1.5, 1.6, 2.5].map((run) => pieceShards(piece, run))).toEqual([0, 2, 4, 6]);
   });
 });

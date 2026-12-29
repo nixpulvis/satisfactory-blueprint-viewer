@@ -2,13 +2,25 @@
 import type { Piece } from "./piece.js";
 import { sinkPoints } from "./recipes.js";
 
+export interface Goal {
+  item: string;
+  /** In a minute. */
+  rate: number;
+  /** As much as the limits of the plan permit, after all goals without this have their part. If no limit holds it back, it is rate. */
+  most?: boolean;
+}
 export interface Stop {
   id: string;
   piece: Pick<Piece, "net"> & Partial<Pick<Piece, "ports">>;
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
+  /**
+   * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the goals with most behind it back, they get
+   * the size where all copies of it are at that speed: at least one, and as many whole copies as are the nearest to what one copy of the ends needs.
+   */
+  full?: number;
   /** What must be left of an item after the connections took their part, in a minute. */
-  goal?: { item: string; rate: number };
+  goal?: Goal;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: string[];
 }
@@ -31,6 +43,10 @@ export interface Solution {
   spare: Record<string, Record<string, number>>;
   /** The part of each goal that the plan makes: 1 is all of it. */
   reached: Record<string, number>;
+  /** For each goal with most that a limit holds back: how much it makes in a minute. */
+  most: Record<string, number>;
+  /** For each goal with a free size: the stop whose clock speed or limit decides it. Without one, it makes its rate. */
+  grown: Record<string, string>;
 }
 
 const EPS = 1e-9;
@@ -79,12 +95,71 @@ export function maximize(objectives: number[][], rows: number[][], limits: numbe
   return x;
 }
 
+/** All stops that come after one, and itself. */
+function behind(id: string, links: Link[]) {
+  const found = new Set([id]);
+  for (const at of found) for (const l of links) if (l.from === at) found.add(l.to);
+  return found;
+}
+
 /**
  * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
  * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
  * A connection to an AWESOME Sink carries only what is left when all others have their part. Thus a sink changes nothing else in the plan.
+ * A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full. A stop with a limit can be
+ * such a stop too, if others make the same item without a limit.
  */
 export function solve(stops: Stop[], links: Link[]): Solution {
+  const base = solveOnce(stops, links),
+    /** The goals with most whose size is free. */
+    open = new Set(stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
+    /** How many times its rate each goal is, and the stop that decides this. */
+    sizes = new Map<string, number>(),
+    grown: Record<string, string> = {},
+    drivers = stops.filter((s) => s.limit ?? s.full).map((s) => ({ ...s, after: behind(s.id, links) })),
+    sized = (twice: string[] = []) =>
+      solveOnce(
+        stops.map((s) => {
+          const by = (sizes.get(s.id) ?? 1) * (twice.includes(s.id) ? 2 : 1);
+          return by === 1 ? s : { ...s, goal: { ...s.goal!, rate: s.goal!.rate * by } };
+        }),
+        links,
+      );
+  let now = base;
+  // The stop that needs the largest size decides first. The goals that it does not reach are left for the others.
+  while (open.size) {
+    const double = new Map<string, Solution>();
+    let best: { by: number; id: string; ends: string[] } | undefined;
+    for (const { id, full, limit, after } of drivers) {
+      const run = now.runs[id],
+        ends = [...open].filter((e) => after.has(e)),
+        key = ends.join(" ");
+      if (!ends.length || !(run > 1e-6)) continue;
+      let by = 1;
+      // All of a limit can be in use although others make more of the same. Then the size stays.
+      if (limit === undefined || run < limit - 1e-6) {
+        // A part of the run can be for goals with a size of their own, thus only what the free ones add counts.
+        if (!double.has(key)) double.set(key, sized(ends));
+        const more = double.get(key)!.runs[id] - run,
+          to = (goal: number) => 1 + (goal - run) / more;
+        if (more < 1e-6) continue;
+        // The whole copies that are the nearest to what is needed, thus a small change of the speed does not double the plan.
+        by = to(limit ?? Math.max(1, Math.floor(run / full! + 0.5 + 1e-6)) * full!);
+        if (by < 0.5 - 1e-6) by = to(Math.ceil(run / full! - 1e-6) * full!);
+      }
+      if (by > (best?.by ?? 0) + 1e-9) best = { by, id, ends };
+    }
+    if (!best) break;
+    for (const e of best.ends) {
+      open.delete(e);
+      grown[e] = best.id;
+      if (Math.abs(best.by - 1) > 1e-6) sizes.set(e, best.by);
+    }
+    if (Math.abs(best.by - 1) > 1e-6) now = sized();
+  }
+  return { ...now, grown };
+}
+function solveOnce(stops: Stop[], links: Link[]): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
     at = new Map(stops.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
@@ -93,8 +168,9 @@ export function solve(stops: Stop[], links: Link[]): Solution {
     }),
     S = stops.length,
     L = good.length,
-    // The last one is the part that all goals reach.
-    n = S + L + goals.length + 1,
+    // The last two are the part that all goals reach, and how many times the rate all goals with most make.
+    all = S + L + goals.length,
+    n = all + 2,
     rows: number[][] = [],
     limits: number[] = [],
     row = (limit: number, ...v: [index: number, value: number][]) => {
@@ -117,28 +193,46 @@ export function solve(stops: Stop[], links: Link[]): Solution {
       }
     }
   });
+  const one = (...at: number[]) => Array.from({ length: n }, (_, i) => +at.includes(i)),
+    free = goals.map((s, g) => {
+      if (!s.goal!.most) return false;
+      try {
+        maximize([one(S + L + g)], rows, limits);
+        return true;
+      } catch {
+        return false;
+      }
+    });
   goals.forEach((_, g) => {
-    row(1, [S + L + g, 1]);
-    row(0, [n - 1, 1], [S + L + g, -1]);
+    if (!free[g]) row(1, [S + L + g, 1]);
+    row(0, [all + +free[g], 1], [S + L + g, -1]);
   });
   // Goals that need the same limited item share it: first all of them reach the same part, and then each one what it can.
-  const shared = Array<number>(n).fill(0),
-    first = Array<number>(n).fill(0),
+  const shared = one(),
+    first = one(...goals.flatMap((_, g) => (free[g] ? [] : [S + L + g]))),
     fewest = Array<number>(n).fill(0),
+    // A person who sets a limit wants that stop in use, thus it comes before others that bring the same to the same place.
+    others = Array<number>(n).fill(0),
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
   good.forEach((l, k) => stops[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
   good.forEach((l, k) => l.first && (most[S + k] = 1));
+  const limited = (l: Link) => !!stops[at.get(l.from)!].limit;
+  good.forEach((l, k) => !l.first && !limited(l) && good.some((q) => q.to === l.to && q.item === l.item && limited(q)) && (others[S + k] = -1));
   stops.forEach((s, i) => {
     fewest[i] = -1;
     if (!goals.length && s.limit) first[i] = 1 / s.limit;
   });
-  goals.forEach((_, g) => (first[S + L + g] = 1));
-  if (goals.length > 1) shared[n - 1] = 1;
-  const x = S ? maximize([shared, first, fewest, most], rows, limits) : [],
-    out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {} };
+  if (goals.length > 1 && !free.every(Boolean)) shared[all] = 1;
+  // Then the goals with most, in the same way.
+  const after = free.some(Boolean) ? [one(all + 1), one(...goals.flatMap((_, g) => (free[g] ? [S + L + g] : [])))] : [],
+    x = S ? maximize([shared, first, ...after, ...(others.some(Boolean) ? [others] : []), fewest, most], rows, limits) : [],
+    out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {}, grown: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
-  goals.forEach((s, g) => (out.reached[s.id] = x[S + L + g]));
+  goals.forEach((s, g) => {
+    out.reached[s.id] = free[g] ? 1 : x[S + L + g];
+    if (free[g]) out.most[s.id] = x[S + L + g] * s.goal!.rate;
+  });
   stops.forEach((s, i) => {
     out.runs[s.id] = x[i];
     out.needs[s.id] = {};
@@ -164,8 +258,37 @@ export function solve(stops: Stop[], links: Link[]): Solution {
   return out;
 }
 
-/** The copies to build for a run, and the speed of each. */
-export function copiesOf(run: number) {
-  const copies = Math.max(0, Math.ceil(run - 1e-6));
-  return { copies, speed: copies ? Math.min(1, run / copies) : 0 };
+/** A goal that the plan does not reach, because some stops need more copies than their limits permit. */
+export interface Shortfall {
+  /** The stop with the goal. */
+  id: string;
+  /** The stops that hold it back, with how much of each the whole goal needs. It can be the stop itself. */
+  by: { id: string; run: number }[];
+}
+/** Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list. */
+export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">): Shortfall[] {
+  const short = stops.filter((s) => reached[s.id] < 0.999);
+  if (!short.length || !stops.some((s) => s.limit !== undefined)) return [];
+  const { runs } = solve(
+      stops.map((s) => ({ ...s, limit: undefined, goal: s.goal?.most ? undefined : s.goal })),
+      links,
+    ),
+    tight = stops.filter((s) => s.limit !== undefined && runs[s.id] > s.limit * (1 + 1e-6) + 1e-9);
+  return short.flatMap(({ id }) => {
+    // All that feeds it, directly or through others.
+    const before = new Set([id]);
+    for (const at of before) for (const l of links) if (l.to === at) before.add(l.from);
+    const by = tight.filter((s) => before.has(s.id)).map((s) => ({ id: s.id, run: runs[s.id] }));
+    return by.length ? [{ id, by }] : [];
+  });
+}
+
+/**
+ * The copies to build for a run, and the speed of each. clock is the highest speed that they may have: with 2 for 200%, half as many are enough.
+ * have is how many copies there are: all of them work, and share the run.
+ */
+export function copiesOf(run: number, { clock = 1, have }: { clock?: number; have?: number } = {}) {
+  const whole = (n: number) => Math.max(0, Math.ceil(n - 1e-6)),
+    copies = have === undefined || !whole(run) ? whole(run / clock) : Math.max(1, whole(have));
+  return { copies, speed: copies ? Math.min(clock, run / copies) : 0 };
 }
