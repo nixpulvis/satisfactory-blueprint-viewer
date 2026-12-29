@@ -53,6 +53,9 @@ function stopsBefore([end, before]: Part, { x, z }: { x: number; z: number }) {
   const long = flat(end, before) || 1;
   return ((x - end[0]) * (end[0] - before[0]) + (z - end[2]) * (end[2] - before[2])) / long > LIFT / 2 - SLACK && Math.hypot(x - end[0], z - end[2]) < LIFT;
 }
+/** If a lift starts or ends right at a side of a splitter, as the game puts it: 1 m from the middle of the splitter. */
+const startsAt = (l: Lift, [x, y, z]: Vec3) =>
+  Math.abs(Math.hypot(l.x - x, l.z - z) - 1) < 0.05 && Math.min(Math.abs(l.x - x), Math.abs(l.z - z)) < 0.05 && [l.low, l.high].some((h) => Math.abs(h - y) < 0.05);
 /** The points along a line, without its lifts. */
 const along = (path: Vec3[]) =>
   partsOf(path)
@@ -93,7 +96,8 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
   });
   for (const l of lifts)
     for (const [x, y, z] of splitters)
-      if (beside(l, { x, z }) < (LIFT + SPLITTER) / 2 - SLACK && l.low < y + 0.6 && l.high > y - 0.4) found.push({ what: "lift at a splitter", at: [l.x, y, l.z] });
+      if (!startsAt(l, [x, y, z]) && beside(l, { x, z }) < (LIFT + SPLITTER) / 2 - SLACK && l.low < y + 0.6 && l.high > y - 0.4)
+        found.push({ what: "lift at a splitter", at: [l.x, y, l.z] });
 
   const lines = [...belts.map((path) => ({ path, pipe: false })), ...pipes.map((path) => ({ path, pipe: true }))].map(({ path, pipe }) => ({
     pipe,

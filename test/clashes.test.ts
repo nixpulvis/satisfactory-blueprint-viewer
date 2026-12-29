@@ -18,6 +18,10 @@ describe("clashes", () => {
   it("finds a splitter at a lift or in another splitter", () => {
     expect(what({ belts: [lift(2, 0)], splitters: [[0, 8, 0]] })).toEqual(["lift at a splitter"]);
     expect(what({ belts: [lift(3, 0)], splitters: [[0, 8, 0]] })).toEqual([]);
+    // A lift can start right at a side of the splitter, but not go past it.
+    expect(what({ belts: [lift(1, 0, 2, 8)], splitters: [[0, 8, 0]] })).toEqual([]);
+    expect(what({ belts: [lift(1, 0, 2, 16)], splitters: [[0, 8, 0]] })).toEqual(["lift at a splitter"]);
+    expect(what({ belts: [lift(1, 1, 2, 8)], splitters: [[0, 8, 0]] })).toEqual(["lift at a splitter"]);
     expect(what({ splitters: [[0, 2, 0], [3, 2, 0], [0, 6, 0]] })).toEqual(["splitters"]); // prettier-ignore
   });
   it("finds belts that cross or lie in each other, but not those that meet in a splitter", () => {
