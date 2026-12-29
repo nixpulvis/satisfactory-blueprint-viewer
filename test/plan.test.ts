@@ -224,11 +224,12 @@ describe("solve", () => {
     expect(copiesOf(0)).toEqual({ copies: 0, speed: 0 });
   });
 
-  it("takes fewer copies if they may be faster, and all that there are before that", () => {
+  it("takes fewer copies if they may be faster, and uses all that there are", () => {
     expect(copiesOf(5, { clock: 2.5 })).toEqual({ copies: 2, speed: 2.5 });
     expect(copiesOf(3.72, { clock: 2 })).toEqual({ copies: 2, speed: 1.86 });
     expect(copiesOf(5, { clock: 2.5, have: 4 })).toEqual({ copies: 4, speed: 1.25 });
-    expect(copiesOf(3, { clock: 2.5, have: 4 })).toEqual({ copies: 3, speed: 1 });
+    expect(copiesOf(3, { clock: 2.5, have: 4 })).toEqual({ copies: 4, speed: 0.75 });
+    expect(copiesOf(0, { have: 4 })).toEqual({ copies: 0, speed: 0 });
     expect(copiesOf(3, { clock: 0.5 })).toEqual({ copies: 6, speed: 0.5 });
     expect(copiesOf(0, { clock: 2 })).toEqual({ copies: 0, speed: 0 });
   });

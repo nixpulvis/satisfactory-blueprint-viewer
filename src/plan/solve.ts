@@ -215,10 +215,10 @@ export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solut
 
 /**
  * The copies to build for a run, and the speed of each. clock is the highest speed that they may have: with 2 for 200%, half as many are enough.
- * have is how many copies there are to use. They come first, and only what they can't do makes them faster than 100%.
+ * have is how many copies there are: all of them work, and share the run.
  */
 export function copiesOf(run: number, { clock = 1, have }: { clock?: number; have?: number } = {}) {
   const whole = (n: number) => Math.max(0, Math.ceil(n - 1e-6)),
-    copies = have === undefined || clock <= 1 ? whole(run / clock) : Math.min(whole(run), Math.max(1, whole(have)));
+    copies = have === undefined || !whole(run) ? whole(run / clock) : Math.max(1, whole(have));
   return { copies, speed: copies ? Math.min(clock, run / copies) : 0 };
 }
