@@ -6,6 +6,9 @@ import type * as parts from "../model/parts.js";
 import data from "./data/buildings.json" with { type: "json" };
 import { words } from "./names.js";
 
+/** The height of one segment of a ladder. The game saves how many segments a ladder has. */
+export const LADDER_STEP = 2;
+
 export const LAYERS = {
   machines: "Machines",
   belts: "Belts",
@@ -75,6 +78,8 @@ export type Shape =
   | PartShape
   | { is: "pole"; h: number }
   | { is: "support" }
+  /** A ladder that goes up from its origin. Its back is at -x, on the wall. The player sets its height. */
+  | { is: "ladder" }
   /** A Hypertube Entrance. Its mouth is away from the tube that joins it. */
   | { is: "entrance" }
   /** A hole in a floor or a wall, for what goes through it. */
@@ -240,7 +245,7 @@ const KNOWN: Record<string, Partial<Kind>> = {
   },
   FloodlightWall: { layer: "other", shape: { is: "part", name: "floodlight", turn: 1 } },
   CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), guess: true },
-  Ladder: box(0.2, 0.8, 2, "orange", "other"),
+  Ladder: { layer: "other", shape: { is: "ladder" } },
   LargeFan: { layer: "other", shape: { is: "part", name: "fan", turn: 1 } },
   // A signal is at the joint of two tracks, and trains go toward its +x.
   RailroadBlockSignal: { name: "Block Signal", ...part("trainSignal", "other", { kind: "block" }) },

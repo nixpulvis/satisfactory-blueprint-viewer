@@ -20,7 +20,7 @@ import {
 } from "../model/index.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
-import { LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
+import { LADDER_STEP, LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socket, wiring } from "./power.js";
 import type { Blueprint, Building } from "./read.js";
@@ -205,6 +205,8 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
       box(g, { size: [0.4, Math.max(h, 0.2), 0.4], at: [0, h / 2, 0], material: MAT.post });
       return box(g, { size: [0.4, 0.2, 2], at: [0, h, 0], material: MAT.post });
     }
+    case "ladder":
+      return parts.ladder(g, { height: b.length ?? LADDER_STEP });
     case "beam": {
       const l = b.length ?? 4;
       return box(g, { size: [l, s.w, s.w], at: [l / 2, 0, 0], material: painted(b, "iron"), edges: true });
