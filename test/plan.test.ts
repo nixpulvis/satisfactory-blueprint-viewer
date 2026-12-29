@@ -233,6 +233,28 @@ describe("solve", () => {
     expect(copiesOf(0, { clock: 2 })).toEqual({ copies: 0, speed: 0 });
   });
 
+  it("makes as much as the limits permit, after the other goals", () => {
+    const item = "Desc_IronPlateReinforced",
+      goal = { item, rate: 5, most: true },
+      free = solve(stops({ goal }), links);
+    // Without a limit, there is no most.
+    expect([free.most, free.runs.rip]).toEqual([{}, expect.closeTo(1)]);
+    const held = solve(stops({ goal }, { limit: 6 }), links);
+    expect([held.most.rip, held.runs.rip, held.reached.rip]).toEqual([expect.closeTo(20), expect.closeTo(4), 1]);
+    expect(solve(stops({ goal, limit: 0 }), links).most.rip).toBeCloseTo(0);
+    // Two ends share the plates: the one with a rate gets all of it, and two with most get the same.
+    const two = (a: object, b: object) => {
+      const { most, runs } = solve(
+        [...stops({ goal, ...a }, { limit: 6 }), { id: "other", piece: net("Recipe_IronPlateReinforced"), goal, ...b }],
+        [...links, link("plate", "other", "Desc_IronPlate"), link("screw", "other", "Desc_IronScrew")],
+      );
+      return [most.rip, most.other, runs.rip, runs.other].map((v) => v && +v.toFixed(6));
+    };
+    expect(two({}, {})).toEqual([10, 10, 2, 2]);
+    expect(two({}, { goal: { item, rate: 15 } })).toEqual([5, undefined, 1, 3]);
+    expect(two({}, { limit: 1 })).toEqual([15, 5, 3, 1]);
+  });
+
   it("names the limits that hold a goal back, and what they would have to be", () => {
     const goal = { item: "Desc_IronPlateReinforced", rate: 10 },
       short = (rip: object, plate: object) => {

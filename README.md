@@ -118,6 +118,8 @@ copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
 copiesOf(runs.plates, { clock: 2 }); // { copies: 2, speed: 1.86 }
 ```
 
+A goal with `most: true` makes as much as the limits of the other blueprints permit.
+
 `mostSpeed` says how far all machines of a blueprint can be overclocked, and `pieceShards` how many Power Shards that takes. If a `limit` holds a goal back, `shortfalls` says which one, and how much the goal needs.
 
 `src/plan/data/recipes.json` has the recipes of game version 1.0. `tools/recipes.mjs` makes it from the data of [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools).

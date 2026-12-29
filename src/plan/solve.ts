@@ -2,13 +2,20 @@
 import type { Piece } from "./piece.js";
 import { sinkPoints } from "./recipes.js";
 
+export interface Goal {
+  item: string;
+  /** In a minute. */
+  rate: number;
+  /** As much as the limits of the plan permit, after all goals without this have their part. If no limit holds it back, it is rate. */
+  most?: boolean;
+}
 export interface Stop {
   id: string;
   piece: Pick<Piece, "net"> & Partial<Pick<Piece, "ports">>;
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
   /** What must be left of an item after the connections took their part, in a minute. */
-  goal?: { item: string; rate: number };
+  goal?: Goal;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: string[];
 }
@@ -31,6 +38,8 @@ export interface Solution {
   spare: Record<string, Record<string, number>>;
   /** The part of each goal that the plan makes: 1 is all of it. */
   reached: Record<string, number>;
+  /** For each goal with most that a limit holds back: how much it makes in a minute. */
+  most: Record<string, number>;
 }
 
 const EPS = 1e-9;
@@ -93,8 +102,9 @@ export function solve(stops: Stop[], links: Link[]): Solution {
     }),
     S = stops.length,
     L = good.length,
-    // The last one is the part that all goals reach.
-    n = S + L + goals.length + 1,
+    // The last two are the part that all goals reach, and how many times the rate all goals with most make.
+    all = S + L + goals.length,
+    n = all + 2,
     rows: number[][] = [],
     limits: number[] = [],
     row = (limit: number, ...v: [index: number, value: number][]) => {
@@ -117,13 +127,23 @@ export function solve(stops: Stop[], links: Link[]): Solution {
       }
     }
   });
+  const one = (...at: number[]) => Array.from({ length: n }, (_, i) => +at.includes(i)),
+    free = goals.map((s, g) => {
+      if (!s.goal!.most) return false;
+      try {
+        maximize([one(S + L + g)], rows, limits);
+        return true;
+      } catch {
+        return false;
+      }
+    });
   goals.forEach((_, g) => {
-    row(1, [S + L + g, 1]);
-    row(0, [n - 1, 1], [S + L + g, -1]);
+    if (!free[g]) row(1, [S + L + g, 1]);
+    row(0, [all + +free[g], 1], [S + L + g, -1]);
   });
   // Goals that need the same limited item share it: first all of them reach the same part, and then each one what it can.
-  const shared = Array<number>(n).fill(0),
-    first = Array<number>(n).fill(0),
+  const shared = one(),
+    first = one(...goals.flatMap((_, g) => (free[g] ? [] : [S + L + g]))),
     fewest = Array<number>(n).fill(0),
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
@@ -133,12 +153,16 @@ export function solve(stops: Stop[], links: Link[]): Solution {
     fewest[i] = -1;
     if (!goals.length && s.limit) first[i] = 1 / s.limit;
   });
-  goals.forEach((_, g) => (first[S + L + g] = 1));
-  if (goals.length > 1) shared[n - 1] = 1;
-  const x = S ? maximize([shared, first, fewest, most], rows, limits) : [],
-    out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {} };
+  if (goals.length > 1 && !free.every(Boolean)) shared[all] = 1;
+  // Then the goals with most, in the same way.
+  const after = free.some(Boolean) ? [one(all + 1), one(...goals.flatMap((_, g) => (free[g] ? [S + L + g] : [])))] : [],
+    x = S ? maximize([shared, first, ...after, fewest, most], rows, limits) : [],
+    out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
-  goals.forEach((s, g) => (out.reached[s.id] = x[S + L + g]));
+  goals.forEach((s, g) => {
+    out.reached[s.id] = free[g] ? 1 : x[S + L + g];
+    if (free[g]) out.most[s.id] = x[S + L + g] * s.goal!.rate;
+  });
   stops.forEach((s, i) => {
     out.runs[s.id] = x[i];
     out.needs[s.id] = {};
@@ -176,7 +200,7 @@ export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solut
   const short = stops.filter((s) => reached[s.id] < 0.999);
   if (!short.length || !stops.some((s) => s.limit !== undefined)) return [];
   const { runs } = solve(
-      stops.map((s) => ({ ...s, limit: undefined })),
+      stops.map((s) => ({ ...s, limit: undefined, goal: s.goal?.most ? undefined : s.goal })),
       links,
     ),
     tight = stops.filter((s) => s.limit !== undefined && runs[s.id] > s.limit * (1 + 1e-6) + 1e-9);
