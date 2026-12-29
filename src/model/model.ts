@@ -32,6 +32,8 @@ export interface BeltStyle {
 }
 
 export interface PipeStyle {
+  /** The mark of the pipe, 1 or 2. It sets the color. A function says it for each pipe of a list. */
+  mark?: number | ((pipe: number) => number);
   /** Small arrows on its top show the way of the fluid, from the first point to the last, because a pipe has no items on it. A function says it for each pipe of a list. */
   arrows?: boolean | ((pipe: number) => boolean);
 }
@@ -162,13 +164,14 @@ export class Model {
   }
 
   /** Pipes that belong together. There is a junction at each corner, and at each place where one pipe meets a different one. */
-  pipes(group: Group, paths: Vec3[][], { arrows = false }: PipeStyle = {}) {
+  pipes(group: Group, paths: Vec3[][], { mark = 1, arrows = false }: PipeStyle = {}) {
     if (!paths.length) return;
     const g = new THREE.Group();
-    this.note("pipe", group);
+    const marks = paths.map((_, n) => (typeof mark === "function" ? mark(n) : mark));
+    for (const m of new Set(marks)) this.note("pipe" + m, group);
     paths.forEach((points, n) => {
-      const has = typeof arrows === "function" ? arrows(n) : arrows;
-      for (let i = 1; i < points.length; i++) straightPipe(g, points[i - 1], points[i], has);
+      const style = { mark: marks[n], arrows: typeof arrows === "function" ? arrows(n) : arrows };
+      for (let i = 1; i < points.length; i++) straightPipe(g, points[i - 1], points[i], style);
     });
     for (const at of junctionsOf(paths)) pipelineJunction(g, { at });
     merge(g);

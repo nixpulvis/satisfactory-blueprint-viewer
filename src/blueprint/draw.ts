@@ -10,6 +10,7 @@ import {
   modMaterial,
   splitter,
   turned,
+  pipeMaterial,
   type BeltPort,
   type Lift,
   type LiftHead,
@@ -239,7 +240,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
       if (b.path && b.path.length > 1) {
         const path = new THREE.CatmullRomCurve3(b.path.map(V), false, "centripetal");
         if (s.is === "tube") parts.hypertube(g, { points: b.path, path });
-        else g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(2, b.path.length * 2), 0.65, 12), MAT.pipe));
+        else g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(2, b.path.length * 2), 0.65, 12), pipeMaterial(s.mark)));
       }
       return;
     case "hole": {
