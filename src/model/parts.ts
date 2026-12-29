@@ -46,13 +46,13 @@ export function liftHead(group: Group, { at, way: [dx, dz], end, reach = LIFT_HE
 /** A coal generator, 10 x 26 m. The two ports are on the front, 11 m from the center. */
 export function coalGenerator(group: Group, { at, turns }: Turned = {}) {
   const h = turned(group, { at, turns });
-  box(h, { size: [10, 1, 26], at: [0, 0.5, 0.5], material: MAT.dark });
-  box(h, { size: [9.8, 8, 14.5], at: [0, 5, -5.2], material: MAT.generator, edges: true });
-  box(h, { size: [8, 3.8, 11], at: [0, 2.9, 7.6], material: MAT.generator, edges: true });
+  box(h, { size: [10, 1, 26], at: [0, 0.5, -0.5], material: MAT.dark });
+  box(h, { size: [9.8, 8, 14.5], at: [0, 5, -6.2], material: MAT.generator, edges: true });
+  box(h, { size: [8, 3.8, 11], at: [0, 2.9, 6.6], material: MAT.generator, edges: true });
   drum(h, { radius: 1.3, bottom: 9, top: 31.4, at: [2.8, -8.75], material: MAT.generator });
   drum(h, { radius: 1.45, bottom: 31.4, top: 32, at: [2.8, -8.75], material: MAT.dark });
-  // The belt at +2 and the pipe at -2 go into the low end. The power line joins the high end. A save shows it.
-  [-2, 2].forEach((k) => box(h, { size: [2.4, 2.4, 0.4], at: [k, 1.6, 13.1], material: MAT.dark }));
+  // The belt at +2 and the pipe at -2 go into the low end. The power line joins the high end, 13.1 m behind the middle. A save shows it.
+  [-2, 2].forEach((k) => box(h, { size: [2.4, 2.4, 0.4], at: [k, 1.6, 12.1], material: MAT.dark }));
 }
 
 /** A fuel generator, 20 x 20 m with cut corners. The one port is on the front. */
