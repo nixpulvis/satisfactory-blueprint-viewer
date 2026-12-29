@@ -61,6 +61,14 @@ interface Block {
   rows: number;
   floors: number;
 }
+/** Where the line in front of the stack is for one opening, seen from that opening. */
+interface Line {
+  /** How much higher it is, and how far to the side. */
+  raise: number;
+  aside: number;
+  /** How far to the side of the line its lifts to the next floor stand. 0 is behind it. They take turns. */
+  lifts: [number, number];
+}
 /** The lines of one opening in a stack, in the direction in which the items go. An opening has more than one feed if one line cannot carry everything. */
 export interface Feed<P extends Opening = Port> {
   port: P;
@@ -71,7 +79,7 @@ export interface Feed<P extends Opening = Port> {
   /** The middle of each hole that a pipe needs in a floor, and how thick the floor is. */
   holes: { at: Vec3; thickness: number }[];
   /** How the line in front of the stack is built: how far it is above the opening and to its side, how many rows it serves, and how many times it goes up. A feed inside the blueprints has none. */
-  line?: { raise: number; aside: number; rows: number; up: number };
+  line?: { raise: number; aside: number; rows: number; up: number; beside?: number };
 }
 /** A belt or a pipe from one copy of a row to the one beside it, in the direction of the items. */
 export interface Join<P extends Opening = Port> {
@@ -300,11 +308,14 @@ export class Stack<P extends Opening = Port> {
   private get layout() {
     return (this.known ??= this.plan());
   }
-  /** How far away the line of each opening is, how high, and how far to the side of the opening. Fluids are at the bottom. */
+  private lineOf(port: P): Line {
+    return this.layout.lines.get(port.id) ?? { raise: 0, aside: 0, lifts: [0, 0] };
+  }
+  /** Where the line of each opening is. Fluids are at the bottom. */
   private plan() {
     const { ports, min, max } = this.piece,
       sides = new Map<string, { port: P; out: Vec2 }[]>(),
-      lines = new Map<string, { y: number; aside: number; beside: number }>();
+      lines = new Map<string, Line>();
     for (const port of ports) {
       if (this.bare.has(port.id)) continue;
       const { out } = sideOf(this.piece, port, this.back),
@@ -326,30 +337,38 @@ export class Stack<P extends Opening = Port> {
         const from = (v: number) => (v > low + 0.01 ? low + Math.max(LEAST, Math.ceil(v - low - 0.01)) : low);
         y = from(y + HIGHER);
         for (const h of heights) if (Math.abs(h - y) < HIGHER - 1) y = from(h + HIGHER);
-        lines.set(port.id, { y, aside: 0, beside: 0 });
+        lines.set(port.id, { raise: y - low, aside: 0, lifts: [0, 0] });
       }
-      // The lifts of two openings that are one above the other stand side by side, away from the next row. The upper one goes straight in, and
-      // the lower one comes from the side, below it.
-      [...all].reverse().forEach(({ port }, i, down) => {
+      const tall = Math.max(...all.flatMap(({ port }) => this.blocks(port).map((block) => block.floors))),
+        inward = (at: number) => (at < middle ? 1 : -1),
+        /** The first free place for a lift to the side of a line, in the blueprint. */
+        beside = (at: number, ways: number[]) =>
+          Array.from({ length: 2 * (max[k] - min[k]) }, (_, n) => LIFT + n / 2)
+            .flatMap((d) => ways.map((way) => d * way))
+            .find((d) => at + d > min[k] + 1 && at + d < max[k] - 1 && !taken.some((o) => Math.abs(o - at) > 0.1 && Math.abs(o - at - d) < BESIDE - 0.4));
+      // Two openings that are one above the other: the upper line goes straight in. The lower one does too if it is a belt and its only lift can
+      // stand beside its last splitter. Otherwise all of it is to the side.
+      for (const [i, { port }] of [...all.entries()].reverse()) {
         const at = port.at[k],
-          way = at < middle ? 1 : -1,
-          rest = down
-            .slice(i + 1)
-            .map((o) => o.port.at[k])
-            .filter((o) => Math.abs(o - at) > 0.1),
-          aside = [0, 1, 2, 3, 4, 5].map((n) => n * BESIDE * way).find((d) => ![...taken, ...rest].some((o) => Math.abs(o - at - d) < BESIDE - 0.1)) ?? 0;
-        taken.push(at + aside);
-        lines.get(port.id)!.aside = aside;
-      });
-      // The second place for a lift to the next floor, beside the first one and not in the way of the other openings.
+          way = inward(at),
+          line = lines.get(port.id)!,
+          below = all.slice(0, i).map((o) => o.port.at[k]).filter((o) => Math.abs(o - at) > 0.1), // prettier-ignore
+          aside = [0, 1, 2, 3, 4, 5].map((n) => n * BESIDE * way).find((d) => ![...taken, ...below].some((o) => Math.abs(o - at - d) < BESIDE - 0.1)) ?? 0,
+          // The line comes to the last row from the other rows, thus only one side is free there.
+          free = tall > 1 && this.rows > 1 ? [1] : [way, -way],
+          lift = aside && !port.pipe && !line.raise && tall < 3 && beside(at, free);
+        if (lift) line.lifts = [lift, lift];
+        else line.aside = aside;
+        taken.push(at + line.aside, at + line.aside + line.lifts[0]);
+      }
+      // Each other line has a second place for a lift, because the lift from the floor below can be in the first one.
       for (const { port } of all) {
-        const line = lines.get(port.id)!,
-          at = port.at[k] + line.aside,
-          way = at < middle ? 1 : -1,
-          others = taken.filter((o) => Math.abs(o - at) > 0.1),
-          choices = Array.from({ length: 2 * (max[k] - min[k]) }, (_, n) => LIFT + n / 2).flatMap((d) => [d * way, -d * way]);
-        line.beside = choices.find((d) => at + d > min[k] + 1 && at + d < max[k] - 1 && !others.some((o) => Math.abs(o - at - d) < BESIDE - 0.4)) ?? LIFT * way;
-        taken.push(at + line.beside);
+        const { aside, lifts } = lines.get(port.id)!,
+          at = port.at[k] + aside,
+          way = inward(at);
+        if (lifts[0]) continue;
+        lifts[1] = beside(at, [way, -way]) ?? LIFT * way;
+        taken.push(at + lifts[1]);
       }
     }
     return { lines, room: sides.size ? ROOM : 0 };
@@ -368,10 +387,10 @@ export class Stack<P extends Opening = Port> {
       copies = lines.reduce((sum, i) => sum + this.count(i), 0);
     if (this.lines < 2 || this.bare.has(port.id)) return { ...this.gateOf(port, line), copies };
     const { min, max } = this.space,
-      { y, aside } = this.layout.lines.get(port.id) ?? { y: port.at[1], aside: 0 },
+      { raise, aside } = this.lineOf(port),
       { at, out } = this.gateOf(port, line, aside),
       edge = (i: 0 | 1, k: 0 | 2) => (out[i] ? (out[i] > 0 ? max[k] : min[k]) : at[k]);
-    return { at: [edge(0, 0), at[1] + y - port.at[1], edge(1, 2)], out, copies };
+    return { at: [edge(0, 0), at[1] + raise, edge(1, 2)], out, copies };
   }
   /** All places where something from outside joins the stack: one for each belt or pipe that the opening needs. */
   gates(port: P): Gate[] {
@@ -415,8 +434,7 @@ export class Stack<P extends Opening = Port> {
   private feedOf(port: P, block: Block): Feed<P> {
     const { copies, solid } = this,
       { row, floor } = this.throughOf(port),
-      { y, aside, beside } = this.layout.lines.get(port.id) ?? { y: port.at[1], aside: 0, beside: 0 },
-      raise = y - port.at[1],
+      { raise, aside, lifts } = this.lineOf(port),
       parts: Feed["parts"] = [],
       joints: Vec3[] = [],
       holes: Feed["holes"] = [],
@@ -439,7 +457,7 @@ export class Stack<P extends Opening = Port> {
       wayTo = (step: Step): Vec3[] => {
         const [from, line] = [step.from!, step.line];
         if (!step.up) return [pointOf(from), pointOf(line)];
-        const side = fromSide(step) ? beside : 0,
+        const side = lifts[fromSide(step) ? 1 : 0],
           lift = pointOf(from, LIFT, side),
           top = pointOf(line)[1],
           raised = (p: Vec3): Vec3 => [p[0], top, p[2]];
@@ -498,7 +516,7 @@ export class Stack<P extends Opening = Port> {
       } else add([...way, ...last], behind(line));
     }
     const outside = steps.filter((s) => !s.inside),
-      line = outside.length > 1 && { raise, aside: Math.abs(aside), rows: outside.length, up: outside.filter((s) => s.up).length };
+      line = outside.length > 1 && { raise, aside: Math.abs(aside), rows: outside.length, up: outside.filter((s) => s.up).length, ...(lifts[0] && { beside: Math.abs(lifts[0]) }) };
     return { port, parts, joints, holes: [...new Map(holes.map((h) => [h.at.join(), h])).values()], ...(line && { line }) };
   }
 }

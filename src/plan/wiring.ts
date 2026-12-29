@@ -9,12 +9,12 @@ export function wiringOf({ port, line }: Pick<Feed<Opening>, "port" | "line">, f
   if (!line) return "";
   const part = port.pipe ? "junction" : port.out ? "merger" : "splitter",
     lift = port.pipe ? "pipe" : "lift",
-    { raise, aside, rows, up } = line;
+    { raise, aside, rows, up, beside } = line;
   return [
     count(rows - 1, part),
     raise ? `${meters(raise)} above the openings, with a ${lift} of ${meters(raise)} ${port.out ? "up from" : "down to"} each row` : "level with the openings",
     ...(aside ? [`${meters(aside)} to the side of them`] : []),
-    ...(up ? [`and ${count(up, lift)} of ${meters(floorHeight)} from floor to floor`] : []),
+    ...(up ? [`and ${count(up, lift)} of ${meters(floorHeight)} from floor to floor${beside ? `, ${meters(beside)} to the side` : ""}`] : []),
   ].join(", ");
 }
 
