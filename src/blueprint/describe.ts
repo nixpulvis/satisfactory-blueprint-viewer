@@ -145,7 +145,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
     else if (text?.needs) does("Power required", `${number(powerAt(text.needs, clock))} MW`);
     if (isGenerator(b.type)) does("Power produced", `${number(generatorPower(b.type, clock) * (limit?.work ?? 1))} MW${limit ? " on average" : ""}`);
     if (shape.is === "belt" || shape.is === "lift") fact("Speed", BELTS[shape.mark - 1] ? `up to ${number(BELTS[shape.mark - 1])} items/min` : undefined);
-    if (shape.is === "pipe") fact("Flow", `up to ${PIPES[/MK2/i.test(b.type) ? 1 : 0]} m³/min`);
+    if (shape.is === "pipe") fact("Flow", `up to ${PIPES[shape.mark - 1]} m³/min`);
   }
   if (shape.is === "lift") fact("Height", b.top && metres(Math.abs(b.top[1])));
   else if (shape.is === "wire") fact("Length", b.line && metres(Math.hypot(...b.line[0].map((v, k) => v - b.line![1][k]))));

@@ -82,20 +82,20 @@ export function beltLine(model: Model, group: Group, points: Vec3[], style: Belt
 }
 
 /** Lines that split or come together, as the feeds of a Stack do. */
-export interface Branches extends PipeStyle {
+export interface Branches extends Pick<PipeStyle, "arrows"> {
   pipe: boolean;
   parts: { path: Vec3[]; share: number }[];
   joints: Vec3[];
   /** The middle of each hole that a pipe needs in a floor. */
   holes?: { at: Vec3; thickness: number }[];
-  /** The style of a belt from its share of all that flows. */
+  /** The style of a belt or a pipe from its share of all that flows. */
   style?: (share: number) => BeltStyle;
 }
 /** Draw lines that split or come together, with a splitter or a junction where they meet. */
 export function branches(model: Model, group: Group, { pipe, parts, joints, holes = [], arrows, style }: Branches) {
   for (const hole of holes) floorHole(group, { ...hole, joins: "pipe" });
   // The model finds the junctions of pipes.
-  if (pipe) return model.pipes(group, parts.map((p) => p.path), { arrows }); // prettier-ignore
+  if (pipe) return model.pipes(group, parts.map((p) => p.path), { arrows, mark: (i) => style?.(parts[i].share).mark ?? 1 }); // prettier-ignore
   for (const { path, share } of parts) beltLine(model, group, path, style?.(share));
   for (const at of joints) splitter(group, { at: [at[0], at[1] - 1.1, at[2]], ports: portsAt(at, parts) });
 }

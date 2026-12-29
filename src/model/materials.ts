@@ -35,7 +35,6 @@ export const MAT = {
   /** Power poles and wall outlets. */
   power: flat(0x6fcf7f),
   dark: flat(0x2b2c31),
-  pipe: flat(0xd9a066),
   /** The floor of a blueprint, and its upper floor, which you can see through. */
   slab: flat(0x55565d),
   slabUpper: flat(0xc3c4c9, 0.35),
@@ -68,6 +67,10 @@ export type MaterialName = keyof typeof MAT;
 const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61, 0x4cff3a, 0x3fe6f5].map((c) => flat(c));
 /** The color of a belt or a lift: each mark has its own. Mk.6 is cyan in the game too. */
 export const beltMaterial = (mark: number) => BELTS[Math.min(Math.max(mark, 1), BELTS.length) - 1];
+
+const PIPES = [0xd9a066, 0xffe04d].map((c) => flat(c));
+/** The color of a pipe: each mark has its own, and no belt has one of these. */
+export const pipeMaterial = (mark: number) => PIPES[Math.min(Math.max(mark, 1), PIPES.length) - 1];
 
 /** The dark lines on the edges of the parts, and the thin light lines of a box around a blueprint. */
 export const LINE = {

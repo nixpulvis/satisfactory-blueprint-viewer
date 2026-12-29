@@ -96,7 +96,9 @@ export type Shape =
   | { is: "catwalk"; rails: Side[]; rise?: number }
   | { is: "belt"; mark: number }
   | { is: "lift"; mark: number }
-  | { is: "pipe" | "tube" | "rail" | "wire" };
+  | { is: "pipe"; mark: number }
+  | { is: "tube" }
+  | { is: "rail" | "wire" };
 
 /** The names of the belt connections of splitters and mergers in the game. */
 export type PortName = `${"Input" | "Output"}${1 | 2 | 3}`;
@@ -298,7 +300,7 @@ export function kindOf(type: string): Kind {
     has = (r: RegExp) => r.test(type);
   if (has(/^ConveyorBelt/)) return is("belts", { is: "belt", mark });
   if (has(/^ConveyorLift/)) return is("belts", { is: "lift", mark });
-  if (has(/^Pipeline(MK2)?(_NoIndicator)?$/i)) return is("pipes", { is: "pipe" });
+  if (has(/^Pipeline(MK2)?(_NoIndicator)?$/i)) return is("pipes", { is: "pipe", mark });
   if (has(/^PipeHyper$/)) return is("pipes", { is: "tube" });
   if (has(/^RailroadTrack/)) return is("other", { is: "rail" });
   if (has(/^(PowerLine|XmassLightsLine)/)) return is("power", { is: "wire" });
