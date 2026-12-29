@@ -15,8 +15,8 @@ export interface Stop {
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
   /**
-   * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the goals with most behind it back, they grow until
-   * all copies of it are at that speed.
+   * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the goals with most behind it back, they get
+   * the size where all copies of it are at that speed: at least one, and as many whole copies as are the nearest to what one copy of the ends needs.
    */
   full?: number;
   /** What must be left of an item after the connections took their part, in a minute. */
@@ -45,7 +45,7 @@ export interface Solution {
   reached: Record<string, number>;
   /** For each goal with most that a limit holds back: how much it makes in a minute. */
   most: Record<string, number>;
-  /** For each goal that grew to use the clock speed or the limit of a stop: that stop. */
+  /** For each goal with a free size: the stop whose clock speed or limit decides it. Without one, it makes its rate. */
   grown: Record<string, string>;
 }
 
@@ -111,33 +111,53 @@ function behind(id: string, links: Link[]) {
  */
 export function solve(stops: Stop[], links: Link[]): Solution {
   const base = solveOnce(stops, links),
-    open = stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id),
-    times = new Map<string, { by: number; stop: string }>(),
-    double = new Map<string, Solution>(),
-    grow = (by: (id: string) => number) =>
+    /** The goals with most whose size is free. */
+    open = new Set(stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
+    /** How many times its rate each goal is, and the stop that decides this. */
+    sizes = new Map<string, number>(),
+    grown: Record<string, string> = {},
+    drivers = stops.filter((s) => s.limit ?? s.full).map((s) => ({ ...s, after: behind(s.id, links) })),
+    sized = (twice: string[] = []) =>
       solveOnce(
-        stops.map((s) => (by(s.id) === 1 ? s : { ...s, goal: { ...s.goal!, rate: s.goal!.rate * by(s.id) } })),
+        stops.map((s) => {
+          const by = (sizes.get(s.id) ?? 1) * (twice.includes(s.id) ? 2 : 1);
+          return by === 1 ? s : { ...s, goal: { ...s.goal!, rate: s.goal!.rate * by } };
+        }),
         links,
       );
-  for (const { id, full, limit } of stops) {
-    const run = base.runs[id];
-    if (!(limit ?? full) || !(run > 1e-6)) continue;
-    const after = behind(id, links),
-      ends = open.filter((e) => after.has(e)),
-      key = ends.join(" "),
-      missing = (limit ?? Math.ceil(run / full! - 1e-6) * full!) - run;
-    if (!ends.length || missing < 1e-6) continue;
-    // A part of the run can be for goals with a rate of their own, thus only what the open ones add counts.
-    if (!double.has(key))
-      double.set(
-        key,
-        grow((e) => (ends.includes(e) ? 2 : 1)),
-      );
-    const more = double.get(key)!.runs[id] - run;
-    if (more < 1e-6) continue;
-    for (const e of ends) if (1 + missing / more > (times.get(e)?.by ?? 1)) times.set(e, { by: 1 + missing / more, stop: id });
+  let now = base;
+  // The stop that needs the largest size decides first. The goals that it does not reach are left for the others.
+  while (open.size) {
+    const double = new Map<string, Solution>();
+    let best: { by: number; id: string; ends: string[] } | undefined;
+    for (const { id, full, limit, after } of drivers) {
+      const run = now.runs[id],
+        ends = [...open].filter((e) => after.has(e)),
+        key = ends.join(" ");
+      if (!ends.length || !(run > 1e-6)) continue;
+      let by = 1;
+      // All of a limit can be in use although others make more of the same. Then the size stays.
+      if (limit === undefined || run < limit - 1e-6) {
+        // A part of the run can be for goals with a size of their own, thus only what the free ones add counts.
+        if (!double.has(key)) double.set(key, sized(ends));
+        const more = double.get(key)!.runs[id] - run,
+          to = (goal: number) => 1 + (goal - run) / more;
+        if (more < 1e-6) continue;
+        // The whole copies that are the nearest to what is needed, thus a small change of the speed does not double the plan.
+        by = to(limit ?? Math.max(1, Math.floor(run / full! + 0.5 + 1e-6)) * full!);
+        if (by < 0.5 - 1e-6) by = to(Math.ceil(run / full! - 1e-6) * full!);
+      }
+      if (by > (best?.by ?? 0) + 1e-9) best = { by, id, ends };
+    }
+    if (!best) break;
+    for (const e of best.ends) {
+      open.delete(e);
+      grown[e] = best.id;
+      if (Math.abs(best.by - 1) > 1e-6) sizes.set(e, best.by);
+    }
+    if (Math.abs(best.by - 1) > 1e-6) now = sized();
   }
-  return times.size ? { ...grow((e) => times.get(e)?.by ?? 1), grown: Object.fromEntries([...times].map(([e, { stop }]) => [e, stop])) } : base;
+  return { ...now, grown };
 }
 function solveOnce(stops: Stop[], links: Link[]): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),

@@ -267,7 +267,9 @@ describe("solve", () => {
     expect(of({}, { full: 2 })).toEqual([1.333333, 2, { rip: "plate" }]);
     // Two copies at 80% are already more than one, and they fill up.
     expect(of({}, { full: 0.8 })).toEqual([1.066667, 1.6, { rip: "plate" }]);
-    expect(of({}, { full: 1.5 })).toEqual([1, 1.5, {}]);
+    expect(of({}, { full: 1.5 })).toEqual([1, 1.5, { rip: "plate" }]);
+    // One copy is nearer to 105% than two, thus the plan gets a little smaller, and not twice as large.
+    expect(of({}, { full: 1.4 })).toEqual([0.933333, 1.4, { rip: "plate" }]);
     // A rate of the person and a limit come first.
     expect(of({ goal: { ...goal, most: false } }, { full: 2 })).toEqual([1, 1.5, {}]);
     expect(of({ limit: 0.5 }, { full: 2 })).toEqual([0.5, 0.75, {}]);

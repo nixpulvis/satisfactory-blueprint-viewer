@@ -118,7 +118,7 @@ copiesOf(runs.plates); // { copies: 4, speed: 0.93 }
 copiesOf(runs.plates, { clock: 2 }); // { copies: 2, speed: 1.86 }
 ```
 
-A goal with `most: true` makes as much as the limits of the other blueprints permit. If there is no limit, `full: 2` at a blueprint makes the goal grow until all copies of that blueprint run at 200%.
+A goal with `most: true` makes as much as the limits of the other blueprints permit. If there is no limit, `full: 2` at a blueprint gives the goal the size where whole copies of that blueprint run at 200%.
 
 `mostSpeed` says how far all machines of a blueprint can be overclocked, and `pieceShards` how many Power Shards that takes. If a `limit` holds a goal back, `shortfalls` says which one, and how much the goal needs.
 
