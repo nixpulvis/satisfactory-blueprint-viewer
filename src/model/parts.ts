@@ -257,6 +257,13 @@ export function railing(group: Group, { from: [x0, y, z0], to: [x1, , z1] }: { f
   box(group, { size: [X ? L : 0.05, 0.8, X ? 0.05 : L], at: [(x0 + x1) / 2, y + 0.6, (z0 + z1) / 2], material: MAT.glass });
 }
 
+/** A ladder that goes up from at, with its back at -x. */
+export function ladder(group: Group, { at: [x, y, z] = ORIGIN, height, turns }: Turned & { height: number }) {
+  const g = turned(group, { at: [x, y, z], turns });
+  for (const side of [-0.35, 0.35]) box(g, { size: [0.1, height, 0.1], at: [0, height / 2, side], material: MAT.orange });
+  for (let step = 0.25; step < height; step += 0.5) box(g, { size: [0.06, 0.06, 0.6], at: [0, step, 0], material: MAT.post });
+}
+
 /** A railway along a list of points: two rails on ties. */
 export function railway(group: Group, { points }: { points: Vec3[] }) {
   const c = chain(points),

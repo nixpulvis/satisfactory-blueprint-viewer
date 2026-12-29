@@ -356,6 +356,14 @@ describe("railways, stations and hypertubes", () => {
     expect(again(blueprint(building("s", "ConveyorAttachmentSplitterSmart", { rules }))).buildings[0].rules).toEqual(rules);
   });
 
+  it("keeps the height of a ladder", () => {
+    const { sbp, sbpcfg } = writeBlueprint(blueprint(building("l", "Ladder", { length: 16 }))),
+      [ladder] = Object.values(parse(sbp.buffer, sbpcfg.buffer).objects).filter((o) => o.typePath.includes("Ladder"));
+    expect(ladder.properties.mNumSegments).toMatchObject({ value: 8 });
+    expect(ladder.properties.mHeight).toBeUndefined();
+    expect(readBlueprint("l", sbp.buffer, sbpcfg.buffer).buildings[0].length).toBe(16);
+  });
+
   it("does not give a new generator the clock speed of the measured one", () => {
     expect(again(blueprint(building("g", "GeneratorFuel"))).buildings[0].clock ?? 1).toBe(1);
   });

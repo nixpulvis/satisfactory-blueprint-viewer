@@ -2,6 +2,7 @@
 import { BlueprintConfig, BlueprintConfigReader, BlueprintHeader, HierarchyVersion, type SaveComponent, type SaveEntity } from "@etothepii/satisfactory-file-parser";
 import { Quaternion, Vector3 } from "three";
 import type { SplitterRule, Vec3 } from "../model/index.js";
+import { LADDER_STEP } from "./catalog.js";
 import { nameOf, words } from "./names.js";
 import { ObjectReader } from "./objects.js";
 import { asPoint, entry, listOf, namesOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
@@ -32,7 +33,7 @@ export interface Building {
   topTurn?: Quat;
   /** The ids of the floor holes at the start and at the end of a lift. A lift stops in the middle of the floor there, and another one goes on. */
   holes?: [start?: string, end?: string];
-  /** The length of a support or a beam, if the player can change it, or how thick the floor of a floor hole is. */
+  /** The length of a support, a beam or a ladder, if the player can change it, or how thick the floor of a floor hole is. */
   length?: number;
   /** The two buildings that a power line joins. */
   wire?: [from: string, to: string];
@@ -209,6 +210,8 @@ export function building(o: SaveEntity): Building {
   }
   const length = numberOf(o, "mLength") ?? numberOf(o, "mHeight") ?? numberOf(o, "mSnappedBuildingThickness");
   if (length !== undefined) b.length = length / M;
+  const segments = numberOf(o, "mNumSegments");
+  if (segments !== undefined) b.length = segments * LADDER_STEP;
   const special = o.specialProperties;
   if (special.type === "PowerLineSpecialProperties" && special.source.pathName && special.target.pathName) {
     b.wire = [owner(special.source.pathName), owner(special.target.pathName)];

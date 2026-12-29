@@ -14,6 +14,7 @@ import {
 } from "@etothepii/satisfactory-file-parser";
 import type { SplitterRule, Vec3 } from "../model/index.js";
 import { RECIPES, isFluid, shardsFor } from "../plan/recipes.js";
+import { LADDER_STEP } from "./catalog.js";
 import icons from "./data/icons.json" with { type: "json" };
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
@@ -243,7 +244,8 @@ export function roundedSpline(corners: Vec3[], radius = 2): SplinePoint[] {
 /** The properties that say how a building is: its curve, its recipe, its paint. */
 function look(v: Values, b: Building, { special, recipe }: Saved): Record<string, Unnamed | undefined> {
   const spline = b.spline ?? (b.path && straight(b.path)),
-    { recipeClass, clock, boost } = b;
+    { recipeClass, clock, boost } = b,
+    ladder = b.type === "Ladder";
   if (recipeClass && !recipes[recipeClass]) throw new BlueprintError(`This page does not know where the game has the recipe ${b.recipe ?? recipeClass}.`);
   return {
     mSplineData:
@@ -257,7 +259,8 @@ function look(v: Values, b: Building, { special, recipe }: Saved): Record<string
     mTopTransform: b.top && v.struct("Transform", v.named({ Rotation: b.topTurn && v.native("Quat", turn(b.topTurn)), Translation: v.vector(b.top) }), "CoreUObject"),
     // The length of a beam. Supports have a different name for it.
     [/^Beam/.test(b.type) ? "mLength" : /Passthrough/.test(b.type) ? "mSnappedBuildingThickness" : "mHeight"]:
-      b.length !== undefined && !special ? v.float(b.length * M) : undefined,
+      b.length !== undefined && !special && !ladder ? v.float(b.length * M) : undefined,
+    mNumSegments: b.length !== undefined && ladder ? v.int(Math.round(b.length / LADDER_STEP)) : undefined,
     mCurrentRecipe: recipeClass ? v.ref(toClass(full(recipes[recipeClass]))) : undefined,
     mPendingPotential: clock !== undefined && clock !== 1 ? v.float(clock) : undefined,
     mPendingProductionBoost: boost !== undefined && boost !== 1 ? v.float(boost) : undefined,
