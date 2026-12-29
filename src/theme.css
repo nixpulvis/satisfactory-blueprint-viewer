@@ -140,6 +140,9 @@ button {
 .mkp {
   background: #d9a066;
 }
+.mkp2 {
+  background: #ffe04d;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

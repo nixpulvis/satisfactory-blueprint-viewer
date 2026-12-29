@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { MAT, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
 
 export interface CopyOptions {
-  /** How to draw a belt or a lift. Without it, a belt has the mark of the file, and items if the machines use it. */
+  /** How to draw a belt or a lift, and the mark of a pipe. Without it, each has the mark of the file, and a belt has items if the machines use it. */
   style?(line: Building): BeltStyle;
   /** If the fluid in a pipe goes against its path. The arrows on the pipes show the way. */
   against?(pipe: Building): boolean;
@@ -116,7 +116,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     moving = { belts: true, idle: style ? new Set<string>() : idleBelts(buildings) },
     /** If a height is on the upper deck. The bottom of its floor belongs to it. */
     isUp = (y: number) => floor !== undefined && y > floor - 1.01,
-    pipes = new Map<Group, { path: Vec3[]; moving: boolean }[]>(),
+    pipes = new Map<Group, { path: Vec3[]; moving: boolean; mark: number }[]>(),
     places = new Map(
       buildings.map((b) => [b.id, new THREE.Matrix4().compose(new THREE.Vector3(...b.position), new THREE.Quaternion(...b.rotation), new THREE.Vector3(...b.scale))]),
     ),
@@ -163,10 +163,13 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       continue;
     }
     if (s.is === "pipe" && path?.length === 2) {
-      pipes.set(deck, [...(pipes.get(deck) ?? []), ...(runs?.(b) ?? [{ path: against?.(b) ? path.reverse() : path, moving: true }])]);
+      pipes.set(deck, [
+        ...(pipes.get(deck) ?? []),
+        ...(runs?.(b) ?? [{ path: against?.(b) ? path.reverse() : path, moving: true }]).map((run) => ({ ...run, mark: style?.(b).mark ?? s.mark })),
+      ]);
       continue;
     }
-    if (s.is === "pipe") model.note("pipe", deck);
+    if (s.is === "pipe") model.note("pipe" + s.mark, deck);
     model.note(nameOf?.(b), deck);
     const g = place(still.get(deck)!, b);
     g.scale.set(...b.scale);
@@ -197,7 +200,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     model.pipes(
       g,
       list.map((q) => q.path),
-      { arrows: (i) => list[i].moving },
+      { arrows: (i) => list[i].moving, mark: (i) => list[i].mark },
     );
   for (const g of still.values()) merge(g);
   return { whole, low, up };
