@@ -256,6 +256,25 @@ describe("solve", () => {
     expect(two({}, { limit: 1 })).toEqual([15, 5, 3, 1]);
   });
 
+  it("grows an open end until a stop with a clock speed of its own is full", () => {
+    const goal = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
+      usual = solve(stops({ goal }), links),
+      of = (rip: object, plate: object) => {
+        const { runs, grown } = solve(stops({ goal, ...rip }, plate), links);
+        return [+runs.rip.toFixed(6), +runs.plate.toFixed(6), grown];
+      };
+    expect(usual.runs.plate).toBeCloseTo(1.5);
+    expect(of({}, { full: 2 })).toEqual([1.333333, 2, { rip: "plate" }]);
+    // Two copies at 80% are already more than one, and they fill up.
+    expect(of({}, { full: 0.8 })).toEqual([1.066667, 1.6, { rip: "plate" }]);
+    expect(of({}, { full: 1.5 })).toEqual([1, 1.5, {}]);
+    // A rate of the person and a limit come first.
+    expect(of({ goal: { ...goal, most: false } }, { full: 2 })).toEqual([1, 1.5, {}]);
+    expect(of({ limit: 0.5 }, { full: 2 })).toEqual([0.5, 0.75, {}]);
+    // The one that needs the most decides.
+    expect(of({ full: 2 }, { full: 2 })).toEqual([2, 3, { rip: "rip" }]);
+  });
+
   it("names the limits that hold a goal back, and what they would have to be", () => {
     const goal = { item: "Desc_IronPlateReinforced", rate: 10 },
       short = (rip: object, plate: object) => {

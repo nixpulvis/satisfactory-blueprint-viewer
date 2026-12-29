@@ -14,6 +14,11 @@ export interface Stop {
   piece: Pick<Piece, "net"> & Partial<Pick<Piece, "ports">>;
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
+  /**
+   * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the goals with most behind it back, they grow until
+   * all copies of it are at that speed.
+   */
+  full?: number;
   /** What must be left of an item after the connections took their part, in a minute. */
   goal?: Goal;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
@@ -40,6 +45,8 @@ export interface Solution {
   reached: Record<string, number>;
   /** For each goal with most that a limit holds back: how much it makes in a minute. */
   most: Record<string, number>;
+  /** For each goal that grew for the clock speed of a stop: that stop. */
+  grown: Record<string, string>;
 }
 
 const EPS = 1e-9;
@@ -88,12 +95,50 @@ export function maximize(objectives: number[][], rows: number[][], limits: numbe
   return x;
 }
 
+/** All stops that come after one, and itself. */
+function behind(id: string, links: Link[]) {
+  const found = new Set([id]);
+  for (const at of found) for (const l of links) if (l.from === at) found.add(l.to);
+  return found;
+}
+
 /**
  * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
  * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
  * A connection to an AWESOME Sink carries only what is left when all others have their part. Thus a sink changes nothing else in the plan.
+ * A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full.
  */
 export function solve(stops: Stop[], links: Link[]): Solution {
+  const base = solveOnce(stops, links),
+    open = stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id),
+    times = new Map<string, { by: number; stop: string }>(),
+    double = new Map<string, Solution>(),
+    grow = (by: (id: string) => number) =>
+      solveOnce(
+        stops.map((s) => (by(s.id) === 1 ? s : { ...s, goal: { ...s.goal!, rate: s.goal!.rate * by(s.id) } })),
+        links,
+      );
+  for (const { id, full, limit } of stops) {
+    const run = base.runs[id];
+    if (!full || limit !== undefined || !(run > 1e-6)) continue;
+    const after = behind(id, links),
+      ends = open.filter((e) => after.has(e)),
+      key = ends.join(" "),
+      missing = Math.ceil(run / full - 1e-6) * full - run;
+    if (!ends.length || missing < 1e-6) continue;
+    // A part of the run can be for goals with a rate of their own, thus only what the open ones add counts.
+    if (!double.has(key))
+      double.set(
+        key,
+        grow((e) => (ends.includes(e) ? 2 : 1)),
+      );
+    const more = double.get(key)!.runs[id] - run;
+    if (more < 1e-6) continue;
+    for (const e of ends) if (1 + missing / more > (times.get(e)?.by ?? 1)) times.set(e, { by: 1 + missing / more, stop: id });
+  }
+  return times.size ? { ...grow((e) => times.get(e)?.by ?? 1), grown: Object.fromEntries([...times].map(([e, { stop }]) => [e, stop])) } : base;
+}
+function solveOnce(stops: Stop[], links: Link[]): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
     at = new Map(stops.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
@@ -157,7 +202,7 @@ export function solve(stops: Stop[], links: Link[]): Solution {
   // Then the goals with most, in the same way.
   const after = free.some(Boolean) ? [one(all + 1), one(...goals.flatMap((_, g) => (free[g] ? [S + L + g] : [])))] : [],
     x = S ? maximize([shared, first, ...after, fewest, most], rows, limits) : [],
-    out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {} };
+    out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {}, grown: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
   goals.forEach((s, g) => {
     out.reached[s.id] = free[g] ? 1 : x[S + L + g];
