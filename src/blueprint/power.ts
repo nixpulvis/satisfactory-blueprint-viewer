@@ -18,7 +18,7 @@ const JOINTS: Record<string, Vec3[]> = {
   FloodlightPole: [[-1.4, 7.8, 0]],
   FloodlightWall: [[0.3, -0.9, 0]],
   FoundryMk1: [[4.2, 5.55, -3.6]],
-  GeneratorCoal: [[-2.65, 13.4, -13.1]],
+  GeneratorCoal: [[-2.65, 9.4, -13.1]],
   GeneratorFuel: [[0, 9.2, 5.4]],
   GeneratorNuclear: [[-6.6, 8.9, -19]],
   HadronCollider: [[18.35, 6.15, -8.75]],
