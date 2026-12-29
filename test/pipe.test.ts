@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { MAT, Model, junctionsOf, type Vec3 } from "../src/model/index.js";
+import { drawBlueprint, drawCopy, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { MAT, Model, branches, junctionsOf, pipeMaterial, type Vec3 } from "../src/model/index.js";
 
 const space = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
 const draw = (points: Vec3[], arrows = false) => {
@@ -28,7 +29,7 @@ describe("pipes", () => {
     const { min, max } = space(junction);
     expect(min.toArray()).toEqual([9, 0, -1]);
     expect(max.toArray()).toEqual([11, 2, 1]);
-    expect(model.parts.map(([name]) => name)).toEqual(["pipe"]);
+    expect(model.parts.map(([name]) => name)).toEqual(["pipe1"]);
   });
   it("have a junction where one meets a different one, and none where one only goes on", () => {
     const main: Vec3[] = [
@@ -61,6 +62,28 @@ describe("pipes", () => {
     ];
     expect(draw(line).of(MAT.dark as THREE.Material)).toEqual([]);
     expect(draw(line, true).of(MAT.dark as THREE.Material).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the color of a pipe", () => {
+  const building = (type: string, z: number): Building => ({ id: type, type, position: [0, 1, z], rotation: [0, 0, 0, 1], scale: [1, 1, 1], path: [[0, 0, 0], [8, 0, 0]] }), // prettier-ignore
+    file: Blueprint = { name: "x", description: "", designer: [4, 4, 4], cost: [], buildings: [building("Pipeline", 0), building("PipelineMK2_NoIndicator", 4)], gameBuild: 0 },
+    /** The marks of the pipes that have a color in the model. */
+    marks = (draw: (model: Model) => void) => {
+      const model = new Model(undefined as never),
+        used = new Set<unknown>();
+      draw(model);
+      model.root.traverse((o) => o instanceof THREE.Mesh && used.add(o.material));
+      return [1, 2].filter((mark) => used.has(pipeMaterial(mark)));
+    };
+  it("comes from its mark in the file, or from what the page says", () => {
+    expect(marks((m) => drawBlueprint(m, file))).toEqual([1, 2]);
+    expect(marks((m) => drawCopy(m, m.root, file))).toEqual([1, 2]);
+    expect(marks((m) => drawCopy(m, m.root, file, { style: () => ({ mark: 2 }) }))).toEqual([2]);
+  });
+  it("comes from the share of the flow where pipes part", () => {
+    const parts = [1, 0.5].map((share, i) => ({ share, path: [[0, 1, 4 * i], [8, 1, 4 * i]] as Vec3[] })); // prettier-ignore
+    expect(marks((m) => branches(m, m.root, { pipe: true, parts, joints: [], style: (share) => ({ mark: share > 0.5 ? 2 : 1 }) }))).toEqual([1, 2]);
   });
 });
 

@@ -1,6 +1,6 @@
 // Pipes: their straight parts, and the places that need a junction.
 import * as THREE from "three";
-import { MAT } from "./materials.js";
+import { MAT, pipeMaterial } from "./materials.js";
 import { box, type Group, type Vec3 } from "./shapes.js";
 
 const RADIUS = 0.65,
@@ -10,12 +10,12 @@ const RADIUS = 0.65,
   SAME = 0.05;
 
 /** One straight part of a pipe. The points are in its middle. */
-export function straightPipe(group: Group, from: Vec3, to: Vec3, arrows = false) {
+export function straightPipe(group: Group, from: Vec3, to: Vec3, { mark = 1, arrows = false }: { mark?: number; arrows?: boolean } = {}) {
   const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)],
     length = a.distanceTo(b);
   if (length < SAME) return;
   const way = b.clone().sub(a).divideScalar(length),
-    o = new THREE.Mesh(new THREE.CylinderGeometry(RADIUS, RADIUS, length, 12), MAT.pipe);
+    o = new THREE.Mesh(new THREE.CylinderGeometry(RADIUS, RADIUS, length, 12), pipeMaterial(mark));
   o.position.copy(a).lerp(b, 0.5);
   o.quaternion.setFromUnitVectors(UP, way);
   group.add(o);

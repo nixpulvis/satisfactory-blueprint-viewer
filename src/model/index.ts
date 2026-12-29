@@ -1,4 +1,18 @@
-export { LINE, MACHINE_COLORS, MARK, MAT, beltMaterial, cssColor, machineMaterial, modColor, modMaterial, signMaterial, type MachineKind, type MaterialName } from "./materials.js";
+export {
+  LINE,
+  MACHINE_COLORS,
+  MARK,
+  MAT,
+  beltMaterial,
+  cssColor,
+  machineMaterial,
+  modColor,
+  modMaterial,
+  pipeMaterial,
+  signMaterial,
+  type MachineKind,
+  type MaterialName,
+} from "./materials.js";
 export * from "./shapes.js";
 export { machine, machineTip, type Machine } from "./machines.js";
 export * from "./parts.js";
