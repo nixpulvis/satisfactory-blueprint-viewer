@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, copiesOf, extraction, pieceOf, piecePower, sinkPoints, solve } from "../src/plan/index.js";
+import { RECIPES, copiesOf, extraction, pieceOf, piecePower, shortfalls, sinkPoints, solve } from "../src/plan/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -222,6 +222,27 @@ describe("solve", () => {
     expect(copiesOf(8.333333)).toEqual({ copies: 9, speed: 8.333333 / 9 });
     expect(copiesOf(2.0000000001).copies).toBe(2);
     expect(copiesOf(0)).toEqual({ copies: 0, speed: 0 });
+  });
+
+  it("takes fewer copies if they may be faster, and all that there are before that", () => {
+    expect(copiesOf(5, { clock: 2.5 })).toEqual({ copies: 2, speed: 2.5 });
+    expect(copiesOf(3.72, { clock: 2 })).toEqual({ copies: 2, speed: 1.86 });
+    expect(copiesOf(5, { clock: 2.5, have: 4 })).toEqual({ copies: 4, speed: 1.25 });
+    expect(copiesOf(3, { clock: 2.5, have: 4 })).toEqual({ copies: 3, speed: 1 });
+    expect(copiesOf(3, { clock: 0.5 })).toEqual({ copies: 6, speed: 0.5 });
+    expect(copiesOf(0, { clock: 2 })).toEqual({ copies: 0, speed: 0 });
+  });
+
+  it("names the limits that hold a goal back, and what they would have to be", () => {
+    const goal = { item: "Desc_IronPlateReinforced", rate: 10 },
+      short = (rip: object, plate: object) => {
+        const all = stops({ goal, ...rip }, plate);
+        return shortfalls(all, links, solve(all, links)).map(({ id, by }) => [id, ...by.map((b) => [b.id, +b.run.toFixed(6)])]);
+      };
+    expect(short({}, {})).toEqual([]);
+    expect(short({ limit: 2 }, { limit: 4 })).toEqual([]);
+    expect(short({}, { limit: 1 })).toEqual([["rip", ["plate", 3]]]);
+    expect(short({ limit: 1 }, { limit: 0 })).toEqual([["rip", ["plate", 3], ["rip", 2]]]);
   });
 
   it("is quick for a large plan", () => {

@@ -164,8 +164,37 @@ export function solve(stops: Stop[], links: Link[]): Solution {
   return out;
 }
 
-/** The copies to build for a run, and the speed of each. */
-export function copiesOf(run: number) {
-  const copies = Math.max(0, Math.ceil(run - 1e-6));
-  return { copies, speed: copies ? Math.min(1, run / copies) : 0 };
+/** A goal that the plan does not reach, because some stops need more copies than their limits permit. */
+export interface Shortfall {
+  /** The stop with the goal. */
+  id: string;
+  /** The stops that hold it back, with how much of each the whole goal needs. It can be the stop itself. */
+  by: { id: string; run: number }[];
+}
+/** Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list. */
+export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">): Shortfall[] {
+  const short = stops.filter((s) => reached[s.id] < 0.999);
+  if (!short.length || !stops.some((s) => s.limit !== undefined)) return [];
+  const { runs } = solve(
+      stops.map((s) => ({ ...s, limit: undefined })),
+      links,
+    ),
+    tight = stops.filter((s) => s.limit !== undefined && runs[s.id] > s.limit * (1 + 1e-6) + 1e-9);
+  return short.flatMap(({ id }) => {
+    // All that feeds it, directly or through others.
+    const before = new Set([id]);
+    for (const at of before) for (const l of links) if (l.to === at) before.add(l.from);
+    const by = tight.filter((s) => before.has(s.id)).map((s) => ({ id: s.id, run: runs[s.id] }));
+    return by.length ? [{ id, by }] : [];
+  });
+}
+
+/**
+ * The copies to build for a run, and the speed of each. clock is the highest speed that they may have: with 2 for 200%, half as many are enough.
+ * have is how many copies there are to use. They come first, and only what they can't do makes them faster than 100%.
+ */
+export function copiesOf(run: number, { clock = 1, have }: { clock?: number; have?: number } = {}) {
+  const whole = (n: number) => Math.max(0, Math.ceil(n - 1e-6)),
+    copies = have === undefined || clock <= 1 ? whole(run / clock) : Math.min(whole(run), Math.max(1, whole(have)));
+  return { copies, speed: copies ? Math.min(clock, run / copies) : 0 };
 }

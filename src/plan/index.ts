@@ -35,9 +35,9 @@ export {
 export { type Limit } from "./balance.js";
 export { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "./lanes.js";
 export { pieceOf } from "./items.js";
-export { canSet, numbersOf, sloopsOf, withSettings, type Flow, type Numbers, type Setting } from "./numbers.js";
-export { mostPower, piecePower, type MachineGroup, type Piece, type Port } from "./piece.js";
-export { copiesOf, solve, type Link, type Solution, type Stop } from "./solve.js";
+export { canSet, mostSpeed, numbersOf, sloopsOf, withSettings, type Flow, type Numbers, type Setting } from "./numbers.js";
+export { mostPower, piecePower, pieceShards, type MachineGroup, type Piece, type Port } from "./piece.js";
+export { copiesOf, shortfalls, solve, type Link, type Shortfall, type Solution, type Stop } from "./solve.js";
 export { Stack, canHaveRows, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
 export { throughOf, type Through } from "./through.js";
 export { platesOf, type Plate } from "./plates.js";
