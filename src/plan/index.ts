@@ -40,6 +40,7 @@ export { mostPower, piecePower, pieceShards, type MachineGroup, type Piece, type
 export { copiesOf, shortfalls, solve, type Goal, type Link, type Shortfall, type Solution, type Stop } from "./solve.js";
 export { Stack, canHaveRows, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
 export { throughOf, type Through } from "./through.js";
+export { routesOf, type Route } from "./routes.js";
 export { platesOf, type Plate } from "./plates.js";
 export { type Work } from "./works.js";
 export { pipeRuns, type PipeRun } from "./ways.js";
