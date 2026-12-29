@@ -275,6 +275,17 @@ describe("solve", () => {
     expect(of({ full: 2 }, { full: 2 })).toEqual([2, 3, { rip: "rip" }]);
   });
 
+  it("uses all of a limit, also if another stop could make the rest", () => {
+    const goal = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
+      of = (limit: number) => {
+        const { runs, most, grown } = solve([...stops({ goal }, { limit }), { id: "other", piece: net("Recipe_IronPlate") }], [...links, link("other", "rip", "Desc_IronPlate")]);
+        return { ...runs, most, grown };
+      },
+      { plate, rip, most, grown } = of(6) as unknown as { plate: number; rip: number; most: object; grown: object };
+    expect([plate, most, grown]).toEqual([expect.closeTo(6), {}, { rip: "plate" }]);
+    expect(rip).toBeGreaterThanOrEqual(4 - 1e-6);
+  });
+
   it("names the limits that hold a goal back, and what they would have to be", () => {
     const goal = { item: "Desc_IronPlateReinforced", rate: 10 },
       short = (rip: object, plate: object) => {
