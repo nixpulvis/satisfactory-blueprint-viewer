@@ -116,6 +116,20 @@ describe("sinks", () => {
     expect(r.spare.a).toEqual({ Desc_Water: expect.closeTo(20), Desc_AluminaSolution: expect.closeTo(120) });
     expect(r.runs.s).toBe(1);
   });
+  it("can store parts without points, but no fluids", () => {
+    const store = { ...sink, ports: sink.ports.map((q) => ({ ...q, stores: true })) },
+      from = { id: "a", piece: { net: { Desc_NuclearWaste: 50, Desc_Water: 20 } }, limit: 1, goal: { item: "Desc_NuclearWaste", rate: 50 } },
+      flows = (piece: typeof sink) =>
+        solve(
+          [from, { id: "s", piece }],
+          [
+            { id: "waste", from: "a", to: "s", item: "Desc_NuclearWaste" },
+            { id: "water", from: "a", to: "s", item: "Desc_Water" },
+          ],
+        ).flows;
+    expect(flows(store)).toEqual({ waste: expect.closeTo(50) });
+    expect(flows(sink)).toEqual({});
+  });
 });
 
 describe("mines", () => {

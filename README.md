@@ -104,7 +104,7 @@ const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categori
 
 ## Plan with blueprints
 
-`pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). A lane that goes on to the next copy has one port, not two. `slab` is the thickness of the floor that a person builds below a blueprint without foundations. `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside.
+`pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). A lane that goes on to the next copy has one port, not two. `slab` is the thickness of the floor that a person builds below a blueprint without foundations. `min` and `max` are the corners with all of that floor, and `tight` has those of the buildings alone. `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside.
 
 ```ts
 import { copiesOf, pieceOf, solve } from "satisfactory-blueprint-viewer/plan";
@@ -125,6 +125,8 @@ A goal with `most: true` makes as much as the limits of the other blueprints per
 `src/plan/data/recipes.json` has the recipes of game version 1.0. `tools/recipes.mjs` makes it from the data of [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools).
 
 `sinkPoints` says what an AWESOME Sink takes. A connection to a blueprint with a sink carries only what the other connections leave over.
+
+`linkTo` makes a link to Composer that has a whole plan in it, and `planIn` reads it.
 
 ### Tell how a blueprint works
 

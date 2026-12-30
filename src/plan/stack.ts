@@ -15,6 +15,8 @@ export interface Stackable<P extends Opening = Port> {
   ports: P[];
   min: Vec3;
   max: Vec3;
+  /** The corners of its buildings alone, if they are smaller. */
+  tight?: { min: Vec3; max: Vec3 };
   /** The thickness of the floor below each copy, if it is not in the blueprint. Then the copies stand that much higher. */
   slab?: number;
 }
@@ -294,6 +296,12 @@ export class Stack<P extends Opening = Port> {
     const { min, max } = this.piece,
       [x, y, z] = min;
     return between(this.toWorld([x, y - (this.piece.slab ?? 0), z]), this.toWorld(max, [this.columns - 1, this.rows - 1, this.floors - 1]));
+  }
+  /** The space that nothing else can stand in: the buildings alone, or all of the space if lines go around the copies. */
+  get built() {
+    if (this.lines > 1 || !this.piece.tight) return this.space;
+    const { min, max } = this.piece.tight;
+    return between(this.toWorld([min[0], min[1] - (this.piece.slab ?? 0), min[2]]), this.toWorld(max, [this.columns - 1, this.rows - 1, this.floors - 1]));
   }
   /** The space that the copies take, with the lines that join them. */
   get space() {

@@ -1,6 +1,6 @@
 // Works out how many copies of each blueprint a plan needs, and what each connection carries.
 import type { Piece } from "./piece.js";
-import { sinkPoints } from "./recipes.js";
+import { isFluid, sinkPoints } from "./recipes.js";
 
 export interface Goal {
   item: string;
@@ -244,7 +244,7 @@ function solveOnce(stops: Stop[], links: Link[]): Solution {
     }
   });
   // What is left goes to the sinks. Two sinks for the same item share it.
-  const sinks = links.filter((l) => stops[at.get(l.to) ?? -1]?.piece.ports?.some((p) => p.sink) && sinkPoints(l.item));
+  const sinks = links.filter((l) => stops[at.get(l.to) ?? -1]?.piece.ports?.some((p) => p.sink && (p.stores ? !isFluid(l.item) : sinkPoints(l.item))));
   for (const s of stops)
     for (const [item, rest] of Object.entries(out.spare[s.id])) {
       const own = sinks.filter((l) => l.from === s.id && l.item === item);

@@ -30,6 +30,13 @@ describe("Stack", () => {
     expect(s.space).toEqual(s.solid);
     expect(s.gate(o).at).toEqual([20, 13.1, 14]);
   });
+  it("knows the space of the buildings alone, after a turn too", () => {
+    const small = { ...piece, tight: { min: [0, 0, 6] as Vec3, max: [8, 14.5, 32] as Vec3 } };
+    expect(new Stack(small, { copies: 2 }).built).toEqual({ min: [-4, 0, -10], max: [12, 14.5, 16] });
+    expect(new Stack(small, { copies: 1, turns: 2 }).built).toEqual({ min: [-4, 0, -16], max: [4, 14.5, 10] });
+    const rows = new Stack(small, { copies: 2, rows: 2 });
+    expect(rows.built).toEqual(rows.space);
+  });
   it("has one row only if an opening is at the side of the next one", () => {
     const side = { ...piece, ports: [opening("a", false, [4, 2, 0])] };
     expect([canHaveRows(piece), canHaveRows(side)]).toEqual([true, false]);

@@ -85,6 +85,8 @@ describe("a blueprint without its floor", () => {
   it("takes whole foundations, and needs a floor of 1 m", () => {
     const { min, max, slab } = pieceOf(bare);
     expect([min, max, slab]).toEqual([[-8, 1, -8], [8, expect.any(Number), 16], 1]);
+    const { tight } = pieceOf(bare);
+    expect([tight.min[0] >= min[0], tight.max[2] < max[2]]).toEqual([true, true]);
     expect(pieceOf(blueprint(plates)).slab).toBe(0);
   });
   it("stands on that floor in a stack, on each level", () => {
