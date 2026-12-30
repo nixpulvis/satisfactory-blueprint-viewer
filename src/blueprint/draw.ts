@@ -208,6 +208,8 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
     }
     case "ladder":
       return parts.ladder(g, { height: b.length ?? LADDER_STEP });
+    case "elevator":
+      return parts.elevatorShaft(g, { height: b.length ?? 24 });
     case "beam": {
       const l = b.length ?? 4;
       return box(g, { size: [l, s.w, s.w], at: [l / 2, 0, 0], material: painted(b, "iron"), edges: true });

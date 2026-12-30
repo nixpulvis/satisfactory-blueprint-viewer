@@ -36,7 +36,8 @@ export type PartName =
   | "trainSignal"
   | "streetLight"
   | "floodlight"
-  | "pipelineJunction";
+  | "pipelineJunction"
+  | "elevatorStop";
 /** What a part takes, but not its place. */
 export type PartOptions<K extends PartName> = Omit<NonNullable<Parameters<(typeof parts)[K]>[1]>, "at">;
 /** A part, with the options of exactly that part. */
@@ -80,6 +81,8 @@ export type Shape =
   | { is: "support" }
   /** A ladder that goes up from its origin. Its back is at -x, on the wall. The player sets its height. */
   | { is: "ladder" }
+  /** The shaft of a Personnel Elevator, 8 m × 8 m. The player sets its height, and its stops are buildings of their own. */
+  | { is: "elevator" }
   /** A Hypertube Entrance. Its mouth is away from the tube that joins it. */
   | { is: "entrance" }
   /** A hole in a floor or a wall, for what goes through it. */
@@ -248,6 +251,9 @@ const KNOWN: Record<string, Partial<Kind>> = {
   FloodlightWall: { layer: "other", shape: { is: "part", name: "floodlight", turn: 1 } },
   CeilingLight: { ...box(2, 12, 0.6, "light", "other", true), guess: true },
   Ladder: { layer: "other", shape: { is: "ladder" } },
+  Elevator: { name: "Personnel Elevator", layer: "other", shape: { is: "elevator" } },
+  // Its door is at +x, as its plug is there in the saves.
+  ElevatorFloorStop: { name: "Elevator Floor Stop", ...part("elevatorStop", "other") },
   LargeFan: { layer: "other", shape: { is: "part", name: "fan", turn: 1 } },
   // A signal is at the joint of two tracks, and trains go toward its +x.
   RailroadBlockSignal: { name: "Block Signal", ...part("trainSignal", "other", { kind: "block" }) },
@@ -342,7 +348,7 @@ export function kindOf(type: string): Kind {
   if (has(/^(Walkway|Catwalk)/)) return is("floors", { is: "box", w: 4, l: 4, h: 0.4, color: "slate", mid: true }, has(/Ramp|Stairs/));
   if (has(/^(Fence|Railing)/)) return is("floors", { is: "railing", l: row.w ?? 4 });
   if (has(/^(Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "orange" });
-  if (has(/^Beam_Connector/)) return is("floors", { is: "box", w: 1.1, l: 1.1, h: 1.1, color: "orange", mid: true });
+  if (has(/^Beam_Connector/)) return is("floors", { is: "box", w: 1.1, l: 1.1, h: 1.1, color: "dark", mid: true });
   if (has(/^Beam/)) return is("floors", { is: "beam", w: row.w ?? (has(/Cable/) ? 0.3 : 1) }, !row.w);
   if (has(/^StandaloneWidgetSign/)) {
     const [w, up] = SIGNS[type.replace("StandaloneWidgetSign_", "")] ?? [2, 1];
