@@ -53,7 +53,7 @@ drawCopy(model, model.root, blueprint, {
 });
 ```
 
-`flowsOf` finds how much goes through each belt, lift and pipe in a minute, from the recipes and the clock speeds. `routesOf` tells which machine brings which item to which, through all belts, splitters and pipes between them. `lanesOf` finds the belts and the pipes that go straight through a blueprint, and the place (`next`) where such a lane goes on to the next copy.
+`flowsOf` finds how much goes through each belt, lift and pipe in a minute, from the recipes and the clock speeds. `routesOf` tells which machine brings which item to which, through all belts, splitters and pipes between them. `lanesOf` finds the belts and the pipes that go straight through a blueprint, and the place (`next`) where such a lane goes on to the next copy. `turnLanes` gives the blueprint with the lane of an input the other way round, so that a row takes these items at its other end (`back` of a `Stack`). A port with `turns` can do that.
 
 ### Tell what a building is
 
