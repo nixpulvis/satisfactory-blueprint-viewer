@@ -1,4 +1,5 @@
-/* The colors and the text styles come from theme.css, which the guide uses too. */
+/* The colors and the text styles come from theme.css, which the guide uses too. Vite finds it from this file, also in development. */
+@import "../src/theme.css";
 .lead {
   margin-top: 10px;
   font-size: 18px;
