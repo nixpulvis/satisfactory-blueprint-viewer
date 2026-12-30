@@ -63,6 +63,12 @@ export interface ViewerOptions<S extends Scene = Scene> {
    * the wheel zooms after a press on the model, until the mouse leaves it. A pinch on a touchpad, or Ctrl and the wheel, always zooms.
    */
   wheel?: "always" | "pressed";
+  /**
+   * What gives the view its size, such as the size of the window. If this is still the same and the view gets a new size, for example because
+   * a panel opens beside it, the picture stays as it is: its zoom does not change, and the view shows more or less of it at the right and
+   * at the bottom. Without this, the picture always follows the size of the view.
+   */
+  frame?(): string;
   /** Texts for when the model can't show. */
   noGraphics?: string;
 }
@@ -87,7 +93,7 @@ export interface Viewer<S extends Scene = Scene> {
 /** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
 export function createViewer<S extends Scene = Scene>(
   box: HTMLElement,
-  { controls, onShow, onParts, onHover, onClick, onPress, wheel = "pressed", noGraphics }: ViewerOptions<S> = {},
+  { controls, onShow, onParts, onHover, onClick, onPress, wheel = "pressed", frame, noGraphics }: ViewerOptions<S> = {},
 ): Viewer<S> {
   try {
     startRenderer();
@@ -131,6 +137,8 @@ export function createViewer<S extends Scene = Scene>(
     time = 0,
     W = 0,
     H = 0,
+    // The size that the picture was made for, and what gave the view that size. The view can now be smaller or larger than it.
+    whole: { w: number; h: number; frame?: string } | undefined,
     dirty = true,
     fresh = true;
   // The belts and the riders always move, but not if the reader asks for less motion.
@@ -151,7 +159,10 @@ export function createViewer<S extends Scene = Scene>(
     return can && heights;
   };
 
+  /** Take the size of the picture into the camera. The view shows its top left part. */
+  const lens = () => whole && C.setViewOffset(whole.w, whole.h, 0, 0, W, H);
   const reset = () => {
+      whole = undefined;
       lift = 0;
       moved = false;
       sun.position.set(...(scene.sun ?? [-30, 60, -40]));
@@ -174,16 +185,19 @@ export function createViewer<S extends Scene = Scene>(
       }
       C.updateMatrixWorld();
     },
-    // How much of the view the model takes. 1 is up to the edge.
+    // How much of the picture the model takes. 1 is up to the edge.
     fill = () => {
       const b = new THREE.Box3().setFromObject(model!.root);
+      C.clearViewOffset();
       aim();
-      return Math.max(
+      const most = Math.max(
         ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
           const p = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(C);
           return [Math.abs(p.x), Math.abs(p.y)];
         }),
       );
+      lens();
+      return most;
     },
     // The same model in a new size keeps its angle. It also keeps its place and its zoom, so that the change is easy to see.
     // If the new size does not fit, or is very small, the camera moves back or forward. If the person zoomed in, the camera does not move.
@@ -192,10 +206,13 @@ export function createViewer<S extends Scene = Scene>(
       if (dist < far * 0.99 || moved) return;
       const f = fill();
       if (!newView && f <= 1 && f > 0.35) return;
+      const was = [dist, cx, cz].join();
       ({ dist, cx, cz } = scene.camera());
       // Some free space, so that the next steps fit too.
       dist *= scene.spare ?? 1;
       far = dist;
+      // The camera moves, thus the model can also go to the middle of what the view shows now.
+      if ([dist, cx, cz].join() !== was) whole = undefined;
     };
 
   // Show only the parts that a person can see now. A deck that is hidden does not count.
@@ -242,13 +259,14 @@ export function createViewer<S extends Scene = Scene>(
   const draw = () => {
     const w = box.clientWidth,
       h = box.clientHeight;
-    if (w && (w !== W || h !== H)) {
+    if (w && (!whole || w !== W || h !== H)) {
+      if (w !== W || h !== H) model!.labels.forEach((l) => (l.w = 0));
       W = w;
       H = h;
-      model!.labels.forEach((l) => (l.w = 0));
       c.style.cssText = `width:${w}px;height:${h}px`;
-      C.aspect = w / h;
-      C.updateProjectionMatrix();
+      const now = frame?.();
+      if (!whole || now === undefined || now !== whole.frame) whole = { w, h, frame: now };
+      lens();
     }
     aim();
     // The test reads this.
@@ -370,7 +388,7 @@ export function createViewer<S extends Scene = Scene>(
       cz += m.z;
     } else {
       // The size of one pixel, in meters, at the point that the camera looks at.
-      const u = (2 * reach() * Math.tan((C.fov * Math.PI) / 360)) / q.height,
+      const u = (2 * reach() * Math.tan((C.fov * Math.PI) / 360)) / (whole?.h ?? q.height),
         dx = (to[0] - from[0]) * u;
       cx -= dx * Math.cos(az);
       cz += dx * Math.sin(az);

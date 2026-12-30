@@ -133,7 +133,9 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
     const lead: Record<string, Label> = {},
       eye = camera.position,
       m = Math.tan((camera.fov * Math.PI) / 360),
-      wide = (l: Label) => (l.stamp!.size * H) / (2 * m * Math.hypot(l.p[0] - eye.x, l.p[1] - eye.y, l.p[2] - eye.z)),
+      // The view can show only a part of the picture.
+      high = camera.view?.enabled ? camera.view.fullHeight : H,
+      wide = (l: Label) => (l.stamp!.size * high) / (2 * m * Math.hypot(l.p[0] - eye.x, l.p[1] - eye.y, l.p[2] - eye.z)),
       off = (l: Label) => Math.hypot(l.x - W / 2, l.y - H / 2) - (l.lead ? 80 : 0);
     near.forEach((l) => {
       if (!lead[l.text] || off(l) < off(lead[l.text])) lead[l.text] = l;
