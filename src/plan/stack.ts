@@ -342,27 +342,25 @@ export class Stack<P extends Opening = Port> {
         for (const h of heights) if (Math.abs(h - y) < HIGHER - 1) y = from(h + HIGHER);
         lines.set(port.id, { raise: y - low, aside: 0, lifts: [0, 0] });
       }
-      const tall = Math.max(...all.flatMap(({ port }) => this.blocks(port).map((block) => block.floors))),
-        inward = (at: number) => (at < middle ? 1 : -1),
+      const inward = (at: number) => (at < middle ? 1 : -1),
         /** The first free place for a lift to the side of a line, in the blueprint. */
-        beside = (at: number, ways: number[]) =>
-          Array.from({ length: 2 * (max[k] - min[k]) }, (_, n) => LIFT + n / 2)
+        beside = (at: number, ways: number[], from = LIFT) =>
+          Array.from({ length: 2 * (max[k] - min[k]) }, (_, n) => from + n / 2)
             .flatMap((d) => ways.map((way) => d * way))
             .find((d) => at + d > min[k] + 1 && at + d < max[k] - 1 && !taken.some((o) => Math.abs(o - at) > 0.1 && Math.abs(o - at - d) < BESIDE - 0.4));
-      // Two openings that are one above the other: the upper line goes straight in. The lower one does too if it is a belt and its only lift can
-      // stand beside its last splitter. Otherwise all of it is to the side.
+      // Two openings that are one above the other: the upper line goes straight in. The lower one does too if its lifts have room beside it.
+      // Otherwise all of it is to the side.
       for (const [i, { port }] of [...all.entries()].reverse()) {
         const at = port.at[k],
           way = inward(at),
           line = lines.get(port.id)!,
           below = all.slice(0, i).map((o) => o.port.at[k]).filter((o) => Math.abs(o - at) > 0.1), // prettier-ignore
           aside = [0, 1, 2, 3, 4, 5].map((n) => n * BESIDE * way).find((d) => ![...taken, ...below].some((o) => Math.abs(o - at - d) < BESIDE - 0.1)) ?? 0,
-          // The line comes to the last row from the other rows, thus only one side is free there.
-          free = tall > 1 && this.rows > 1 ? [1] : [way, -way],
-          lift = aside && !port.pipe && !line.raise && tall < 3 && beside(at, free);
-        if (lift) line.lifts = [lift, lift];
+          first = aside && !line.raise && beside(at, [way]),
+          next = first && beside(at, [way], Math.abs(first) + LIFT);
+        if (first && next) line.lifts = [first, next];
         else line.aside = aside;
-        taken.push(at + line.aside, at + line.aside + line.lifts[0]);
+        taken.push(...[0, ...line.lifts].map((d) => at + line.aside + d));
       }
       // Each other line has a second place for a lift, because the lift from the floor below can be in the first one.
       for (const { port } of all) {
@@ -456,22 +454,25 @@ export class Stack<P extends Opening = Port> {
         const before = steps.find((s) => s.line === from);
         return !!before && up && (before.from === undefined || (before.up && !before.inside && !fromSide(before)));
       },
+      /** How far to the side of a row the feed comes from, or goes to: a lift, or another row, which is farther away than all lifts. */
+      sideAt = (step: Step, line: number) => (step.up ? lifts[fromSide(step) ? 1 : 0] : (step.from! + step.line - 2 * line) * Infinity),
+      /** How far to the side of a row the feed parts. If it comes and goes on at the same side, it parts there, or it would go back over itself. */
+      partAt = (line: number): number => {
+        const own = steps.find((s) => s.line === line)!,
+          [next, more] = after(line, false),
+          come = own.from === undefined || own.inside ? 0 : sideAt(own, line),
+          go = next && !more ? sideAt(next, line) : 0;
+        return come * go > 0 ? Math.sign(go) * Math.min(Math.abs(come), Math.abs(go)) : 0;
+      },
       /** The way of the feed to a row from the one before it. */
       wayTo = (step: Step): Vec3[] => {
         const [from, line] = [step.from!, step.line];
-        if (!step.up) return [pointOf(from), pointOf(line)];
+        const [start, end] = [pointOf(from, 0, partAt(from)), pointOf(line, 0, partAt(line))];
+        if (!step.up) return [start, end];
         const side = lifts[fromSide(step) ? 1 : 0],
           lift = pointOf(from, LIFT, side),
-          top = pointOf(line)[1],
-          raised = (p: Vec3): Vec3 => [p[0], top, p[2]];
-        return [
-          ...(side ? [pointOf(from), pointOf(from, 0, side)] : [pointOf(from)]),
-          lift,
-          raised(lift),
-          raised(pointOf(from, 0, side)),
-          ...(side ? [raised(pointOf(from))] : []),
-          pointOf(line),
-        ];
+          raised = (p: Vec3): Vec3 => [p[0], end[1], p[2]];
+        return [start, pointOf(from, 0, side), lift, raised(lift), raised(pointOf(from, 0, side)), raised(pointOf(from, 0, partAt(line))), end];
       },
       /** A point of the copy with the opening of a line. */
       inside = (p: Vec3, line: number) => this.toWorld(p, this.spot(sideOf(this.piece, port, this.isBack(port)).far ? this.end(line) : line * this.columns)),
@@ -514,8 +515,9 @@ export class Stack<P extends Opening = Port> {
       // Something goes on from here, to the next row or up. Without that, it is all one belt.
       if (goesOn || !way.length) {
         if (way.length) add(way, behind(line));
-        add([q, ...last], behind(line, true));
-        if (goesOn) joints.push(q);
+        const part = pointOf(line, 0, partAt(line));
+        add([part, q, ...last], behind(line, true));
+        if (goesOn) joints.push(part);
       } else add([...way, ...last], behind(line));
     }
     const outside = steps.filter((s) => !s.inside),
