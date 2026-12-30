@@ -82,6 +82,38 @@ describe("writeBlueprint", () => {
     expect(() => writeBlueprint(blueprint(hole, above, { ...above, id: "another" }))).toThrow(BlueprintError);
   });
 
+  it("writes a Personnel Elevator with its floor stops and their power, as in a save", () => {
+    const elevator = building("elevator", "Elevator", {
+        position: [4, 0, 4],
+        length: 24,
+        stops: [
+          { id: "ground", name: "Ground", icon: 342 },
+          { id: "top", name: "Hypertube" },
+        ],
+      }),
+      ground = building("ground", "ElevatorFloorStop", { position: [4, 0, 4] }),
+      top = building("top", "ElevatorFloorStop", { position: [4, 20, 4], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }),
+      pole = building("pole", "PowerPoleMk1", { position: [-4, 20, 0] }),
+      wire = building("wire", "PowerLine", { wire: ["pole", "top"] }),
+      { sbp, sbpcfg } = writeBlueprint(blueprint(elevator, ground, top, pole, wire)),
+      { objects } = parse(sbp.buffer, sbpcfg.buffer),
+      { buildings } = readBlueprint("Test", sbp.buffer),
+      [e, g, t, p, w] = buildings,
+      inside = (id: string) => (objects[id].properties.mHiddenConnections as unknown as { values: { pathName: string }[] }).values.map((v) => v.pathName);
+    expect(e).toMatchObject({
+      length: 24,
+      stops: [
+        { id: g.id, name: "Ground", icon: 342 },
+        { id: t.id, name: "Hypertube" },
+      ],
+    });
+    // The name of the part ends with a space in the game.
+    expect(inside(`${e.id}.PowerConnection `)).toEqual([`${g.id}.PowerInput`, `${t.id}.PowerInput`]);
+    for (const stop of [g, t]) expect(inside(`${stop.id}.PowerInput`)).toEqual([`${e.id}.PowerConnection `]);
+    expect(w.wire).toEqual([p.id, t.id]);
+    expect(() => writeBlueprint(blueprint(elevator))).toThrow(BlueprintError);
+  });
+
   it("moves, adds and removes buildings of a file", () => {
     const b = open("two-foundations-1-2"),
       [first] = b.buildings;

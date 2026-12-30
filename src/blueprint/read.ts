@@ -35,6 +35,8 @@ export interface Building {
   holes?: [start?: string, end?: string];
   /** The length of a support, a beam or a ladder, if the player can change it, or how thick the floor of a floor hole is. */
   length?: number;
+  /** The floor stops of a Personnel Elevator. Each one is a building of its own. The game joins their power inside of the elevator. */
+  stops?: ElevatorStop[];
   /** The two buildings that a power line joins. */
   wire?: [from: string, to: string];
   /** The two ends of a wire. */
@@ -60,6 +62,15 @@ export interface Building {
    * the track before it and an ObservedConnection to the one after it, and a switch has a ControlledConnection to the end that parts.
    */
   ends?: End[];
+}
+
+/** A floor of a Personnel Elevator. */
+export interface ElevatorStop {
+  /** The id of the Elevator Floor Stop. */
+  id: string;
+  /** The name that the player sees in the cabin, and the number of the icon on its button. */
+  name: string;
+  icon?: number;
 }
 
 /** What one output of a splitter lets through. An output can have more than one rule. */
@@ -178,6 +189,15 @@ function rulesOf(o: SaveEntity): OutputRule[] {
   });
 }
 
+/** The floors of a Personnel Elevator. An icon below zero is for none. */
+const stopsOf = (o: SaveEntity): ElevatorStop[] =>
+  listOf(o, "mFloorStopInfos").flatMap((stop): ElevatorStop[] => {
+    const id = pathOf(stop, "FloorStop"),
+      name = valueOf(stop, "FloorName"),
+      icon = numberOf(stop, "IconID") ?? -1;
+    return id ? [{ id, name: typeof name === "string" ? name : "", ...(icon >= 0 && { icon }) }] : [];
+  });
+
 /** One building of the file. */
 export function building(o: SaveEntity): Building {
   const { translation, rotation, scale3d } = o.transform,
@@ -212,6 +232,8 @@ export function building(o: SaveEntity): Building {
   if (length !== undefined) b.length = length / M;
   const segments = numberOf(o, "mNumSegments");
   if (segments !== undefined) b.length = segments * LADDER_STEP;
+  const stops = stopsOf(o);
+  if (stops.length) b.stops = stops;
   const special = o.specialProperties;
   if (special.type === "PowerLineSpecialProperties" && special.source.pathName && special.target.pathName) {
     b.wire = [owner(special.source.pathName), owner(special.target.pathName)];
@@ -258,6 +280,7 @@ function addEnds(buildings: Building[], objects: (SaveEntity | SaveComponent)[])
   }
   // The same goes for a floor hole.
   for (const b of buildings) if (b.holes) b.holes = b.holes.map((id) => (id && byId.has(id) ? id : undefined)) as Building["holes"];
+  for (const b of buildings) if (b.stops) b.stops = b.stops.filter(({ id }) => byId.has(id));
   return buildings;
 }
 

@@ -100,6 +100,7 @@ class Values {
   }
 
   float = (value: number): Unnamed => ({ type: "FloatProperty", propertyTagType: this.node("FloatProperty"), value });
+  text = (value: string): Unnamed => ({ type: "StrProperty", propertyTagType: this.node("StrProperty"), value });
   int = (value: number): Unnamed => ({ type: "IntProperty", propertyTagType: this.node("IntProperty"), value });
   byte = (value: number): Unnamed => ({ type: "ByteProperty", propertyTagType: this.node("ByteProperty"), value: { type: "None", value } });
   bool = (value: boolean): Unnamed => ({ type: "BoolProperty", propertyTagType: this.node("BoolProperty"), value });
@@ -492,6 +493,32 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     };
   };
 
+  /** The power connections that a Personnel Elevator and its floor stops share inside, by the name of the part. The game saves both directions. */
+  const hidden = new Map<string, string[]>();
+  for (const b of all)
+    for (const stop of b.stops ?? []) {
+      const other = byId.get(stop.id);
+      if (!other) throw new BlueprintError("A floor stop of an elevator is not in the blueprint.");
+      const [one, two] = [nameIn(b, "PowerConnection "), nameIn(other, "PowerInput")];
+      hidden.set(one, [...(hidden.get(one) ?? []), two]);
+      hidden.set(two, [one]);
+    }
+  const floors = (b: Building) => ({
+    mFloorStopInfos:
+      b.stops &&
+      v.structs(
+        "mFloorStopInfos",
+        "ElevatorFloorStopInfo",
+        b.stops.map(({ id, name, icon = -1 }) =>
+          v.named({
+            FloorStop: v.ref(toObject(idOf.get(id)!)),
+            FloorName: v.text(name),
+            IconID: v.int(icon),
+            IconColor: v.native("LinearColor", { r: 1, g: 1, b: 1, a: 1 }),
+          }),
+        ),
+      ),
+  });
   const wires = new Map(all.filter((b) => b.wire && !before.has(b.id)).map((b) => [b.id, wireOf(b, byId, idOf, savedOf)])),
     wiresOf = new Map<string, string[]>(),
     hang = (part: string, wire: string) => wiresOf.set(part, [...(wiresOf.get(part) ?? []), wire]);
@@ -511,8 +538,16 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     connections = (id: string, properties: SaveComponent["properties"]) => {
       const { mConnectedComponent: _, mWires: __, ...rest } = properties,
         to = joined.get(id),
-        wires = wiresOf.get(id);
-      return { ...rest, ...v.named({ mConnectedComponent: to ? v.ref(toObject(to)) : undefined, mWires: wires && v.refs(wires.map(toObject)) }) };
+        wires = wiresOf.get(id),
+        inner = hidden.get(id);
+      return {
+        ...rest,
+        ...v.named({
+          mConnectedComponent: to ? v.ref(toObject(to)) : undefined,
+          mWires: wires && v.refs(wires.map(toObject)),
+          mHiddenConnections: inner && v.refs(inner.map(toObject)),
+        }),
+      };
     };
   for (const b of all) {
     const id = idOf.get(b.id)!,
@@ -554,7 +589,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     o.transform = transform;
     o.parentObject = toObject(`${PREFIX}BuildableSubsystem`);
     o.properties = v.named({ ...Object.fromEntries(Object.entries(saved.props ?? {}).map(([k, p]) => [k, v.short(p, id)])), ...look(v, b, saved) });
-    Object.assign(o.properties, v.named({ ...throughFloor(b), ...railway.get(id) }));
+    Object.assign(o.properties, v.named({ ...throughFloor(b), ...floors(b), ...railway.get(id) }));
     if (saved.special === "ConveyorSpecialProperties") o.specialProperties = { type: saved.special };
     if (wire) {
       // A wire is at its second end, and it is not turned.
