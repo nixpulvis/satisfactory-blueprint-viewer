@@ -98,6 +98,8 @@ export interface Viewer<S extends Scene = Scene> {
  */
 export const along = (at: number, size: number, room: number) => (room > size ? Math.max(0, Math.min(1, at / (room - size))) : 0.5);
 
+const corners = ({ min, max }: THREE.Box3) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z));
+
 /** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
 export function createViewer<S extends Scene = Scene>(
   box: HTMLElement,
@@ -198,12 +200,7 @@ export function createViewer<S extends Scene = Scene>(
       const b = new THREE.Box3().setFromObject(model!.root);
       C.clearViewOffset();
       aim();
-      const most = Math.max(
-        ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
-          const p = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(C);
-          return [Math.abs(p.x), Math.abs(p.y)];
-        }),
-      );
+      const most = Math.max(...corners(b).flatMap((p) => (p.project(C), [Math.abs(p.x), Math.abs(p.y)])));
       lens();
       return most;
     },
@@ -268,21 +265,14 @@ export function createViewer<S extends Scene = Scene>(
     const b = scene.focus?.();
     if (!b || b.isEmpty()) return [0.5, 0.5];
     aim();
-    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
+    const ends = corners(b);
     // Something behind the camera has no place in the picture.
-    if (corners.some((p) => p.clone().applyMatrix4(C.matrixWorldInverse).z > -C.near)) return [0.5, 0.5];
-    const at = corners.map((p) => p.project(C)),
-      span = (all: number[], room: number) => along(Math.min(...all), Math.max(...all) - Math.min(...all), room);
-    return [
-      span(
-        at.map((p) => ((p.x + 1) / 2) * W),
-        W,
-      ),
-      span(
-        at.map((p) => ((1 - p.y) / 2) * H),
-        H,
-      ),
-    ];
+    if (ends.some((p) => p.clone().applyMatrix4(C.matrixWorldInverse).z > -C.near)) return [0.5, 0.5];
+    const at = ends.map((p) => p.project(C)),
+      share = (all: number[], room: number) => along(Math.min(...all), Math.max(...all) - Math.min(...all), room),
+      across = at.map((p) => ((p.x + 1) / 2) * W),
+      down = at.map((p) => ((1 - p.y) / 2) * H);
+    return [share(across, W), share(down, H)];
   };
   let order: Label[] = [];
   const draw = () => {
