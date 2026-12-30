@@ -264,6 +264,38 @@ export function ladder(group: Group, { at: [x, y, z] = ORIGIN, height, turns }: 
   for (let step = 0.25; step < height; step += 0.5) box(g, { size: [0.06, 0.06, 0.6], at: [0, step, 0], material: MAT.post });
 }
 
+/** The width of a Personnel Elevator, and the height of one of its stops. */
+const SHAFT = 8,
+  STOP = 4;
+/** The shaft of a Personnel Elevator, with its cabin at the bottom: a post at each corner, and a ring each 4 m. at is the middle of its bottom. */
+export function elevatorShaft(group: Group, { at, turns, height }: Turned & { height: number }) {
+  const g = turned(group, { at, turns }),
+    half = SHAFT / 2,
+    thick = 0.5,
+    side = half - thick / 2;
+  for (const x of [-side, side]) for (const z of [-side, side]) box(g, { size: [thick, height, thick], at: [x, height / 2, z], material: MAT.slate, edges: true });
+  for (let y = STOP; y <= height; y += STOP)
+    for (const v of [-side, side]) {
+      box(g, { size: [SHAFT - 2 * thick, 0.3, thick], at: [0, y - 0.15, v], material: MAT.slate });
+      box(g, { size: [thick, 0.3, SHAFT - 2 * thick], at: [v, y - 0.15, 0], material: MAT.slate });
+    }
+  for (const y of [0.15, STOP - 0.9]) box(g, { size: [6, 0.3, 6], at: [0, y, 0], material: MAT.orange, edges: true });
+  for (const x of [-2.85, 2.85]) for (const z of [-2.85, 2.85]) box(g, { size: [0.3, STOP - 1.2, 0.3], at: [x, STOP / 2 - 0.4, z], material: MAT.orange });
+}
+
+/** A floor stop of a Personnel Elevator, with its door at +x. at is the middle of its bottom. */
+export function elevatorStop(group: Group, { at, turns }: Turned = {}) {
+  const g = turned(group, { at, turns }),
+    out = SHAFT / 2,
+    b = blocksAt(g);
+  // The two parts of the door, and the wall around it.
+  for (const s of [-1, 1]) {
+    b(out - 0.3, 0, Math.min(s * 1.4, s * out), out, STOP, Math.max(s * 1.4, s * out), MAT.slate);
+    b(out - 0.25, 0, Math.min(0, s * 1.4), out - 0.1, 3, Math.max(0, s * 1.4), MAT.orange);
+  }
+  b(out - 0.3, 3, -1.4, out, STOP, 1.4, MAT.slate);
+}
+
 /** A railway along a list of points: two rails on ties. */
 export function railway(group: Group, { points }: { points: Vec3[] }) {
   const c = chain(points),

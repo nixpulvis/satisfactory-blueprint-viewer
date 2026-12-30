@@ -151,7 +151,8 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   else if (shape.is === "wire") fact("Length", b.line && metres(Math.hypot(...b.line[0].map((v, k) => v - b.line![1][k]))));
   else if (b.path) fact("Length", metres(lengthOf(b.path)));
   else if (shape.is === "beam") fact("Length", b.length ? metres(b.length) : undefined);
-  else if (shape.is === "ladder") fact("Height", b.length ? metres(b.length) : undefined);
+  else if (shape.is === "ladder" || shape.is === "elevator") fact("Height", b.length ? metres(b.length) : undefined);
+  if (b.stops?.length) fact("Floor stops", b.stops.map((s) => s.name || "without a name").join(", "));
   if (b.wire) {
     const ends = b.wire.map((id) => buildings.find((o) => o.id === id)).map((o) => o && kindOf(o.type).name);
     if (ends[0] && ends[1]) fact("Joins", ends.join(" and "));

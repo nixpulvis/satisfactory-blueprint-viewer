@@ -15,6 +15,7 @@ const JOINTS: Record<string, Vec3[]> = {
   ConstructorMk1: [[2.1, 6.85, -4.7]],
   Converter: [[5.25, 5.1, -7.65]],
   DroneStation: [[9.75, 13.8, -8.5]],
+  ElevatorFloorStop: [[4.2, 3.22, -1.85]],
   FloodlightPole: [[-1.4, 7.8, 0]],
   FloodlightWall: [[0.3, -0.9, 0]],
   FoundryMk1: [[4.2, 5.55, -3.6]],
