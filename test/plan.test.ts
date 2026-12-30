@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, copiesOf, extraction, pieceOf, piecePower, shortfalls, sinkPoints, solve } from "../src/plan/index.js";
+import { RECIPES, copiesOf, extraction, pieceOf, piecePower, shortfalls, sinkPoints, solve, throughCap } from "../src/plan/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -312,6 +312,30 @@ describe("solve", () => {
     expect(short({ limit: 2 }, { limit: 4 })).toEqual([]);
     expect(short({}, { limit: 1 })).toEqual([["rip", ["plate", 3]]]);
     expect(short({ limit: 1 }, { limit: 0 })).toEqual([["rip", ["plate", 3], ["rip", 2]]]);
+  });
+
+  it("keeps to what some connections carry together", () => {
+    const goal = { item: "Desc_IronPlateReinforced", rate: 1, most: true },
+      all = stops({ goal }, {}),
+      plates = links.find((l) => l.to === "rip" && l.item === "Desc_IronPlate")!,
+      cap = (rate: number) => [{ id: "cap", rate, links: [plates.id] }],
+      free = solve(all, links).flows[plates.id];
+    // It uses all of it, also if that is more than what it needs without it.
+    for (const rate of [free / 2, free * 7]) expect(solve(all, links, cap(rate)).flows[plates.id]).toBeCloseTo(rate, 4);
+    const fixed = stops({ goal: { item: "Desc_IronPlateReinforced", rate: 10 } }, {}),
+      need = solve(fixed, links).flows[plates.id],
+      low = solve(fixed, links, cap(need / 4));
+    expect(low.reached.rip).toBeCloseTo(1 / 4);
+    expect(shortfalls(fixed, links, low, cap(need / 4))).toEqual([{ id: "rip", by: [{ id: "cap", run: expect.closeTo(need, 4) }] }]);
+    expect(shortfalls(fixed, links, solve(fixed, links, cap(need)), cap(need))).toEqual([]);
+  });
+
+  it("keeps to what a stop takes from outside", () => {
+    const all = [{ id: "a", piece: { net: { Desc_OreIron: -30, Desc_IronIngot: 30 } }, goal: { item: "Desc_IronIngot", rate: 30, most: true } }],
+      cap = [{ id: "cap", rate: 75, links: [], rest: [{ stop: "a", item: "Desc_OreIron" }] }],
+      s = solve(all, [], cap);
+    expect(s.needs.a.Desc_OreIron).toBeCloseTo(75);
+    expect(throughCap(cap[0], s)).toBeCloseTo(75);
   });
 
   it("is quick for a large plan", () => {

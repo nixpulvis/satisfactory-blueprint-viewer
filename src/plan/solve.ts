@@ -32,6 +32,16 @@ export interface Link {
   /** What it brings goes in before the rest, such as water that comes back. */
   first?: boolean;
 }
+/** The most of an item that some connections carry together, such as all that comes into a part of the factory. */
+export interface Cap {
+  id: string;
+  /** In a minute. */
+  rate: number;
+  /** The connections, by their ids. */
+  links: string[];
+  /** Also what these stops take from outside the plan, or have left of the item. */
+  rest?: { stop: string; item: string }[];
+}
 export interface Solution {
   /** How much of each blueprint works: 1.5 is one and a half copies. */
   runs: Record<string, number>;
@@ -45,7 +55,7 @@ export interface Solution {
   reached: Record<string, number>;
   /** For each goal with most that a limit holds back: how much it makes in a minute. */
   most: Record<string, number>;
-  /** For each goal with a free size: the stop whose clock speed or limit decides it. Without one, it makes its rate. */
+  /** For each goal with a free size: the stop or the cap whose clock speed or limit decides it. Without one, it makes its rate. */
   grown: Record<string, string>;
 }
 
@@ -95,28 +105,42 @@ export function maximize(objectives: number[][], rows: number[][], limits: numbe
   return x;
 }
 
-/** All stops that come after one, and itself. */
-function behind(id: string, links: Link[]) {
-  const found = new Set([id]);
+/** All stops that come after some, and themselves. */
+function behind(ids: string[], links: Link[]) {
+  const found = new Set(ids);
   for (const at of found) for (const l of links) if (l.from === at) found.add(l.to);
   return found;
 }
+
+/** How much goes through a cap in a minute. */
+export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: Pick<Solution, "flows" | "needs" | "spare">) =>
+  links.reduce((sum, id) => sum + (flows[id] ?? 0), 0) + rest.reduce((sum, { stop, item }) => sum + (needs[stop]?.[item] ?? spare[stop]?.[item] ?? 0), 0);
 
 /**
  * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
  * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
  * A connection to an AWESOME Sink carries only what is left when all others have their part. Thus a sink changes nothing else in the plan.
  * A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full. A stop with a limit can be
- * such a stop too, if others make the same item without a limit.
+ * such a stop too, if others make the same item without a limit. A cap works as a limit: the plan never passes it, and uses all of it if it can.
  */
-export function solve(stops: Stop[], links: Link[]): Solution {
-  const base = solveOnce(stops, links),
+export function solve(stops: Stop[], links: Link[], caps: Cap[] = []): Solution {
+  const base = solveOnce(stops, links, caps),
     /** The goals with most whose size is free. */
     open = new Set(stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
     /** How many times its rate each goal is, and the stop that decides this. */
     sizes = new Map<string, number>(),
     grown: Record<string, string> = {},
-    drivers = stops.filter((s) => s.limit ?? s.full).map((s) => ({ ...s, after: behind(s.id, links) })),
+    drivers: { id: string; limit?: number; full?: number; after: Set<string>; used: (s: Solution) => number }[] = [
+      ...stops.filter((s) => s.limit ?? s.full).map(({ id, limit, full }) => ({ id, limit, full, after: behind([id], links), used: (s: Solution) => s.runs[id] })),
+      ...caps
+        .filter((c) => c.rate > 0)
+        .map((c) => ({
+          id: c.id,
+          limit: c.rate,
+          after: behind([...links.filter((l) => c.links.includes(l.id)).map((l) => l.to), ...(c.rest ?? []).map((q) => q.stop)], links),
+          used: (s: Solution) => throughCap(c, s),
+        })),
+    ],
     sized = (twice: string[] = []) =>
       solveOnce(
         stops.map((s) => {
@@ -124,14 +148,15 @@ export function solve(stops: Stop[], links: Link[]): Solution {
           return by === 1 ? s : { ...s, goal: { ...s.goal!, rate: s.goal!.rate * by } };
         }),
         links,
+        caps,
       );
   let now = base;
   // The stop that needs the largest size decides first. The goals that it does not reach are left for the others.
   while (open.size) {
     const double = new Map<string, Solution>();
     let best: { by: number; id: string; ends: string[] } | undefined;
-    for (const { id, full, limit, after } of drivers) {
-      const run = now.runs[id],
+    for (const { id, full, limit, after, used } of drivers) {
+      const run = used(now),
         ends = [...open].filter((e) => after.has(e)),
         key = ends.join(" ");
       if (!ends.length || !(run > 1e-6)) continue;
@@ -140,7 +165,7 @@ export function solve(stops: Stop[], links: Link[]): Solution {
       if (limit === undefined || run < limit - 1e-6) {
         // A part of the run can be for goals with a size of their own, thus only what the free ones add counts.
         if (!double.has(key)) double.set(key, sized(ends));
-        const more = double.get(key)!.runs[id] - run,
+        const more = used(double.get(key)!) - run,
           to = (goal: number) => 1 + (goal - run) / more;
         if (more < 1e-6) continue;
         // The whole copies that are the nearest to what is needed, thus a small change of the speed does not double the plan.
@@ -159,7 +184,7 @@ export function solve(stops: Stop[], links: Link[]): Solution {
   }
   return { ...now, grown };
 }
-function solveOnce(stops: Stop[], links: Link[]): Solution {
+function solveOnce(stops: Stop[], links: Link[], caps: Cap[]): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
     at = new Map(stops.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
@@ -193,6 +218,16 @@ function solveOnce(stops: Stop[], links: Link[]): Solution {
       }
     }
   });
+  for (const { rate, links: ids, rest = [] } of caps)
+    row(
+      rate,
+      ...good.flatMap((l, k): [number, number][] => (ids.includes(l.id) ? [[S + k, 1]] : [])),
+      ...rest.flatMap(({ stop, item }): [number, number][] => {
+        const net = stops[at.get(stop) ?? -1]?.piece.net[item] ?? 0;
+        if (!net) return [];
+        return [[at.get(stop)!, Math.abs(net)], ...good.flatMap((l, k): [number, number][] => ((net > 0 ? l.from : l.to) === stop && l.item === item ? [[S + k, -1]] : []))];
+      }),
+    );
   const one = (...at: number[]) => Array.from({ length: n }, (_, i) => +at.includes(i)),
     free = goals.map((s, g) => {
       if (!s.goal!.most) return false;
@@ -217,7 +252,7 @@ function solveOnce(stops: Stop[], links: Link[]): Solution {
     most = Array<number>(n).fill(0);
   good.forEach((l, k) => stops[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
   good.forEach((l, k) => l.first && (most[S + k] = 1));
-  const limited = (l: Link) => !!stops[at.get(l.from)!].limit;
+  const limited = (l: Link) => !!stops[at.get(l.from)!].limit || caps.some((c) => c.links.includes(l.id));
   good.forEach((l, k) => !l.first && !limited(l) && good.some((q) => q.to === l.to && q.item === l.item && limited(q)) && (others[S + k] = -1));
   stops.forEach((s, i) => {
     fewest[i] = -1;
@@ -262,23 +297,35 @@ function solveOnce(stops: Stop[], links: Link[]): Solution {
 export interface Shortfall {
   /** The stop with the goal. */
   id: string;
-  /** The stops that hold it back, with how much of each the whole goal needs. It can be the stop itself. */
+  /** The stops and the caps that hold it back, with how much of each the whole goal needs. It can be the stop itself. For a cap, run is what goes through it in a minute. */
   by: { id: string; run: number }[];
 }
 /** Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list. */
-export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">): Shortfall[] {
+export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">, caps: Cap[] = []): Shortfall[] {
   const short = stops.filter((s) => reached[s.id] < 0.999);
-  if (!short.length || !stops.some((s) => s.limit !== undefined)) return [];
-  const { runs } = solve(
+  if (!short.length || !(caps.length || stops.some((s) => s.limit !== undefined))) return [];
+  const all = solve(
       stops.map((s) => ({ ...s, limit: undefined, goal: s.goal?.most ? undefined : s.goal })),
       links,
     ),
-    tight = stops.filter((s) => s.limit !== undefined && runs[s.id] > s.limit * (1 + 1e-6) + 1e-9);
+    passes = (run: number, limit: number) => run > limit * (1 + 1e-6) + 1e-9,
+    tight = [
+      ...stops.filter((s) => s.limit !== undefined && passes(all.runs[s.id], s.limit)).map((s) => ({ id: s.id, run: all.runs[s.id], at: [s.id] })),
+      ...caps
+        .map((c) => ({
+          id: c.id,
+          rate: c.rate,
+          run: throughCap(c, all),
+          at: [...links.filter((l) => c.links.includes(l.id)).map((l) => l.to), ...(c.rest ?? []).map((q) => q.stop)],
+        }))
+        // A sum of many connections is not as exact.
+        .filter((c) => passes(c.run, c.rate * (1 + 1e-5))),
+    ];
   return short.flatMap(({ id }) => {
     // All that feeds it, directly or through others.
     const before = new Set([id]);
     for (const at of before) for (const l of links) if (l.to === at) before.add(l.from);
-    const by = tight.filter((s) => before.has(s.id)).map((s) => ({ id: s.id, run: runs[s.id] }));
+    const by = tight.filter((s) => s.at.some((q) => before.has(q))).map(({ id, run }) => ({ id, run }));
     return by.length ? [{ id, by }] : [];
   });
 }
