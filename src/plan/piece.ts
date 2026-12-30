@@ -25,6 +25,8 @@ export interface Port {
   most: number;
   /** It goes only to an AWESOME Sink, thus it takes everything that has points. */
   sink?: boolean;
+  /** With sink: it takes all parts, also those without points, such as a container in a plan. */
+  stores?: boolean;
   /** It is a machine or a splitter without a belt, thus the place is not exact. */
   bare?: boolean;
 }
