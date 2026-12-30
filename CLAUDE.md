@@ -24,6 +24,7 @@ Three apps use it, so a change here can change all of them:
 - Write rates as 30/min or 30 m³/min, and say what the numbers of a size mean.
 - The guide's models must stay the same or get strictly better.
 - Belts part only on level ground, where a splitter fits. Two lifts never share a column. A lift has whole meters and is at least 4 m.
+- A blueprint must never give free parts. The game charges the cost in the file, but gives back the real cost when the player deletes it. If you add a building, or a part that has a length, look up how the game counts its cost, and add it to `units` in `write.ts` and to the tests.
 - No zoom buttons, and no blueprint editor in the browser.
 
 ## Test and release

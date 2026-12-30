@@ -71,6 +71,14 @@ describe("writeBlueprint", () => {
     expect(costOf("PipeHyper", { path: [[0, 0, 0], [16, 0, 0]] })).toEqual([["Copper Sheet", 4], ["Steel Pipe", 4]]);
   });
 
+  it("knows what each building costs, because a part without a cost is free", () => {
+    const { buildings } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../src/blueprint/data/saved.json"), "utf8")) as {
+      buildings: Record<string, { cost?: unknown[] }>;
+    };
+    // The game adds these by itself, with a switch, a station and a sign.
+    expect(Object.keys(buildings).filter((type) => !buildings[type].cost?.length)).toEqual(["RailroadSwitchControl", "RailroadTrackIntegrated", "SignPole_Portrait"]);
+  });
+
   it("joins the two lifts at a floor hole, as the game does", () => {
     // The start of a lift can be its top, so here the items go down.
     const hole = building("hole", "FoundationPassthrough_Lift", { position: [2, 11.5, 2], length: 1 }),
