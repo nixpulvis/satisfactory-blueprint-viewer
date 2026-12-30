@@ -36,6 +36,8 @@ export interface Scene {
   hideLower?: boolean;
   /** How much farther the camera goes if a new size of the same model does not fit. */
   spare?: number;
+  /** What stays in sight when a panel makes the view smaller (see `frame`), such as the part that the person chose. Without it, the middle of the view. */
+  focus?(): THREE.Box3 | undefined;
   /** Where the light comes from. */
   sun?: [number, number, number];
 }
@@ -63,6 +65,12 @@ export interface ViewerOptions<S extends Scene = Scene> {
    * the wheel zooms after a press on the model, until the mouse leaves it. A pinch on a touchpad, or Ctrl and the wheel, always zooms.
    */
   wheel?: "always" | "pressed";
+  /**
+   * What gives the view its size, such as the size of the window. If this is still the same and the view gets a new size, for example because
+   * a panel opens beside it, the picture keeps its zoom. It only slides, so that its middle, or the `focus` of the scene, stays in sight.
+   * It slides back when the view gets its old size again. Without this, the picture always follows the size of the view.
+   */
+  frame?(): string;
   /** Texts for when the model can't show. */
   noGraphics?: string;
 }
@@ -84,10 +92,18 @@ export interface Viewer<S extends Scene = Scene> {
   ray(x: number, y: number): THREE.Ray;
 }
 
+/**
+ * How far along its free space something is in a view, from 0 at the start to 1 at the end. at is where it starts, size is its length, and
+ * room is the length of the view. If it stays that far along when the view gets smaller, it stays in sight.
+ */
+export const along = (at: number, size: number, room: number) => (room > size ? Math.max(0, Math.min(1, at / (room - size))) : 0.5);
+
+const corners = ({ min, max }: THREE.Box3) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z));
+
 /** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
 export function createViewer<S extends Scene = Scene>(
   box: HTMLElement,
-  { controls, onShow, onParts, onHover, onClick, onPress, wheel = "pressed", noGraphics }: ViewerOptions<S> = {},
+  { controls, onShow, onParts, onHover, onClick, onPress, wheel = "pressed", frame, noGraphics }: ViewerOptions<S> = {},
 ): Viewer<S> {
   try {
     startRenderer();
@@ -126,11 +142,13 @@ export function createViewer<S extends Scene = Scene>(
     // The person can move the model. lift is how far the camera then looks above the middle, and moved is true until the view starts again.
     lift = 0,
     moved = false,
-    // The box around the model. The camera always looks at a point in it, thus the model cannot get lost.
+    // The box around the model. The middle of the view is always a point in it, thus the model cannot get lost.
     room: THREE.Box3 | null = null,
     time = 0,
     W = 0,
     H = 0,
+    // The size that the picture was made for, and what gave the view that size. The view can now be smaller or larger than it, and starts at x and y in it.
+    whole: { w: number; h: number; x: number; y: number; frame?: string } | undefined,
     dirty = true,
     fresh = true;
   // The belts and the riders always move, but not if the reader asks for less motion.
@@ -151,7 +169,10 @@ export function createViewer<S extends Scene = Scene>(
     return can && heights;
   };
 
+  /** Take the size of the picture into the camera, and the part of it that the view shows. */
+  const lens = () => whole && C.setViewOffset(whole.w, whole.h, whole.x, whole.y, W, H);
   const reset = () => {
+      whole = undefined;
       lift = 0;
       moved = false;
       sun.position.set(...(scene.sun ?? [-30, 60, -40]));
@@ -174,16 +195,14 @@ export function createViewer<S extends Scene = Scene>(
       }
       C.updateMatrixWorld();
     },
-    // How much of the view the model takes. 1 is up to the edge.
+    // How much of the picture the model takes. 1 is up to the edge.
     fill = () => {
       const b = new THREE.Box3().setFromObject(model!.root);
+      C.clearViewOffset();
       aim();
-      return Math.max(
-        ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
-          const p = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(C);
-          return [Math.abs(p.x), Math.abs(p.y)];
-        }),
-      );
+      const most = Math.max(...corners(b).flatMap((p) => (p.project(C), [Math.abs(p.x), Math.abs(p.y)])));
+      lens();
+      return most;
     },
     // The same model in a new size keeps its angle. It also keeps its place and its zoom, so that the change is easy to see.
     // If the new size does not fit, or is very small, the camera moves back or forward. If the person zoomed in, the camera does not move.
@@ -192,10 +211,13 @@ export function createViewer<S extends Scene = Scene>(
       if (dist < far * 0.99 || moved) return;
       const f = fill();
       if (!newView && f <= 1 && f > 0.35) return;
+      const was = [dist, cx, cz].join();
       ({ dist, cx, cz } = scene.camera());
       // Some free space, so that the next steps fit too.
       dist *= scene.spare ?? 1;
       far = dist;
+      // The camera moves, thus the model can also go to the middle of what the view shows now.
+      if ([dist, cx, cz].join() !== was) whole = undefined;
     };
 
   // Show only the parts that a person can see now. A deck that is hidden does not count.
@@ -238,17 +260,39 @@ export function createViewer<S extends Scene = Scene>(
     same ? keep(newView) : reset();
   };
 
+  /** How far along the view its focus is, across and down. */
+  const focusAt = () => {
+    const b = scene.focus?.();
+    if (!b || b.isEmpty()) return [0.5, 0.5];
+    aim();
+    const ends = corners(b);
+    // Something behind the camera has no place in the picture.
+    if (ends.some((p) => p.clone().applyMatrix4(C.matrixWorldInverse).z > -C.near)) return [0.5, 0.5];
+    const at = ends.map((p) => p.project(C)),
+      share = (all: number[], room: number) => along(Math.min(...all), Math.max(...all) - Math.min(...all), room),
+      across = at.map((p) => ((p.x + 1) / 2) * W),
+      down = at.map((p) => ((1 - p.y) / 2) * H);
+    return [share(across, W), share(down, H)];
+  };
   let order: Label[] = [];
   const draw = () => {
     const w = box.clientWidth,
       h = box.clientHeight;
-    if (w && (w !== W || h !== H)) {
+    if (w && (!whole || w !== W || h !== H)) {
+      if (w !== W || h !== H) model!.labels.forEach((l) => (l.w = 0));
+      const now = frame?.();
+      if (!whole || now === undefined || now !== whole.frame) whole = { w, h, x: 0, y: 0, frame: now };
+      else if (w === whole.w && h === whole.h) whole.x = whole.y = 0;
+      else {
+        // On full pixels, the picture looks the same after it slides.
+        const [x, y] = focusAt();
+        whole.x += Math.round(x * (W - w));
+        whole.y += Math.round(y * (H - h));
+      }
       W = w;
       H = h;
-      model!.labels.forEach((l) => (l.w = 0));
       c.style.cssText = `width:${w}px;height:${h}px`;
-      C.aspect = w / h;
-      C.updateProjectionMatrix();
+      lens();
     }
     aim();
     // The test reads this.
@@ -354,11 +398,20 @@ export function createViewer<S extends Scene = Scene>(
     const q = c.getBoundingClientRect();
     return { ray: rayAt(p), x: p[0] - q.left, y: p[1] - q.top };
   };
+  /** The point on the ground in the middle of what the view shows. Near the horizon there is none, and it is the point that the camera looks at. */
+  const middleOfView = () => {
+    aim();
+    const eye = C.position,
+      ray = new THREE.Vector3(0, 0, 0.5).unproject(C).sub(eye).normalize();
+    if (ray.y >= -0.2) return { x: cx, z: cz };
+    const far = (reach() * Math.sin(el)) / -ray.y;
+    return { x: eye.x + ray.x * far, z: eye.z + ray.z * far };
+  };
   // Move the model so that the point below the pointer stays below it. The pointer goes from one place in the window to a different one.
   // It moves along the ground, the same as a map. If the pointer is near the horizon, the ground is too far away, and the model moves across the view.
   const pan = (from: Point, to: Point) => {
-    aim();
-    const q = c.getBoundingClientRect(),
+    const before = middleOfView(),
+      q = c.getBoundingClientRect(),
       eye = C.position,
       middle = eye.y - reach() * Math.sin(el),
       ray = (at: Point) => unproject(at).sub(eye).normalize(),
@@ -370,15 +423,18 @@ export function createViewer<S extends Scene = Scene>(
       cz += m.z;
     } else {
       // The size of one pixel, in meters, at the point that the camera looks at.
-      const u = (2 * reach() * Math.tan((C.fov * Math.PI) / 360)) / q.height,
+      const u = (2 * reach() * Math.tan((C.fov * Math.PI) / 360)) / (whole?.h ?? q.height),
         dx = (to[0] - from[0]) * u;
       cx -= dx * Math.cos(az);
       cz += dx * Math.sin(az);
       lift = Math.max(-40, Math.min(80, lift + ((to[1] - from[1]) * u) / Math.cos(el)));
     }
     room ||= new THREE.Box3().setFromObject(model!.root);
-    cx = Math.max(room.min.x, Math.min(room.max.x, cx));
-    cz = Math.max(room.min.z, Math.min(room.max.z, cz));
+    // The model stays in the middle of what the view shows, also when a panel takes a part of the view.
+    const after = middleOfView(),
+      into = (v: number, k: "x" | "z") => Math.max(Math.min(room!.min[k], before[k]), Math.min(Math.max(room!.max[k], before[k]), v)) - v;
+    cx += into(after.x, "x");
+    cz += into(after.z, "z");
     moved = dirty = true;
   };
   let pressed = false;
