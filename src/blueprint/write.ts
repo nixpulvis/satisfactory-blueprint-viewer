@@ -320,10 +320,20 @@ function wireOf(b: Building, byId: Map<string, Building>, idOf: Map<string, stri
 }
 
 const length = (v: Vec3) => Math.hypot(...v);
-/** For how many meters a line costs what its recipe says. */
-const PIECE = (type: string) => (type.startsWith("Pipeline") ? 4 : type.startsWith("RailroadTrack") ? 12 : 2);
-/** How many times a building costs what its recipe says. */
+/** For how many meters a line costs what its recipe says. In the game's headers, pipes and hypertubes share one number for this. */
+const PIECE = (type: string) => (type.startsWith("Pipe") ? 4 : type.startsWith("RailroadTrack") ? 12 : 2);
+/** The same for beams and power lines. The game rounds these up, and lines to the nearest. */
+const BEAM_PIECE = 4,
+  WIRE_PIECE = 25;
+/**
+ * How many times a building costs what its recipe says. The game gives this back when the player deletes the building,
+ * so a cost that is too low gives free parts.
+ */
 function units(b: Building) {
+  // In the game a beam of 9 m costs 3, and one of 12.08 m costs 3 too. That it forgives up to 10 cm is a guess.
+  if (b.type.startsWith("Beam") && b.length !== undefined) return Math.max(1, Math.ceil((b.length - 0.1) / BEAM_PIECE));
+  if (b.type === "Ladder" && b.length !== undefined) return Math.max(1, Math.round(b.length / LADDER_STEP));
+  if (b.type === "PowerLine" && b.line) return Math.max(1, Math.ceil(length(minus(b.line[1], b.line[0])) / WIRE_PIECE));
   const path = b.path?.reduce((sum, p, i, all) => sum + (i ? length(minus(p, all[i - 1])) : 0), 0) ?? (b.top && length(b.top));
   return path === undefined ? 1 : Math.max(1, Math.round(path / PIECE(b.type)));
 }

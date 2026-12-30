@@ -61,6 +61,16 @@ describe("writeBlueprint", () => {
     expect(now.cost).toEqual(before.cost);
   });
 
+  it("counts the cost of parts by their length, because the game gives that back", () => {
+    const costOf = (type: string, more: Partial<Building>) => again(blueprint(building("a", type, more))).cost,
+      beam = (length: number) => costOf("Beam_Painted", { length })[0][1];
+    // 9 m and 12.08 m are from the saves of a player.
+    expect([1, 4, 5, 8, 9, 12.08, 15, 23].map(beam)).toEqual([1, 1, 2, 2, 3, 3, 4, 6]);
+    expect(costOf("Ladder", { length: 16 })).toEqual([["Iron Rod", 16]]);
+    // prettier-ignore
+    expect(costOf("PipeHyper", { path: [[0, 0, 0], [16, 0, 0]] })).toEqual([["Copper Sheet", 4], ["Steel Pipe", 4]]);
+  });
+
   it("joins the two lifts at a floor hole, as the game does", () => {
     // The start of a lift can be its top, so here the items go down.
     const hole = building("hole", "FoundationPassthrough_Lift", { position: [2, 11.5, 2], length: 1 }),
