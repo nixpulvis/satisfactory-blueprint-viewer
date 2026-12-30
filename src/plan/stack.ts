@@ -32,8 +32,8 @@ export interface StackOptions {
   at?: Vec3;
   /** Quarter turns. */
   turns?: number;
-  /** The row uses its openings at the other end: a blueprint that can send its items both ways. */
-  back?: boolean;
+  /** The row uses its openings at the other end: all of them, or only those with these ids. The blueprint must have a lane that can go both ways there. */
+  back?: boolean | readonly string[];
   /** From one floor to the next. The usual one is the height of the blueprint and of the floor below it, on the height grid of the game. */
   floorHeight?: number;
   /** How many copies one belt or one pipe can serve, by the id of the opening. With more copies, the stack has more lines, each for some of the rows and floors. */
@@ -153,7 +153,7 @@ export class Stack<P extends Opening = Port> {
   private readonly copies: number;
   private readonly at: Vec3;
   private readonly turns: number;
-  private readonly back: boolean;
+  private readonly back: boolean | readonly string[];
   private readonly most: Record<string, number>;
   /** The openings that need no lines in front of the stack, and no other one on that side does. */
   private readonly bare: Set<string>;
@@ -177,11 +177,14 @@ export class Stack<P extends Opening = Port> {
     this.turns = turns;
     this.back = back;
     this.most = most;
-    const sideAt = (p: P) => sideOf(piece, p, back).out.join(),
+    const sideAt = (p: P) => sideOf(piece, p, this.isBack(p)).out.join(),
       busy = new Set(piece.ports.filter((p) => this.isOutside(p)).map(sideAt));
     this.bare = new Set(piece.ports.filter((p) => !busy.has(sideAt(p))).map((p) => p.id));
   }
 
+  private isBack({ id }: P) {
+    return typeof this.back === "boolean" ? this.back : this.back.includes(id);
+  }
   /** Where a copy stands. The rows fill up one after the other, and then the floors. */
   spot(copy: number): Spot {
     const line = Math.floor(copy / this.columns);
@@ -200,7 +203,7 @@ export class Stack<P extends Opening = Port> {
   carries(port: P, copy: number): number {
     const line = Math.floor(copy / this.columns),
       column = copy % this.columns;
-    return sideOf(this.piece, port, this.back).far ? column + 1 : this.count(line) - column;
+    return sideOf(this.piece, port, this.isBack(port)).far ? column + 1 : this.count(line) - column;
   }
   /**
    * The belts and the pipes between the copies of each row, from the lanes of the blueprint (lanesOf, with the ports of the piece). A lane that
@@ -212,7 +215,7 @@ export class Stack<P extends Opening = Port> {
       if (!next || [1, 2].some((k) => Math.abs(at[k] - next[k]) > SAME)) return [];
       const [left, right] = at[0] < next[0] ? [at, next] : [next, at];
       if (left[0] + wide - right[0] < SAME) return [];
-      const { far } = sideOf(this.piece, port, this.back);
+      const { far } = sideOf(this.piece, port, this.isBack(port));
       return Array.from({ length: this.copies }, (_, i) => i).flatMap((copy): Join<P>[] => {
         if (copy === this.end(Math.floor(copy / this.columns))) return [];
         const path: Join["path"] = [this.toWorld(right, this.spot(copy)), this.toWorld(left, this.spot(copy + 1))];
@@ -249,7 +252,7 @@ export class Stack<P extends Opening = Port> {
 
   /** The way of a pipe through the blueprints. A row that is not full ends too early for it, if the opening is at that end. */
   private throughOf(port: P): Through {
-    const uneven = this.copies % this.columns > 0 && sideOf(this.piece, port, this.back).far;
+    const uneven = this.copies % this.columns > 0 && sideOf(this.piece, port, this.isBack(port)).far;
     return (!uneven && port.through) || {};
   }
   /** How the items come to each line of a block, the first line first. */
@@ -305,7 +308,7 @@ export class Stack<P extends Opening = Port> {
     const { min, max } = this.solid;
     if (this.lines < 2) return { min, max };
     const { room } = this.layout,
-      sides = this.piece.ports.filter((p) => !this.bare.has(p.id)).map((p) => turn(...sideOf(this.piece, p, this.back).out, this.turns));
+      sides = this.piece.ports.filter((p) => !this.bare.has(p.id)).map((p) => turn(...sideOf(this.piece, p, this.isBack(p)).out, this.turns));
     for (const [i, k] of [0, 2].entries()) {
       if (sides.some((d) => d[i] < 0)) min[k] -= room;
       if (sides.some((d) => d[i] > 0)) max[k] += room;
@@ -326,7 +329,7 @@ export class Stack<P extends Opening = Port> {
       lines = new Map<string, Line>();
     for (const port of ports) {
       if (this.bare.has(port.id)) continue;
-      const { out } = sideOf(this.piece, port, this.back),
+      const { out } = sideOf(this.piece, port, this.isBack(port)),
         key = out.join();
       sides.set(key, [...(sides.get(key) ?? []), { port, out }]);
     }
@@ -347,27 +350,25 @@ export class Stack<P extends Opening = Port> {
         for (const h of heights) if (Math.abs(h - y) < HIGHER - 1) y = from(h + HIGHER);
         lines.set(port.id, { raise: y - low, aside: 0, lifts: [0, 0] });
       }
-      const tall = Math.max(...all.flatMap(({ port }) => this.blocks(port).map((block) => block.floors))),
-        inward = (at: number) => (at < middle ? 1 : -1),
+      const inward = (at: number) => (at < middle ? 1 : -1),
         /** The first free place for a lift to the side of a line, in the blueprint. */
-        beside = (at: number, ways: number[]) =>
-          Array.from({ length: 2 * (max[k] - min[k]) }, (_, n) => LIFT + n / 2)
+        beside = (at: number, ways: number[], from = LIFT) =>
+          Array.from({ length: 2 * (max[k] - min[k]) }, (_, n) => from + n / 2)
             .flatMap((d) => ways.map((way) => d * way))
             .find((d) => at + d > min[k] + 1 && at + d < max[k] - 1 && !taken.some((o) => Math.abs(o - at) > 0.1 && Math.abs(o - at - d) < BESIDE - 0.4));
-      // Two openings that are one above the other: the upper line goes straight in. The lower one does too if it is a belt and its only lift can
-      // stand beside its last splitter. Otherwise all of it is to the side.
+      // Two openings that are one above the other: the upper line goes straight in. The lower one does too if its lifts have room beside it.
+      // Otherwise all of it is to the side.
       for (const [i, { port }] of [...all.entries()].reverse()) {
         const at = port.at[k],
           way = inward(at),
           line = lines.get(port.id)!,
           below = all.slice(0, i).map((o) => o.port.at[k]).filter((o) => Math.abs(o - at) > 0.1), // prettier-ignore
           aside = [0, 1, 2, 3, 4, 5].map((n) => n * BESIDE * way).find((d) => ![...taken, ...below].some((o) => Math.abs(o - at - d) < BESIDE - 0.1)) ?? 0,
-          // The line comes to the last row from the other rows, thus only one side is free there.
-          free = tall > 1 && this.rows > 1 ? [1] : [way, -way],
-          lift = aside && !port.pipe && !line.raise && tall < 3 && beside(at, free);
-        if (lift) line.lifts = [lift, lift];
+          first = aside && !line.raise && beside(at, [way]),
+          next = first && beside(at, [way], Math.abs(first) + LIFT);
+        if (first && next) line.lifts = [first, next];
         else line.aside = aside;
-        taken.push(at + line.aside, at + line.aside + line.lifts[0]);
+        taken.push(...[0, ...line.lifts].map((d) => at + line.aside + d));
       }
       // Each other line has a second place for a lift, because the lift from the floor below can be in the first one.
       for (const { port } of all) {
@@ -384,7 +385,7 @@ export class Stack<P extends Opening = Port> {
 
   /** The opening of one of the rows. A row takes its items at the end where the opening is. */
   private gateOf(port: P, line = 0, aside = 0): Omit<Gate, "copies"> {
-    const { x, far, out } = sideOf(this.piece, port, this.back),
+    const { x, far, out } = sideOf(this.piece, port, this.isBack(port)),
       [, y, z] = port.at;
     return { at: this.toWorld([x + (out[0] ? 0 : aside), y, z + (out[0] ? aside : 0)], this.spot(far ? this.end(line) : line * this.columns)), out: turn(...out, this.turns) };
   }
@@ -416,7 +417,7 @@ export class Stack<P extends Opening = Port> {
    */
   taps(port: P, copy: number): Tap[] {
     const line = Math.floor(copy / this.columns),
-      { far } = sideOf(this.piece, port, this.back),
+      { far } = sideOf(this.piece, port, this.isBack(port)),
       block = this.blocks(port).find((b) => this.linesOf(b).includes(line));
     if (this.lines < 2 || !block || copy !== (far ? this.end(line) : line * this.columns)) return [];
     const { row, floor } = this.throughOf(port),
@@ -461,25 +462,28 @@ export class Stack<P extends Opening = Port> {
         const before = steps.find((s) => s.line === from);
         return !!before && up && (before.from === undefined || (before.up && !before.inside && !fromSide(before)));
       },
+      /** How far to the side of a row the feed comes from, or goes to: a lift, or another row, which is farther away than all lifts. */
+      sideAt = (step: Step, line: number) => (step.up ? lifts[fromSide(step) ? 1 : 0] : (step.from! + step.line - 2 * line) * Infinity),
+      /** How far to the side of a row the feed parts. If it comes and goes on at the same side, it parts there, or it would go back over itself. */
+      partAt = (line: number): number => {
+        const own = steps.find((s) => s.line === line)!,
+          [next, more] = after(line, false),
+          come = own.from === undefined || own.inside ? 0 : sideAt(own, line),
+          go = next && !more ? sideAt(next, line) : 0;
+        return come * go > 0 ? Math.sign(go) * Math.min(Math.abs(come), Math.abs(go)) : 0;
+      },
       /** The way of the feed to a row from the one before it. */
       wayTo = (step: Step): Vec3[] => {
         const [from, line] = [step.from!, step.line];
-        if (!step.up) return [pointOf(from), pointOf(line)];
+        const [start, end] = [pointOf(from, 0, partAt(from)), pointOf(line, 0, partAt(line))];
+        if (!step.up) return [start, end];
         const side = lifts[fromSide(step) ? 1 : 0],
           lift = pointOf(from, LIFT, side),
-          top = pointOf(line)[1],
-          raised = (p: Vec3): Vec3 => [p[0], top, p[2]];
-        return [
-          ...(side ? [pointOf(from), pointOf(from, 0, side)] : [pointOf(from)]),
-          lift,
-          raised(lift),
-          raised(pointOf(from, 0, side)),
-          ...(side ? [raised(pointOf(from))] : []),
-          pointOf(line),
-        ];
+          raised = (p: Vec3): Vec3 => [p[0], end[1], p[2]];
+        return [start, pointOf(from, 0, side), lift, raised(lift), raised(pointOf(from, 0, side)), raised(pointOf(from, 0, partAt(line))), end];
       },
       /** A point of the copy with the opening of a line. */
-      inside = (p: Vec3, line: number) => this.toWorld(p, this.spot(sideOf(this.piece, port, this.back).far ? this.end(line) : line * this.columns)),
+      inside = (p: Vec3, line: number) => this.toWorld(p, this.spot(sideOf(this.piece, port, this.isBack(port)).far ? this.end(line) : line * this.columns)),
       add = (points: Vec3[], amount: number) => {
         const path = points.filter((p, i) => !i || p.some((v, k) => Math.abs(v - points[i - 1][k]) > 0.01));
         parts.push({ path: port.out ? path.reverse() : path, share: amount / copies });
@@ -519,8 +523,9 @@ export class Stack<P extends Opening = Port> {
       // Something goes on from here, to the next row or up. Without that, it is all one belt.
       if (goesOn || !way.length) {
         if (way.length) add(way, behind(line));
-        add([q, ...last], behind(line, true));
-        if (goesOn) joints.push(q);
+        const part = pointOf(line, 0, partAt(line));
+        add([part, q, ...last], behind(line, true));
+        if (goesOn) joints.push(part);
       } else add([...way, ...last], behind(line));
     }
     const outside = steps.filter((s) => !s.inside),

@@ -23,6 +23,8 @@ export interface Port {
   items: string[];
   /** The most that its belt or pipe can carry in a minute. */
   most: number;
+  /** An input whose items can also come in at the other end of its lane, if a person turns its splitters (turnLanes). */
+  turns?: boolean;
   /** It goes only to an AWESOME Sink, thus it takes everything that has points. */
   sink?: boolean;
   /** With sink: it takes all parts, also those without points, such as a container in a plan. */

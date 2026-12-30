@@ -51,7 +51,17 @@ describe("the ports of splitters and mergers", () => {
       { way: [-1, 0], out: false },
       { way: [1, 0], out: true },
       { way: [0, 1], out: true, rules: ["overflow"] },
+      // Nothing goes out at the free side of a Smart Splitter.
+      { way: [-0, -1], out: true, rules: ["none"] },
     ]);
+  });
+
+  it("are also at the sides without a line, out of a splitter and into a merger", () => {
+    const at: Vec3 = [0, 2, 0],
+      line = (...path: Vec3[]) => ({ path }),
+      outs = (...lines: { path: Vec3[] }[]) => portsAt(at, lines).map((p) => p.out);
+    expect(outs(line([-8, 2, 0], [8, 2, 0]), line(at, [0, 2, 5]))).toEqual([false, true, true, true]);
+    expect(outs(line([-8, 2, 0], [8, 2, 0]), line([0, 2, 5], at))).toEqual([false, true, false, false]);
   });
 });
 

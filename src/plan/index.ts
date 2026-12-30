@@ -39,6 +39,7 @@ export { canSet, mostSpeed, numbersOf, sloopsOf, withSettings, type Flow, type N
 export { mostPower, piecePower, pieceShards, type MachineGroup, type Piece, type Port } from "./piece.js";
 export { copiesOf, shortfalls, solve, type Goal, type Link, type Shortfall, type Solution, type Stop } from "./solve.js";
 export { Stack, canHaveRows, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
+export { turnLanes } from "./turned.js";
 export { throughOf, type Through } from "./through.js";
 export { routesOf, type Route } from "./routes.js";
 export { platesOf, type Plate } from "./plates.js";

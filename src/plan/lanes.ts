@@ -13,6 +13,8 @@ export interface Lane {
   at: Vec3;
   /** The ids of the belts, the lifts and the pipes in it. All of them need the same mark, because in a row they carry what the other copies use. */
   lines: Set<string>;
+  /** The ids of its splitters, mergers and junctions. */
+  joints: Set<string>;
   /** Where it can go on to the next copy of a row: the free end behind its last splitter, merger or junction. */
   next?: Vec3;
 }
@@ -36,6 +38,7 @@ export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports
     joined = joints(blueprint.buildings);
   return ports.map((port) => {
     const lines = new Set<string>(),
+      among = new Set<string>(),
       seen = new Set<string>();
     let [id, end] = port.end,
       next: Vec3 | undefined;
@@ -43,7 +46,7 @@ export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports
       const b = byId.get(id)!;
       if (seen.has(id) || !(isLine(b) || isJoint(b))) break;
       seen.add(id);
-      if (isLine(b)) lines.add(id);
+      (isLine(b) ? lines : among).add(id);
       const far = across(b, end);
       if (!far) break;
       const to = joined.get(id + "\n" + far);
@@ -53,7 +56,7 @@ export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports
       }
       [id, end] = to;
     }
-    return { port, at: placeOf(byId.get(port.end[0])!, port.end[1]), lines, ...(next && { next }) };
+    return { port, at: placeOf(byId.get(port.end[0])!, port.end[1]), lines, joints: among, ...(next && { next }) };
   });
 }
 

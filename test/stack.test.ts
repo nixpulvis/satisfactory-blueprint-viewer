@@ -88,19 +88,19 @@ describe("Stack", () => {
     expect(last("b")[0][1]).not.toBe(last("b")[1][1]);
   });
   it.each([
-    // [rows, floors, how far the lower line is to the side of its opening]
-    [3, 1, 0],
-    [1, 2, 0],
-    [2, 2, 0],
-    // The second lift up has no free side.
-    [1, 3, 2.5],
-    [2, 3, 2.5],
-  ])("takes two lines that are one above the other straight in, with %i rows and %i floors", (rows, floors, aside) => {
+    [3, 1],
+    [1, 2],
+    [2, 2],
+    [1, 3],
+    [2, 3],
+    [3, 4],
+    [1, 5],
+  ])("takes two lines that are one above the other straight in, with %i rows and %i floors", (rows, floors) => {
     const ports = [opening("low", false, [0, 1, 2]), opening("high", false, [0, 6, 2])];
     for (const turns of [0, 1, 2, 3])
       for (const copies of [rows * floors, 2 * rows * floors - 1]) {
         const { feeds } = new Stack({ ...piece, ports }, { copies, rows, floors, turns });
-        expect(feeds.map((f) => f.line!.aside)).toEqual([aside, 0]);
+        expect(feeds.map((f) => f.line!.aside)).toEqual([0, 0]);
         expect(clashes({ belts: feeds.flatMap((f) => f.parts.map((p) => p.path)), splitters: feeds.flatMap((f) => f.joints) })).toEqual([]);
       }
   });

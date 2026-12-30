@@ -2,9 +2,10 @@
 // the item that needs a fast belt goes where the player built one.
 import { markOf } from "../blueprint/marks.js";
 import type { Blueprint } from "../blueprint/read.js";
-import { flowsOf } from "./lanes.js";
+import { flowsOf, lanesOf } from "./lanes.js";
 import { readPiece, type Piece, type Port } from "./piece.js";
 import { markFor } from "./recipes.js";
+import { canTurn } from "./turned.js";
 
 /** The most ways to try. A machine has four belts at most, which is 24 ways. */
 const MOST = 120;
@@ -29,7 +30,15 @@ export function pieceOf(blueprint: Blueprint): Piece {
       .reduce<{ way: Map<string, string>; slow: number }[]>(([a], b) => [a && a.slow <= b.slow ? a : b], []);
     for (const [id, item] of best.way) first.set(id, item);
   }
-  return { ...piece, ports: piece.ports.map((p) => ({ ...p, items: [...p.items].sort((a, b) => +(b === first.get(p.id)) - +(a === first.get(p.id))) })) };
+  const turns = new Set(lanesOf(blueprint, piece.ports).flatMap((lane) => (canTurn(blueprint, piece, lane) ? [lane.port.id] : [])));
+  return {
+    ...piece,
+    ports: piece.ports.map((p) => ({
+      ...p,
+      items: [...p.items].sort((a, b) => +(b === first.get(p.id)) - +(a === first.get(p.id))),
+      ...(turns.has(p.id) && { turns: true }),
+    })),
+  };
 }
 
 /** The ways to give each opening one of its items. No two in the same direction have the same one, if there are enough. */
