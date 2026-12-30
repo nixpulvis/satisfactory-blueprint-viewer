@@ -322,6 +322,7 @@ function wireOf(b: Building, byId: Map<string, Building>, idOf: Map<string, stri
 
 const length = (v: Vec3) => Math.hypot(...v);
 /** For how many meters a line costs what its recipe says. In the game's headers, pipes and hypertubes share one number for this. */
+// TODO: verify in the game that a pipe and a hypertube cost 1 set for each 4 m, rounded to the nearest. The 4 m has no source.
 const PIECE = (type: string) => (type.startsWith("Pipe") ? 4 : type.startsWith("RailroadTrack") ? 12 : 2);
 /** The same for beams and power lines. The game rounds these up, and lines to the nearest. */
 const BEAM_PIECE = 4,
@@ -332,10 +333,12 @@ const BEAM_PIECE = 4,
  * so a cost that is too low gives free parts.
  */
 function units(b: Building) {
-  // In the game a beam of 9 m costs 3, and one of 12.08 m costs 3 too. That it forgives up to 10 cm is a guess.
+  // In the game a beam of 9 m costs 3, and one of 12.08 m costs 3 too.
+  // TODO: verify in the game how much more than a multiple of 4 m is free. The 10 cm is a guess: it is between 8 cm and 1 m.
   if (b.type.startsWith("Beam") && b.length !== undefined) return Math.max(1, Math.ceil((b.length - 0.1) / BEAM_PIECE));
+  // TODO: verify in the game that a ladder costs 2 Iron Rods for each segment of 2 m, and not once.
   if (b.type === "Ladder" && b.length !== undefined) return Math.max(1, Math.round(b.length / LADDER_STEP));
-  // An elevator has sections of 4 m, and its cost grows with its height. That it is once for each section is a guess.
+  // TODO: verify in the game that a Personnel Elevator costs 1 set for each section of 4 m. Its cost grows with its height, but the step is a guess.
   if (b.type === "Elevator" && b.length !== undefined) return Math.max(1, Math.ceil(b.length / ELEVATOR_PIECE));
   if (b.type === "PowerLine" && b.line) return Math.max(1, Math.ceil(length(minus(b.line[1], b.line[0])) / WIRE_PIECE));
   const path = b.path?.reduce((sum, p, i, all) => sum + (i ? length(minus(p, all[i - 1])) : 0), 0) ?? (b.top && length(b.top));
