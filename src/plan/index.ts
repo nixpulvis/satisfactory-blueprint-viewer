@@ -45,3 +45,4 @@ export { platesOf, type Plate } from "./plates.js";
 export { type Work } from "./works.js";
 export { pipeRuns, type PipeRun } from "./ways.js";
 export { wiringOf, wiringSteps } from "./wiring.js";
+export { hasPlan, linkTo, planIn, type SharedPlan } from "./share.js";

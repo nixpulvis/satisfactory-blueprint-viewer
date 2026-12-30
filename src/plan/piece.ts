@@ -25,6 +25,8 @@ export interface Port {
   most: number;
   /** It goes only to an AWESOME Sink, thus it takes everything that has points. */
   sink?: boolean;
+  /** With sink: it takes all parts, also those without points, such as a container in a plan. */
+  stores?: boolean;
   /** It is a machine or a splitter without a belt, thus the place is not exact. */
   bare?: boolean;
 }
@@ -58,6 +60,8 @@ export interface Piece {
   /** The corners of the space that it takes. */
   min: Vec3;
   max: Vec3;
+  /** The corners of its buildings alone, without the rest of the foundations below them. Two blueprints can share a foundation. */
+  tight: { min: Vec3; max: Vec3 };
   /** The thickness of the floor that its machines need below them, if it is not in the blueprint. If it is, this is 0. */
   slab: number;
   /** What the plan leaves out, for the person. */
@@ -117,6 +121,7 @@ function boundsOf({ buildings, designer }: Blueprint) {
     min.fill(0);
     max.splice(0, 3, designer[0] * 8, 1, designer[1] * 8);
   }
+  const tight = { min: [...min] as Vec3, max: [...max] as Vec3 };
   // Below them, a person builds whole foundations, on the grid of the designer. But where lanes go on to the next copy, that is the side.
   if (!onFloor && machines.length) {
     const joined = joints(buildings),
@@ -134,13 +139,13 @@ function boundsOf({ buildings, designer }: Blueprint) {
       max[i] = Math.ceil((max[i] - line - 0.01) / TILE) * TILE + line;
     }
   }
-  return { min, max, slab: machines.length && !onFloor ? SLAB : 0 };
+  return { min, max, tight, slab: machines.length && !onFloor ? SLAB : 0 };
 }
 
 /** What pieceOf in items.ts starts from. The items of an opening are in no order. */
 export function readPiece(blueprint: Blueprint): Piece {
   const { buildings } = blueprint,
-    { min, max, slab } = boundsOf(blueprint),
+    { min, max, tight, slab } = boundsOf(blueprint),
     joined = joints(buildings),
     /** The place of the free arm of a junction, if it is at the side of the blueprint. The other free arms lead nowhere. */
     armAt = (b: Building, e: End) => {
@@ -356,7 +361,7 @@ export function readPiece(blueprint: Blueprint): Piece {
         { b, e, at } = portSide(one, out);
       if (items.length) add(b, e, { out, pipe: true, at, items, most: PIPES.at(-1)! });
     }
-  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, makes, other, min, max, slab, notes };
+  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, makes, other, min, max, tight, slab, notes };
 }
 
 /** The power that a piece needs in MW, without what its generators make. run is how fast it works: 1 is the speed of the blueprint. */
