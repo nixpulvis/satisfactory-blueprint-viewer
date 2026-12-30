@@ -126,9 +126,9 @@ A goal with `most: true` makes as much as the limits of the other blueprints per
 
 `sinkPoints` says what an AWESOME Sink takes. A connection to a blueprint with a sink carries only what the other connections leave over.
 
-### Tell how a blueprint works
-
 `linkTo` makes a link to Composer that has a whole plan in it, and `planIn` reads it.
+
+### Tell how a blueprint works
 
 `numbersOf` gives all that a page can show about one blueprint: what it needs and makes, its power, what each belt and pipe carries, and what is wrong.
 
