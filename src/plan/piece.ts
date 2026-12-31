@@ -371,5 +371,6 @@ export const piecePower = ({ machines, sinks, other }: Pick<Piece, "machines" | 
   machines.reduce((sum, g) => sum + g.count * g.work * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), run ? sinks * SINK_POWER + other : 0);
 /** The most power that it needs at once, when no machine waits. */
 export const mostPower = (piece: Pick<Piece, "machines" | "sinks" | "other">) => piecePower({ ...piece, machines: piece.machines.map((g) => ({ ...g, work: 1 })) });
-/** The Power Shards that all its machines need. run is how fast it works: 1 is the speed of the blueprint. */
-export const pieceShards = ({ machines }: Pick<Piece, "machines">, run = 1) => machines.reduce((sum, g) => sum + g.count * shardsFor(g.clock * run), 0);
+/** The Power Shards that all its machines need. run is how fast it works: 1 is the speed of the blueprint. The extractors of a well need none, because its pressurizer has them. */
+export const pieceShards = ({ machines }: Pick<Piece, "machines">, run = 1) =>
+  machines.reduce((sum, g) => sum + (RECIPES[g.recipe].machine === "FrackingExtractor" ? 0 : g.count * shardsFor(g.clock * run)), 0);

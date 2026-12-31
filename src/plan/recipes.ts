@@ -33,15 +33,22 @@ const EXTRACTORS: Record<string, [rate: number, mw: number, items: string[]]> = 
   MinerMk3: [240, 45, ORES],
   OilPump: [120, 40, ["Desc_LiquidOil"]],
   WaterPump: [120, 20, ["Desc_Water"]],
+  // On the sub-nodes of a resource well. The pressurizer in its middle has all of the power.
+  FrackingExtractor: [60, 0, ["Desc_NitrogenGas", "Desc_LiquidOil", "Desc_Water"]],
 };
-/** The recipe of a machine that takes an item from a node. Water has no purity, thus it is normal. */
+/** The recipe of a machine that takes an item from a node. Water from a pump has no purity, thus it is normal. */
 export const extraction = (machine: string, item: string, purity: Purity = "normal") => ["Extract", machine, item, purity].join(" ");
 for (const [machine, [rate, mw, items]] of Object.entries(EXTRACTORS)) {
   DATA.machines[machine] = [mw, EXPONENT];
   for (const item of items)
     for (const [purity, k] of Object.entries(PURITIES) as [Purity, number][])
-      if (item !== "Desc_Water" || k === 1) DATA.recipes[extraction(machine, item, purity)] = { name: DATA.items[item][0], machine, time: 60, in: [], out: [[item, rate * k]] };
+      if (machine !== "WaterPump" || k === 1) DATA.recipes[extraction(machine, item, purity)] = { name: DATA.items[item][0], machine, time: 60, in: [], out: [[item, rate * k]] };
 }
+
+/** What a Resource Well Pressurizer does. It only needs power, and its clock speed is the one of all extractors of its well. */
+export const PRESSURIZE = "Extract FrackingSmasher";
+DATA.machines.FrackingSmasher = [150, EXPONENT];
+DATA.recipes[PRESSURIZE] = { name: "Resource Well Pressurizer", machine: "FrackingSmasher", time: 60, in: [], out: [] };
 
 /** The recipe of a generator that burns a fuel. */
 export const burning = (generator: string, fuel: string) => ["Burn", generator, fuel].join(" ");
