@@ -50,7 +50,7 @@ refinery.name; // "Refinery", and description has the text of the game
 refinery.recipes; // all that it can make
 refinery.rates.out.map(([item, rate]) => `${item.name} ${item.rateText(rate)}`); // ["Plastic 30/min", "Heavy Oil Residue 15 m³/min"]
 refinery.consumption; // in MW
-refinery.ports; // where each belt and pipe joins, its direction, and what goes through it
+refinery.ports; // where each belt and pipe joins, its direction, and the item that goes there
 refinery.draw(model);
 
 // Set it with new, or later.

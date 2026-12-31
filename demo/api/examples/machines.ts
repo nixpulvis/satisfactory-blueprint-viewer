@@ -6,7 +6,7 @@ import {
   type Model,
   type Vec3,
 } from "satisfactory-engine/model";
-import type { Item, MachineType } from "satisfactory-engine/plan";
+import type { MachineType } from "satisfactory-engine/plan";
 
 export default function (model: Model, { type }: { type: MachineType }) {
   const machine = new Machine(type);
@@ -14,25 +14,22 @@ export default function (model: Model, { type }: { type: MachineType }) {
   machine.clock = 1.5;
   machine.draw(model);
 
+  const rates = new Map([...machine.rates.in, ...machine.rates.out]);
   model.label(machine.name, machine.tip);
-  for (const { at, way, out, pipe, items } of machine.ports) {
+  for (const { at, way, out, pipe, item } of machine.ports) {
     const end = at.map((v, i) => v + 4 * way[i]) as Vec3;
     const material = pipe ? pipeMaterial(1) : beltMaterial(1);
     bar(model.root, { from: at, to: end, width: 0.5, material });
-    model.label(out ? "Output" : "Input", end, {
-      sub: items.map((item) => item.name).join("\n"),
+    model.label(item?.name ?? "Not used", end, {
+      sub: item?.rateText(rates.get(item)!),
       lane: true,
       out,
     });
   }
-  const rateTexts = (rates: [item: Item, perMinute: number][]) =>
-    rates.map(([item, rate]) => `${item.name} ${item.rateText(rate)}`);
-  const { rates, size, consumption, powerShards, somersloopSlots, recipes, description } =
+  const { size, consumption, powerShards, somersloopSlots, recipes, description } =
     machine;
   return {
     description,
-    input: rateTexts(rates.in),
-    output: rateTexts(rates.out),
     size,
     consumption, // in MW
     powerShards,

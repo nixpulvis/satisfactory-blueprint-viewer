@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Building, Factory, Machine, Splitter } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
-import { RECIPES, burning, extraction } from "../src/plan/index.js";
+import { Item, RECIPES, burning, extraction } from "../src/plan/index.js";
 import { isMachine } from "../src/plan/recipes.js";
 import { keys } from "./keys.js";
 
@@ -26,9 +26,17 @@ describe("Machine", () => {
   it("has the places of its belts and pipes where it stands", () => {
     const at = (turns: number) => new Machine("OilRefinery", { at: [10, 1, 20], turns, recipe: "Recipe_Plastic" }).ports,
       [oil, turned] = [at(0), at(2)].map((ports) => ports.find((p) => p.pipe && !p.out)!);
-    expect(keys(oil.items)).toEqual(["Desc_LiquidOil"]);
-    expect(keys(at(0).find((p) => p.pipe && p.out)!.items)).toEqual(["Desc_HeavyOilResidue"]);
-    expect(keys(at(0).find((p) => !p.pipe && !p.out)!.items)).toEqual([]);
+    expect(oil.item!.key).toBe("Desc_LiquidOil");
+    expect(at(0).find((p) => p.pipe && p.out)!.item!.key).toBe("Desc_HeavyOilResidue");
+    expect(at(0).find((p) => !p.pipe && !p.out)!.item).toBeUndefined();
+    // Each item has an input of its own.
+    const inputs = new Machine("ManufacturerMk1", { recipe: "Recipe_Computer" }).ports.filter((p) => !p.out);
+    expect(inputs.map((p) => p.item?.name)).toEqual(
+      RECIPES.Recipe_Computer.in
+        .map(([key]) => Item.of(key).name)
+        .concat(Array(4).fill(undefined))
+        .slice(0, 4),
+    );
     expect(turned.at).toEqual(near([20 - oil.at[0], oil.at[1], 40 - oil.at[2]]));
     expect(turned.way).toEqual(near([-oil.way[0], 0, -oil.way[2]]));
   });

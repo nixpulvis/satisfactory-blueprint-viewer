@@ -43,8 +43,8 @@ export interface BuildingPort {
   at: Vec3;
   /** The direction out of the building. */
   way: Vec3;
-  /** What the recipe of a machine can bring through it. An empty list is anything, or that no recipe is set. */
-  items: Item[];
+  /** An item of the recipe of a machine. Each one has a port of its own, in the order of the recipe, but a player can bring it to any other input of the same kind. */
+  item?: Item;
 }
 
 /** Where something stands, and its paint. All that a player builds takes these. */
@@ -191,17 +191,22 @@ export class Building implements BuildingData {
   }
   /** The places where belts and pipes join it, measured in blueprints that the game saved. */
   get ports(): BuildingPort[] {
-    const { needs, makes } = this.items;
+    const { needs, makes } = this.items,
+      next = (list: Item[], pipe: boolean) => {
+        const i = list.findIndex((item) => item.isFluid === pipe);
+        return i < 0 ? undefined : list.splice(i, 1)[0];
+      };
     return connectorsOf(this.type).map(({ name, pipe, at, way }) => {
       // The names of the others, such as Connection0 of a junction, do not tell it. A machine always knows: its other openings take something.
       const out = this instanceof Machine || /input|output|^ConveyorAny/i.test(name) ? isOutAt(this, name) : undefined;
+      const item = next(out ? makes : needs, pipe);
       return {
         name,
         ...(out !== undefined && { out }),
         pipe,
         at: placed(this, at),
         way: placed({ position: [0, 0, 0], rotation: this.rotation }, way),
-        items: (out ? makes : needs).filter((item) => item.isFluid === pipe),
+        ...(item && { item }),
       };
     });
   }
