@@ -3,6 +3,7 @@ import {
   dimensionalDepot,
   fluidBuffer,
   hub,
+  spaceElevator,
   industrialContainer,
   person,
   type Model,
@@ -20,6 +21,8 @@ export default function (model: Model) {
   model.label("awesomeSink", [42, 24, 0]);
   hub(root, { at: [64, 0, 0] });
   model.label("hub", [64, 28, 8.4]);
+  spaceElevator(root, { at: [104, 0, 0] });
+  model.label("spaceElevator", [104, 118, 0]);
   person(root, { at: [4.5, 0, -8] });
   model.label("person", [4.5, 1.8, -8]);
 }

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, copiesOf, extraction, pieceOf, piecePower, pieceShards, shortfalls, sinkPoints, solve, throughCap } from "../src/plan/index.js";
+import { PHASES, RECIPES, copiesOf, extraction, isFluid, minutesFor, pieceOf, piecePower, pieceShards, shortfalls, sinkPoints, solve, throughCap } from "../src/plan/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -90,6 +90,21 @@ describe("pieceOf", () => {
   });
 });
 
+describe("phases of the Space Elevator", () => {
+  it("knows parts that a machine makes", () => {
+    const made = new Set(Object.values(RECIPES).flatMap((r) => r.out.map(([i]) => i)));
+    expect(PHASES.map((p) => p.needs.length)).toEqual([1, 3, 3, 4, 4]);
+    for (const [item, count] of PHASES.flatMap((p) => p.needs)) expect([made.has(item), isFluid(item), count > 0]).toEqual([true, false, true]);
+  });
+  it("takes as long as the slowest part", () => {
+    const [plating, framework, wiring] = PHASES[1].needs.map(([i]) => i);
+    expect(minutesFor(PHASES[0], { [plating]: 2 })).toBe(25);
+    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5, [wiring]: 2.5 })).toBe(200);
+    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5 })).toBe(Infinity);
+    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5, [wiring]: 0 })).toBe(Infinity);
+  });
+});
+
 describe("sinks", () => {
   const sink = pieceOf(print(belt("in", 0, undefined, ["s", "Input0"]), building("s", "ResourceSink", 8, { ends: [end("Input0", ["in", "ConveyorAny1"])] })));
   it("knows what an AWESOME Sink takes", () => {
@@ -97,6 +112,10 @@ describe("sinks", () => {
     for (const i of ["Desc_Water", "Desc_NuclearWaste", "Desc_CrystalShard"]) expect(sinkPoints(i)).toBe(0);
     expect(sink.ports.map(({ out, items, sink }) => [out, items, sink])).toEqual([[false, [], true]]);
     expect([piecePower(sink), piecePower(sink, 0)]).toEqual([30, 0]);
+  });
+  it("takes any item at the belts of a Space Elevator", () => {
+    const p = pieceOf(print(belt("in", 0, undefined, ["s", "Input1"]), building("s", "SpaceElevator", 40, { ends: [end("Input1", ["in", "ConveyorAny1"])] })));
+    expect([p.ports.map((q) => [q.out, q.items]), p.net, piecePower(p)]).toEqual([[[false, []]], {}, 0]);
   });
   it("finds the input of a sink without a belt", () => {
     const p = pieceOf(print(building("s", "ResourceSink", 0, { ends: [end("Input0")] })));
