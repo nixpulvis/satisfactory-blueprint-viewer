@@ -376,8 +376,8 @@ export function awesomeSink(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}
 }
 
 /**
- * The Space Elevator, 48.5 x 53 m on the ground and 118 m high. x and z are those of the tower, and the front is toward +x. Its six inputs are 12, 15 and
- * 18 m in front of the tower, three at each side, and look away from it: SPACE_ELEVATOR_INPUTS has them. Three arms hold the tower. The cable to the sky is left out.
+ * The Space Elevator, 48.5 x 53 m on the ground. In the game it goes up to the sky, and here it stops at 52 m, just above its arms. x and z are those of the tower, and the front is toward +x. Its six inputs are 12, 15 and
+ * 18 m in front of the tower, three at each side, and look away from it: SPACE_ELEVATOR_INPUTS has them. Three arms hold the tower.
  */
 export function spaceElevator(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   const s = blocksAt(group, [x, y, z]);
@@ -399,10 +399,8 @@ export function spaceElevator(group: Group, { at: [x, y, z] = ORIGIN }: Place = 
     beam(group, { from: foot, to: elbow, width: 4, material: MAT.slate });
     beam(group, { from: elbow, to: hand, width: 3.6, material: MAT.orange });
     beam(group, { from: hand, to: grip, width: 3, material: MAT.orange });
-    beam(group, { from: grip, to: point(4.5, 108), width: 3.6, material: MAT.slate });
   }
-  drum(group, { radius: 2.4, bottom: y + 1, top: y + 108, at: [x, z], material: MAT.steel });
-  drum(group, { radius: 6.6, bottom: y + 108, top: y + 118, at: [x, z], material: MAT.dark });
+  drum(group, { radius: 2.4, bottom: y + 1, top: y + 52, at: [x, z], material: MAT.steel });
 }
 /** The belt inputs of a Space Elevator, as the building sees them: three at each side, the front one first. Those with z above 0 look toward +z. */
 export const SPACE_ELEVATOR_INPUTS: readonly Vec3[] = [18, 15, 12, 12, 15, 18].map((x, i) => [x, 1, i < 3 ? -20 : 20]);
