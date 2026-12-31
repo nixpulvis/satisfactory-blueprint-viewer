@@ -1,0 +1,203 @@
+import fs from "node:fs";
+import path from "node:path";
+import { expect, test } from "vitest";
+import { readBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { DESIGNERS, Factory, FitError, Network, POWER } from "../src/factory/index.js";
+import { clashes, copiesOf, lanesOf, linesIn, mostSpeed, numbersOf, pieceOf, platesOf, routesOf, shortfalls, solve, withSettings } from "../src/plan/index.js";
+
+const bytes = (file: string) => {
+    const { buffer, byteOffset, byteLength } = fs.readFileSync(path.join(import.meta.dirname, "..", file));
+    return buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer;
+  },
+  read = (file: string) => readBlueprint(path.basename(file, ".sbp"), bytes(file));
+const RODS = "demo/api/blueprints/Iron Rods.sbp",
+  FILES = [
+    RODS,
+    ...["demo/api/blueprints/Modular Frames.sbp", "demo/api/blueprints/Plastic.sbp"],
+    ...["demo/public/blueprints/Iron Ingots.sbp", "demo/public/blueprints/Reinforced Iron Plates.sbp"],
+    ...["test/fixtures/container-and-belts.sbp", "test/fixtures/mod-circuitry.sbp"],
+  ];
+const rods = Factory.fromBlueprint(read(RODS));
+/** How far one copy is from the next in a row, so that its lanes go on. */
+const PITCH = (({ min, max }) => max[0] - min[0])(rods.analysis.piece);
+const row = (n: number, factory = rods) => new Factory({ parts: Array.from({ length: n }, (_, i) => ({ id: `row${i}`, factory, at: [i * PITCH, 0, 0] })) });
+
+test.each(FILES)("%s: a factory gives the same as the functions", (file) => {
+  const blueprint = read(file),
+    factory = Factory.fromBlueprint(blueprint),
+    { analysis } = factory,
+    piece = pieceOf(blueprint),
+    numbers = numbersOf(blueprint);
+  expect(factory.toBlueprint()).toEqual(blueprint);
+  expect(factory.flat).toBe(factory);
+  expect(analysis.piece).toEqual(piece);
+  expect([analysis.flows, analysis.branches, analysis.power, analysis.notes]).toEqual([numbers.flows, numbers.branches, numbers.power, numbers.notes]);
+  expect(analysis.routes).toEqual(routesOf(blueprint));
+  expect(analysis.lanes).toEqual(lanesOf(blueprint, piece.ports));
+  expect(analysis.plates).toEqual(platesOf(blueprint, numbers));
+  expect(analysis.clashes).toEqual(clashes(linesIn(blueprint.buildings)));
+  expect(analysis.mostSpeed).toBe(mostSpeed(blueprint));
+  // Iron Ingots of the demo is not from the game, and stands beside the middle.
+  if (!file.includes("Iron Ingots")) expect(factory.outside(blueprint.designer)).toEqual([]);
+  // Each part of the analysis is worked out one time.
+  expect(analysis.routes).toBe(factory.analysis.routes);
+});
+
+test("a part has the same numbers wherever it stands", () => {
+  const net = rods.analysis.net;
+  for (const turns of [0, 1, 2, 3]) {
+    const factory = new Factory({ parts: [{ id: "a", factory: rods, at: [400, 16, -80], turns }] }),
+      { analysis } = factory;
+    expect(analysis.net).toEqual(net);
+    expect(analysis.power).toEqual(rods.analysis.power);
+    expect(analysis.clashes).toEqual([]);
+    expect(factory.flat.power.links.length).toBe(rods.power.links.length);
+    // The size of the part, turned with it.
+    const size = ({ min, max }: { min: number[]; max: number[] }) => min.map((v, i) => +(max[i] - v).toFixed(3)),
+      [x, y, z] = size(rods.analysis.piece.tight);
+    expect(size(analysis.piece.tight)).toEqual(turns % 2 ? [z, y, x] : [x, y, z]);
+  }
+});
+
+test("a part in a part has the same numbers, and all ids are its own", () => {
+  const inner = row(2),
+    outer = new Factory({
+      parts: [
+        { id: "a", factory: inner },
+        { id: "b", factory: inner, at: [0, 0, 100], turns: 2 },
+      ],
+    });
+  const { buildings } = outer.toBlueprint();
+  expect(new Set(buildings.map((b) => b.id)).size).toBe(4 * rods.buildings.length);
+  expect(outer.analysis.net.Desc_IronRod).toBeCloseTo(4 * rods.analysis.net.Desc_IronRod);
+  expect(outer.analysis.power.consumption).toBeCloseTo(4 * rods.analysis.power.consumption);
+});
+
+test("copies side by side join where their belts meet", () => {
+  const { analysis } = row(3),
+    count = (out: boolean, ports = analysis.ports) => ports.filter((p) => p.out === out).length;
+  // The items of all three go through one opening at each end.
+  expect([count(false), count(true)]).toEqual([count(false, rods.analysis.ports), count(true, rods.analysis.ports)]);
+  expect(analysis.net.Desc_IronRod).toBeCloseTo(3 * rods.analysis.net.Desc_IronRod);
+  expect(Math.max(...[...analysis.flows.values()].map((f) => f.perMinute))).toBeCloseTo(3 * Math.max(...[...rods.analysis.flows.values()].map((f) => f.perMinute)));
+  // Apart from each other, nothing joins.
+  const apart = new Factory({ parts: [0, 1].map((i) => ({ id: `${i}`, factory: rods, at: [i * PITCH * 2, 0, 0] as [number, number, number] })) });
+  expect(count(false, apart.analysis.ports)).toBe(2 * count(false, rods.analysis.ports));
+});
+
+test("a factory of any size becomes a blueprint, and a file that reads the same", () => {
+  const big = row(12),
+    blueprint = big.toBlueprint();
+  expect(blueprint.designer[0] * 8).toBeGreaterThanOrEqual(12 * PITCH);
+  const again = Factory.read("again", big.toFiles().sbp.buffer);
+  expect(again.buildings.length).toBe(big.flat.buildings.length);
+  expect(again.analysis.net).toEqual(big.analysis.net);
+  expect(again.power.groups.map((g) => g.length).sort()).toEqual(big.flat.power.groups.map((g) => g.length).sort());
+});
+
+test("only a designer limits the size", () => {
+  expect(rods.toBlueprint({ designer: "Mk.3" }).designer).toEqual(DESIGNERS["Mk.3"]);
+  const wide = row(12);
+  expect(() => wide.toBlueprint()).not.toThrow();
+  let error: unknown;
+  try {
+    wide.toBlueprint({ designer: "Mk.1" });
+  } catch (e) {
+    error = e;
+  }
+  expect(error).toBeInstanceOf(FitError);
+  expect((error as FitError).message).toMatch(/^\d+ buildings do not fit in the Blueprint Designer Mk\.1: 32 × 32 × 32 m \(width × depth × height\)\.$/);
+  expect((error as FitError).outside).toEqual(wide.outside("Mk.1"));
+  const high = new Factory({ parts: [{ id: "up", factory: rods, at: [0, 28, 0] }] });
+  expect(high.outside("Mk.1").length).toBeGreaterThan(0);
+  expect(high.outside("Mk.2")).toEqual([]);
+});
+
+test("settings and marks change a building in a part", () => {
+  const two = row(2),
+    id = rods.buildings.find((b) => b.type === "ConstructorMk1")!.id,
+    slow = two.withSettings(new Map([[`row1/${id}`, { clock: 0.5 }]]));
+  const alone = numbersOf(withSettings(rods.toBlueprint(), new Map([[id, { clock: 0.5 }]]))).piece.net;
+  expect(slow.analysis.net.Desc_IronRod).toBeCloseTo(rods.analysis.net.Desc_IronRod + alone.Desc_IronRod);
+  // The first one stays as it was.
+  expect(two.analysis.net.Desc_IronRod).toBeCloseTo(2 * rods.analysis.net.Desc_IronRod);
+  const belt = rods.buildings.find((b) => b.type === "ConveyorBeltMk1")!.id,
+    marked = two.withMarks(new Map([[`row0/${belt}`, 3]]));
+  expect(marked.flat.buildings.filter((b) => b.type === "ConveyorBeltMk3").map((b) => b.id)).toEqual([`row0/${belt}`]);
+});
+
+test("the network of the machines and the network of the parts are the same kind of thing", () => {
+  const plates = Factory.fromBlueprint(read("demo/public/blueprints/Reinforced Iron Plates.sbp")),
+    inside = plates.belts;
+  expect(inside.links.length).toBe(plates.analysis.routes.filter((r) => r.from && r.to).length);
+  for (const node of inside.nodes.values()) expect(node.building?.id).toBe(node.id);
+  expect(inside.inputs.length).toBeGreaterThan(0);
+  expect(plates.pipes.nodes.size).toBe(0);
+  // Between parts: a smelter whose belt ends where the one of a constructor starts.
+  const belt = (id: string, from: number, to: number, ends: Building["ends"]): Building => ({
+      ...{ id, type: "ConveyorBeltMk1", position: [0, 1, from], rotation: [0, 0, 0, 1], scale: [1, 1, 1], path: [[0, 0, 0], [0, 0, to - from]], ends }, // prettier-ignore
+    }),
+    machine = (id: string, type: string, recipeClass: string, z: number, ends: Building["ends"]): Building => ({
+      ...{ id, type, recipeClass, position: [0, 0, z], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ends },
+    }),
+    end = (name: string, to?: [string, string]) => ({ name, pipe: false, ...(to && { to }) }),
+    ingots = new Factory({
+      buildings: [
+        belt("in", -20, -5, [end("ConveyorAny0"), end("ConveyorAny1", ["smelter", "Input0"])]),
+        machine("smelter", "SmelterMk1", "Recipe_IngotIron", 0, [end("Input0", ["in", "ConveyorAny1"]), end("Output0", ["out", "ConveyorAny0"])]),
+        belt("out", 5, 20, [end("ConveyorAny0", ["smelter", "Output0"]), end("ConveyorAny1")]),
+      ],
+    }),
+    plate = new Factory({
+      buildings: [
+        belt("in", -20, -5, [end("ConveyorAny0"), end("ConveyorAny1", ["constructor", "Input0"])]),
+        machine("constructor", "ConstructorMk1", "Recipe_IronPlate", 0, [end("Input0", ["in", "ConveyorAny1"]), end("Output0", ["out", "ConveyorAny0"])]),
+        belt("out", 5, 20, [end("ConveyorAny0", ["constructor", "Output0"]), end("ConveyorAny1")]),
+      ],
+    }),
+    both = new Factory().add({ id: "ingots", factory: ingots }).add({ id: "plates", factory: plate, at: [0, 0, 40] });
+  expect(both.belts.links).toEqual([{ id: "ingots plates Desc_IronIngot", from: "ingots", to: "plates", item: "Desc_IronIngot" }]);
+  expect(both.belts.inputs).toEqual([{ to: "ingots", item: "Desc_OreIron" }]);
+  expect(both.belts.outputs).toEqual([{ from: "plates", item: "Desc_IronPlate" }]);
+  expect(both.flat.belts.links.map(({ from, to }) => [from, to])).toEqual([["ingots/smelter", "plates/constructor"]]);
+  // The constructor needs 30 ingots a minute, and the smelter makes 30.
+  expect(both.analysis.net).toEqual({ Desc_OreIron: -30, Desc_IronPlate: 20 });
+  const solution = both.belts.solve({ stops: { plates: { goal: { item: "Desc_IronPlate", rate: 60 } } } });
+  expect([solution.copies("ingots").copies, solution.copies("plates").copies]).toEqual([3, 3]);
+});
+
+test("a network solves as the functions do", () => {
+  const files = ["demo/public/blueprints/Iron Ingots.sbp", RODS, "demo/public/blueprints/Reinforced Iron Plates.sbp", "demo/api/blueprints/Modular Frames.sbp"],
+    [ingots, rod, plate, frame] = files.map(read),
+    link = (from: Blueprint, to: Blueprint, item: string) => ({ id: `${from.name} ${to.name}`, from: from.name, to: to.name, item }),
+    links = [link(ingots, rod, "Desc_IronIngot"), link(ingots, plate, "Desc_IronIngot"), link(rod, frame, "Desc_IronRod"), link(plate, frame, "Desc_IronPlateReinforced")],
+    goals = { [frame.name]: { goal: { item: "Desc_ModularFrame", rate: 12 } }, [ingots.name]: { limit: 1 } },
+    old = [ingots, rod, plate, frame].map((b) => ({ id: b.name, piece: pieceOf(b), ...goals[b.name] })),
+    network = new Network({ nodes: [ingots, rod, plate, frame].map((b) => ({ id: b.name, ...pieceOf(b) })), links }),
+    expected = solve(old, links),
+    solution = network.solve({ stops: goals });
+  expect({ ...solution }).toMatchObject(expected);
+  expect(solution.shortfalls).toEqual(shortfalls(old, links, expected));
+  expect(solution.shortfalls.length).toBeGreaterThan(0);
+  expect(solution.copies(rod.name)).toEqual(copiesOf(expected.runs[rod.name]));
+  expect(() => network.solve({ stops: { Steel: {} } })).toThrow(/Steel/);
+  expect(() => new Network({ nodes: [], links })).toThrow(/no node/);
+});
+
+test("the power lines make the grids", () => {
+  const total = rods.analysis.grids.reduce((sum, g) => sum + g.consumption, 0);
+  expect(total).toBeCloseTo(rods.analysis.power.consumption);
+  // No power line goes from copy to copy.
+  const two = row(2);
+  expect(two.power.links).toEqual([]);
+  expect(two.power.nodes.get("row0")!.net[POWER]).toBeCloseTo(-rods.analysis.power.consumption);
+  expect(two.analysis.grids.length).toBe(2 * rods.analysis.grids.length);
+  const pole = rods.buildings.find((b) => b.type.startsWith("PowerPole"))!.id,
+    wired = two.with({ buildings: [{ id: "line", type: "PowerLine", position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], wire: [`row0/${pole}`, `row1/${pole}`] }] });
+  expect(wired.power.links.map(({ from, to }) => [from, to])).toEqual([["row0", "row1"]]);
+  expect(wired.analysis.grids.length).toBe(two.analysis.grids.length - 1);
+});
+
+test("two parts can't have the same id", () => {
+  expect(() => rods.add({ id: "a", factory: rods }).add({ id: "a", factory: rods })).toThrow(/same id/);
+});

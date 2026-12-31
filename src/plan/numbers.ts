@@ -29,10 +29,12 @@ export interface Numbers {
   notes: string[];
 }
 
-/** All that a page can show about one blueprint: what goes in and out, what each line carries, the power, and what is wrong. */
-export function numbersOf(blueprint: Blueprint): Numbers {
-  const piece = pieceOf(blueprint),
-    itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]])),
+/**
+ * All that a page can show about one blueprint: what goes in and out, what each line carries, the power, and what is wrong.
+ * @deprecated Use `Factory.fromBlueprint(blueprint).analysis`.
+ */
+export function numbersOf(blueprint: Blueprint, piece = pieceOf(blueprint)): Numbers {
+  const itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]])),
     items = itemsOf(blueprint, (p) => itemAt.get(p.id), piece),
     trace = traceOf(blueprint, (p) => itemAt.get(p.id), piece),
     byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
@@ -66,10 +68,12 @@ export function numbersOf(blueprint: Blueprint): Numbers {
   };
 }
 
-/** How much faster than now the whole blueprint can run, if all its machines get a higher clock speed: until one of them is at 250%, or until the fastest belt or pipe is full. */
-export function mostSpeed(blueprint: Blueprint): number {
-  const { piece, flows } = numbersOf(blueprint),
-    byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
+/**
+ * How much faster than now the whole blueprint can run, if all its machines get a higher clock speed: until one of them is at 250%, or until the fastest belt or pipe is full.
+ * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.mostSpeed`.
+ */
+export function mostSpeed(blueprint: Blueprint, { piece, flows }: Pick<Numbers, "piece" | "flows"> = numbersOf(blueprint)): number {
+  const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     lines = [...flows].map(([id, f]) => (byId.get(id)!.type.startsWith("Pipeline") ? PIPES : BELTS).at(-1)! / Math.abs(f.perMinute));
   return Math.max(1, Math.min(MOST_CLOCK / Math.max(1, ...piece.machines.map((g) => g.clock)), ...lines));
 }
@@ -89,7 +93,10 @@ export const canSet = (b: Building) => !b.mod && (isMachine(b.type) || isGenerat
 /** The number of Somersloops in a machine. */
 export const somersloopsOf = (b: Building) => Math.round(((b.boost ?? 1) - 1) * somersloopSlots(b.type));
 
-/** The blueprint with other settings, by the id of the building. The first blueprint does not change. */
+/**
+ * The blueprint with other settings, by the id of the building. The first blueprint does not change.
+ * @deprecated Use `withSettings` of a `Factory`.
+ */
 export function withSettings(blueprint: Blueprint, settings: ReadonlyMap<string, Setting>): Blueprint {
   return {
     ...blueprint,

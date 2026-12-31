@@ -131,7 +131,10 @@ function behind(ids: string[], links: Link[]) {
   return found;
 }
 
-/** How much goes through a cap in a minute. */
+/**
+ * How much goes through a cap in a minute.
+ * @deprecated Use `through` of the solution of a `Network`.
+ */
 export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: Pick<Solution, "flows" | "needs" | "spare">) =>
   links.reduce((sum, id) => sum + (flows[id] ?? 0), 0) + rest.reduce((sum, { stop, item }) => sum + (needs[stop]?.[item] ?? spare[stop]?.[item] ?? 0), 0);
 
@@ -145,6 +148,7 @@ export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: P
  * What a stop or a cap does at least comes after the goals with a rate, and before those with most.
  * last has lists of connections, by their ids, that carry only what the others can't bring, such as the inputs of a Priority Merger with a low
  * priority. The first list carries the least. The size of the goals does not depend on it.
+ * @deprecated Use `solve` of a `Network`.
  */
 export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix[] = [], last: string[][] = []): Solution {
   const floors = stops.some((s) => s.least) || caps.some((c) => c.least),
@@ -377,7 +381,10 @@ export interface Shortfall {
   /** The stops and the caps that hold it back, with how much of each the whole goal needs. It can be the stop itself. For a cap, run is what goes through it in a minute. */
   by: { id: string; run: number }[];
 }
-/** Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list. */
+/**
+ * Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list.
+ * @deprecated Use `shortfalls` of the solution of a `Network`.
+ */
 export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">, caps: Cap[] = [], mixes: Mix[] = []): Shortfall[] {
   const short = stops.filter((s) => reached[s.id] < 0.999);
   if (!short.length || !(caps.length || stops.some((s) => s.limit !== undefined))) return [];
@@ -412,6 +419,7 @@ export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solut
 /**
  * The copies to build for a run, and the speed of each. clock is the highest speed that they may have: with 2 for 200%, half as many are enough.
  * have is how many copies there are: all of them work, and share the run.
+ * @deprecated Use `copies` of the solution of a `Network`.
  */
 export function copiesOf(run: number, { clock = 1, have }: { clock?: number; have?: number } = {}) {
   const whole = (n: number) => Math.max(0, Math.ceil(n - 1e-6)),

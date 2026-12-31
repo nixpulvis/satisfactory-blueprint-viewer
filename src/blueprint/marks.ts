@@ -7,7 +7,10 @@ export const markOf = ({ type }: Pick<Building, "type">) => +(type.match(/Mk(\d)
 export const withMark = (type: string, mark: number) =>
   type.replace(/^Pipeline(MK\d)?(?=$|_NoIndicator)/, mark > 1 ? "PipelineMK" + mark : "Pipeline").replace(/^(ConveyorBelt|ConveyorLift)Mk\d/, "$1Mk" + mark);
 
-/** The blueprint with faster belts, lifts and pipes: the least mark of each one, by its id. One that is faster in the file stays. */
+/**
+ * The blueprint with faster belts, lifts and pipes: the least mark of each one, by its id. One that is faster in the file stays.
+ * @deprecated Use `withMarks` of a `Factory`.
+ */
 export function upgraded(blueprint: Blueprint, marks: Map<string, number>): Blueprint {
   return {
     ...blueprint,

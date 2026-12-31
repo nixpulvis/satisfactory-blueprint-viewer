@@ -1,12 +1,13 @@
 # Satisfactory engine
 
-A TypeScript library that shows Satisfactory in 3D in a browser, and does the math of a factory: what goes through its belts and pipes, and what its machines make. It has three parts:
+A TypeScript library that shows Satisfactory in 3D in a browser, and does the math of a factory: what goes through its belts and pipes, and what its machines make. It has four parts:
 
 | Import                           | What it does                                                                                                                                           |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `satisfactory-engine/model`      | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
 | `satisfactory-engine/blueprint`  | Reads and writes the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                            |
 | `satisfactory-engine/plan`       | Finds what goes in and out of any blueprint, and works out how many copies a factory needs.                                                            |
+| `satisfactory-engine/factory`    | Puts buildings and blueprints together to a factory of any size, and tells what it does.                                                               |
 | `satisfactory-engine/viewer.css` | The styles of the viewer.                                                                                                                              |
 | `satisfactory-engine/theme.css`  | The colors, the tags and the buttons that the pages of all apps share.                                                                                 |
 
@@ -101,6 +102,41 @@ const { session, saved } = readSaveInfo(await save.slice(0, 1e6).arrayBuffer());
 const categories = readCategories(await save.arrayBuffer());
 const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categories);
 ```
+
+## Put a factory together
+
+A `Factory` holds buildings and other factories, and it can have any size. It never changes: `add`, `with`, `withSettings` and `withMarks` give a new one.
+
+```ts
+import { Factory } from "satisfactory-engine/factory";
+
+const rods = Factory.read("Iron Rods", sbp); // or Factory.fromBlueprint(blueprint)
+const row = new Factory({ name: "Two Iron Rods" }).add({ id: "left", factory: rods, at: [-8, 0, 0] }).add({ id: "right", factory: rods, at: [16, 0, 0] }); // turns: 1 is a quarter turn
+
+row.analysis.net; // { Desc_IronIngot: -90, Desc_IronRod: 90 } in a minute
+row.analysis.power; // in MW
+row.toFiles({ designer: "Mk.3" }); // the .sbp and .sbpcfg files, or a FitError with a list of what sticks out
+```
+
+Where an open belt or pipe of one part ends at the same place as one of another part, the two are joined. `flat` is the same factory without parts, where the id of a building is such as `left/` and its own id. `toBlueprint()` gives the plain data that all other functions take, such as `drawBlueprint`. Without a `designer`, it can have any size, but the game takes only what fits in a Blueprint Designer.
+
+`analysis` has all results: `net`, `ports`, `flows`, `works`, `power`, `grids`, `notes`, `routes`, `lanes`, `clashes` and more. It works each out when you first ask for it.
+
+`belts`, `pipes` and `power` are each a `Network`: nodes, and the connections between them. A node is a machine, or a part. You can also make a network of your own, and ask how many copies of each node a goal needs.
+
+```ts
+import { Network } from "satisfactory-engine/factory";
+
+const network = new Network({
+  nodes: [plates, frames].map((f) => ({ id: f.name, net: f.analysis.net })),
+  links: [{ id: "a", from: plates.name, to: frames.name, item: "Desc_IronPlateReinforced" }],
+});
+const solution = network.solve({ stops: { [frames.name]: { goal: { item: "Desc_ModularFrame", rate: 10 } } } });
+solution.copies(plates.name); // { copies: 4, speed: 0.93 }
+solution.shortfalls; // the goals that a limit holds back
+```
+
+The next part has the functions behind these classes. Those that a class replaces still work.
 
 ## Plan with blueprints
 

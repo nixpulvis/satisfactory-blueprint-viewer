@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 export interface Entry {
-  module: "model" | "blueprint" | "plan";
+  module: "factory" | "model" | "blueprint" | "plan";
   name: string;
   kind: "function" | "const" | "class" | "interface" | "type";
   /** Its comment in the code, as plain text. */
@@ -44,7 +44,7 @@ function declarations(file: string): Map<string, Found> {
       found.set(name, {
         name,
         kind: kind as Found["kind"],
-        text: comment.map((line) => line.replace(/^\s*(\/\*\*|\*\/|\*(?!\/))\s?|\s*\*\/\s*$/g, "").trim()).join("\n").trim(), // prettier-ignore
+        text: comment.map((line) => line.replace(/^\s*(\/\*\*|\*\/|\*(?!\/))\s?|\s*\*\/\s*$/g, "").trim()).join("\n").replace("@deprecated ", "Older: ").trim(), // prettier-ignore
         code: (before ? before.code + "\n" : "") + own.replace(/^export (declare )?/, ""),
       });
     }
@@ -74,4 +74,4 @@ function entries(index: string): Found[] {
 
 /** All that a person can import from the package. dist is its folder with the built files. */
 export const referenceOf = (dist: string): Entry[] =>
-  (["model", "blueprint", "plan"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry })));
+  (["factory", "model", "blueprint", "plan"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry })));

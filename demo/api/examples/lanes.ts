@@ -1,12 +1,14 @@
 import { drawBlueprint, type Blueprint } from "satisfactory-engine/blueprint";
+import { Factory } from "satisfactory-engine/factory";
 import { MARK, box, type Model, type Vec3 } from "satisfactory-engine/model";
-import { lanesOf, turnLanes } from "satisfactory-engine/plan";
+import { turnLanes } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,
   blueprint: Blueprint,
   { turned }: { turned: boolean },
 ) {
+  const lanesOf = (b: Blueprint) => Factory.fromBlueprint(b).analysis.lanes;
   const input = lanesOf(blueprint).filter(({ port }) => !port.out && port.turns);
   const shown = turned ? turnLanes(blueprint, input) : blueprint;
   drawBlueprint(model, shown);

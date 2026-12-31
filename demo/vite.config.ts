@@ -36,7 +36,7 @@ export default defineConfig({
   base: "./",
   plugins: [blueprints(), api()],
   // The examples of the API page import the library by its name, as an app does.
-  resolve: { alias: [{ find: /^satisfactory-engine\/(model|blueprint|plan)$/, replacement: path.join(import.meta.dirname, "../src/$1/index.ts") }] },
+  resolve: { alias: [{ find: /^satisfactory-engine\/(model|blueprint|plan|factory)$/, replacement: path.join(import.meta.dirname, "../src/$1/index.ts") }] },
   build: {
     outDir: "../site",
     emptyOutDir: true,

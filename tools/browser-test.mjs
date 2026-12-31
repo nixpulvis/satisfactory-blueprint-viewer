@@ -279,6 +279,8 @@ await Promise.all([
     await until("marks", "after: 5");
     await set("#numbers input", 0.25);
     await until("numbers", "too little");
+    await set("#compose input", 1);
+    await until("compose", '"does not fit": 0');
     await set("#clashes input", 6);
     await until("clashes", "[]");
     check("API: a control changes the example", true);
@@ -314,7 +316,7 @@ await Promise.all([
     for (const id of ["machines", "stack", "files", "reference"]) check(`API: the contents lead to ${id}`, await jumps(id));
 
     // The list has what a person can import, and no more.
-    for (const module of ["model", "blueprint", "plan"]) {
+    for (const module of ["factory", "model", "blueprint", "plan"]) {
       const names = Object.keys(await import(`../dist/${module}/index.js`)),
         listed = await page
           .locator(`.name[id^="${module}."]`)
@@ -324,9 +326,9 @@ await Promise.all([
     await page.fill("#search", "wiringSteps");
     check("API: the search finds a name", (await page.locator(".name:visible").count()) === 1);
     await page.fill("#search", "");
-    await page.locator("#stack .code a", { hasText: "pieceOf" }).first().click();
-    const name = page.locator("[id='plan.pieceOf']");
-    check("API: a name in the code leads to its types", (await name.locator(".code").innerText()).includes("function pieceOf(blueprint: Blueprint): Piece"));
+    await page.locator("#stack .code a", { hasText: "wiringSteps" }).first().click();
+    const name = page.locator("[id='plan.wiringSteps']");
+    check("API: a name in the code leads to its types", (await name.locator(".code").innerText()).includes("function wiringSteps("));
     check("API: the types lead back to the examples", (await name.locator("a", { hasText: "Rows and floors" }).count()) === 1);
   }),
   visit("API on a phone", "api.html", { width: 390, height: 844, hasTouch: true, isMobile: true, colorScheme: "dark" }, async (page) => {

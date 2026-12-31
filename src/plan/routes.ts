@@ -14,7 +14,10 @@ export interface Route {
   item: string;
 }
 
-/** The rules of Smart Splitters do not count, thus a route can be one that they stop. */
+/**
+ * The rules of Smart Splitters do not count, thus a route can be one that they stop.
+ * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.routes`.
+ */
 export function routesOf(blueprint: Blueprint, { ports, net }: Pick<Piece, "ports" | "net"> = pieceOf(blueprint)): Route[] {
   const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     joined = joints(blueprint.buildings),

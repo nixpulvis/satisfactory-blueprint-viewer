@@ -27,12 +27,15 @@ function across(b: Building, name: string): string | undefined {
   return from && all.find((c) => c.way.every((v, i) => Math.abs(v + from.way[i]) < 0.01))?.name;
 }
 /** The place of an end of a building in the blueprint. */
-function placeOf(b: Building, name: string): Vec3 {
+export function placeOf(b: Building, name: string): Vec3 {
   if (isLine(b)) return endAt(b, { name, pipe: false });
   return place(connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0], b);
 }
 
-/** The belts and the pipes that go straight through a blueprint, one lane for each opening. */
+/**
+ * The belts and the pipes that go straight through a blueprint, one lane for each opening.
+ * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.lanes`.
+ */
 export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Lane[] {
   const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     /** What an end joins. A file can say it at one of the two only. */

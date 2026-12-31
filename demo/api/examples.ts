@@ -1,5 +1,6 @@
 // The examples of the API page. Each file in the folder examples is the code that the page shows, and the same code draws the model beside it.
 import type { Blueprint, Layer } from "../../src/blueprint/index.js";
+import type { DesignerName } from "../../src/factory/index.js";
 import type { Decks, Model } from "../../src/model/index.js";
 import { LAYERS } from "../../src/blueprint/index.js";
 import { RECIPES } from "../../src/plan/index.js";
@@ -7,6 +8,7 @@ import belt from "./examples/belt.js";
 import categories from "./examples/categories.js";
 import chain from "./examples/chain.js";
 import clashes from "./examples/clashes.js";
+import compose from "./examples/compose.js";
 import connectors from "./examples/connectors.js";
 import curve from "./examples/curve.js";
 import decks from "./examples/decks.js";
@@ -17,6 +19,7 @@ import lanes from "./examples/lanes.js";
 import machines from "./examples/machines.js";
 import marks from "./examples/marks.js";
 import materials from "./examples/materials.js";
+import networks from "./examples/networks.js";
 import numbers from "./examples/numbers.js";
 import pick from "./examples/pick.js";
 import piece from "./examples/piece.js";
@@ -86,6 +89,7 @@ const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => 
 
 /** What each entry point of the library is for. */
 export const MODULES = {
+  factory: "Puts buildings and blueprints together to a factory of any size, and tells what it does. It is the best place to start.",
   model: "Draws machines, belts, pipes and other parts, and has the viewer.",
   blueprint: "Reads and writes the blueprint files of the game, and draws them.",
   plan: "Does the math of a factory: rates, power, belts, and how many copies you need.",
@@ -281,14 +285,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({
         id: "piece",
         title: "What goes in and out",
-        text: "pieceOf follows the belts and the pipes of a blueprint. It finds the free ends, and what the blueprint needs and makes.",
+        text: "The analysis of a factory follows the belts and the pipes. It finds the free ends (ports), and what goes in and out (net).",
         files: ["Iron Rods"],
         draw: (model, _, files) => piece(model, files.blueprint("Iron Rods")),
       }),
       drawn({
         id: "numbers",
         title: "What each belt carries",
-        text: "numbersOf works out all belts, machines and the power. Give the rods a slower constructor, and see which machines then wait.",
+        text: "The analysis works out all belts, machines and the power. Give the rods a slower constructor, and see which machines then wait.",
         files: ["Reinforced Iron Plates"],
         controls: { clock: range("Clock speed of the rods", 1, 0.1, 2.5, { step: 0.05, text: percent }) },
         draw: (model, values, files) => numbers(model, files.blueprint("Reinforced Iron Plates"), values),
@@ -296,7 +300,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({
         id: "routes",
         title: "Which machine feeds which",
-        text: "routesOf follows each item from one machine to the next, through all belts and splitters between them.",
+        text: "routes follows each item from one machine to the next, through all belts and splitters between them.",
         files: ["Reinforced Iron Plates"],
         draw: (model, _, files) => routes(model, files.blueprint("Reinforced Iron Plates")),
       }),
@@ -326,9 +330,25 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
     text: "Put copies together, and find how many you need.",
     examples: [
       drawn({
+        id: "compose",
+        title: "Any size, from blueprints",
+        text: "A Factory holds buildings and other factories. Where the belts of two parts meet, they join. Only a blueprint designer has a size, and the model marks what sticks out of it.",
+        files: ["Iron Rods"],
+        controls: { copies: range("Copies", 3, 1, 8), designer: choice("Designer", "Mk.1", { "Mk.1": "Mk.1", "Mk.2": "Mk.2", "Mk.3": "Mk.3" }) },
+        draw: (model, { copies, designer }, files) => compose(model, files.blueprint("Iron Rods"), { copies, designer: designer as DesignerName }),
+      }),
+      drawn({
+        id: "networks",
+        title: "What is connected to what",
+        text: "A factory has one Network each for belts, pipes and power. A node is a machine, or a whole factory in a larger one.",
+        files: ["Reinforced Iron Plates"],
+        controls: { kind: choice("Network", "belts", { belts: "Belts", power: "Power" }) },
+        draw: (model, { kind }, files) => networks(model, files.blueprint("Reinforced Iron Plates"), { kind: kind as "belts" | "power" }),
+      }),
+      drawn({
         id: "lanes",
         title: "Lanes to the next copy",
-        text: "lanesOf finds the belts that go straight through a blueprint, so that copies side by side join. turnLanes lets the items come in at the other end.",
+        text: "lanes has the belts that go straight through a blueprint, so that copies side by side join. turnLanes lets the items come in at the other end.",
         files: ["Iron Rods"],
         controls: { turned: check("Turn the input") },
         draw: (model, values, files) => lanes(model, files.blueprint("Iron Rods"), values),
@@ -344,7 +364,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "through",
         title: "Pipes through the floors",
-        text: "throughOf finds where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
+        text: "through tells where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
         files: ["Plastic"],
         controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the blueprints", true) },
         draw: (model, values, files) => through(model, files.blueprint("Plastic"), values),
@@ -352,7 +372,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "solve",
         title: "A whole factory",
-        text: "solve finds how much of each blueprint a goal needs, and copiesOf how many copies that is. If a limit holds the goal back, shortfalls says which one.",
+        text: "solve of a Network finds how much of each blueprint a goal needs, and copies how many copies that is. If a limit holds the goal back, shortfalls says which one.",
         files: ["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"],
         controls: {
           rate: range("Modular Frames", 6, 2, 12, { text: (v) => `${v}/min` }),

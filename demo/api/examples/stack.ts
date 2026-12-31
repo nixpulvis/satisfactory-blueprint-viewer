@@ -1,6 +1,7 @@
 import { drawCopy, type Blueprint } from "satisfactory-engine/blueprint";
+import { Factory } from "satisfactory-engine/factory";
 import { MAT, beltLine, box, branches, type Model } from "satisfactory-engine/model";
-import { Stack, lanesOf, markFor, pieceOf, wiringSteps } from "satisfactory-engine/plan";
+import { Stack, markFor, wiringSteps } from "satisfactory-engine/plan";
 
 /** Iron Ingots or Iron Rods per minute for one copy. */
 const RATE = 45;
@@ -12,8 +13,7 @@ export default function (
   options: { copies: number; rows: number; floors: number },
 ) {
   const { root } = model,
-    piece = pieceOf(blueprint),
-    lanes = lanesOf(blueprint, piece.ports),
+    { piece, lanes } = Factory.fromBlueprint(blueprint).analysis,
     stack = new Stack(piece, options);
 
   for (let i = 0; i < options.copies; i++)

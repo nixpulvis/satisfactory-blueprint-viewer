@@ -1,0 +1,350 @@
+// A factory of any size: buildings, and other factories. A blueprint is only the form that the game saves, and the designer is a limit of that.
+import { kindOf } from "../blueprint/catalog.js";
+import { connectorsOf } from "../blueprint/connectors.js";
+import { upgraded } from "../blueprint/marks.js";
+import { BlueprintError, placed, readBlueprint, type Blueprint, type Building, type Quat } from "../blueprint/read.js";
+import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
+import type { Vec3 } from "../model/index.js";
+import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
+import { placeOf } from "../plan/lanes.js";
+import { withSettings, type Setting } from "../plan/numbers.js";
+import { outlineOf } from "../plan/piece.js";
+import { isFluid } from "../plan/recipes.js";
+import { Analysis } from "./analysis.js";
+import { Network, POWER, type NetworkNode } from "./network.js";
+
+/** The sizes of the Blueprint Designers in foundations of 8 m: along x, along z, and up. */
+export const DESIGNERS = { "Mk.1": [4, 4, 4], "Mk.2": [5, 5, 5], "Mk.3": [6, 6, 6] } satisfies Record<string, Vec3>;
+export type DesignerName = keyof typeof DESIGNERS;
+
+/** The width of a foundation. A designer counts its height in these too. */
+const TILE = 8,
+  /** How far something can stick out of a designer: rounded numbers, and shapes that are a little larger than in the game. */
+  SLACK = 0.2,
+  /** How near two open ends must be to each other to join. */
+  TOUCH = 0.1;
+
+/** A factory in another one. */
+export interface FactoryPart {
+  /** Each part has another one, without a slash. The buildings in it get the id of the part and a slash before their own. */
+  id: string;
+  factory: Factory;
+  /** Where its middle stands. */
+  at?: Vec3;
+  /** Quarter turns, as in the models. */
+  turns?: number;
+}
+export interface FactoryOptions {
+  name?: string;
+  description?: string;
+  /** The color of the icon, as #rrggbb. */
+  color?: string;
+  /** The number of the icon in the game. */
+  icon?: number;
+  buildings?: readonly Building[];
+  parts?: readonly FactoryPart[];
+  /** The designer that its blueprint is from. A new factory has none. */
+  designer?: Vec3;
+  /** What its own buildings cost, without the parts. */
+  cost?: Blueprint["cost"];
+  gameBuild?: number;
+}
+export interface ToBlueprint {
+  /** Check that it fits in this designer. Without it, the blueprint can have any size. */
+  designer?: DesignerName | Vec3;
+}
+
+/** A machine, a pole or another building in a network, or a part of the factory. */
+type FactoryNode = NetworkNode & ({ building: Building; factory?: undefined } | { factory: Factory; building?: undefined });
+
+/** The factory does not fit in the designer. The message is for the person. */
+export class FitError extends BlueprintError {
+  constructor(
+    message: string,
+    /** The buildings that stick out. */
+    readonly outside: Building[],
+  ) {
+    super(message);
+  }
+}
+
+const sizeOf = (designer: DesignerName | Vec3): Vec3 => (typeof designer === "string" ? DESIGNERS[designer] : designer);
+
+/** A building with other ids, in a part that stands somewhere else. What is relative to the building stays. */
+function moved(b: Building, { id, at = [0, 0, 0], turns = 0 }: Omit<FactoryPart, "factory">): Building {
+  const inside = (other: string) => `${id}/${other}`,
+    [s, c] = [Math.sin((turns * Math.PI) / 4), Math.cos((turns * Math.PI) / 4)],
+    place = (p: Vec3) => placed({ position: at, rotation: [0, s, 0, c] }, p),
+    [x, y, z, w] = b.rotation;
+  return {
+    ...b,
+    id: inside(b.id),
+    position: place(b.position),
+    // The turn of the part comes after the one of the building.
+    rotation: [c * x + s * z, c * y + s * w, c * z - s * x, c * w - s * y] satisfies Quat,
+    ...(b.line && { line: b.line.map(place) as [Vec3, Vec3] }),
+    ...(b.wire && { wire: b.wire.map(inside) as [string, string] }),
+    ...(b.holes && { holes: b.holes.map((hole) => hole && inside(hole)) as Building["holes"] }),
+    ...(b.stops && { stops: b.stops.map((stop) => ({ ...stop, id: inside(stop.id) })) }),
+    ...(b.ends && { ends: b.ends.map((e) => (e.to ? { ...e, to: [inside(e.to[0]), e.to[1]] as Place } : e)) }),
+  };
+}
+
+/** The buildings, with the open belts and pipes of different parts joined where they meet. partOf tells the part of a building. */
+function joinParts(buildings: Building[], partOf: (id: string) => string | undefined): Building[] {
+  const joined = joints(buildings),
+    open = buildings
+      .flatMap((b) =>
+        (b.ends ?? []).flatMap((e) => {
+          if (joined.has(keyOf(b.id, e.name)) || !(isLine(b) || connectorsOf(b.type).some((c) => c.name === e.name))) return [];
+          return { b, e, at: placeOf(b, e.name), part: partOf(b.id) };
+        }),
+      )
+      .sort((p, q) => p.at[0] - q.at[0]),
+    to = new Map<string, Place>(),
+    taken = new Set<string>();
+  open.forEach((p, i) => {
+    const key = keyOf(p.b.id, p.e.name);
+    if (taken.has(key)) return;
+    for (let k = i + 1; k < open.length && open[k].at[0] - p.at[0] < TOUCH; k++) {
+      const q = open[k],
+        other = keyOf(q.b.id, q.e.name);
+      if (taken.has(other) || p.part === q.part || p.e.pipe !== q.e.pipe || p.at.some((v, n) => Math.abs(v - q.at[n]) >= TOUCH)) continue;
+      // A belt goes on only where the other one starts.
+      if (!p.e.pipe && isOut(p.b, p.e) === isOut(q.b, q.e)) continue;
+      to.set(key, [q.b.id, q.e.name]).set(other, [p.b.id, p.e.name]);
+      taken.add(key).add(other);
+      break;
+    }
+  });
+  if (!to.size) return buildings;
+  return buildings.map((b) =>
+    b.ends?.some((e) => to.has(keyOf(b.id, e.name))) ? { ...b, ends: b.ends.map((e) => (to.has(keyOf(b.id, e.name)) ? { ...e, to: to.get(keyOf(b.id, e.name)) } : e)) } : b,
+  );
+}
+
+/** The highest and the lowest point of a building. */
+function heightsOf(b: Building): [low: number, high: number] {
+  const { shape: s } = kindOf(b.type),
+    y = b.position[1],
+    h = "h" in s ? s.h : 0,
+    line = b.path ?? (b.top && [[0, 0, 0] as Vec3, b.top]);
+  if (line) {
+    const all = line.map((p) => placed(b, p)[1]);
+    return [Math.min(...all), Math.max(...all)];
+  }
+  return s.is === "floor" ? [y - h / 2, y + h / 2] : [y, y + h];
+}
+
+/**
+ * Buildings and other factories, at any size. It never changes: with, add and the others give a new factory.
+ *
+ * Where an open belt or pipe of one part ends at the same place as one of another part, the two are joined.
+ */
+export class Factory {
+  readonly name: string;
+  readonly description: string;
+  readonly color?: string;
+  readonly icon?: number;
+  /** Its own buildings, without those of its parts. */
+  readonly buildings: readonly Building[];
+  readonly parts: readonly FactoryPart[];
+  readonly designer?: Vec3;
+  private readonly known: { flat?: Factory; blueprint?: Blueprint; analysis?: Analysis; belts?: Network<FactoryNode>; pipes?: Network<FactoryNode>; power?: Network<FactoryNode> } =
+    {};
+
+  constructor(private readonly options: FactoryOptions = {}) {
+    const { name = "", description = "", color, icon, buildings = [], parts = [], designer } = options;
+    this.name = name;
+    this.description = description;
+    this.color = color;
+    this.icon = icon;
+    this.buildings = buildings;
+    this.parts = parts;
+    this.designer = designer;
+    if (new Set(parts.map((p) => p.id)).size < parts.length) throw new Error("Two parts of the factory have the same id.");
+    if (parts.some((p) => p.id.includes("/"))) throw new Error("The id of a part can't have a slash in it.");
+  }
+
+  static fromBlueprint(blueprint: Blueprint): Factory {
+    return new Factory(blueprint);
+  }
+  /** Read the .sbp file of a blueprint, and its .sbpcfg file for the description. It throws a BlueprintError if it is not one. */
+  static read(name: string, sbp: ArrayBuffer, sbpcfg?: ArrayBuffer): Factory {
+    return new Factory(readBlueprint(name, sbp, sbpcfg));
+  }
+
+  /** The same factory with something else in it, such as other buildings. */
+  with(changes: FactoryOptions): Factory {
+    return new Factory({ ...this.options, ...changes });
+  }
+  /** The factory with one more part. */
+  add(part: FactoryPart): Factory {
+    return this.with({ parts: [...this.parts, part] });
+  }
+  /** The factory with other recipes, clock speeds or Somersloops, by the id of the building in flat. */
+  withSettings(settings: ReadonlyMap<string, Setting>): Factory {
+    return this.change(settings, (blueprint, own) => withSettings(blueprint, own));
+  }
+  /** The factory with faster belts, lifts and pipes: the least mark of each one, by its id in flat. One that is faster stays. */
+  withMarks(marks: ReadonlyMap<string, number>): Factory {
+    return this.change(marks, (blueprint, own) => upgraded(blueprint, own));
+  }
+  /** Change the own buildings, and those of the parts with the ids that they have there. */
+  private change<T>(all: ReadonlyMap<string, T>, change: (blueprint: Blueprint, own: Map<string, T>) => Blueprint): Factory {
+    if (!all.size) return this;
+    return this.with({
+      buildings: change(this.blueprintOf(this.buildings), new Map(all)).buildings,
+      parts: this.parts.map((part) => {
+        const start = part.id + "/";
+        return { ...part, factory: part.factory.change(new Map([...all].flatMap(([id, v]) => (id.startsWith(start) ? [[id.slice(start.length), v] as const] : []))), change) };
+      }),
+    });
+  }
+
+  /** The same factory without parts: all their buildings are its own. */
+  get flat(): Factory {
+    if (!this.parts.length) return this;
+    return (this.known.flat ??= this.with({
+      buildings: joinParts([...this.buildings, ...this.parts.flatMap((part) => part.factory.flat.buildings.map((b) => moved(b, part)))], (id) => this.partOf(id)?.id),
+      parts: [],
+      designer: undefined,
+      cost: this.cost,
+      gameBuild: this.gameBuild,
+    }));
+  }
+  /** The part that has a building of flat. */
+  private partOf(id: string): FactoryPart | undefined {
+    return this.parts.find((part) => id.startsWith(part.id + "/"));
+  }
+  /** What it costs to build: the name of each item and how many. It is what the files say, thus it does not know of later changes. */
+  get cost(): Blueprint["cost"] {
+    const sum = new Map<string, number>();
+    for (const [item, n] of [...(this.options.cost ?? []), ...this.parts.flatMap((p) => p.factory.cost)]) sum.set(item, (sum.get(item) ?? 0) + n);
+    return [...sum].sort((a, b) => b[1] - a[1]);
+  }
+  /** The newest build number of the game that saved a part of it. */
+  get gameBuild(): number {
+    return Math.max(this.options.gameBuild ?? 0, ...this.parts.map((p) => p.factory.gameBuild));
+  }
+
+  /** What it does: the flows, the efficiency, the power, and what is wrong. */
+  get analysis(): Analysis {
+    return (this.known.analysis ??= new Analysis(this));
+  }
+  /** Which machine or part brings solid items to which. */
+  get belts(): Network<FactoryNode> {
+    return (this.known.belts ??= this.itemNetwork(false));
+  }
+  /** Which machine or part brings fluids to which. */
+  get pipes(): Network<FactoryNode> {
+    return (this.known.pipes ??= this.itemNetwork(true));
+  }
+  /** The power lines, with all that they join. */
+  get power(): Network<FactoryNode> {
+    return (this.known.power ??= this.powerNetwork());
+  }
+
+  private itemNetwork(fluid: boolean): Network<FactoryNode> {
+    const { routes, works } = this.analysis,
+      own = (net: Record<string, number>) => Object.fromEntries(Object.entries(net).filter(([item]) => isFluid(item) === fluid)),
+      nodeOf = (id: string) => this.partOf(id)?.id ?? id,
+      mine = routes.filter((r) => isFluid(r.item) === fluid),
+      used = new Set(mine.flatMap(({ from, to }) => [from, to].flatMap((id) => (id === undefined ? [] : nodeOf(id))))),
+      inputs = new Map<string, { to: string; item: string }>(),
+      outputs = new Map<string, { from: string; item: string }>(),
+      links = new Map<string, { id: string; from: string; to: string; item: string }>(),
+      nodes: FactoryNode[] = [];
+    for (const building of this.buildings) {
+      if (!isWorker(building) && !isSink(building)) continue;
+      const net: Record<string, number> = {},
+        work = works.get(building.id);
+      for (const [item, rate] of work?.out ?? []) net[item] = (net[item] ?? 0) + rate;
+      for (const [item, rate] of work?.in ?? []) net[item] = (net[item] ?? 0) - rate;
+      const node = { id: building.id, net: own(net), building };
+      if (used.has(node.id) || Object.keys(node.net).length) nodes.push(node);
+    }
+    for (const { id, factory } of this.parts) {
+      const net = own(factory.analysis.net);
+      if (used.has(id) || Object.keys(net).length) nodes.push({ id, net, ports: factory.analysis.ports.filter((p) => p.pipe === fluid), factory });
+    }
+    for (const { from, to, item } of mine) {
+      const [a, b] = [from, to].map((id) => (id === undefined ? undefined : nodeOf(id)));
+      if (a !== undefined && b !== undefined) {
+        // What stays inside of a part is in the network of that part.
+        const id = [a, b, item].join(" ");
+        if (a !== b) links.set(id, { id, from: a, to: b, item });
+      } else if (b !== undefined) inputs.set([b, item].join(" "), { to: b, item });
+      else if (a !== undefined) outputs.set([a, item].join(" "), { from: a, item });
+    }
+    return new Network({ nodes, links: links.values(), inputs: inputs.values(), outputs: outputs.values() });
+  }
+
+  private powerNetwork(): Network<FactoryNode> {
+    const { works } = this.analysis,
+      lines = this.flat.buildings.flatMap((b): [id: string, from: string, to: string][] => [
+        ...(b.wire ? [[b.id, ...b.wire] as [string, string, string]] : []),
+        // The game joins the floors of an elevator inside of it.
+        ...(b.stops ?? []).map((stop): [string, string, string] => [`${b.id} ${stop.id}`, b.id, stop.id]),
+      ]),
+      ids = new Set(this.flat.buildings.map((b) => b.id)),
+      nodeOf = (id: string) => this.partOf(id)?.id ?? id,
+      links = lines.filter(([, a, b]) => ids.has(a) && ids.has(b)).map(([id, a, b]) => ({ id, from: nodeOf(a), to: nodeOf(b), item: POWER })),
+      used = new Set(links.flatMap((l) => [l.from, l.to])),
+      netOf = (made: number, needed: number): Record<string, number> => (made === needed ? {} : { [POWER]: made - needed }),
+      nodes: FactoryNode[] = [];
+    for (const building of this.buildings) {
+      const { production = 0, consumption = 0 } = works.get(building.id) ?? {};
+      if (used.has(building.id) || production || consumption) nodes.push({ id: building.id, net: netOf(production, consumption), building });
+    }
+    for (const { id, factory } of this.parts) {
+      const { production, consumption } = factory.analysis.power;
+      if (used.has(id) || production || consumption) nodes.push({ id, net: netOf(production, consumption), factory });
+    }
+    return new Network({ nodes, links: links.filter((l) => l.from !== l.to) });
+  }
+
+  /** The buildings that stick out of a designer. Its middle is the middle of the factory's space, and its floor is at the height 0. */
+  outside(designer: DesignerName | Vec3): Building[] {
+    const [width, depth, height] = sizeOf(designer).map((n) => n * TILE),
+      sticksOut = (v: number, size: number) => Math.abs(v) > size / 2 + SLACK;
+    return this.flat.buildings.filter((b) => {
+      const [low, high] = heightsOf(b);
+      return low < -SLACK || high > height + SLACK || outlineOf(b).some(([x, , z]) => sticksOut(x, width) || sticksOut(z, depth));
+    });
+  }
+  /**
+   * The factory as one blueprint, with the buildings of all its parts. With a designer, it throws a FitError if something sticks out, and
+   * the error has a list of it. Without one, any size is right, and the blueprint has the smallest designer that is large enough.
+   */
+  toBlueprint({ designer }: ToBlueprint = {}): Blueprint {
+    if (designer === undefined) return (this.known.blueprint ??= this.blueprintOf(this.flat.buildings));
+    const outside = this.outside(designer);
+    if (outside.length) {
+      const [width, depth, height] = sizeOf(designer).map((n) => n * TILE);
+      throw new FitError(
+        `${outside.length === 1 ? "1 building does" : `${outside.length} buildings do`} not fit in the ${typeof designer === "string" ? `Blueprint Designer ${designer}` : "designer"}: ${width} × ${depth} × ${height} m (width × depth × height).`,
+        outside,
+      );
+    }
+    return { ...this.toBlueprint(), designer: [...sizeOf(designer)] };
+  }
+  /** The two files for the game. original is the .sbp file that the factory is from, as in writeBlueprint. */
+  toFiles({ original, ...options }: ToBlueprint & { original?: ArrayBuffer } = {}): BlueprintFiles {
+    return writeBlueprint(this.toBlueprint(options), original);
+  }
+
+  private blueprintOf(buildings: readonly Building[]): Blueprint {
+    const { name, description, color, icon, cost, gameBuild } = this;
+    return { name, description, color, icon, designer: this.designerFor(buildings), cost, buildings: [...buildings], gameBuild };
+  }
+  /** The designer of its file, or the smallest one that all buildings fit in. If none is large enough, it has as many foundations as they need. */
+  private designerFor(buildings: readonly Building[]): Vec3 {
+    if (this.designer && !this.parts.length) return this.designer;
+    const points = buildings.flatMap((b) => outlineOf(b)),
+      [x, z] = [0, 2].map((k) => points.reduce((most, p) => Math.max(most, Math.abs(p[k])), 0) * 2),
+      y = buildings.reduce((most, b) => Math.max(most, heightsOf(b)[1]), 0),
+      need = [x, z, y].map((v) => Math.ceil((v - SLACK) / TILE));
+    return Object.values(DESIGNERS).find((size) => need.every((n, i) => n <= size[i])) ?? (need.map((n) => Math.max(1, n)) as Vec3);
+  }
+}

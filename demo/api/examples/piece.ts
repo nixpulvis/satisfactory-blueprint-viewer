@@ -1,10 +1,12 @@
 import { drawBlueprint, type Blueprint } from "satisfactory-engine/blueprint";
+import { Factory } from "satisfactory-engine/factory";
 import { frame, type Model, type Vec3 } from "satisfactory-engine/model";
-import { itemName, pieceOf } from "satisfactory-engine/plan";
+import { itemName } from "satisfactory-engine/plan";
 
 export default function (model: Model, blueprint: Blueprint) {
   drawBlueprint(model, blueprint);
-  const { ports, net, min, max } = pieceOf(blueprint);
+  const { ports, net, piece } = Factory.fromBlueprint(blueprint).analysis,
+    { min, max } = piece;
   for (const { at, out, items } of ports)
     model.label(out ? "Output" : "Input", at, {
       sub: items.map(itemName).join(" or "),

@@ -35,7 +35,10 @@ function pointOn(path: Vec3[], length: number): Vec3 {
   return path[path.length - 1];
 }
 
-/** Belts that only pass on to each other have one plate together. A thing that carries and makes nothing has none, such as a light: the power is not on the plates. */
+/**
+ * Belts that only pass on to each other have one plate together. A thing that carries and makes nothing has none, such as a light: the power is not on the plates.
+ * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.plates`.
+ */
 export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Numbers, "flows" | "piece">): Plate[] {
   const byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),

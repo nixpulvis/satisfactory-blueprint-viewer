@@ -91,7 +91,7 @@ const SLAB = 1,
   TILE = 8;
 
 /** The corners of a building on the ground, or the points of a belt or a pipe. A lane ends at the side of its blueprint, so its width does not count. */
-function outlineOf(b: Building): Vec3[] {
+export function outlineOf(b: Building): Vec3[] {
   const s = kindOf(b.type).shape;
   if (s.is === "wire") return [];
   if (b.path) return b.path.map((p) => place(p, b));
