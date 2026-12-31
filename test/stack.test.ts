@@ -54,6 +54,21 @@ describe("Stack", () => {
         expect(clashes({ belts: feeds.flatMap((f) => f.parts.map((p) => p.path)), splitters: feeds.flatMap((f) => f.joints) })).toEqual([]);
       }
   });
+  it("keeps the line of a pipe close to its opening, also with a belt above it", () => {
+    const ports = [
+        opening("water", false, [0, 2.8, 2], true),
+        opening("acid", false, [0, 2.8, 30], true),
+        opening("ore", false, [0, 7.1, 2]),
+        opening("coke", false, [0, 7.1, 30]),
+      ],
+      s = new Stack({ min: [0, 0, 0], max: [32, 14, 32], ports }, { copies: 12, rows: 3, floors: 2, most: { acid: 6 } }),
+      // Another pipe in the blueprint, 4 m beside the one for the acid.
+      lane = Array.from({ length: 12 }, (_, i) => ([[0, 2.8, 26], [32, 2.8, 26]] as Vec3[]).map((p) => s.toWorld(p, s.spot(i)))), // prettier-ignore
+      lines = (pipe: boolean) => s.feeds.filter((f) => f.port.pipe === pipe),
+      paths = (pipe: boolean) => lines(pipe).flatMap((f) => f.parts.map((p) => p.path));
+    expect(s.feeds.length).toBeGreaterThan(4);
+    expect(clashes({ belts: paths(false), pipes: [...paths(true), ...lane], splitters: lines(false).flatMap((f) => f.joints) })).toEqual([]);
+  });
   it.each([0, 1, 2, 3])("takes everything to all rows, outside of the blueprints, after %i quarter turns", (turns) => {
     for (const [copies, rows, floors] of [
       [9, 3, 1],
