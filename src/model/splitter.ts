@@ -4,7 +4,7 @@ import { ORIGIN, box, extrude, turned, type Group, type Turned, type Vec2, type 
 
 /** What an output of a Smart Splitter lets through. any is the usual one, and undefined is all that no other output has a rule for. */
 export type SplitterRule = "any" | "none" | "undefined" | "overflow" | "item";
-/** A side of a splitter or a merger where a belt joins it. */
+/** A side of a splitter or a merger where a belt joins it, for beltJoint. */
 export interface BeltPort {
   /** The direction out of the building. */
   way: Vec2;
@@ -38,13 +38,61 @@ function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: B
   else if (rules.includes("item")) bar(overflow ? 0.7 : 1.1, 0.24, 0.24);
 }
 
-/** A splitter or a merger, which have the same shape. Its ports get an arrow each. With them it is still 2 m high, so that another one fits on it. */
-export function splitter(group: Group, { at: [x, y, z] = ORIGIN, ports = [] }: Pick<Turned, "at"> & { ports?: BeltPort[] } = {}) {
+/**
+ * The body of a splitter or a merger, with any ports. It is for code that finds the ports somewhere else, such as portsAt, and it does not check them.
+ * splitter, merger and the others make only what the game has. With its arrows it is still 2 m high, so that another one fits on it.
+ */
+export function beltJoint(group: Group, { at: [x, y, z] = ORIGIN, ports = [] }: Pick<Turned, "at"> & { ports?: BeltPort[] } = {}) {
   const body = 2 - (ports.length ? SIGN : 0),
     top = turned(group, { at: [x, y + body, z] });
   box(group, { size: [4, body, 4], at: [x, y + body / 2, z], material: MAT.splitter, edges: true });
   for (const port of ports) sign(top, port, SIGN / 2);
 }
+
+/** The three sides of a splitter where items go out, or of a merger where they come in, as a person sees them who looks the way that the items go. */
+export interface Sides<T> {
+  center?: T;
+  left?: T;
+  right?: T;
+}
+export type MergerPriority = "low" | "medium" | "high";
+const PRIORITIES: MergerPriority[] = ["low", "medium", "high"];
+/** The ways of the sides, if the items go along +x. */
+const FRONT: Vec2 = [1, 0],
+  BACK: Vec2 = [-1, 0],
+  LEFT: Vec2 = [0, -1],
+  RIGHT: Vec2 = [0, 1];
+
+const outputs = (rules: Sides<SplitterRule[]>): BeltPort[] => [
+  { way: BACK, out: false },
+  { way: FRONT, out: true, rules: rules.center },
+  { way: RIGHT, out: true, rules: rules.right },
+  { way: LEFT, out: true, rules: rules.left },
+];
+const inputs = (priorities: Sides<MergerPriority>): BeltPort[] => {
+  const of = (side?: MergerPriority) => side && { priority: PRIORITIES.indexOf(side) };
+  return [
+    { way: FRONT, out: true },
+    { way: BACK, out: false, ...of(priorities.center) },
+    { way: RIGHT, out: false, ...of(priorities.right) },
+    { way: LEFT, out: false, ...of(priorities.left) },
+  ];
+};
+const joint = (group: Group, place: Turned, ports: BeltPort[]) => beltJoint(turned(group, place), { ports });
+
+/** A Conveyor Splitter: one input and three outputs. The items go along +x, or as turns says. */
+export const splitter = (group: Group, place: Turned = {}) => joint(group, place, outputs({}));
+/** A Conveyor Merger: three inputs and one output. The items go along +x, or as turns says. */
+export const merger = (group: Group, place: Turned = {}) => joint(group, place, inputs({}));
+/** A Smart Splitter, with one rule for each output. A new one lets all through its center, and nothing to its sides. */
+export const smartSplitter = (group: Group, { center = "any", left = "none", right = "none", ...place }: Turned & Sides<SplitterRule> = {}) =>
+  joint(group, place, outputs({ center: [center], left: [left], right: [right] }));
+/** A Programmable Splitter, where each output can have more than one rule. */
+export const programmableSplitter = (group: Group, { center = ["any"], left = ["none"], right = ["none"], ...place }: Turned & Sides<SplitterRule[]> = {}) =>
+  joint(group, place, outputs({ center, left, right }));
+/** A Priority Merger, with a priority for each input. In a new one, all are low. */
+export const priorityMerger = (group: Group, { center = "low", left = "low", right = "low", ...place }: Turned & Sides<MergerPriority> = {}) =>
+  joint(group, place, inputs({ center, left, right }));
 
 /** A belt that can go to a splitter, away from it or through it, in the direction of its items. */
 export interface PortLine extends Pick<BeltPort, "rules" | "priority"> {

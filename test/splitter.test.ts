@@ -4,7 +4,8 @@ import { Parser } from "@etothepii/satisfactory-file-parser";
 import { describe, expect, it } from "vitest";
 import { kindOf, readBlueprint, writeBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
 import { portsOf } from "../src/blueprint/draw.js";
-import { portsAt, type Vec3 } from "../src/model/index.js";
+import * as THREE from "three";
+import { beltJoint, merger, portsAt, priorityMerger, programmableSplitter, smartSplitter, splitter, type Group, type Vec3 } from "../src/model/index.js";
 
 const ports = (b: Pick<Building, "type" | "rules" | "priorities">) => {
   const { shape } = kindOf(b.type);
@@ -40,6 +41,39 @@ describe("the ports of splitters and mergers", () => {
     const priorities = (b: Pick<Building, "priorities">) => ports({ type: "ConveyorAttachmentMergerPriority", ...b }).map((p) => p.priority);
     expect(priorities({})).toEqual([0, 0, 0, undefined]);
     expect(priorities({ priorities: [0, 2, 1] })).toEqual([0, 2, 1, undefined]);
+  });
+
+  it("are the same in the functions for each building of the game", () => {
+    /** The corners of all that a function draws. */
+    const drawn = (draw: (group: Group) => void) => {
+        const group = new THREE.Group();
+        draw(group);
+        group.updateMatrixWorld(true);
+        const corners: string[] = [];
+        group.traverse((o) => {
+          const at = (o as THREE.Mesh).geometry?.getAttribute("position");
+          for (let i = 0; i < (at?.count ?? 0); i++) corners.push(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).toArray().map((v) => (Math.round(v * 1e3) / 1e3 || 0)).join()); // prettier-ignore
+        });
+        return corners.sort();
+      },
+      inFile = (b: Pick<Building, "type" | "rules" | "priorities">) => drawn((g) => beltJoint(g, { ports: ports(b) }));
+    expect(drawn(splitter)).toEqual(inFile({ type: "ConveyorAttachmentSplitter" }));
+    expect(drawn(merger)).toEqual(inFile({ type: "ConveyorAttachmentMerger" }));
+    expect(drawn(smartSplitter)).toEqual(inFile({ type: "ConveyorAttachmentSplitterSmart" }));
+    expect(drawn(priorityMerger)).toEqual(inFile({ type: "ConveyorAttachmentMergerPriority" }));
+    // Output2 and Input2 are on the right, and Output3 and Input3 on the left.
+    expect(drawn((g) => programmableSplitter(g, { center: ["item"], right: ["undefined"], left: ["item", "overflow"] }))).toEqual(
+      inFile({
+        type: "ConveyorAttachmentSplitterProgrammable",
+        rules: [
+          { output: "Output1", rule: "item" },
+          { output: "Output2", rule: "undefined" },
+          { output: "Output3", rule: "item" },
+          { output: "Output3", rule: "overflow" },
+        ],
+      }),
+    );
+    expect(drawn((g) => priorityMerger(g, { center: "high", right: "medium" }))).toEqual(inFile({ type: "ConveyorAttachmentMergerPriority", priorities: [2, 1, 0] }));
   });
 
   it("come from the lines that meet there", () => {

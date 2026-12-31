@@ -2,7 +2,7 @@
 import type { BeltStyle, Model, PipeStyle } from "./model.js";
 import { floorHole, liftHead } from "./parts.js";
 import { smooth, turned, type Group, type Vec2, type Vec3 } from "./shapes.js";
-import { portsAt, splitter } from "./splitter.js";
+import { beltJoint, portsAt } from "./splitter.js";
 
 /** Two points or two lines that are closer than this are the same. */
 const SAME = 0.05;
@@ -99,5 +99,5 @@ export function branches(model: Model, group: Group, { pipe, merges, parts, join
   // The model finds the junctions of pipes.
   if (pipe) return model.pipes(group, parts.map((p) => p.path), { arrows, mark: (i) => style?.(parts[i].share).mark ?? 1 }); // prettier-ignore
   for (const { path, share } of parts) beltLine(model, group, path, style?.(share));
-  for (const at of joints) splitter(group, { at: [at[0], at[1] - 1.1, at[2]], ports: portsAt(at, parts, { merges }) });
+  for (const at of joints) beltJoint(group, { at: [at[0], at[1] - 1.1, at[2]], ports: portsAt(at, parts, { merges }) });
 }

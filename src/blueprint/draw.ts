@@ -8,7 +8,7 @@ import {
   machine,
   merge,
   modMaterial,
-  splitter,
+  beltJoint,
   turned,
   pipeMaterial,
   type BeltPort,
@@ -179,7 +179,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
     case "machine":
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
     case "box":
-      if (s.ports) return splitter(g, { at: [0, -s.h / 2, 0], ports: portsOf(b, s.ports) });
+      if (s.ports) return beltJoint(g, { at: [0, -s.h / 2, 0], ports: portsOf(b, s.ports) });
       return box(g, { size: [s.w, s.h, s.l], at: [s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0], material: MAT[s.color], edges: true });
     case "blocks":
       for (const [x0, y0, z0, x1, y1, z1, m] of s.list) parts.blocksAt(g)(x0, y0, z0, x1, y1, z1, MAT[m]);

@@ -181,11 +181,12 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         controls: { mark: range("Mk.", 1, 1, 2) },
         draw: pipes,
       }),
-      plain({
+      drawn({
         id: "splitters",
-        az: FRONT,
+        az: 0.3,
         title: "Splitters and mergers",
-        text: "An orange arrow is an input, and a white one is an output. A Smart Splitter and a Priority Merger also show their settings.",
+        text: "There is one function for each building of the game. An orange arrow is an input, and a white one is an output. The signs behind them are the settings.",
+        controls: { turns: range("Quarter turns", 0, 0, 3) },
         draw: splitters,
       }),
       drawn({
