@@ -215,7 +215,7 @@ function build({ root }: Model) {
 
 The buildings that are not machines are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
 
-`splitter` draws a splitter or a merger with a small arrow at each port. Orange goes in and white goes out, as in the game. `portsAt` finds the ports from the belts that meet there. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
+`splitter` draws a splitter or a merger with a small arrow at each port. Orange goes in and white goes out, as in the game. `portsAt` finds the ports from the belts that meet there, and `merges` says if it is a merger. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
 
 | Sign                           | Setting                      |
 | ------------------------------ | ---------------------------- |

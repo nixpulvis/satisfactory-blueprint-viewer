@@ -56,9 +56,10 @@ const SAME = 0.15;
 
 /**
  * The ports of a splitter or a merger where lines meet. A line that starts there with rules, or that ends there with a priority, gives them to its
- * port. The sides without a line have their port too: a merger takes items there, and a splitter sends them out.
+ * port. The sides without a line have their port too: a merger takes items there, and a splitter sends them out. merges says which of the two it is,
+ * because the lines alone do not: with one line in and one out, it can be both.
  */
-export function portsAt(at: Vec3, lines: PortLine[]): BeltPort[] {
+export function portsAt(at: Vec3, lines: PortLine[], { merges }: { merges: boolean }): BeltPort[] {
   const ports: BeltPort[] = [],
     /** Add the port toward a point, if that is level and somewhere else. */
     add = (to: Vec3, port: Omit<BeltPort, "way">) => {
@@ -84,13 +85,12 @@ export function portsAt(at: Vec3, lines: PortLine[]): BeltPort[] {
   const [first] = ports,
     inputs = ports.filter((p) => !p.out);
   if (!inputs.length || inputs.length === ports.length) return ports;
-  const merger = inputs.length > 1,
-    free = {
-      out: !merger,
-      // As in a new one: a Smart Splitter lets nothing out there, and a Priority Merger has a low priority.
-      ...(ports.some((p) => p.rules) && { rules: ["none" as const] }),
-      ...(ports.some((p) => p.priority !== undefined) && { priority: 0 }),
-    };
+  const free = {
+    out: !merges,
+    // As in a new one: a Smart Splitter lets nothing out there, and a Priority Merger has a low priority.
+    ...(ports.some((p) => p.rules) && { rules: ["none" as const] }),
+    ...(ports.some((p) => p.priority !== undefined) && { priority: 0 }),
+  };
   for (let i = 0, [x, z] = first.way; i < 3; i++) {
     [x, z] = [z, -x];
     if (!ports.some((p) => p.way[0] * x + p.way[1] * z > 0.9)) ports.push({ way: [x, z], ...free });
