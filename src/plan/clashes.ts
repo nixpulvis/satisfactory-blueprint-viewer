@@ -56,6 +56,11 @@ function stopsBefore([end, before]: Part, { x, z }: { x: number; z: number }) {
 /** If a lift starts or ends right at a side of a splitter, as the game puts it: 1 m from the middle of the splitter. */
 const startsAt = (l: Lift, [x, y, z]: Vec3) =>
   Math.abs(Math.hypot(l.x - x, l.z - z) - 1) < 0.05 && Math.min(Math.abs(l.x - x), Math.abs(l.z - z)) < 0.05 && [l.low, l.high].some((h) => Math.abs(h - y) < 0.05);
+/** The least and the most of some points along x, y and z, with the space around them where something can be in the way. */
+type Box = [min: number, max: number][];
+const boxOf = (points: Vec3[]): Box => [0, 1, 2].map((k) => [Math.min(...points.map((p) => p[k])) - BELT, Math.max(...points.map((p) => p[k])) + BELT]);
+/** What is not in the box is too far away. This is much faster than the exact distance. */
+const isIn = ([x, y, z]: Vec3, [a, b, c]: Box) => x >= a[0] && x <= a[1] && y >= b[0] && y <= b[1] && z >= c[0] && z <= c[1];
 /** The points along a line, without its lifts. */
 const along = (path: Vec3[]) =>
   partsOf(path)
@@ -103,18 +108,25 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
     pipe,
     path,
     points: along(path),
-    level: partsOf(path).filter((l) => !isLift(l)),
+    level: partsOf(path)
+      .filter((l) => !isLift(l))
+      .map((part) => ({ part, box: boxOf(part) })),
     ends: [path[0], path.at(-1)!],
-    // The space around it, to skip what is far away.
-    box: [0, 1, 2].map((k) => [Math.min(...path.map((p) => p[k])) - BELT, Math.max(...path.map((p) => p[k])) + BELT]),
+    box: boxOf(path),
   }));
   // A belt meets a lift only at the two ends of the lift.
-  for (const { points, pipe, path } of lines) {
+  for (const {
+    points,
+    pipe,
+    path,
+    box: [across, , deep],
+  } of lines) {
     const ends = [
       [path[0], path[1]],
       [path.at(-1)!, path.at(-2)!],
     ] as Part[];
     for (const l of lifts) {
+      if (l.x < across[0] || l.x > across[1] || l.z < deep[0] || l.z > deep[1]) continue;
       const hit = points.find(
         (p) =>
           p[1] > l.low + TALL && p[1] < l.high - TALL && Math.hypot(p[0] - l.x, p[2] - l.z) < (LIFT + (pipe ? PIPE : BELT)) / 2 - SLACK && !ends.some((e) => stopsBefore(e, l)),
@@ -127,20 +139,21 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
     const room = ((a.pipe ? PIPE : BELT) + (b.pipe ? PIPE : BELT)) / 2 - SLACK,
       /** The height that the two need, at a point of each one. */
       tall = (p: Vec3, q: Vec3) => (a.pipe && b.pipe ? PIPE : (a.pipe && p[1] < q[1]) || (b.pipe && q[1] < p[1]) ? UNDER : TALL),
+      isOn = (p: Vec3, { level }: typeof a) => level.some(({ part, box }) => isIn(p, box) && near(p, nearest(p, part))),
       // Two that go on from each other, or that meet at a junction, are near to each other there.
-      joints =
-        a.pipe === b.pipe
-          ? [
-              ...a.ends.filter((p) => b.level.some((l) => a.pipe && near(p, nearest(p, l)))),
-              ...b.ends.filter((p) => a.level.some((l) => b.pipe && near(p, nearest(p, l)))),
-              ...a.ends.filter((p) => b.ends.some((q) => near(p, q))),
-            ]
-          : [];
+      jointsOf = () => [
+        ...(a.pipe && b.pipe ? [...a.ends.filter((p) => isOn(p, b)), ...b.ends.filter((p) => isOn(p, a))] : []),
+        ...(a.pipe === b.pipe ? a.ends.filter((p) => b.ends.some((q) => near(p, q))) : []),
+        ...(a.pipe && b.pipe ? junctions : []),
+      ];
+    let joints: Vec3[] | undefined;
     const hit = a.points.find((p) => {
-      if ([...joints, ...(a.pipe && b.pipe ? junctions : [])].some((q) => flat(p, q) < BELT + SLACK && Math.abs(p[1] - q[1]) < BELT) || (!a.pipe && !b.pipe && atSplitter(p)))
-        return false;
-      return b.level.some((l) => {
-        const q = nearest(p, l);
+      if (!isIn(p, b.box)) return false;
+      joints ??= jointsOf();
+      if (joints.some((q) => flat(p, q) < BELT + SLACK && Math.abs(p[1] - q[1]) < BELT) || (!a.pipe && !b.pipe && atSplitter(p))) return false;
+      return b.level.some(({ part, box }) => {
+        if (!isIn(p, box)) return false;
+        const q = nearest(p, part);
         return flat(p, q) < room && Math.abs(p[1] - q[1]) < tall(p, q) - SLACK && (a.pipe || b.pipe || !atSplitter(q));
       });
     });
