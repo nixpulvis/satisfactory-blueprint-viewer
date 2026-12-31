@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, copiesOf, extraction, pieceOf, piecePower, shortfalls, sinkPoints, solve, throughCap } from "../src/plan/index.js";
+import { RECIPES, copiesOf, extraction, pieceOf, piecePower, pieceShards, shortfalls, sinkPoints, solve, throughCap } from "../src/plan/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -138,6 +138,20 @@ describe("mines", () => {
     expect(p.net).toEqual({ Desc_OreIron: 240 });
     expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, ["Desc_OreIron"]]]);
     expect(piecePower(p)).toBe(15);
+  });
+
+  it("takes a gas from a resource well, with the power and the Power Shards of the pressurizer alone", () => {
+    const extractor = (id: string, purity: "impure" | "normal" | "pure") =>
+        building(id, "FrackingExtractor", 0, { recipeClass: extraction("FrackingExtractor", "Desc_NitrogenGas", purity), ends: [end("FGPipeConnectionFactory", undefined, true)] }),
+      p = pieceOf(print(building("well", "FrackingSmasher", 0), extractor("a", "impure"), extractor("b", "normal"), extractor("c", "pure")));
+    expect(p.net).toEqual({ Desc_NitrogenGas: 30 + 60 + 120 });
+    expect(p.notes).toEqual([]);
+    expect(piecePower(p)).toBe(150);
+    // The numbers of the wiki.
+    expect(piecePower(p, 0.5)).toBeCloseTo(60, 1);
+    expect(piecePower(p, 2.5)).toBeCloseTo(503.66, 1);
+    expect(pieceShards(p, 2.5)).toBe(3);
+    expect(RECIPES[extraction("WaterPump", "Desc_Water", "pure")]).toBeUndefined();
   });
 });
 

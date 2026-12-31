@@ -168,6 +168,18 @@ const KNOWN: Record<string, Partial<Kind>> = {
     [-3.8, 9, -6, 3.8, 10.2, 0, "orange"],
     [-2.6, 1, 0, 2.6, 4, 6.6, "steel"],
   ]),
+  // The sizes are from the wiki.
+  FrackingSmasher: blocks(23, [
+    [-10, 0, -10, 10, 2, 10, "dark"],
+    [-7, 2, -7, 7, 12, 7, "steel"],
+    [-8, 7, -8, 8, 8.2, 8, "orange"],
+    [-3.5, 12, -3.5, 3.5, 23, 3.5, "steel"],
+  ]),
+  FrackingExtractor: blocks(5, [
+    [-2, 0, -2, 2, 1, 2, "dark"],
+    [-1.5, 1, -1.5, 1.5, 3.4, 1.5, "steel"],
+    [-0.7, 3.4, -0.7, 0.7, 5, 0.7, "orange"],
+  ]),
   // Its long side is along x: the wires in saved blueprints join it 18 m from its middle there.
   HadronCollider: box(38, 24, 32, "slate"),
   Converter: { name: "Converter", ...box(16, 16, 18, "slate") },

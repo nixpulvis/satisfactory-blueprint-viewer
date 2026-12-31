@@ -1,6 +1,6 @@
 // How the belts and the pipes of a blueprint join its machines.
 import type { Building, End } from "../blueprint/read.js";
-import { extraction, isGenerator, isMachine } from "./recipes.js";
+import { PRESSURIZE, extraction, isGenerator, isMachine } from "./recipes.js";
 
 export type Place = [id: string, end: string];
 export const keyOf = (id: string, name: string) => id + "\n" + name;
@@ -18,8 +18,8 @@ export const isJoint = ({ type }: Building) => /^(ConveyorAttachment|PipelineJun
 /** What only passes on what it gets. A container does so when it is full. */
 export const passes = (b: Building) => isLine(b) || isJoint(b) || /^(PipelinePump|Valve|StorageContainer|PipeStorageTank|IndustrialTank)/.test(b.type);
 
-/** The recipe of a machine, or what a generator burns. A water extractor has no choice. */
-export const recipeOf = (b: Building) => b.recipeClass ?? (b.type === "WaterPump" ? extraction("WaterPump", "Desc_Water") : undefined);
+/** The recipe of a machine, or what a generator burns. A water extractor and a pressurizer have no choice. */
+export const recipeOf = (b: Building) => b.recipeClass ?? (b.type === "WaterPump" ? extraction("WaterPump", "Desc_Water") : b.type === "FrackingSmasher" ? PRESSURIZE : undefined);
 /** A machine, or a generator with a known fuel. Without that, nobody can tell what a generator takes. */
 export const isWorker = (b: Building) => isMachine(b.type) || (isGenerator(b.type) && !!b.recipeClass);
 
