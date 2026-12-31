@@ -38,6 +38,27 @@ Where an open belt or pipe of one part ends at the same place as one of another 
 
 `belts`, `pipes` and `power` are each a `Network`: nodes, and the connections between them. A node is a machine, or a part. You can also [make a network of your own](#plan-a-factory).
 
+## Machines and other buildings
+
+A `Machine` is one building with a recipe and a clock speed: a machine, a miner, a pump or a generator. It is made from its class in the game, without `Build_` and `_C`. The editor knows the names.
+
+```ts
+import { Building, Factory, Machine } from "satisfactory-engine/factory";
+
+const refinery = new Machine("OilRefinery", { at: [0, 1, 0], recipe: "Recipe_Plastic", clock: 1.5 });
+refinery.name; // "Refinery", and description has the text of the game
+refinery.recipes; // all that it can make
+refinery.rates; // { in: [["Desc_LiquidOil", 45]], out: [["Desc_Plastic", 30], ["Desc_HeavyOilResidue", 15]] } in a minute
+refinery.consumption; // in MW
+refinery.ports; // where each belt and pipe joins, its direction, and what goes through it
+refinery.draw(model);
+
+const pole = new Building("PowerPoleMk1", { at: [8, 1, 0] });
+new Factory({ buildings: [refinery, pole, new Building("PowerLine", { wire: [refinery.id, pole.id] })] });
+```
+
+A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, so `b instanceof Machine` finds the machines. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
+
 ## Show a blueprint file
 
 ```ts
@@ -107,7 +128,7 @@ const { sbp, sbpcfg } = factory.write({ original }); // the bytes of the .sbp fi
 
 `original` is the content of the `.sbp` file that the factory comes from. Each building that is still in it then keeps all that the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Its place, its recipe, its speed and its type (such as a faster belt) can change. Without `original`, all buildings are new.
 
-A new building needs its `type`, `position` and `rotation`, and what is special about it: `recipeClass` and `clock`, `spline` for a belt or a pipe, `top`, `topTurn` and `holes` for a lift, and `wire` for a power line. A Smart Splitter has `rules`, and a freight platform has `reversed` if trains go through it the other way. `ends` says what is joined. `connectorsOf(type)` has the place, the direction and the name of each connector of a building, and `lineThrough` makes a belt or a hypertube from its corners, with the curve that the game would give it. `iconOf(type)` has the number of the icon of an item or a building, such as `Desc_IronPlate` or `Build_StreetLight`, for `icon` of a factory. `canWrite(type)` tells if this package knows how the game saves a building.
+Make a new building as a [`Machine` or a `Building`](#machines-and-other-buildings). What is special about it are the same values as in a file: `spline` for a belt or a pipe, `top`, `topTurn` and `holes` for a lift, and `wire` for a power line. A Smart Splitter has `rules`, and a freight platform has `reversed` if trains go through it the other way. `ends` says what is joined, by the names of its `ports`. `lineThrough` makes a belt or a hypertube from its corners, with the curve that the game would give it. `iconOf(type)` has the number of the icon of an item or a building, such as `Desc_IronPlate` or `Build_StreetLight`, for `icon` of a factory. `canWrite(type)` tells if this package knows how the game saves a building.
 
 `src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game, and in saves for what no blueprint there has. A railway, a signal, a switch and a platform are joined in `ends` too: `TrackConnection0` and `TrackConnection1` can each have more than one. The files are in the form of game version 1.1, which later versions read too. The tests compare them with files from the game, but no file that was made without an original has been opened in the game yet.
 
@@ -231,19 +252,20 @@ factory.analysis.clashes; // [{ what: "lifts", at: [3, 2, 6] }]
 
 ## Draw your own model
 
-In `build`, add parts to `model.root`. Each function takes the group first, and then its options:
+In `build`, draw the buildings in the model. Each function for another part takes a group first, such as `model.root`, and then its options:
 
 ```ts
-import { MATERIALS, box, machine, powerPole, type Model } from "satisfactory-engine/model";
+import { Building, Machine } from "satisfactory-engine/factory";
+import { MATERIALS, box, type Model } from "satisfactory-engine/model";
 
-function build({ root }: Model) {
-  box(root, { size: [32, 1, 32], at: [16, 0.5, 16], material: MATERIALS.slab, edges: true });
-  machine(root, { kind: "constructor", at: [8, 1, 16], width: 8, length: 10, height: 8.5 });
-  powerPole(root, { at: [16, 1, 16], height: 7 });
+function build(model: Model) {
+  box(model.root, { size: [32, 1, 32], at: [16, 0.5, 16], material: MATERIALS.slab, edges: true });
+  new Machine("ConstructorMk1", { at: [8, 1, 16] }).draw(model);
+  new Building("PowerPoleMk1", { at: [16, 1, 16] }).draw(model);
 }
 ```
 
-The buildings that are not machines are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
+What is not one building with a shape of its own has a function, such as `sign`, `railing`, `trainCar`, `wire` and `hypertube`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
 
 `splitter`, `smartSplitter`, `programmableSplitter`, `merger` and `priorityMerger` draw these buildings of the game, each with its own inputs and outputs. The settings are per side, for example `smartSplitter(group, { left: "item", right: "overflow" })`. What you leave out is as in a new building.
 

@@ -2,14 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import { describe, expect, it } from "vitest";
-import { kindOf, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { kindOf, type Blueprint, type BuildingData } from "../src/blueprint/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { writeBlueprint } from "../src/blueprint/write.js";
 import { portsOf } from "../src/blueprint/draw.js";
 import * as THREE from "three";
 import { beltJoint, merger, portsAt, priorityMerger, programmableSplitter, smartSplitter, splitter, type Group, type Vec3 } from "../src/model/index.js";
 
-const ports = (b: Pick<Building, "type" | "rules" | "priorities">) => {
+const ports = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => {
   const { shape } = kindOf(b.type);
   return shape.is === "box" && shape.ports ? portsOf(b, shape.ports) : [];
 };
@@ -26,7 +26,7 @@ describe("the ports of splitters and mergers", () => {
   });
 
   it("have the rules of a Smart Splitter, and those of a new one if the file has none", () => {
-    const rules = (b: Pick<Building, "rules">) => ports({ type: "ConveyorAttachmentSplitterSmart", ...b }).map((p) => p.rules);
+    const rules = (b: Pick<BuildingData, "rules">) => ports({ type: "ConveyorAttachmentSplitterSmart", ...b }).map((p) => p.rules);
     expect(rules({})).toEqual([undefined, ["any"], ["none"], ["none"]]);
     expect(
       rules({
@@ -40,7 +40,7 @@ describe("the ports of splitters and mergers", () => {
   });
 
   it("have the priorities of a Priority Merger, which are all low in a new one", () => {
-    const priorities = (b: Pick<Building, "priorities">) => ports({ type: "ConveyorAttachmentMergerPriority", ...b }).map((p) => p.priority);
+    const priorities = (b: Pick<BuildingData, "priorities">) => ports({ type: "ConveyorAttachmentMergerPriority", ...b }).map((p) => p.priority);
     expect(priorities({})).toEqual([0, 0, 0, undefined]);
     expect(priorities({ priorities: [0, 2, 1] })).toEqual([0, 2, 1, undefined]);
   });
@@ -58,7 +58,7 @@ describe("the ports of splitters and mergers", () => {
         });
         return corners.sort();
       },
-      inFile = (b: Pick<Building, "type" | "rules" | "priorities">) => drawn((g) => beltJoint(g, { ports: ports(b) }));
+      inFile = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => drawn((g) => beltJoint(g, { ports: ports(b) }));
     expect(drawn(splitter)).toEqual(inFile({ type: "ConveyorAttachmentSplitter" }));
     expect(drawn(merger)).toEqual(inFile({ type: "ConveyorAttachmentMerger" }));
     expect(drawn(smartSplitter)).toEqual(inFile({ type: "ConveyorAttachmentSplitterSmart" }));
@@ -105,7 +105,7 @@ describe("the ports of splitters and mergers", () => {
 });
 
 it("reads the rules and the priorities of a file", () => {
-  const building = (type: string, x: number): Building => ({ id: type, type, position: [x, 2, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
+  const building = (type: string, x: number): BuildingData => ({ id: type, type, position: [x, 2, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
     blueprint: Blueprint = {
       ...readBlueprint("x", new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "fixtures/container-and-belts.sbp"))).buffer),
       buildings: [building("ConveyorAttachmentSplitterSmart", 0), building("ConveyorAttachmentMergerPriority", 8)],

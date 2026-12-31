@@ -3,21 +3,21 @@ import * as THREE from "three";
 import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../model/index.js";
 import { drawBlueprint } from "./draw.js";
 import { jointsOf } from "./power.js";
-import { placed, type Blueprint, type Building } from "./read.js";
+import { placed, type Blueprint, type BuildingData } from "./read.js";
 
-const isPole = ({ type }: Building) => /^PowerPoleMk\d$/.test(type),
-  isSwitch = ({ type }: Building) => /PowerSwitch$/.test(type),
+const isPole = ({ type }: BuildingData) => /^PowerPoleMk\d$/.test(type),
+  isSwitch = ({ type }: BuildingData) => /PowerSwitch$/.test(type),
   /** A line that goes through a building counts as much longer than any line in a blueprint. */
   CROSSING = 1000;
 
 /** A power line between two buildings, from joint to joint. */
-function lineOf(a: Building, b: Building): Building {
+function lineOf(a: BuildingData, b: BuildingData): BuildingData {
   const line = [a, b].map((q) => placed(q, jointsOf(q.type)[0])) as [Vec3, Vec3];
   return { id: `PowerLine ${a.id} ${b.id}`, type: "PowerLine", position: line[1], rotation: [0, 0, 0, 1], scale: [1, 1, 1], wire: [a.id, b.id], line };
 }
 
 /** The power lines that go through a building, if they are all in the blueprint at once. */
-function crossed(blueprint: Blueprint, lines: Building[]) {
+function crossed(blueprint: Blueprint, lines: BuildingData[]) {
   const model = {
     root: new THREE.Group(),
     belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MATERIALS.path }),
@@ -76,8 +76,8 @@ export function chainPower<B extends Blueprint>(blueprint: B): B {
     near.set(a, [...(near.get(a) ?? []), b]);
     near.set(b, [...(near.get(b) ?? []), a]);
   }
-  const gone = new Set<Building>(),
-    groups: Building[][] = [],
+  const gone = new Set<BuildingData>(),
+    groups: BuildingData[][] = [],
     seen = new Set<string>();
   for (const pole of buildings.filter(isPole)) {
     if (seen.has(pole.id) || !near.has(pole.id)) continue;

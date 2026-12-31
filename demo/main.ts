@@ -1,9 +1,9 @@
 // The demo page of the engine. It starts with an example that connects two blueprints and a machine. It also reads the files of a person in the
 // browser, draws them, and lists what is in them.
 import "../src/model/viewer.css";
-import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Building, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
-import { Factory } from "../src/factory/index.js";
-import { LEAST_CLOCK, MOST_CLOCK, RECIPES, canSet, isGenerator, itemName, number, rateText, recipesOf, somersloopSlots, somersloopsOf, type Setting } from "../src/plan/index.js";
+import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
+import { Building, Machine, Factory } from "../src/factory/index.js";
+import { LEAST_CLOCK, MOST_CLOCK, RECIPES, isGenerator, itemName, number, rateText, type Setting } from "../src/plan/index.js";
 import { MATERIALS, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
@@ -28,7 +28,7 @@ const megawatts = (n: number) => `${number(n)} MW`;
 // The viewer empties its box if the browser has no 3D graphics.
 const tip = $("tip");
 const viewer = createViewer($("view"), { controls: $("panel"), wheel: "always", onHover: hover, onClick: click });
-let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | undefined, chosen: Building | undefined;
+let model: Model | undefined, drawn: Drawn<Building> | undefined, pointed: Building | undefined, chosen: Building | undefined;
 /** The factory of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
 let original: Factory | undefined, shown: Factory | undefined;
 const settings = new Map<string, Setting>();
@@ -120,14 +120,14 @@ function details() {
   if (about.mod) parts.push(el("p", `This is from the mod ${about.mod}. The viewer shows what the file says about it.`));
   else if (about.color) parts.push(el("p", "This viewer does not know this building. It can be from a newer version of the game."));
   // First what it does now, then what a person can set, and what it is.
-  if (about.recipe && !canSet(b)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
+  if (about.recipe && !(b instanceof Machine)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
   for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item, rateOf(r)])));
   for (const out of [false, true]) {
     const list = about.branches.filter((o) => o.out === out);
     if (list.length) parts.push(el("h4", out ? "Output" : "Input"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
   }
   if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
-  if (canSet(b)) parts.push(el("h3", "Settings"), ...controls(chosen, b));
+  if (b instanceof Machine) parts.push(el("h3", "Settings"), ...controls(chosen, b));
   parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", count(about.count)]]));
   if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.guess) parts.push(el("p", about.color ? "Its size and shape in the model are a guess." : "Its shape or its direction in the model is a guess.", { class: "note" }));
@@ -145,7 +145,7 @@ function wayOf({ out, side, to }: Branch) {
 }
 
 /** The recipe, the clock speed and the Somersloops of a machine. The numbers follow, and the file stays as it is. */
-function controls(file: Building, b: Building): Node[] {
+function controls(file: Building, b: Machine): Node[] {
   const field = (name: string, input: HTMLElement, after = "") => el("label", [el("span", name), el("span", [input, after])], { class: "field" }),
     choice = (name: string, options: [value: string, text: string][], value: string, set: (value: string) => Setting) => {
       const e = el("select", options.map(([v, t]) => el("option", t, { value: v }))) as HTMLSelectElement; // prettier-ignore
@@ -154,10 +154,10 @@ function controls(file: Building, b: Building): Node[] {
       e.onchange = () => change([file], set(e.value));
       return e;
     },
-    recipes = recipesOf(b.type).map((r): [string, string] => [r, RECIPES[r].name]),
-    own = b.recipeClass ?? "",
+    recipes = b.recipes.map((r): [string, string] => [r, RECIPES[r].name]),
+    own = b.recipe ?? "",
     fields: Node[] = [];
-  if (!recipes.some(([r]) => r === own)) recipes.unshift([own, own ? (b.recipe ?? own) : "Not set"]);
+  if (!recipes.some(([r]) => r === own)) recipes.unshift([own, own || "Not set"]);
   // A water extractor has only one.
   if (recipes.length > 1)
     fields.push(
@@ -170,20 +170,24 @@ function controls(file: Building, b: Building): Node[] {
   clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
   clock.onchange = () => (clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: clock.valueAsNumber / 100 }) : details());
   fields.push(field("Clock speed", clock, " %"));
-  const slots = somersloopSlots(b.type);
+  const slots = b.somersloopSlots;
   if (slots)
     fields.push(
       field(
         "Somersloops",
-        choice("somersloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(somersloopsOf(b)), (n) => ({ somersloops: +n })), // prettier-ignore
+        choice("somersloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(b.somersloops), (n) => ({ somersloops: +n })), // prettier-ignore
       ),
     );
   // The machines that do the same in the file.
-  const alike = original!.flat.buildings.filter((o) => o.type === file.type && o.recipeClass === file.recipeClass && canSet(o)),
-    same = (o: Building) => o.recipeClass === b.recipeClass && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
+  const alike = original!.flat.buildings.filter((o) => o.type === file.type && o.recipe === file.recipe && o instanceof Machine),
+    same = (o: Building) => o.recipe === b.recipe && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
   if (alike.length > 1 && !alike.every((o) => same(now(o)))) {
-    const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${file.recipe}` : ""}`, { class: "close" });
-    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { somersloops: somersloopsOf(b) }) });
+    const all = el(
+      "button",
+      `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${RECIPES[file.recipe]?.name ?? file.recipe}` : ""}`,
+      { class: "close" },
+    );
+    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { somersloops: b.somersloops }) });
     fields.push(el("p", [all]));
   }
   return fields;
@@ -335,10 +339,10 @@ function works({ analysis: { piece, power, notes }, flat }: Factory): Node[] {
     );
   }
   // The machines that do the same are one row. A click opens the first one.
-  const groups = new Map<string, Building[]>();
+  const groups = new Map<string, Machine[]>();
   for (const m of flat.buildings) {
-    if (!canSet(m)) continue;
-    const key = [m.type, m.recipeClass, m.clock ?? 1, m.boost ?? 1].join();
+    if (!(m instanceof Machine)) continue;
+    const key = [m.type, m.recipe, m.clock ?? 1, m.boost ?? 1].join();
     groups.set(key, [...(groups.get(key) ?? []), m]);
   }
   if (groups.size)
@@ -349,13 +353,13 @@ function works({ analysis: { piece, power, notes }, flat }: Factory): Node[] {
           .sort((p, q) => q.length - p.length)
           .map((list): [Node, string] => {
             const [m] = list,
-              open = el("button", RECIPES[m.recipeClass ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
+              open = el("button", RECIPES[m.recipe ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
               clock = m.clock ?? 1,
-              somersloops = somersloopsOf(m);
+              { somersloops } = m;
             open.onclick = () => choose(original!.flat.buildings.find((o) => o.id === m.id));
             return [
               open,
-              `${count(list.length)} × ${kindOf(m.type).name}` +
+              `${count(list.length)} × ${m.name}` +
                 (Math.abs(clock - 1) > 0.001 ? `, ${number(clock * 100)}%` : "") +
                 (somersloops ? `, ${somersloops} ${somersloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
             ];

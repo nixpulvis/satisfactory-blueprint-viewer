@@ -1,7 +1,7 @@
-import type { Blueprint, Building } from "./read.js";
+import type { Blueprint, BuildingData } from "./read.js";
 
 /** The mark of a belt, a lift or a pipe, from its type. */
-export const markOf = ({ type }: Pick<Building, "type">) => +(type.match(/Mk(\d)/i)?.[1] ?? 1);
+export const markOf = ({ type }: Pick<BuildingData, "type">) => +(type.match(/Mk(\d)/i)?.[1] ?? 1);
 
 /** The type of a belt, a lift or a pipe with another mark. Any other type stays as it is. */
 export const withMark = (type: string, mark: number) =>

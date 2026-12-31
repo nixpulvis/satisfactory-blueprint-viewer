@@ -1,9 +1,9 @@
 // The factory that the page starts with: a blueprint, a second one that feeds it, and a miner that has no blueprint. The files of the two are in
 // public/blueprints, and tools/demo.mjs makes them. The items go along z, all places are in meters, and y is up.
-import { lineThrough, type Building } from "../src/blueprint/index.js";
-import { Factory } from "../src/factory/index.js";
+import { lineThrough, type BuildingData } from "../src/blueprint/index.js";
+import { Building, Factory, Machine } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { RECIPES, extraction } from "../src/plan/index.js";
+import { extraction } from "../src/plan/index.js";
 
 export const STEPS = [
   { name: "One blueprint", text: "It needs 60 Iron Ingots/min from outside." },
@@ -19,12 +19,8 @@ const GAP = 12;
 const MINER_OUT: Vec3 = [0, 1, 8];
 
 const plus = (a: Vec3, b: Vec3) => a.map((v, i) => v + b[i]) as Vec3;
-const part = (id: string, type: string, position: Vec3, more: Partial<Building> = {}): Building => ({
-  ...{ id, type, position, rotation: [0, 0, 0, 1], scale: [1, 1, 1] },
-  ...more,
-});
 /** A belt from one place to another. Where it meets the open belt of a part, the two join. from is the building where it starts, if that is not in a part. */
-const belt = (id: string, start: Vec3, end: Vec3, from?: [id: string, name: string]): Building =>
+const belt = (id: string, start: Vec3, end: Vec3, from?: [id: string, name: string]): BuildingData =>
   lineThrough("ConveyorBeltMk1", [start, end], {
     id,
     ends: [
@@ -40,7 +36,7 @@ function openingOf({ name, analysis }: Factory, out: boolean): Vec3 {
 }
 /** The first power pole, by its id in the whole factory. In both files, that is the one at the belt that comes in. */
 const poleOf = ({ name, buildings }: Factory) => `${name}/${buildings.find((b) => b.type.startsWith("PowerPole"))!.id}`;
-const wire = (id: string, from: string, to: string) => part(id, "PowerLine", [0, 0, 0], { wire: [from, to] });
+const wire = (id: string, from: string, to: string) => new Building("PowerLine", { id, wire: [from, to] });
 
 /** The factory at a step of STEPS. A building has the same id at each step. */
 export function example(step: number, end: Factory, feed: Factory): Factory {
@@ -48,15 +44,17 @@ export function example(step: number, end: Factory, feed: Factory): Factory {
   const into = openingOf(end, false),
     // It stands so that its output is in line with the belt.
     at: Vec3 = [0, 0, into[2] - GAP - openingOf(feed, true)[2]],
-    buildings = [belt("belt for ingots", plus(openingOf(feed, true), at), into), wire("power for ingots", poleOf(end), poleOf(feed))];
+    buildings: BuildingData[] = [belt("belt for ingots", plus(openingOf(feed, true), at), into), wire("power for ingots", poleOf(end), poleOf(feed))];
   if (step > 1) {
     const to = plus(openingOf(feed, false), at),
-      recipeClass = extraction("MinerMk1", "Desc_OreIron", "normal"),
       // It stands on the ground, and the blueprints on their floor.
       place: Vec3 = [to[0], 0, to[2] - GAP - MINER_OUT[2]];
     buildings.push(
-      part("miner", "MinerMk1", place, {
-        ...{ recipeClass, recipe: RECIPES[recipeClass].name, clock: 1 },
+      new Machine("MinerMk1", {
+        id: "miner",
+        at: place,
+        recipe: extraction("MinerMk1", "Desc_OreIron", "normal"),
+        clock: 1,
         ends: [{ name: "Output0", pipe: false, to: ["belt for ore", "ConveyorAny0"] }],
       }),
       belt("belt for ore", plus(place, MINER_OUT), to, ["miner", "Output0"]),

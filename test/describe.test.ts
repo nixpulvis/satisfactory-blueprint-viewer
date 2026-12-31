@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { type Building } from "../src/blueprint/index.js";
+import { type BuildingData } from "../src/blueprint/index.js";
 import { describeBuilding } from "../src/blueprint/describe.js";
 import { drawBlueprint } from "../src/blueprint/draw.js";
 import { readBlueprint } from "../src/blueprint/read.js";
@@ -14,9 +14,16 @@ const file = (name: string) => {
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
 const open = (name: string) => readBlueprint(name, file(name + ".sbp"));
-const make = (type: string, more: Partial<Building> = {}): Building => ({ id: type + Math.random(), type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
-const tell = (b: Building, buildings = [b]) => describeBuilding(b, { buildings });
-const draw = (buildings: Building[]) => {
+const make = (type: string, more: Partial<BuildingData> = {}): BuildingData => ({
+  id: type + Math.random(),
+  type,
+  position: [0, 0, 0],
+  rotation: [0, 0, 0, 1],
+  scale: [1, 1, 1],
+  ...more,
+});
+const tell = (b: BuildingData, buildings = [b]) => describeBuilding(b, { buildings });
+const draw = (buildings: BuildingData[]) => {
   const model = new Model(undefined as unknown as HTMLElement);
   return { model, ...drawBlueprint(model, { buildings } as Parameters<typeof drawBlueprint>[1]) };
 };
@@ -24,7 +31,7 @@ const down = (x: number, z: number) => new THREE.Ray(new THREE.Vector3(x, 100, z
 
 describe("describeBuilding", () => {
   it("tells what a machine makes at its clock speed", () => {
-    const about = tell(make("ConstructorMk1", { recipe: "Iron Plate", recipeClass: "Recipe_IronPlate", clock: 0.5 }));
+    const about = tell(make("ConstructorMk1", { recipe: "Recipe_IronPlate", clock: 0.5 }));
     expect(about).toMatchObject({ name: "Constructor", group: "Machines", guess: false, count: 1 });
     expect(about.recipe).toEqual({ name: "Iron Plate", in: [{ item: "Iron Ingot", perMinute: 15, fluid: false }], out: [{ item: "Iron Plate", perMinute: 10, fluid: false }] });
     expect(about.facts).toContainEqual(["Clock speed", "50%"]);

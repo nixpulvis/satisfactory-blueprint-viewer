@@ -5,7 +5,6 @@ import {
   box,
   itemShape,
   liftPath,
-  machine,
   merge,
   modMaterial,
   beltJoint,
@@ -19,12 +18,14 @@ import {
   type Vec2,
   type Vec3,
 } from "../model/index.js";
+import { machine } from "../model/machines.js";
 import * as parts from "../model/parts.js";
 import * as THREE from "three";
 import { LADDER_STEP, LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
+import { nameOf } from "./names.js";
 import { socket, wiring } from "./power.js";
-import type { Blueprint, Building } from "./read.js";
+import type { Blueprint, BuildingData } from "./read.js";
 
 /** A lift of the game is open along its x, and the model draws one that is open along z. */
 export const LIFT_TURNS = 1;
@@ -78,10 +79,10 @@ function catwalk(g: THREE.Object3D, { rails, rise }: Extract<Shape, { is: "catwa
 }
 
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
-const painted = (b: Building, usual: MaterialName) => MATERIALS[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
+const painted = (b: BuildingData, usual: MaterialName) => MATERIALS[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
 
 /** The direction in which a tube leaves an entrance, as the entrance sees it. It is undefined if no tube is there. */
-function wayOf(b: Building, tubes: Building[]) {
+function wayOf(b: BuildingData, tubes: BuildingData[]) {
   const at = V(b.position);
   for (const { position, rotation, path } of tubes) {
     if (!path || path.length < 2) continue;
@@ -96,13 +97,13 @@ function wayOf(b: Building, tubes: Building[]) {
 
 /** The buildings that others join or go through. */
 export interface Near {
-  tubes: Building[];
-  floors: Building[];
-  byId: Map<string, Building>;
+  tubes: BuildingData[];
+  floors: BuildingData[];
+  byId: Map<string, BuildingData>;
 }
 
 /** The two heads of a lift, as the lift sees them. An end in a floor hole has none, because another lift goes on there. */
-export function liftHeads(b: Building, mark: number, { byId }: Near): LiftHead[] {
+export function liftHeads(b: BuildingData, mark: number, { byId }: Near): LiftHead[] {
   const top = V(b.top ?? [0, 4, 0]),
     turn = new THREE.Quaternion(...(b.topTurn ?? [0, 0, 0, 1]));
   return [new THREE.Vector3(), top].flatMap((at, i) => {
@@ -118,7 +119,7 @@ export function liftHeads(b: Building, mark: number, { byId }: Near): LiftHead[]
 /** In the game, a lift joins a machine that is up to 3 m away. */
 const LONGEST_REACH = 3;
 /** How far it is from the axis of a lift to the side of what it joins. */
-function reachOf(b: Building, at: THREE.Vector3, way: THREE.Vector3, other: Building) {
+function reachOf(b: BuildingData, at: THREE.Vector3, way: THREE.Vector3, other: BuildingData) {
   const { shape: s } = kindOf(other.type),
     [w, l] = s.is === "machine" || (s.is === "box" && !s.back) ? [s.w, s.l] : [];
   if (!w || !l) return;
@@ -130,14 +131,14 @@ function reachOf(b: Building, at: THREE.Vector3, way: THREE.Vector3, other: Buil
   return Math.min(LONGEST_REACH, Math.abs(alongX ? from.x : from.z) - (alongX ? w : l) / 2);
 }
 
-export const nearOf = (buildings: Building[]): Near => ({
+export const nearOf = (buildings: BuildingData[]): Near => ({
   tubes: buildings.filter((b) => kindOf(b.type).shape.is === "tube"),
   floors: buildings.filter((b) => kindOf(b.type).shape.is === "floor"),
   byId: new Map(buildings.map((b) => [b.id, b])),
 });
 
 /** The floor that a hole is in: its middle, as the hole sees it, and how thick it is. */
-function floorOf(b: Building, floors: Building[]) {
+function floorOf(b: BuildingData, floors: BuildingData[]) {
   for (const floor of floors) {
     const { shape: s } = kindOf(floor.type);
     if (s.is !== "floor") continue;
@@ -158,7 +159,7 @@ function part<K extends PartName>(g: THREE.Object3D, { name, options }: PartShap
 /** The direction of each connection of a splitter or a merger, as in connectorsOf, which does not have all of them. */
 const WAYS: Record<PortName, Vec2> = { Input1: [-1, 0], Input2: [0, 1], Input3: [0, -1], Output1: [1, 0], Output2: [0, 1], Output3: [0, -1] };
 /** The ports of a splitter or a merger, with what the player set. */
-export function portsOf({ type, rules, priorities = [] }: Pick<Building, "type" | "rules" | "priorities">, names: PortName[]): BeltPort[] {
+export function portsOf({ type, rules, priorities = [] }: Pick<BuildingData, "type" | "rules" | "priorities">, names: PortName[]): BeltPort[] {
   const smart = /Splitter(Smart|Programmable)$/.test(type),
     first = /MergerPriority$/.test(type);
   return names.map((name) => {
@@ -174,7 +175,7 @@ export function portsOf({ type, rules, priorities = [] }: Pick<Building, "type" 
 }
 
 /** Draw one building in its own group. A belt and the items of a lift go in the layer, because the items move. */
-export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: Building, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, near: Near) {
+export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b: BuildingData, { shape: s }: Kind, moving: { belts: boolean; idle: Set<string> }, near: Near) {
   switch (s.is) {
     case "machine":
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
@@ -268,17 +269,33 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
   }
 }
 
-export interface Drawn {
+export interface Drawn<B extends BuildingData = BuildingData> {
   /** The group of each layer that has a building. A page can hide one with `visible`. */
   layers: Partial<Record<Layer, THREE.Object3D>>;
   /** The space that the buildings take. */
   size: THREE.Box3;
   /** The building that a line from the camera meets first. A layer that is hidden does not count. */
-  pick(ray: THREE.Ray): Building | undefined;
+  pick(ray: THREE.Ray): B | undefined;
   /** Mark the building that a person points at, or the one that they chose. Without a building, the mark goes away. */
-  mark(how: "hover" | "chosen", building?: Building): void;
+  mark(how: "hover" | "chosen", building?: BuildingData): void;
   /** The power lines that go through a building, each with the first building that is in its way. */
-  crossings(): { wire: Building; building: Building }[];
+  crossings(): { wire: B; building: B }[];
+}
+
+/** Draw one building in a group, without the power lines and what joins it. */
+export function drawBuilding(model: Model, group: THREE.Object3D, b: BuildingData): THREE.Group {
+  const all = new THREE.Group(),
+    g = new THREE.Group();
+  g.position.set(...b.position);
+  g.quaternion.set(...b.rotation);
+  g.scale.set(...b.scale);
+  group.add(all.add(g));
+  shape(model, all, g, b, kindOf(b.type), { belts: true, idle: new Set() }, nearOf([b]));
+  if (b.mod)
+    all.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.material = modMaterial(b.mod!);
+    });
+  return all;
 }
 
 /** The end of a power line is in the connector of its building, thus this much of it does not count as a crossing. */
@@ -299,8 +316,8 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
   const moving = { belts: buildings.filter((b) => kindOf(b.type).shape.is === "belt").length < MOVING_BELTS, idle: idleBelts(buildings) },
     near = nearOf(buildings),
     // The parts of each building, which the merge below leaves as they were.
-    solids: { building: Building; layer: Layer; parts: THREE.Mesh[] }[] = [],
-    solid = (building: Building, layer: Layer, groups: THREE.Object3D[]) => {
+    solids: { building: BuildingData; layer: Layer; parts: THREE.Mesh[] }[] = [],
+    solid = (building: BuildingData, layer: Layer, groups: THREE.Object3D[]) => {
       const parts: THREE.Mesh[] = [];
       for (const g of groups)
         g.traverse((o) => {
@@ -326,7 +343,7 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
     solid(b, kind.layer, [g, ...l.children.slice(others)]);
     if (b.mod) for (const o of solids.at(-1)!.parts) o.material = modMaterial(b.mod);
   }
-  const hang = (b: Building, from: Vec3, to: Vec3) => {
+  const hang = (b: BuildingData, from: Vec3, to: Vec3) => {
     const g = new THREE.Group(),
       thick = new THREE.Group();
     parts.wire(g, { from, to });
@@ -419,14 +436,14 @@ export function countBuildings({ buildings }: Blueprint) {
   return [...groups.values()].sort((a, b) => order.indexOf(a.layer) - order.indexOf(b.layer) || b.count - a.count);
 }
 
-/** What the machines make: the recipe, the machine and how many. */
+/** What the machines make: the names of the recipe and the machine, and how many. */
 export function countRecipes({ buildings }: Blueprint) {
   const groups = new Map<string, { recipe: string; machine: string; count: number; clock?: number }>();
   for (const { type, recipe, clock } of buildings) {
     if (!recipe) continue;
     const machine = kindOf(type).name,
       key = [recipe, machine, clock].join(),
-      g = groups.get(key) ?? { recipe, machine, count: 0, clock };
+      g = groups.get(key) ?? { recipe: nameOf(recipe), machine, count: 0, clock };
     g.count++;
     groups.set(key, g);
   }

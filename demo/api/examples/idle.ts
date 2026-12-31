@@ -1,9 +1,8 @@
-import type { Factory } from "satisfactory-engine/factory";
+import { Machine, type Factory } from "satisfactory-engine/factory";
 import { MARK, box, type Model } from "satisfactory-engine/model";
-import { canSet } from "satisfactory-engine/plan";
 
 export default function (model: Model, factory: Factory, { recipe }: { recipe: string }) {
-  const refineries = factory.buildings.filter(canSet);
+  const refineries = factory.buildings.filter((b) => b instanceof Machine);
   const changed = factory.withSettings(
     new Map(refineries.map((b) => [b.id, { recipe }])),
   );

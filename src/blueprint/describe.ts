@@ -19,8 +19,8 @@ import {
   somersloopSlots,
 } from "../plan/recipes.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
-import { words } from "./names.js";
-import type { Blueprint, Building } from "./read.js";
+import { nameOf, words } from "./names.js";
+import type { Blueprint, BuildingData } from "./read.js";
 import { textOf } from "./texts.js";
 
 /** How much of an item goes through a machine in a minute. */
@@ -68,7 +68,7 @@ export interface About {
 
 const number = (n: number, digits = 1) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
 const metres = (n: number) => `${number(n)} m`;
-const lengthOf = (path: Building["path"] = []) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
+const lengthOf = (path: BuildingData["path"] = []) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
 /** The belt or the pipe that is fast enough. */
 const marks = (rate: number, fluid: boolean) => (markFor(rate, fluid) ? `it needs Mk.${markFor(rate, fluid)}` : `no ${fluid ? "pipe" : "belt"} carries that much`);
 /** The names of the game for what a Smart Splitter lets through. */
@@ -82,7 +82,11 @@ function sizeOf(s: Shape): string | undefined {
 }
 
 /** What to tell a person about one building of a blueprint. With the numbers of the blueprint, it also tells what goes through a belt, and if a machine waits. */
-export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "buildings">, numbers?: Pick<Numbers, "piece" | "flows"> & Partial<Pick<Numbers, "branches">>): About {
+export function describeBuilding(
+  b: BuildingData,
+  { buildings }: Pick<Blueprint, "buildings">,
+  numbers?: Pick<Numbers, "piece" | "flows"> & Partial<Pick<Numbers, "branches">>,
+): About {
   const kind = kindOf(b.type),
     { shape } = kind,
     facts: About["facts"] = [],
@@ -91,7 +95,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
     does = (name: string, value: string | undefined) => fact(name, value, now),
     clock = b.clock ?? 1,
     made = RECIPES[recipeOf(b) ?? ""],
-    recipe = b.recipe ?? made?.name,
+    recipe = made?.name ?? (b.recipe && nameOf(b.recipe)),
     limit = numbers?.piece.limits.get(b.id),
     flow = numbers?.flows.get(b.id),
     // A mod can use the name of a building of the game for something else.

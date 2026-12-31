@@ -1,7 +1,7 @@
 // Which way the fluid goes in each pipe of a copy in a stack. In a blueprint alone, it comes in or goes out at the opening. In a stack, a pipe
 // can also join the copies inside, and then some of the pipes go the other way, and others have no flow.
 import { connectorsOf } from "../blueprint/connectors.js";
-import type { Blueprint, Building } from "../blueprint/read.js";
+import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import type { Lane } from "./lanes.js";
 import { joints, keyOf } from "./joined.js";
@@ -21,8 +21,8 @@ interface Edge {
 
 const NEAR = 0.05,
   far = (a: Vec3, b: Vec3) => Math.hypot(...a.map((v, i) => v - b[i])),
-  isJoint = ({ type }: Building) => type.startsWith("PipelineJunction"),
-  isPipe = ({ type }: Building) => /^Pipeline(MK2)?(_NoIndicator)?$/.test(type);
+  isJoint = ({ type }: BuildingData) => type.startsWith("PipelineJunction"),
+  isPipe = ({ type }: BuildingData) => /^Pipeline(MK2)?(_NoIndicator)?$/.test(type);
 
 /**
  * The parts of each pipe of a lane, by the id of the pipe. flows is what flowsOf gives for the blueprint, and taps are the places where the

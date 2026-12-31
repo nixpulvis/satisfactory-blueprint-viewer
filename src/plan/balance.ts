@@ -1,5 +1,5 @@
 // What the machines of a blueprint really do. A machine waits if it gets too few parts, and it stops at times if its product has no place to go.
-import type { Building, End } from "../blueprint/read.js";
+import type { BuildingData, End } from "../blueprint/read.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
 import { RECIPES, isFluid, isGenerator, ratesOf, sinkPoints } from "./recipes.js";
 
@@ -40,7 +40,7 @@ interface Side {
  *
  * isPort tells if the free arm of a pipeline junction is an opening of the blueprint.
  */
-export function balanceOf(buildings: Building[], isPort: (b: Building, e: End) => boolean): Balance {
+export function balanceOf(buildings: BuildingData[], isPort: (b: BuildingData, e: End) => boolean): Balance {
   const byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),
     netOf = new Map<string, Net>();

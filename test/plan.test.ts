@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { RECIPES, copiesOf, extraction, piecePower, pieceShards, sinkPoints } from "../src/plan/index.js";
 import { pieceOf } from "../src/plan/items.js";
@@ -11,7 +11,7 @@ const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
-const building = (id: string, type: string, x: number, more: Partial<Building> = {}): Building => ({
+const building = (id: string, type: string, x: number, more: Partial<BuildingData> = {}): BuildingData => ({
   id,
   type,
   position: [x, 0, 0],
@@ -20,7 +20,7 @@ const building = (id: string, type: string, x: number, more: Partial<Building> =
   ...more,
 });
 const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
-const print = (...buildings: Building[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const print = (...buildings: BuildingData[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
 const belt = (id: string, x: number, from?: [string, string], to?: [string, string]) =>
   building(id, "ConveyorBeltMk1", x, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("ConveyorAny0", from), end("ConveyorAny1", to)] }); // prettier-ignore
 
@@ -42,7 +42,7 @@ describe("pieceOf", () => {
       print(
         belt("in", 0, undefined, ["c", "Input0"]),
         building("c", "ConstructorMk1", 8, {
-          recipeClass: "Recipe_IronPlate",
+          recipe: "Recipe_IronPlate",
           clock: 0.5,
           ends: [end("Input0", ["in", "ConveyorAny1"]), end("Output0", ["out", "ConveyorAny0"])],
         }),
@@ -60,9 +60,9 @@ describe("pieceOf", () => {
   it("does not count what a blueprint uses itself, and finds machines without a belt", () => {
     const p = pieceOf(
       print(
-        building("a", "ConstructorMk1", 0, { recipeClass: "Recipe_IronRod", ends: [end("Input0"), end("Output0", ["b", "ConveyorAny0"])] }),
+        building("a", "ConstructorMk1", 0, { recipe: "Recipe_IronRod", ends: [end("Input0"), end("Output0", ["b", "ConveyorAny0"])] }),
         belt("b", 4, ["a", "Output0"], ["c", "Input0"]),
-        building("c", "ConstructorMk1", 12, { recipeClass: "Recipe_Screw", clock: 1.5, ends: [end("Input0", ["b", "ConveyorAny1"]), end("Output0")] }),
+        building("c", "ConstructorMk1", 12, { recipe: "Recipe_Screw", clock: 1.5, ends: [end("Input0", ["b", "ConveyorAny1"]), end("Output0")] }),
       ),
     );
     expect(p.net).toEqual({ Desc_IronIngot: -15, Desc_IronScrew: 60 });
@@ -80,7 +80,7 @@ describe("pieceOf", () => {
           pipe("p", ["r", "PipeInputFactory"]),
           pipe("q", ["r", "PipeOutputFactory"]),
           building("r", "OilRefinery", 0, {
-            recipeClass: "Recipe_Plastic",
+            recipe: "Recipe_Plastic",
             ends: [end("Output0"), end("Input0"), end("PipeInputFactory", ["p", "PipelineConnection1"], true), end("PipeOutputFactory", ["q", "PipelineConnection1"], true)],
           }),
         ),
@@ -156,7 +156,7 @@ describe("sinks", () => {
 
 describe("mines", () => {
   it("takes ore from a node", () => {
-    const p = pieceOf(print(building("miner", "MinerMk2", 0, { recipeClass: extraction("MinerMk2", "Desc_OreIron", "pure"), ends: [end("Output0")] })));
+    const p = pieceOf(print(building("miner", "MinerMk2", 0, { recipe: extraction("MinerMk2", "Desc_OreIron", "pure"), ends: [end("Output0")] })));
     expect(p.net).toEqual({ Desc_OreIron: 240 });
     expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, ["Desc_OreIron"]]]);
     expect(piecePower(p)).toBe(15);
@@ -164,7 +164,7 @@ describe("mines", () => {
 
   it("takes a gas from a resource well, with the power and the Power Shards of the pressurizer alone", () => {
     const extractor = (id: string, purity: "impure" | "normal" | "pure") =>
-        building(id, "FrackingExtractor", 0, { recipeClass: extraction("FrackingExtractor", "Desc_NitrogenGas", purity), ends: [end("FGPipeConnectionFactory", undefined, true)] }),
+        building(id, "FrackingExtractor", 0, { recipe: extraction("FrackingExtractor", "Desc_NitrogenGas", purity), ends: [end("FGPipeConnectionFactory", undefined, true)] }),
       p = pieceOf(print(building("well", "FrackingSmasher", 0), extractor("a", "impure"), extractor("b", "normal"), extractor("c", "pure")));
     expect(p.net).toEqual({ Desc_NitrogenGas: 30 + 60 + 120 });
     expect(p.notes).toEqual([]);

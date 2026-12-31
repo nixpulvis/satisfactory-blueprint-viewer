@@ -23,7 +23,7 @@ describe("building", () => {
         mCustomizationData: P({ properties: { SwatchDesc: P({ pathName: "/Game/S/SwatchDesc_Concrete.SwatchDesc_Concrete_C" }) } }),
       }),
     );
-    expect(b).toMatchObject({ type: "ConstructorMk1", position: [1, 3, 2], recipe: "Iron Plate", clock: 1.5, length: 8, paint: "Concrete" });
+    expect(b).toMatchObject({ type: "ConstructorMk1", position: [1, 3, 2], recipe: "Recipe_IronPlate", clock: 1.5, length: 8, paint: "Concrete" });
   });
 
   it("reads the end of a lift, and zero if the file does not have it", () => {

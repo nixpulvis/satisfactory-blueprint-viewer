@@ -29,7 +29,7 @@ export type PartName =
   | "dimensionalDepot"
   | "fluidBuffer"
   | "awesomeSink"
-  | "spaceElevator"
+  | "hub"
   | "miner"
   | "waterExtractor"
   | "fan"
@@ -150,7 +150,7 @@ const SPLITTER: PortName[] = ["Input1", "Output1", "Output2", "Output3"],
 
 const blocks = (h: number, list: Extract<Shape, { is: "blocks" }>["list"]): Partial<Kind> => ({ layer: "machines", shape: { is: "blocks", h, list } });
 
-const KNOWN: Record<string, Partial<Kind>> = {
+const KNOWN = {
   SmelterMk1: machine("smelter", 5, 10, 8.5),
   FoundryMk1: machine("foundry", 10, 10, 9),
   ConstructorMk1: machine("constructor", 8, 10, 8.5),
@@ -206,9 +206,8 @@ const KNOWN: Record<string, Partial<Kind>> = {
   IndustrialTank: part("fluidBuffer", "machines"),
   // In the game its input is at +z, and its middle is at +2.
   ResourceSink: { layer: "machines", shape: { is: "part", name: "awesomeSink", turn: 2 } },
-  // A blueprint can't have one, but a plan can. Its size and its inputs are from the game's files, and a save has the same.
-  SpaceElevator: part("spaceElevator", "machines"),
-  // The front of these three is at -x.
+  // The front of the next four is at -x.
+  TradingPost: part("hub", "machines"),
   ResourceSinkShop: blocks(5, [
     [-2, 0, -3, 2, 0.6, 3, "dark"],
     [-1, 0.6, -2.8, 1.8, 5, 2.8, "orange"],
@@ -278,7 +277,9 @@ const KNOWN: Record<string, Partial<Kind>> = {
   HyperTubeJunction: { name: "Hypertube Junction", ...part("hypertubeJunction", "pipes") },
   HypertubeTJunction: { name: "Hypertube Branch", ...part("hypertubeJunction", "pipes", { openings: [[1, 0, 0], [-1, 0, 0], [-0.5, 0, 0.87]] }) }, // prettier-ignore
   RailroadTrack: { layer: "other", shape: { is: "rail" } },
-};
+} satisfies Record<string, Partial<Kind>>;
+/** The buildings whose shape this library knows by their own name, by their class without Build_ and _C. */
+export type BuildingType = keyof typeof KNOWN;
 
 // The width and the height of the signs.
 const SIGNS: Record<string, [number, number]> = {
@@ -314,7 +315,7 @@ function slope(h: number, corner?: "in" | "out"): [number, number, number, numbe
 /** Everything about a building, from its class without Build_ and _C. */
 export function kindOf(type: string): Kind {
   const row = DATA[type] ?? {},
-    known = KNOWN[type],
+    known = Object.hasOwn(KNOWN, type) ? (KNOWN as Record<string, Partial<Kind>>)[type] : undefined,
     name = known?.name ?? row.name ?? words(type),
     is = (layer: Layer, shape: Shape, guess = false): Kind => ({ name, layer, shape, ...(guess && { guess }) });
   if (known) return { layer: "other", shape: { is: "box", w: 2, l: 2, h: 2, color: "steel" }, ...known, name };

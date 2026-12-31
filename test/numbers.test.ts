@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withMark, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { withMark, type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { describeBuilding } from "../src/blueprint/describe.js";
 import { RECIPES, burning, piecePower, pieceShards, rateText, ratesOf, recipesOf, shardsFor } from "../src/plan/index.js";
 import { mostSpeed, numbersOf, withSettings } from "../src/plan/numbers.js";
@@ -7,15 +7,22 @@ import { pieceOf } from "../src/plan/items.js";
 import { platesOf } from "../src/plan/plates.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
-const building = (id: string, type: string, more: Partial<Building> = {}): Building => ({ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
-const blueprint = (...buildings: Building[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const building = (id: string, type: string, more: Partial<BuildingData> = {}): BuildingData => ({
+  id,
+  type,
+  position: [0, 0, 0],
+  rotation: [0, 0, 0, 1],
+  scale: [1, 1, 1],
+  ...more,
+});
+const blueprint = (...buildings: BuildingData[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
 const belt = (id: string, from?: string, to?: string, mark = 1) =>
   building(id, "ConveyorBeltMk" + mark, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("ConveyorAny0", from), end("ConveyorAny1", to)] }); // prettier-ignore
-const maker = (id: string, recipe: string, from?: string, to?: string, more: Partial<Building> = {}) =>
-  building(id, "ConstructorMk1", { recipeClass: "Recipe_" + recipe, ends: [end("Input0", from), end("Output0", to)], ...more });
+const maker = (id: string, recipe: string, from?: string, to?: string, more: Partial<BuildingData> = {}) =>
+  building(id, "ConstructorMk1", { recipe: "Recipe_" + recipe, ends: [end("Input0", from), end("Output0", to)], ...more });
 
 /** 15 ingots make 15 rods, and a second machine makes screws of 10 rods. */
-const screws = (rods: Partial<Building> = {}, screws: Partial<Building> = {}) =>
+const screws = (rods: Partial<BuildingData> = {}, screws: Partial<BuildingData> = {}) =>
   blueprint(
     belt("in", undefined, "rod Input0"),
     maker("rod", "IronRod", "in ConveyorAny1", "between ConveyorAny0", rods),
@@ -92,7 +99,7 @@ describe("numbersOf", () => {
 });
 
 describe("generators", () => {
-  const generator = (more: Partial<Building> = {}) =>
+  const generator = (more: Partial<BuildingData> = {}) =>
     blueprint(building("g", "GeneratorCoal", { ends: [end("Input0"), end("FGPipeConnectionFactory", undefined, true)], ...more }));
   it("make power without a known fuel", () => {
     const { power, piece, notes } = numbersOf(generator({ clock: 2 }));
@@ -122,7 +129,7 @@ describe("withSettings", () => {
       c = withSettings(b, new Map([["screw", { clock: 2, somersloops: 1 }], ["rod", { clock: 9, somersloops: 5, recipe: "Recipe_IngotIron" }], ["in", { clock: 2 }]])); // prettier-ignore
     expect(c.buildings.find((o) => o.id === "screw")).toMatchObject({ clock: 2, boost: 2 });
     // A constructor has no such recipe, and the game has no such speed.
-    expect(c.buildings.find((o) => o.id === "rod")).toMatchObject({ clock: 2.5, boost: 2, recipeClass: "Recipe_IronRod" });
+    expect(c.buildings.find((o) => o.id === "rod")).toMatchObject({ clock: 2.5, boost: 2, recipe: "Recipe_IronRod" });
     expect(c.buildings.find((o) => o.id === "in")).toBe(b.buildings[0]);
     expect(b.buildings.every((o) => o.clock === undefined)).toBe(true);
   });
@@ -181,7 +188,7 @@ describe("platesOf", () => {
 });
 
 describe("branches", () => {
-  const split = (more: Partial<Building> = {}) => {
+  const split = (more: Partial<BuildingData> = {}) => {
     const b = blueprint(
       belt("in", undefined, "s Input1"),
       building("s", "ConveyorAttachmentSplitter", {

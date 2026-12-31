@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { Building, Factory, Machine } from "../src/factory/index.js";
+import { Model } from "../src/model/index.js";
+import { RECIPES, burning, extraction } from "../src/plan/index.js";
+import { isMachine } from "../src/plan/recipes.js";
+
+const near = (v: number[]) => v.map((n) => expect.closeTo(n, 6));
+
+describe("Machine", () => {
+  it("knows its recipes, its rates and its power", () => {
+    const m = new Machine("AssemblerMk1", { recipe: "Recipe_IronPlateReinforced", clock: 2, somersloops: 2 });
+    expect(m.name).toBe("Assembler");
+    expect(m.recipes).toContain("Recipe_IronPlateReinforced");
+    expect(m.rates).toEqual({
+      in: [
+        ["Desc_IronPlate", 60],
+        ["Desc_IronScrew", 120],
+      ],
+      out: [["Desc_IronPlateReinforced", 20]],
+    });
+    expect(m.consumption).toBeCloseTo(15 * 2 ** 1.321929 * 4);
+    expect([m.powerShards, m.somersloops, m.somersloopSlots]).toEqual([2, 2, 2]);
+    expect(m.size).toEqual({ width: 9, depth: 16, height: 11 });
+  });
+  it("has the places of its belts and pipes where it stands", () => {
+    const at = (turns: number) => new Machine("OilRefinery", { at: [10, 1, 20], turns, recipe: "Recipe_Plastic" }).ports,
+      [oil, turned] = [at(0), at(2)].map((ports) => ports.find((p) => p.pipe && !p.out)!);
+    expect(oil.items).toEqual(["Desc_LiquidOil"]);
+    expect(at(0).find((p) => p.pipe && p.out)!.items).toEqual(["Desc_HeavyOilResidue"]);
+    expect(at(0).find((p) => !p.pipe && !p.out)!.items).toEqual([]);
+    expect(turned.at).toEqual(near([20 - oil.at[0], oil.at[1], 40 - oil.at[2]]));
+    expect(turned.way).toEqual(near([-oil.way[0], 0, -oil.way[2]]));
+  });
+  it("can be a miner, a pump or a generator", () => {
+    const miner = new Machine("MinerMk1", { recipe: extraction("MinerMk1", "Desc_OreIron") });
+    expect(miner.rates.out).toEqual([["Desc_OreIron", 60]]);
+    // It has no choice, thus nobody has to set it.
+    expect(new Machine("WaterPump").rates.out).toEqual([["Desc_Water", 120]]);
+    const coal = new Machine("GeneratorCoal", { recipe: burning("GeneratorCoal", "Desc_Coal"), clock: 2 });
+    expect([coal.production, coal.consumption]).toEqual([150, 0]);
+  });
+  it("can't be wrong", () => {
+    expect(() => new Machine("SmelterMk1", { recipe: "Recipe_Screw" })).toThrow("Smelter has no recipe Screw.");
+    expect(() => new Machine("SmelterMk1", { clock: 3 })).toThrow("from 1% to 250%");
+    expect(() => new Machine("SmelterMk1", { somersloops: 2 })).toThrow("room for 1");
+    expect(() => new Building("SmelterMk1")).toThrow('new Machine("SmelterMk1")');
+    expect(() => new Machine("PowerPoleMk1" as never)).toThrow('new Building("PowerPoleMk1")');
+  });
+  it("has a type for each building with a recipe", () => {
+    for (const type of new Set(Object.values(RECIPES).map((r) => r.machine))) expect(new Machine(type as never).recipes.length, type).toBeGreaterThan(0);
+    expect(isMachine("PowerPoleMk1")).toBe(false);
+  });
+});
+
+describe("Building", () => {
+  it("is plain data to a factory, and a factory gives buildings and machines", () => {
+    const pole = new Building("PowerPoleMk1", { id: "pole" }),
+      data = { id: "smelter", type: "SmelterMk1", position: [8, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] } as const,
+      factory = new Factory({ buildings: [pole, { ...data, position: [8, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }] });
+    expect(factory.buildings[0]).toBe(pole);
+    expect(factory.buildings[1]).toBeInstanceOf(Machine);
+    expect(JSON.parse(JSON.stringify(factory.buildings[1]))).toEqual(data);
+    // Also after a change, and in a part of a larger one.
+    const changed = new Factory().add({ id: "a", factory: factory.withSettings(new Map([["smelter", { recipe: "Recipe_IngotIron" }]])), at: [0, 0, 8] }).flat.buildings[1];
+    expect(changed).toBeInstanceOf(Machine);
+    expect((changed as Machine).rates.out).toEqual([["Desc_IronIngot", 30]]);
+  });
+  it("has an id of its own, and a size from its model", () => {
+    expect(new Building("PowerPoleMk1").id).not.toBe(new Building("PowerPoleMk1").id);
+    expect(new Building("PowerPoleMk1").size.height).toBeCloseTo(7);
+    expect(new Building("PowerPoleMk1", { at: [1, 2, 3] }).tip).toEqual(near([1, 9, 3]));
+    expect(new Building("Ladder", { length: 8 }).size.height).toBeCloseTo(8);
+  });
+  it("draws itself at its place", () => {
+    const model = new Model(undefined as never),
+      group = new Building("StorageContainerMk2", { at: [5, 0, 0], turns: 1 }).draw(model);
+    expect(group.parent).toBe(model.root);
+    expect(group.children[0].position.toArray()).toEqual([5, 0, 0]);
+  });
+});

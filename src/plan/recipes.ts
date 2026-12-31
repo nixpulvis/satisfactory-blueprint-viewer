@@ -73,6 +73,30 @@ export const isFluid = (item: string) => !!DATA.items[item]?.[1];
 export const sinkPoints = (item: string) => (isFluid(item) ? 0 : (DATA.items[item]?.[2] ?? 0));
 /** The power of an AWESOME Sink in MW, while it works. */
 export const SINK_POWER = 30;
+/** The buildings that have a recipe and a clock speed: the machines, the miners and the pumps, and the generators, whose recipe is what they burn. */
+export type MachineType =
+  | "SmelterMk1"
+  | "FoundryMk1"
+  | "ConstructorMk1"
+  | "AssemblerMk1"
+  | "ManufacturerMk1"
+  | "OilRefinery"
+  | "Packager"
+  | "Blender"
+  | "HadronCollider"
+  | "Converter"
+  | "QuantumEncoder"
+  | "MinerMk1"
+  | "MinerMk2"
+  | "MinerMk3"
+  | "WaterPump"
+  | "OilPump"
+  | "FrackingSmasher"
+  | "FrackingExtractor"
+  | "GeneratorBiomass_Automated"
+  | "GeneratorCoal"
+  | "GeneratorFuel"
+  | "GeneratorNuclear";
 /** If a type of building has recipes. */
 export const isMachine = (type: string) => Object.hasOwn(DATA.machines, type);
 /** If a type of building makes power from a fuel. */

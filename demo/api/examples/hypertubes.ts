@@ -1,19 +1,14 @@
+import { Building } from "satisfactory-engine/factory";
 import {
-  elevatorShaft,
-  elevatorStop,
   hypertube,
-  hypertubeEntrance,
   hypertubeJunction,
   hypertubeRegulator,
-  ladder,
   type Model,
   type Vec3,
 } from "satisfactory-engine/model";
 
 export default function (model: Model) {
   const { root } = model;
-  hypertubeEntrance(root, { at: [0, 2, 0] });
-  model.label("hypertubeEntrance", [0, 3.4, -1]);
   // prettier-ignore
   const way: Vec3[] = [[0, 2, 0.7], [0, 2, 18], [0, 14, 30], [22, 14, 30]];
   hypertube(root, { points: way });
@@ -32,10 +27,14 @@ export default function (model: Model) {
   });
   model.label("hypertubeJunction", [24, 15.2, 30]);
 
-  elevatorShaft(root, { at: [22, 0, 6], height: 16 });
-  model.label("elevatorShaft", [22, 16, 6]);
-  elevatorStop(root, { at: [22, 8, 6] });
-  model.label("elevatorStop", [26, 10, 6]);
-  ladder(root, { at: [12, 0, 6], height: 8 });
-  model.label("ladder", [12, 8, 6]);
+  const buildings = [
+    new Building("PipeHyperStart", { at: [0, 2, 0] }),
+    new Building("Elevator", { at: [22, 0, 6], length: 16 }),
+    new Building("ElevatorFloorStop", { at: [22, 8, 6] }),
+    new Building("Ladder", { at: [12, 0, 6], length: 8 }),
+  ];
+  for (const building of buildings) {
+    building.draw(model);
+    model.label(building.name, building.tip);
+  }
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type Building, type End } from "../src/blueprint/index.js";
+import { type BuildingData, type End } from "../src/blueprint/index.js";
 import { idleBelts } from "../src/blueprint/idle.js";
 
-const building = (id: string, type: string, ends: End[], recipeClass?: string): Building => ({
-  ...{ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ends, recipeClass },
+const building = (id: string, type: string, ends: End[], recipe?: string): BuildingData => ({
+  ...{ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ends, recipe },
 });
 const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
 const belt = (id: string, from?: [string, string], to?: [string, string]) => building(id, "ConveyorBeltMk1", [end("ConveyorAny0", from), end("ConveyorAny1", to)]);

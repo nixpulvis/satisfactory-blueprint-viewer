@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { connectorsOf, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { connectorsOf } from "../src/blueprint/connectors.js";
+import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import type { Vec3 } from "../src/model/index.js";
 import { Stack } from "../src/plan/index.js";
 import { flowsOf, lanesOf } from "../src/plan/lanes.js";
@@ -13,7 +14,14 @@ const NAMES = Object.fromEntries(connectorsOf("PipelineJunction_Cross").map((c) 
   joint = (to: Record<string, [string, string]>): End[] =>
     Object.values(NAMES).map((name) => ({ name, pipe: true, to: Object.entries(to).find(([way]) => NAMES[way] === name)?.[1] }));
 
-const building = (id: string, type: string, position: Vec3, more: Partial<Building> = {}): Building => ({ id, type, position, rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more }),
+const building = (id: string, type: string, position: Vec3, more: Partial<BuildingData> = {}): BuildingData => ({
+    id,
+    type,
+    position,
+    rotation: [0, 0, 0, 1],
+    scale: [1, 1, 1],
+    ...more,
+  }),
   pipe = (id: string, from: Vec3, way: Vec3, [a, b]: [End["to"]?, End["to"]?]) =>
     building(id, "Pipeline", from, {
       path: [[0, 0, 0], way],
@@ -21,7 +29,7 @@ const building = (id: string, type: string, position: Vec3, more: Partial<Buildi
     });
 
 /** A refinery at the back of 24 m x 24 m, with its water pipe along z: from the junction j1, where the pipe comes in at the side, to j2. */
-const refinery = (...more: Building[]): Blueprint => ({
+const refinery = (...more: BuildingData[]): Blueprint => ({
   name: "Test",
   description: "",
   designer: [3, 3, 3],
@@ -29,7 +37,7 @@ const refinery = (...more: Building[]): Blueprint => ({
   gameBuild: 0,
   buildings: [
     ...[-8, 0, 8].flatMap((x) => [-8, 0, 8].map((z) => building(`f${x} ${z}`, "Foundation_8x1_01", [x, 0.5, z]))),
-    building("r", "OilRefinery", [6, 1, 0], { recipeClass: "Recipe_Alternate_PureIronIngot", ends: [{ name: "PipeInputFactory", pipe: true, to: ["p3", "PipelineConnection1"] }] }),
+    building("r", "OilRefinery", [6, 1, 0], { recipe: "Recipe_Alternate_PureIronIngot", ends: [{ name: "PipeInputFactory", pipe: true, to: ["p3", "PipelineConnection1"] }] }),
     building("j1", "PipelineJunction_Cross", [-10, 2.75, -8], { ends: joint({ "-x": ["p1", "PipelineConnection1"], "+z": ["p2", "PipelineConnection0"] }) }),
     building("j2", "PipelineJunction_Cross", [-10, 2.75, 4], { ends: joint({ "-z": ["p2", "PipelineConnection1"], "+x": ["p3", "PipelineConnection0"] }) }),
     ...more,

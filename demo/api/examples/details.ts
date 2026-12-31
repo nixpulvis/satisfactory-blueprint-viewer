@@ -1,18 +1,15 @@
+import { Building } from "satisfactory-engine/factory";
 import {
   MATERIALS,
   arrow,
   box,
-  fan,
-  floodlight,
   floorHole,
   liftHead,
   pillarSupport,
-  pipelineJunction,
   railing,
   ring,
   ruler,
   sign,
-  streetLight,
   type Model,
 } from "satisfactory-engine/model";
 
@@ -26,12 +23,16 @@ export default function (model: Model) {
     material: MATERIALS.slab,
     edges: true,
   });
-  streetLight(root, { at: [-4, 0, 0], direction: 1 });
-  label("streetLight", -4, 10, 5);
-  floodlight(root, { at: [6, 9, 0] });
-  label("floodlight", 6, 9.5, 2);
-  fan(root, { at: [14, 2, 0] });
-  label("fan", 14, 4);
+  const buildings = [
+    new Building("StreetLight", { at: [-4, 0, 0] }),
+    new Building("FloodlightWall", { at: [6, 9, 0], turns: -1 }),
+    new Building("LargeFan", { at: [14, 2, 0], turns: -1 }),
+    new Building("PipelineJunction_Cross", { at: [35, 1, 10] }),
+  ];
+  for (const building of buildings) {
+    building.draw(model);
+    model.label(building.name, building.tip);
+  }
   sign(root, { at: [22, 3, 0], width: 6, height: 3, text: "Iron Rods", facing: "z" });
   label("sign", 22, 4.6);
   pillarSupport(root, {
@@ -55,8 +56,6 @@ export default function (model: Model) {
   label("floorHole", 14, 0, 10);
   liftHead(root, { at: [27, 1, 10], way: [0, 1], end: "bottom" });
   label("liftHead", 27, 2, 10);
-  pipelineJunction(root, { at: [35, 1, 10] });
-  label("pipelineJunction", 35, 2, 10);
   railing(root, { from: [42, 0, 10], to: [52, 0, 10] });
   label("railing", 47, 1.2, 10);
 }

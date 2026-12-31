@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { MATERIALS, type Vec3 } from "../model/index.js";
 import { kindOf, type Kind } from "./catalog.js";
-import type { Building } from "./read.js";
+import type { BuildingData } from "./read.js";
 
 /**
  * The places where a wire can join each type of building, as the building sees them, in meters.
@@ -75,11 +75,11 @@ export interface Wiring {
   /** The places on each building where a wire can join it, by the id of the building. */
   joints: Map<string, THREE.Vector3[]>;
   /** The two ends of each wire. An end on a building is the same object as its place in `joints`, so both move together. */
-  ends: Map<Building, [THREE.Vector3, THREE.Vector3]>;
+  ends: Map<BuildingData, [THREE.Vector3, THREE.Vector3]>;
 }
 
 /** Find where each wire joins its two buildings. placed has the place of each building. */
-export function wiring(buildings: Building[], placed: Map<string, THREE.Matrix4>): Wiring {
+export function wiring(buildings: BuildingData[], placed: Map<string, THREE.Matrix4>): Wiring {
   const joints: Wiring["joints"] = new Map(),
     ends: Wiring["ends"] = new Map(),
     typeOf = new Map(buildings.map((b) => [b.id, b.type])),

@@ -1,9 +1,10 @@
-import type { Factory } from "satisfactory-engine/factory";
+import { Machine, type Factory } from "satisfactory-engine/factory";
 import { MATERIALS, beam, type Model, type Vec3 } from "satisfactory-engine/model";
-import { canSet, itemName } from "satisfactory-engine/plan";
+import { itemName } from "satisfactory-engine/plan";
 
 export default function (model: Model, factory: Factory) {
-  factory.with({ buildings: factory.buildings.filter(canSet) }).draw(model); // only the machines
+  const machines = factory.buildings.filter((b) => b instanceof Machine);
+  factory.with({ buildings: machines }).draw(model);
   const above = (id: string): Vec3 => {
     const [x, y, z] = factory.buildings.find((b) => b.id === id)!.position;
     return [x, y + 13, z];

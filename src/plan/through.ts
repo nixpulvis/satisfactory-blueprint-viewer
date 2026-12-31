@@ -1,7 +1,7 @@
 // Where a pipe can go straight on to the next row or to the next floor inside a blueprint, so that the copies need no pipe outside.
 import { kindOf } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
-import type { Blueprint, Building } from "../blueprint/read.js";
+import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { joints, keyOf } from "./joined.js";
 import { lanesOf } from "./lanes.js";
@@ -27,8 +27,8 @@ const PIPE = 0.7,
   STEP = 0.5,
   NEAR = 0.05;
 
-const isJoint = ({ type }: Building) => type.startsWith("PipelineJunction"),
-  isPipe = ({ type }: Building) => /^Pipeline(MK2)?(_NoIndicator)?$/.test(type),
+const isJoint = ({ type }: BuildingData) => type.startsWith("PipelineJunction"),
+  isPipe = ({ type }: BuildingData) => /^Pipeline(MK2)?(_NoIndicator)?$/.test(type),
   hit = (a: Box, b: Box) => a.min.every((v, i) => v < b.max[i] - NEAR && a.max[i] > b.min[i] + NEAR),
   /** The space around a straight line. */
   around = (a: Vec3, b: Vec3, side: number, [down, up] = [side, side]): Box => ({
@@ -37,7 +37,7 @@ const isJoint = ({ type }: Building) => type.startsWith("PipelineJunction"),
   });
 
 /** The space that a building takes. A belt has room for its items. */
-function boxesOf(b: Building): Box[] {
+function boxesOf(b: BuildingData): Box[] {
   const s = kindOf(b.type).shape,
     at = b.position;
   if (s.is === "wire") return [];
@@ -79,7 +79,7 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
 
   for (const port of ports) {
     if (!port.pipe) continue;
-    const net = new Set<Building>(),
+    const net = new Set<BuildingData>(),
       visit = (id: string) => {
         const b = byId.get(id);
         if (!b || net.has(b) || !(isJoint(b) || isPipe(b))) return;
@@ -89,7 +89,7 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
     visit(port.end[0]);
     const left = port.at[0] < (min[0] + max[0]) / 2,
       others = more.filter((m) => m.port !== port && m.port.at[0] < (min[0] + max[0]) / 2 === left).map((m) => m.box),
-      isFree = (box: Box, but: (b: Building) => boolean) => ![...boxes.filter(({ b }) => !but(b)).map((q) => q.box), ...others].some((q) => hit(box, q)),
+      isFree = (box: Box, but: (b: BuildingData) => boolean) => ![...boxes.filter(({ b }) => !but(b)).map((q) => q.box), ...others].some((q) => hit(box, q)),
       ways: Through = {},
       /** The free arms of the junctions that go in a direction along z. */
       arms = (way: number) =>
@@ -138,4 +138,4 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
 }
 
 const far = (a: Vec3, b: Vec3) => Math.hypot(...a.map((v, i) => v - b[i])),
-  connectorsAt = (b: Building) => (isPipe(b) ? ["PipelineConnection0", "PipelineConnection1"] : connectorsOf(b.type).map((c) => c.name));
+  connectorsAt = (b: BuildingData) => (isPipe(b) ? ["PipelineConnection0", "PipelineConnection1"] : connectorsOf(b.type).map((c) => c.name));

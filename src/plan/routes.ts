@@ -1,5 +1,5 @@
 // Which machine brings items to which. It follows the same ends as the flows, thus it agrees with what moves on the belts of the model.
-import type { Blueprint, Building } from "../blueprint/read.js";
+import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import { pieceOf } from "./items.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
 import type { Piece } from "./piece.js";
@@ -20,12 +20,12 @@ export function routesOf(blueprint: Blueprint, { ports, net }: Pick<Piece, "port
     joined = joints(blueprint.buildings),
     leaving = new Set(ports.filter((p) => p.out).map((p) => keyOf(...p.end))),
     routes = new Map<string, Route>(),
-    recipe = (b: Building) => (isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined),
-    takes = (b: Building, item: string) => (isSink(b) ? sinkPoints(item) > 0 : !!recipe(b)?.in.some(([i]) => i === item));
+    recipe = (b: BuildingData) => (isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined),
+    takes = (b: BuildingData, item: string) => (isSink(b) ? sinkPoints(item) > 0 : !!recipe(b)?.in.some(([i]) => i === item));
 
   /** All that gets what comes in at an end. Undefined is the outside. */
-  function reached(id: string, end: string): Set<Building | undefined> {
-    const found = new Set<Building | undefined>(),
+  function reached(id: string, end: string): Set<BuildingData | undefined> {
+    const found = new Set<BuildingData | undefined>(),
       seen = new Set<string>(),
       follow = (id: string, end: string) => {
         const b = byId.get(id);
@@ -44,7 +44,7 @@ export function routesOf(blueprint: Blueprint, { ports, net }: Pick<Piece, "port
     follow(id, end);
     return found;
   }
-  function add(from: Building | undefined, item: string, to: Iterable<Building | undefined>) {
+  function add(from: BuildingData | undefined, item: string, to: Iterable<BuildingData | undefined>) {
     for (const b of to) {
       if (b === from || !(b ? takes(b, item) : net[item] > 0)) continue;
       routes.set([from?.id, b?.id, item].join("\n"), { ...(from && { from: from.id }), ...(b && { to: b.id }), item });

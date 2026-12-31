@@ -1,4 +1,4 @@
-import type { Building } from "./read.js";
+import type { BuildingData } from "./read.js";
 import texts from "./data/descriptions.json" with { type: "json" };
 
 interface Text {
@@ -12,4 +12,4 @@ interface Text {
 const TEXTS: Record<string, Text> = texts;
 
 /** What the game says about a building. A mod can use the name of a building of the game for something else. */
-export const textOf = (b: Pick<Building, "type" | "mod">): Text | undefined => (!b.mod && Object.hasOwn(TEXTS, b.type) ? TEXTS[b.type] : undefined);
+export const textOf = (b: Pick<BuildingData, "type" | "mod">): Text | undefined => (!b.mod && Object.hasOwn(TEXTS, b.type) ? TEXTS[b.type] : undefined);

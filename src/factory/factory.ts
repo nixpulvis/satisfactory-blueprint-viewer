@@ -5,7 +5,7 @@ import { connectorsOf } from "../blueprint/connectors.js";
 import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "../blueprint/copy.js";
 import { countBuildings, countRecipes, drawBlueprint, type Drawn } from "../blueprint/draw.js";
 import { upgraded } from "../blueprint/marks.js";
-import { BlueprintError, placed, readBlueprint, type Blueprint, type Building, type Quat } from "../blueprint/read.js";
+import { BlueprintError, placed, readBlueprint, type Blueprint, type BuildingData, type Quat } from "../blueprint/read.js";
 import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
@@ -15,6 +15,7 @@ import { outlineOf } from "../plan/piece.js";
 import { isFluid } from "../plan/recipes.js";
 import { turnLanes } from "../plan/turned.js";
 import { Analysis } from "./analysis.js";
+import { Building } from "./building.js";
 import { Network, POWER, type NetworkNode } from "./network.js";
 
 /** The sizes of the Blueprint Designers in foundations of 8 m: along x, along z, and up. */
@@ -45,7 +46,8 @@ export interface FactoryOptions {
   color?: string;
   /** The number of the icon in the game. */
   icon?: number;
-  buildings?: readonly Building[];
+  /** Buildings and machines, or their plain data. */
+  buildings?: readonly BuildingData[];
   parts?: readonly FactoryPart[];
   /** The designer that its blueprint is from. A new factory has none. */
   designer?: Vec3;
@@ -75,7 +77,7 @@ export class FitError extends BlueprintError {
 const sizeOf = (designer: DesignerName | Vec3): Vec3 => (typeof designer === "string" ? DESIGNERS[designer] : designer);
 
 /** A building with other ids, in a part that stands somewhere else. What is relative to the building stays. */
-function moved(b: Building, { id, at = [0, 0, 0], turns = 0 }: Omit<FactoryPart, "factory">): Building {
+function moved(b: BuildingData, { id, at = [0, 0, 0], turns = 0 }: Omit<FactoryPart, "factory">): BuildingData {
   const inside = (other: string) => `${id}/${other}`,
     [s, c] = [Math.sin((turns * Math.PI) / 4), Math.cos((turns * Math.PI) / 4)],
     place = (p: Vec3) => placed({ position: at, rotation: [0, s, 0, c] }, p),
@@ -88,14 +90,14 @@ function moved(b: Building, { id, at = [0, 0, 0], turns = 0 }: Omit<FactoryPart,
     rotation: [c * x + s * z, c * y + s * w, c * z - s * x, c * w - s * y] satisfies Quat,
     ...(b.line && { line: b.line.map(place) as [Vec3, Vec3] }),
     ...(b.wire && { wire: b.wire.map(inside) as [string, string] }),
-    ...(b.holes && { holes: b.holes.map((hole) => hole && inside(hole)) as Building["holes"] }),
+    ...(b.holes && { holes: b.holes.map((hole) => hole && inside(hole)) as BuildingData["holes"] }),
     ...(b.stops && { stops: b.stops.map((stop) => ({ ...stop, id: inside(stop.id) })) }),
     ...(b.ends && { ends: b.ends.map((e) => (e.to ? { ...e, to: [inside(e.to[0]), e.to[1]] as Place } : e)) }),
   };
 }
 
 /** The buildings, with the open belts and pipes of different parts joined where they meet. partOf tells the part of a building. */
-function joinParts(buildings: Building[], partOf: (id: string) => string | undefined): Building[] {
+function joinParts(buildings: BuildingData[], partOf: (id: string) => string | undefined): BuildingData[] {
   const joined = joints(buildings),
     open = buildings
       .flatMap((b) =>
@@ -163,7 +165,7 @@ export class Factory {
     this.description = description;
     this.color = color;
     this.icon = icon;
-    this.buildings = buildings;
+    this.buildings = buildings.map(Building.from);
     this.parts = parts;
     this.designer = designer;
     if (new Set(parts.map((p) => p.id)).size < parts.length) throw new Error("Two parts of the factory have the same id.");
@@ -177,7 +179,7 @@ export class Factory {
 
   /** The same factory with something else in it, such as other buildings. */
   with(changes: FactoryOptions): Factory {
-    return new Factory({ ...this.options, ...changes });
+    return new Factory({ ...this.options, buildings: this.buildings, ...changes });
   }
   /** The factory with one more part. */
   add(part: FactoryPart): Factory {
@@ -318,8 +320,9 @@ export class Factory {
   }
 
   /** Draw it in a model, with a group for each layer. The result finds the building that a person points at. */
-  draw(model: Model): Drawn {
-    return drawBlueprint(model, this.toBlueprint());
+  draw(model: Model): Drawn<Building> {
+    // What it finds is what it got, and those are the buildings of this factory.
+    return drawBlueprint(model, this.toBlueprint()) as Drawn<Building>;
   }
   /** Draw it as one of many copies, such as in a row. If it has an upper floor, the viewer can move that away from the lower one. */
   drawCopy(model: Model, { group = model.root, ...options }: CopyOptions = {}): DrawnCopy {

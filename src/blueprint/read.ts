@@ -10,7 +10,7 @@ import { asPoint, entry, listOf, namesOf, numberOf, pathOf, pointOf, valueOf, ty
 export type Quat = [x: number, y: number, z: number, w: number];
 
 /** One building of a blueprint. The sizes are in meters, y is up, and the ground is x and z. */
-export interface Building {
+export interface BuildingData {
   id: string;
   /** The class of the building without Build_ and _C, such as ConstructorMk1. */
   type: string;
@@ -43,9 +43,8 @@ export interface Building {
   line?: [Vec3, Vec3];
   /** The paint that the player chose, such as Concrete or Slot0. Slot0 is the usual orange of the game. */
   paint?: string;
+  /** The class of the recipe without _C, such as Recipe_IronPlate. It is the key in RECIPES. */
   recipe?: string;
-  /** The class of the recipe without _C, such as Recipe_IronPlate. */
-  recipeClass?: string;
   /** The clock speed: 1 is 100%. */
   clock?: number;
   /** How much more it makes with Somersloops: 2 is the double. */
@@ -107,7 +106,7 @@ export interface Blueprint {
   designer: Vec3;
   /** What it costs to build: the name of each item and how many. */
   cost: [item: string, count: number][];
-  buildings: Building[];
+  buildings: BuildingData[];
   /** The build number of the game that saved it. */
   gameBuild: number;
 }
@@ -172,7 +171,7 @@ const isBuilding = (o: SaveEntity | SaveComponent): o is SaveEntity => isEntity(
 const owner = (path: string) => path.slice(0, path.lastIndexOf("."));
 
 /** The place of a point of a building, such as a connector, in the blueprint. */
-export const placed = ({ position, rotation }: Pick<Building, "position" | "rotation">, p: Vec3): Vec3 =>
+export const placed = ({ position, rotation }: Pick<BuildingData, "position" | "rotation">, p: Vec3): Vec3 =>
   new Vector3(...p)
     .applyQuaternion(new Quaternion(...rotation))
     .add(new Vector3(...position))
@@ -199,9 +198,9 @@ const stopsOf = (o: SaveEntity): ElevatorStop[] =>
   });
 
 /** One building of the file. */
-export function building(o: SaveEntity): Building {
+export function building(o: SaveEntity): BuildingData {
   const { translation, rotation, scale3d } = o.transform,
-    b: Building = {
+    b: BuildingData = {
       id: o.instanceName,
       type: className(o.typePath).replace(/^Build_/, ""),
       classPath: o.typePath,
@@ -244,10 +243,7 @@ export function building(o: SaveEntity): Building {
   const paint = pathOf(valueOf(o, "mCustomizationData"), "SwatchDesc");
   if (paint) b.paint = className(paint).replace(/^SwatchDesc_/, "");
   const recipe = pathOf(o, "mCurrentRecipe");
-  if (recipe) {
-    b.recipeClass = className(recipe);
-    b.recipe = nameOf(b.recipeClass);
-  }
+  if (recipe) b.recipe = className(recipe);
   const clock = numberOf(o, "mCurrentPotential") ?? numberOf(o, "mPendingPotential");
   if (clock !== undefined) b.clock = clock;
   const boost = numberOf(o, "mCurrentProductionBoost") ?? numberOf(o, "mPendingProductionBoost");
@@ -261,7 +257,7 @@ export function building(o: SaveEntity): Building {
 }
 
 /** Give each building its ends, and forget the floor holes that are not in the file. The game saves an end as an object of its own, with the name of what it joins. */
-function addEnds(buildings: Building[], objects: (SaveEntity | SaveComponent)[]) {
+function addEnds(buildings: BuildingData[], objects: (SaveEntity | SaveComponent)[]) {
   const byId = new Map(buildings.map((b) => [b.id, b]));
   for (const o of objects) {
     if (isEntity(o)) continue;
@@ -279,7 +275,7 @@ function addEnds(buildings: Building[], objects: (SaveEntity | SaveComponent)[])
     });
   }
   // The same goes for a floor hole.
-  for (const b of buildings) if (b.holes) b.holes = b.holes.map((id) => (id && byId.has(id) ? id : undefined)) as Building["holes"];
+  for (const b of buildings) if (b.holes) b.holes = b.holes.map((id) => (id && byId.has(id) ? id : undefined)) as BuildingData["holes"];
   for (const b of buildings) if (b.stops) b.stops = b.stops.filter(({ id }) => byId.has(id));
   return buildings;
 }

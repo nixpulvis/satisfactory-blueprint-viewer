@@ -1,22 +1,10 @@
-import {
-  machine,
-  merge,
-  repeat,
-  turned,
-  type Model,
-  type Vec3,
-} from "satisfactory-engine/model";
+import { Machine } from "satisfactory-engine/factory";
+import { merge, repeat, type Model, type Vec3 } from "satisfactory-engine/model";
 
 export default function (model: Model, { count }: { count: number }) {
-  const shape = turned(model.root); // the first one
-  machine(shape, {
-    kind: "constructor",
-    at: [0, 0, 0],
-    width: 8,
-    length: 10,
-    height: 8.5,
-  });
-  const before = shape.children.length;
+  const shape = new Machine("ConstructorMk1").draw(model); // the first one
+  let before = 0;
+  shape.traverse(() => before++);
   merge(shape); // one part for each material
 
   const side = Math.ceil(Math.sqrt(count)),

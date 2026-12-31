@@ -1,6 +1,6 @@
 // Turns a blueprint into a piece of a plan: what goes in, what comes out, and where. It works with any blueprint, because it
 // only follows the belts and the pipes and reads the recipes of the machines.
-import type { Blueprint, Building, End } from "../blueprint/read.js";
+import type { Blueprint, BuildingData, End } from "../blueprint/read.js";
 import { kindOf } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
 import { markOf } from "../blueprint/marks.js";
@@ -73,13 +73,13 @@ export interface Piece {
 const isLine = (e: End) => /^(ConveyorAny|PipelineConnection)/.test(e.name);
 
 /** The place of the free end of a belt, a lift or a pipe. */
-export function endAt(b: Building, e: End): Vec3 {
+export function endAt(b: BuildingData, e: End): Vec3 {
   const last = e.name.endsWith("1"),
     p: Vec3 = b.path ? b.path.at(last ? -1 : 0)! : b.top && last ? b.top : [0, 0, 0];
   return place(p, b);
 }
 /** A point of a building, in the blueprint. */
-export function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: Building): Vec3 {
+export function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: BuildingData): Vec3 {
   // The usual formula for a turn with a quaternion.
   const t = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
   return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]].map((v, i) => v + position[i]) as Vec3;
@@ -91,7 +91,7 @@ const SLAB = 1,
   TILE = 8;
 
 /** The corners of a building on the ground, or the points of a belt or a pipe. A lane ends at the side of its blueprint, so its width does not count. */
-export function outlineOf(b: Building): Vec3[] {
+export function outlineOf(b: BuildingData): Vec3[] {
   const s = kindOf(b.type).shape;
   if (s.is === "wire") return [];
   if (b.path) return b.path.map((p) => place(p, b));
@@ -150,7 +150,7 @@ export function readPiece(blueprint: Blueprint): Piece {
     { min, max, tight, slab } = boundsOf(blueprint),
     joined = joints(buildings),
     /** The place of the free arm of a junction, if it is at the side of the blueprint. The other free arms lead nowhere. */
-    armAt = (b: Building, e: End) => {
+    armAt = (b: BuildingData, e: End) => {
       const arm = connectorsOf(b.type).find((c) => c.name === e.name),
         at = arm && !joined.has(keyOf(b.id, e.name)) ? place(arm.at, b) : undefined;
       return at && [0, 2].some((i) => Math.min(Math.abs(at[i] - min[i]), Math.abs(at[i] - max[i])) < 0.05) ? at : undefined;
@@ -211,16 +211,16 @@ export function readPiece(blueprint: Blueprint): Piece {
     }
 
   // Follow the belts from an end to all machines and sinks behind it. For a pipe, both directions are possible.
-  const reach = (from: Building, out: boolean, pipe: boolean) => {
+  const reach = (from: BuildingData, out: boolean, pipe: boolean) => {
     const seen = new Set<string>(),
-      machines = new Set<Building>(),
-      visit = (b: Building) => {
+      machines = new Set<BuildingData>(),
+      visit = (b: BuildingData) => {
         if (seen.has(b.id)) return;
         seen.add(b.id);
         // An input goes with the belts, and an output goes against them.
         for (const e of b.ends ?? []) if (e.pipe === pipe && e.to && (pipe || isOut(b, e) !== out)) enter(byId.get(e.to[0])!, e.to[1]);
       },
-      enter = (b: Building, end: string) => {
+      enter = (b: BuildingData, end: string) => {
         if (isSink(b)) return void machines.add(b);
         if (!isWorker(b)) return visit(b);
         // A pipe can join the input of one machine and the output of another one.
@@ -230,20 +230,20 @@ export function readPiece(blueprint: Blueprint): Piece {
     return machines;
   };
   /** If the belts that end here also serve machines on their way: an input that goes on behind its machines, or an output that starts before them. */
-  const passesOn = (from: Building, out: boolean) => {
+  const passesOn = (from: BuildingData, out: boolean) => {
     const lane = new Set([from]);
     // From the end back along the lane, and from there the other way to the machines.
     for (const b of lane) for (const e of b.ends ?? []) if (!e.pipe && e.to && isOut(b, e) !== out && !isWorker(byId.get(e.to[0])!)) lane.add(byId.get(e.to[0])!);
     return [...lane].some((b) => reach(b, !out, false).size > 0);
   };
-  const feeds = (from: Building, e: End, to: Building, pipe: boolean) => {
+  const feeds = (from: BuildingData, e: End, to: BuildingData, pipe: boolean) => {
     const [id, end] = e.to!,
       next = byId.get(id)!;
     return isWorker(next) ? next === to && !isOutAt(next, end) : reach(next, false, pipe).has(to);
   };
   // An item that the blueprint makes and also needs, but with no belt or pipe between the two. The person has to bring it back.
   const around = new Set<string>(),
-    makers = new Map<string, Building[]>();
+    makers = new Map<string, BuildingData[]>();
   for (const b of buildings) for (const [i] of RECIPES[isWorker(b) ? (recipeOf(b) ?? "") : ""]?.out ?? []) makers.set(i, [...(makers.get(i) ?? []), b]);
   for (const b of buildings)
     for (const [i] of RECIPES[isWorker(b) ? (recipeOf(b) ?? "") : ""]?.in ?? []) {
@@ -257,7 +257,7 @@ export function readPiece(blueprint: Blueprint): Piece {
     last = names.pop();
   if (names.length) notes.push(`It makes ${names.join(", ")} and ${last}, and also needs them. The numbers are right if you bring those back to its inputs.`);
   else if (last) notes.push(`It makes ${last} and also needs it. The numbers are right if you bring that back to its input.`);
-  const carries = (machines: Iterable<Building>, out: boolean, pipe: boolean) => {
+  const carries = (machines: Iterable<BuildingData>, out: boolean, pipe: boolean) => {
     const items = new Set<string>();
     for (const m of machines)
       for (const [i] of RECIPES[recipeOf(m) ?? ""]?.[out ? "out" : "in"] ?? []) if (isFluid(i) === pipe && (around.has(i) || (out ? net[i] > 0 : net[i] < 0))) items.add(i);
@@ -265,9 +265,9 @@ export function readPiece(blueprint: Blueprint): Piece {
   };
   const ports: Port[] = [],
     /** The free ends of the pipes, and what can go in or out there. */
-    pipes: { b: Building; e: End; at: Vec3; out: boolean; items: string[]; most: number }[] = [],
+    pipes: { b: BuildingData; e: End; at: Vec3; out: boolean; items: string[]; most: number }[] = [],
     ids = new Map<string, number>(),
-    add = (b: Building, e: End, p: Omit<Port, "id" | "end">) => {
+    add = (b: BuildingData, e: End, p: Omit<Port, "id" | "end">) => {
       // The ids of the game change when a person saves the blueprint again, thus use the type and the place.
       const base = [p.out ? "out" : "in", b.type, ...p.at.map((v) => Math.round(v * 2) / 2)].join(" "),
         n = ids.get(base) ?? 0;
@@ -319,14 +319,14 @@ export function readPiece(blueprint: Blueprint): Piece {
     }
 
   // A pipe can end in a junction whose free arm is at the side of the blueprint. Of more than one, the port is the one at the end of the line, which joins the fewest pipes.
-  const pipesAt = (b: Building) => (b.ends ?? []).filter((e) => joined.has(keyOf(b.id, e.name))).length,
+  const pipesAt = (b: BuildingData) => (b.ends ?? []).filter((e) => joined.has(keyOf(b.id, e.name))).length,
     arms = buildings
       .filter((b) => b.type.startsWith("PipelineJunction"))
       .sort((p, q) => pipesAt(p) - pipesAt(q))
-      .flatMap((b) => (b.ends ?? []).flatMap((e) => ({ b, e, at: armAt(b, e) }) as { b: Building; e: End; at?: Vec3 }))
-      .filter((a): a is { b: Building; e: End; at: Vec3 } => !!a.at);
+      .flatMap((b) => (b.ends ?? []).flatMap((e) => ({ b, e, at: armAt(b, e) }) as { b: BuildingData; e: End; at?: Vec3 }))
+      .filter((a): a is { b: BuildingData; e: End; at: Vec3 } => !!a.at);
   /** All pipes that are joined to this one, not through a machine. */
-  const network = (from: Building) => {
+  const network = (from: BuildingData) => {
     const all = new Set([from]);
     for (const b of all) for (const e of b.ends ?? []) if (e.pipe && e.to && !isWorker(byId.get(e.to[0])!)) all.add(byId.get(e.to[0])!);
     return all;
@@ -335,7 +335,7 @@ export function readPiece(blueprint: Blueprint): Piece {
    * A pipe can go straight through the blueprint, thus it is open at both sides. It is one port, as a belt is: an input is at the side where the
    * belts come in, and an output is at the other side.
    */
-  const portSide = <E extends { b: Building; at: Vec3 }>(one: E, out: boolean): E | (typeof arms)[number] => {
+  const portSide = <E extends { b: BuildingData; at: Vec3 }>(one: E, out: boolean): E | (typeof arms)[number] => {
     const all = network(one.b),
       open = [...pipes, ...arms];
     for (const k of [0, 2]) {

@@ -1,7 +1,7 @@
 // The results for one factory. Each part is worked out when somebody asks for it the first time, and then it stays.
 import { describeBuilding, type About } from "../blueprint/describe.js";
 import { idleBelts } from "../blueprint/idle.js";
-import type { Building } from "../blueprint/read.js";
+import type { BuildingData } from "../blueprint/read.js";
 import { clashes, linesIn, type Clash } from "../plan/clashes.js";
 import { pieceOf } from "../plan/items.js";
 import { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "../plan/lanes.js";
@@ -142,7 +142,7 @@ export class Analysis {
   }
 
   /** What the game says about a building, and what it does here. */
-  describe(building: Building): About {
+  describe(building: BuildingData): About {
     return describeBuilding(building, this.blueprint, this.numbers);
   }
 }

@@ -3,13 +3,12 @@ import type { Layer } from "../../src/blueprint/index.js";
 import type { DesignerName, Factory } from "../../src/factory/index.js";
 import type { Floors, Model } from "../../src/model/index.js";
 import { LAYERS } from "../../src/blueprint/index.js";
-import { RECIPES } from "../../src/plan/index.js";
+import { RECIPES, type MachineType } from "../../src/plan/index.js";
 import belt from "./examples/belt.js";
 import categories from "./examples/categories.js";
 import chain from "./examples/chain.js";
 import clashes from "./examples/clashes.js";
 import compose from "./examples/compose.js";
-import connectors from "./examples/connectors.js";
 import floors from "./examples/floors.js";
 import details from "./examples/details.js";
 import hypertubes from "./examples/hypertubes.js";
@@ -133,15 +132,26 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
     examples: [
       plain({ id: "shapes", az: FRONT, title: "Basic shapes", text: "All other parts are made of these. Sizes are in meters, and y is up.", draw: shapes }),
       plain({ id: "materials", az: FRONT, title: "Colors", text: "The colors of machines, belts, pipes, other parts and mods.", draw: materials }),
-      plain({ id: "machines", az: FRONT, title: "Machines", text: "Each kind of machine has one shape, which takes the size that you give it.", draw: machines }),
-      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "Generators, a miner, a water extractor and the parts that bring power.", draw: power }),
-      plain({
-        id: "storage",
-        az: FRONT,
-        title: "Storage and special buildings",
-        text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.",
-        draw: storage,
+      drawn({
+        id: "machines",
+        title: "Machines",
+        text: "A Machine knows its name, size, recipes, power, and where its belts and pipes join. Make one with its class in the game, and draw it or put it in a Factory.",
+        controls: {
+          type: choice("Machine", "OilRefinery", {
+            SmelterMk1: "Smelter",
+            ConstructorMk1: "Constructor",
+            AssemblerMk1: "Assembler",
+            FoundryMk1: "Foundry",
+            ManufacturerMk1: "Manufacturer",
+            OilRefinery: "Refinery",
+            Blender: "Blender",
+            GeneratorCoal: "Coal-Powered Generator",
+          }),
+        },
+        draw: (model, { type }) => machines(model, { type: type as MachineType }),
       }),
+      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "A power line joins two buildings by their ids. Its ends are where the game has them.", draw: power }),
+      plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
       plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
       plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "model.rider sends a person through the tube.", draw: hypertubes }),
       plain({ id: "details", az: FRONT, title: "Lights, signs and small parts", text: "What else can stand on a floor.", draw: details }),
@@ -180,22 +190,6 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "There is one function for each building of the game. An orange arrow is an input, and a white one is an output. The signs behind them are the settings.",
         controls: { turns: range("Quarter turns", 0, 0, 3) },
         draw: splitters,
-      }),
-      drawn({
-        id: "connectors",
-        title: "Where belts and pipes join",
-        text: "connectorsOf has the place and the direction of each input and output, measured in blueprints from the game.",
-        controls: {
-          type: choice("Building", "ManufacturerMk1", {
-            ManufacturerMk1: "Manufacturer",
-            Blender: "Blender",
-            OilRefinery: "Refinery",
-            AssemblerMk1: "Assembler",
-            GeneratorCoal: "Coal-Powered Generator",
-            ConveyorAttachmentSplitter: "Conveyor Splitter",
-          }),
-        },
-        draw: connectors,
       }),
       drawn({
         id: "speeds",

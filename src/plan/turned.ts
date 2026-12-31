@@ -1,6 +1,6 @@
 // The lane of an input the other way round. A splitter has only one input, thus a row can take its items at its other end only if a person
 // turns the splitters of the lane and builds its belts again in the other direction.
-import { placed, type Blueprint, type Building } from "../blueprint/read.js";
+import { placed, type Blueprint, type BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isLine } from "./joined.js";
 import type { Lane } from "./lanes.js";
@@ -28,7 +28,7 @@ const OTHER: Record<string, string> = {
   Output2: "Output3",
   Output3: "Output2",
 };
-function turned(b: Building): Building {
+function turned(b: BuildingData): BuildingData {
   const [x, y, z, w] = b.rotation;
   // Half a turn about its own height.
   if (!isLine(b)) return { ...b, rotation: [-z, w, x, -y] };

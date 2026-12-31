@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Blueprint, Building, End } from "../src/blueprint/index.js";
+import type { Blueprint, BuildingData, End } from "../src/blueprint/index.js";
 import { routesOf } from "../src/plan/routes.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
-const building = (id: string, type: string, ends: End[], more: Partial<Building> = {}): Building => ({
+const building = (id: string, type: string, ends: End[], more: Partial<BuildingData> = {}): BuildingData => ({
   id,
   type,
   position: [0, 0, 0],
@@ -13,8 +13,8 @@ const building = (id: string, type: string, ends: End[], more: Partial<Building>
   ...more,
 });
 const belt = (id: string, from?: string, to?: string) => building(id, "ConveyorBeltMk1", [end("ConveyorAny0", from), end("ConveyorAny1", to)], { path: [[0, 0, 0], [4, 0, 0]] }); // prettier-ignore
-const maker = (id: string, recipe: string) => building(id, "ConstructorMk1", [end("Input0"), end("Output0")], { recipeClass: "Recipe_" + recipe });
-const blueprint = (...buildings: Building[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const maker = (id: string, recipe: string) => building(id, "ConstructorMk1", [end("Input0"), end("Output0")], { recipe: "Recipe_" + recipe });
+const blueprint = (...buildings: BuildingData[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
 
 describe("routesOf", () => {
   it("follows the items through belts and splitters", () => {
@@ -68,7 +68,7 @@ describe("routesOf", () => {
         building("pump", "WaterPump", [end("FGPipeConnectionFactory", "p PipelineConnection1", true)]),
         pipe("p", "wet PipeInputFactory"),
         building("wet", "OilRefinery", [end("Input0"), end("PipeInputFactory", undefined, true), end("Output0"), end("PipeOutputFactory", undefined, true)], {
-          recipeClass: "Recipe_Alternate_WetConcrete",
+          recipe: "Recipe_Alternate_WetConcrete",
         }),
       );
     expect(routesOf(b)).toContainEqual({ from: "pump", to: "wet", item: "Desc_Water" });

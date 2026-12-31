@@ -4,7 +4,7 @@ import { LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
 import { kindOf } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socketAt, wiring } from "./power.js";
-import { placed, type Blueprint, type Building } from "./read.js";
+import { placed, type Blueprint, type BuildingData } from "./read.js";
 import { liftHead, wire } from "../model/parts.js";
 import * as THREE from "three";
 import { MATERIALS, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
@@ -15,13 +15,13 @@ export interface CopyOptions {
   /** The place of its middle on the ground. */
   at?: Vec3;
   /** How to draw a belt or a lift, and the mark of a pipe. Without it, each has the mark of the file, and a belt has items if the machines use it. */
-  style?(line: Building): BeltStyle;
+  style?(line: BuildingData): BeltStyle;
   /** If the fluid in a pipe goes against its path. The arrows on the pipes show the way. */
-  against?(pipe: Building): boolean;
+  against?(pipe: BuildingData): boolean;
   /** The parts of a pipe, each in the direction of its fluid (pipeRuns of an Analysis). Without them, the pipe has one part, as against says. */
-  runs?(pipe: Building): { path: Vec3[]; moving: boolean }[] | undefined;
+  runs?(pipe: BuildingData): { path: Vec3[]; moving: boolean }[] | undefined;
   /** The name of a building for the legend. The belts and the pipes have theirs from the model. */
-  nameOf?(building: Building): string | undefined;
+  nameOf?(building: BuildingData): string | undefined;
 }
 
 /** The parts of a copy. Without an upper floor, all is in lower. */
@@ -37,7 +37,7 @@ const BELT_TOP = 0.1,
   /** A floor that is this much higher than the lowest one is a floor of its own. */
   APART = 6;
 
-const floorOf = (b: Building) => {
+const floorOf = (b: BuildingData) => {
   const { shape: s } = kindOf(b.type);
   return s.is === "floor" ? s : undefined;
 };
@@ -55,9 +55,9 @@ export function upperFloor({ buildings }: Blueprint): number | undefined {
 }
 
 /** Floors side by side become one slab, so that only the outside has an edge. */
-function slabs(floors: Building[]) {
-  const sets = new Map<string, Building[]>(),
-    list: { b: Building; from: Vec3; to: Vec3 }[] = [];
+function slabs(floors: BuildingData[]) {
+  const sets = new Map<string, BuildingData[]>(),
+    list: { b: BuildingData; from: Vec3; to: Vec3 }[] = [];
   for (const b of floors) {
     const key = [b.type, b.position[1].toFixed(2), b.paint].join();
     sets.set(key, [...(sets.get(key) ?? []), b]);
@@ -66,8 +66,8 @@ function slabs(floors: Building[]) {
     const { w, l, h } = floorOf(set[0])!,
       [x0, , z0] = set[0].position,
       whole = (v: number) => Math.abs(v - Math.round(v)) < 0.01,
-      cells = new Map<string, Building>(),
-      runs: { b: Building; x: number; from: number; to: number; wide: number }[] = [];
+      cells = new Map<string, BuildingData>(),
+      runs: { b: BuildingData; x: number; from: number; to: number; wide: number }[] = [];
     for (const b of set) {
       const [i, k] = [(b.position[0] - x0) / w, (b.position[2] - z0) / l];
       // Only squares on one grid fit together in each direction.
@@ -211,7 +211,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
 }
 
 /** A group with the place and the direction of a building. */
-function place(parent: Group, { position, rotation }: Building, turns = 0) {
+function place(parent: Group, { position, rotation }: BuildingData, turns = 0) {
   const g = new THREE.Group();
   g.position.set(...position);
   g.quaternion.set(...rotation);
@@ -220,9 +220,9 @@ function place(parent: Group, { position, rotation }: Building, turns = 0) {
 }
 
 /** The two heights of a lift, and its last part. At a floor hole, the game has one lift below it and one above. The model draws them as one, from the first of the two. */
-function through(first: Building, byId: Map<string, Building>) {
-  const startOf = (b: Building) => b.holes?.[0],
-    endOf = (b: Building) => b.holes?.[1],
+function through(first: BuildingData, byId: Map<string, BuildingData>) {
+  const startOf = (b: BuildingData) => b.holes?.[0],
+    endOf = (b: BuildingData) => b.holes?.[1],
     lifts = [...byId.values()].filter((b) => b.top && b.holes),
     before = startOf(first) && lifts.some((b) => endOf(b) === startOf(first));
   if (before) return;

@@ -18,7 +18,7 @@ import { LADDER_STEP } from "./catalog.js";
 import icons from "./data/icons.json" with { type: "json" };
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
-import { BlueprintError, building, curve, placed, type Blueprint, type Building, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
+import { BlueprintError, building, curve, placed, type Blueprint, type BuildingData, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
 import { nameOf } from "./names.js";
 import { pathOf } from "./properties.js";
 
@@ -175,15 +175,15 @@ const FLUID_ROOM = 50000, // An inventory has room for 50 m³ of a fluid, and th
   SLOOP_SLOT = 3;
 
 /** What is in the slots for shards and Somersloops. The game takes the clock speed back if a machine does not have them. */
-function boosters({ clock = 1, boost = 1 }: Building, slots: number[]): [item: string, count: number][] {
+function boosters({ clock = 1, boost = 1 }: BuildingData, slots: number[]): [item: string, count: number][] {
   const shards = shardsFor(clock),
     somersloops = Math.round((boost - 1) * (slots[SLOOP_SLOT] ?? 0));
   return slots.map((_, i) => (i < shards ? [SHARD, 1] : i === SLOOP_SLOT && somersloops > 0 ? [SLOOP, somersloops] : ["", 0]));
 }
 
-function inventory(v: Values, b: Building, part: string, slots: number[]) {
+function inventory(v: Values, b: BuildingData, part: string, slots: number[]) {
   const stacks: [item: string, count: number][] = part === "InventoryPotential" ? boosters(b, slots) : slots.map(() => ["", 0]),
-    recipe = b.recipeClass ? RECIPES[b.recipeClass] : undefined,
+    recipe = b.recipe ? RECIPES[b.recipe] : undefined,
     list = part === "InputInventory" ? recipe?.in : part === "OutputInventory" ? recipe?.out : undefined;
   return v.named({
     mInventoryStacks: v.structs(
@@ -254,7 +254,7 @@ export interface LineOptions {
  * A belt or a hypertube for a Factory, through a list of points, with a round corner at each point between its ends. It has the curve that the game works out
  * when a player builds it, and that a blueprint file saves. type is such as ConveyorBeltMk1.
  */
-export function lineThrough(type: string, corners: Vec3[], { id, radius, ends }: LineOptions): Building {
+export function lineThrough(type: string, corners: Vec3[], { id, radius, ends }: LineOptions): BuildingData {
   const spline = roundedSpline(
     corners.map((p) => minus(p, corners[0])),
     radius,
@@ -263,11 +263,11 @@ export function lineThrough(type: string, corners: Vec3[], { id, radius, ends }:
 }
 
 /** The properties that say how a building is: its curve, its recipe, its paint. */
-function look(v: Values, b: Building, { special, recipe }: Saved): Record<string, Unnamed | undefined> {
+function look(v: Values, b: BuildingData, { special, recipe }: Saved): Record<string, Unnamed | undefined> {
   const spline = b.spline ?? (b.path && straight(b.path)),
-    { recipeClass, clock, boost } = b,
+    { clock, boost } = b,
     ladder = b.type === "Ladder";
-  if (recipeClass && !recipes[recipeClass]) throw new BlueprintError(`This page does not know where the game has the recipe ${b.recipe ?? recipeClass}.`);
+  if (b.recipe && !recipes[b.recipe]) throw new BlueprintError(`This page does not know where the game has the recipe ${nameOf(b.recipe)}.`);
   return {
     mSplineData:
       spline &&
@@ -282,7 +282,7 @@ function look(v: Values, b: Building, { special, recipe }: Saved): Record<string
     [/^Beam/.test(b.type) ? "mLength" : /Passthrough/.test(b.type) ? "mSnappedBuildingThickness" : "mHeight"]:
       b.length !== undefined && !special && !ladder ? v.float(b.length * M) : undefined,
     mNumSegments: b.length !== undefined && ladder ? v.int(Math.round(b.length / LADDER_STEP)) : undefined,
-    mCurrentRecipe: recipeClass ? v.ref(toClass(full(recipes[recipeClass]))) : undefined,
+    mCurrentRecipe: b.recipe ? v.ref(toClass(full(recipes[b.recipe]))) : undefined,
     mPendingPotential: clock !== undefined && clock !== 1 ? v.float(clock) : undefined,
     mPendingProductionBoost: boost !== undefined && boost !== 1 ? v.float(boost) : undefined,
     mSortRules: b.rules && sortRules(v, b.rules),
@@ -328,7 +328,7 @@ interface Wire {
   line: [Vec3, Vec3];
 }
 
-function wireOf(b: Building, byId: Map<string, Building>, idOf: Map<string, string>, savedOf: (b: Building) => Saved): Wire {
+function wireOf(b: BuildingData, byId: Map<string, BuildingData>, idOf: Map<string, string>, savedOf: (b: BuildingData) => Saved): Wire {
   const sides = b.wire!.map((id, i) => {
       const other = byId.get(id);
       if (!other) throw new BlueprintError("A power line goes to a building that is not in the blueprint.");
@@ -352,7 +352,7 @@ const BEAM_PIECE = 4,
  * How many times a building costs what its recipe says. The game gives this back when the player deletes the building,
  * so a cost that is too low gives free parts.
  */
-function units(b: Building) {
+function units(b: BuildingData) {
   // In the game a beam of 9 m costs 3, and one of 12.08 m costs 3 too.
   // TODO: verify in the game how much more than a multiple of 4 m is free. The 10 cm is a guess: it is between 8 cm and 1 m.
   if (b.type.startsWith("Beam") && b.length !== undefined) return Math.max(1, Math.ceil((b.length - 0.1) / BEAM_PIECE));
@@ -368,7 +368,7 @@ function units(b: Building) {
 }
 
 /** What the blueprint costs. The game shows it in the menu. */
-function costOf(buildings: Building[], savedOf: (b: Building) => Saved) {
+function costOf(buildings: BuildingData[], savedOf: (b: BuildingData) => Saved) {
   const cost = new Map<string, number>(),
     add = (item: string, n: number) => cost.set(item, (cost.get(item) ?? 0) + n);
   for (const b of buildings) {
@@ -420,18 +420,18 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     before = new Map((source?.objects ?? []).map((o) => [o.instanceName, o])),
     was = new Map([...before].flatMap(([id, o]) => (o instanceof SaveEntity ? [[id, building(o)]] : []))),
     /** The game builds a different building, such as a faster belt in the same place. */
-    replaced = (b: Building) => was.has(b.id) && was.get(b.id)!.type !== b.type,
+    replaced = (b: BuildingData) => was.has(b.id) && was.get(b.id)!.type !== b.type,
     /** A machine of the file with a new recipe or speed. */
-    reset = (b: Building) => {
+    reset = (b: BuildingData) => {
       const old = was.get(b.id);
-      return !!old && (old.recipeClass !== b.recipeClass || Math.abs((old.clock ?? 1) - (b.clock ?? 1)) > 1e-6 || (old.boost ?? 1) !== (b.boost ?? 1));
+      return !!old && (old.recipe !== b.recipe || Math.abs((old.clock ?? 1) - (b.clock ?? 1)) > 1e-6 || (old.boost ?? 1) !== (b.boost ?? 1));
     },
     all = blueprint.buildings,
     byId = new Map(all.map((b) => [b.id, b])),
     unknown = [...new Set(all.filter((b) => (!before.has(b.id) || replaced(b) || reset(b)) && !canWrite(b.type)).map((b) => b.type))];
   if (byId.size < all.length) throw new BlueprintError("Two buildings of the blueprint have the same id.");
   if (unknown.length) throw new BlueprintError(`This page can't write these buildings yet: ${unknown.map(nameOf).join(", ")}.`);
-  const savedOf = (b: Building) => buildings[b.type] ?? { path: "", recipe: "" };
+  const savedOf = (b: BuildingData) => buildings[b.type] ?? { path: "", recipe: "" };
 
   // A name of the game stays. All others get one in the same form.
   let next = 2147480000;
@@ -447,7 +447,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
 
   // Both ends of a connection have the name of the other one.
   const joined = new Map<string, string>(),
-    nameIn = (b: Building, name: string) => {
+    nameIn = (b: BuildingData, name: string) => {
       const saved = before.get(b.id),
         names = saved instanceof SaveEntity ? saved.components.map((c) => last(c.pathName)) : Object.keys(savedOf(b).parts ?? {}),
         found = names.find((n) => n.toLowerCase() === name.toLowerCase());
@@ -465,7 +465,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
       const old = (railway.get(of)?.[property]?.values as ObjectReference[] | undefined) ?? [];
       if (!old.some((r) => r.pathName === to)) setRail(of, property, v.refs([...old, toObject(to)]));
     },
-    joinRails = (b: Building, name: string, other: Building, otherName: string) => {
+    joinRails = (b: BuildingData, name: string, other: BuildingData, otherName: string) => {
       const to = nameIn(other, otherName);
       if (RAILWAY[name]) return addRail(idOf.get(b.id)!, RAILWAY[name], to);
       const from = nameIn(b, name);
@@ -522,7 +522,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
       if (at[side]) throw new BlueprintError("Two lifts are on the same side of a floor hole.");
       lifts.set(hole, { ...at, [side]: toObject(nameIn(b, `ConveyorAny${i}`)) });
     });
-  const throughFloor = (b: Building) => {
+  const throughFloor = (b: BuildingData) => {
     const { below, above } = lifts.get(b.id) ?? {};
     return {
       mSnappedPassthroughs: b.holes && v.refs([0, 1].map((i) => (b.holes![i] ? toObject(idOf.get(b.holes![i])!) : toClass("")))),
@@ -541,7 +541,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
       hidden.set(one, [...(hidden.get(one) ?? []), two]);
       hidden.set(two, [one]);
     }
-  const floors = (b: Building) => ({
+  const floors = (b: BuildingData) => ({
     mFloorStopInfos:
       b.stops &&
       v.structs(

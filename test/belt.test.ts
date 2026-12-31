@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { Model, beltLine } from "../src/model/index.js";
 import { drawBlueprint } from "../src/blueprint/draw.js";
-import type { Building } from "../src/blueprint/read.js";
+import type { BuildingData } from "../src/blueprint/read.js";
 import { ribbon, type Vec3 } from "../src/model/shapes.js";
 
 describe("belts", () => {
@@ -82,7 +82,7 @@ describe("lifts", () => {
   it("of a blueprint move their items from the start to the end, at the place of the lift", () => {
     for (const rise of [6, -6]) {
       const model = empty(),
-        lift: Building = { id: "l", type: "ConveyorLiftMk1", position: [20, 10, 5], rotation: [0, 0, 0, 1], scale: [1, 1, 1], top: [0, rise, 0] },
+        lift: BuildingData = { id: "l", type: "ConveyorLiftMk1", position: [20, 10, 5], rotation: [0, 0, 0, 1], scale: [1, 1, 1], top: [0, rise, 0] },
         { size } = drawBlueprint(model, { buildings: [lift] } as unknown as Parameters<typeof drawBlueprint>[1]),
         [[now], [later]] = heights(model);
       expect(Math.sign(later - now)).toBe(Math.sign(rise));

@@ -1,6 +1,6 @@
 // The numbers of a blueprint as plates on its model: what each belt and pipe carries, and what each machine makes.
 import { kindOf, type Layer } from "../blueprint/catalog.js";
-import type { Blueprint, Building } from "../blueprint/read.js";
+import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isLine, joints, keyOf } from "./joined.js";
 import type { Numbers } from "./numbers.js";
@@ -24,7 +24,7 @@ export interface Plate {
 
 const lengthOf = (path: Vec3[]) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
 /** The way of a belt, a lift or a pipe in the blueprint. */
-const pathOf = (b: Building): Vec3[] => (b.path ?? [[0, 0, 0], b.top ?? [0, 0, 0]]).map((p) => place(p as Vec3, b)); // prettier-ignore
+const pathOf = (b: BuildingData): Vec3[] => (b.path ?? [[0, 0, 0], b.top ?? [0, 0, 0]]).map((p) => place(p as Vec3, b)); // prettier-ignore
 /** The point at a part of the length of a path. */
 function pointOn(path: Vec3[], length: number): Vec3 {
   for (let i = 1; i < path.length; i++) {
@@ -42,8 +42,8 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
     seen = new Set<string>(),
     plates: Plate[] = [];
   /** The lines from one end of a line on, up to the next machine or splitter. */
-  const follow = (b: Building, end: string) => {
-    const list: Building[] = [];
+  const follow = (b: BuildingData, end: string) => {
+    const list: BuildingData[] = [];
     for (;;) {
       const to = joined.get(keyOf(b.id, end)),
         next = to && byId.get(to[0]);

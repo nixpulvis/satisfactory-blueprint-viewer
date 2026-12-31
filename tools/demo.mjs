@@ -9,8 +9,8 @@
 // thus a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { canWrite, connectorsOf, lineThrough } from "satisfactory-engine/blueprint";
-import { Factory } from "satisfactory-engine/factory";
+import { canWrite, lineThrough } from "satisfactory-engine/blueprint";
+import { Building, Factory, Machine } from "satisfactory-engine/factory";
 
 const OUT = path.join(import.meta.dirname, "../demo/public/blueprints");
 /** The buildings of the blueprint that this script makes now. */
@@ -18,12 +18,11 @@ let buildings = [];
 
 /** Put a building at a place. turns are quarter turns around the vertical axis. */
 function build(type, at, more = {}, { turns = 0 } = {}) {
-  const half = (turns * Math.PI) / 4,
-    b = { id: `${type} ${buildings.length}`, type, position: at, rotation: [0, Math.sin(half), 0, Math.cos(half)], scale: [1, 1, 1], ...more };
+  const b = new (more.recipe ? Machine : Building)(type, { id: `${type} ${buildings.length}`, at, turns, ...more });
   buildings.push(b);
   return b;
 }
-const machine = (type, recipe, at, clock = 1, turns = 0) => build(type, at, { recipeClass: "Recipe_" + recipe, clock }, { turns });
+const machine = (type, recipe, at, clock = 1, turns = 0) => build(type, at, { recipe: "Recipe_" + recipe, clock }, { turns });
 /** A belt or a tube along straight lines, with round corners. */
 function line(type, points, radius) {
   const b = lineThrough(type, points, { id: `${type} ${buildings.length}`, radius });
@@ -179,7 +178,7 @@ function joinAll() {
         place = (p) => turned(p).map((v, i) => v + b.position[i]),
         line = b.path ? [b.path[0], b.path.at(-1)] : b.top && [[0, 0, 0], b.top];
       if (line) return line.map((at, i) => ({ b, name: "ConveyorAny" + i, out: i === 1, at: place(at) }));
-      return connectorsOf(b.type).map(({ name, at, way }) => ({ b, name, out: name.startsWith("Out"), at: place(at), way: turned(way) }));
+      return b.ports.map(({ name, out, at, way }) => ({ b, name, out: !!out, at, way }));
     }),
     meet = (p, q) => {
       if (p.way && q.way) return false;

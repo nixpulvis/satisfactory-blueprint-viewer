@@ -1,6 +1,6 @@
 // All that a page can tell about how a blueprint works, and the same after a person changes the speed or the recipe of its machines.
 import { markOf } from "../blueprint/marks.js";
-import type { Blueprint, Building } from "../blueprint/read.js";
+import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import { pieceOf } from "./items.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
@@ -92,9 +92,9 @@ export interface Setting {
 }
 
 /** If a person can set the recipe and the clock speed of a building. */
-export const canSet = (b: Building) => !b.mod && (isMachine(b.type) || isGenerator(b.type));
+export const canSet = (b: BuildingData) => !b.mod && (isMachine(b.type) || isGenerator(b.type));
 /** The number of Somersloops in a machine. */
-export const somersloopsOf = (b: Building) => Math.round(((b.boost ?? 1) - 1) * somersloopSlots(b.type));
+export const somersloopsOf = (b: BuildingData) => Math.round(((b.boost ?? 1) - 1) * somersloopSlots(b.type));
 
 /** The blueprint with other settings, by the id of the building. The first blueprint does not change. */
 export function withSettings(blueprint: Blueprint, settings: ReadonlyMap<string, Setting>): Blueprint {
@@ -106,7 +106,7 @@ export function withSettings(blueprint: Blueprint, settings: ReadonlyMap<string,
       if (!canSet(b) || (!own && clock === undefined && somersloops === undefined)) return b;
       return {
         ...b,
-        ...(own && { recipeClass: own, recipe: RECIPES[own].name }),
+        ...(own && { recipe: own }),
         ...(clock !== undefined && { clock: Math.min(MOST_CLOCK, Math.max(LEAST_CLOCK, clock)) }),
         ...(somersloops !== undefined && { boost: boostOf(b.type, Math.min(somersloopSlots(b.type), Math.max(0, Math.round(somersloops)))) }),
       };

@@ -14,8 +14,32 @@ export {
   type MaterialName,
 } from "./materials.js";
 export * from "./shapes.js";
-export { machine, machineTip, type Machine } from "./machines.js";
-export * from "./parts.js";
+// The parts that are not one building with a shape of its own: lines, signs, cars, and what can have any size. The buildings are in satisfactory-engine/factory.
+export {
+  arrow,
+  block,
+  blocksAt,
+  floorHole,
+  hypertube,
+  hypertubeJunction,
+  hypertubeRegulator,
+  liftHead,
+  person,
+  pillarSupport,
+  quad,
+  railing,
+  railway,
+  ring,
+  ruler,
+  sign,
+  trainCar,
+  wire,
+  wireCurve,
+  wireShape,
+  type Direction,
+  type LiftHead,
+  type Wire,
+} from "./parts.js";
 export {
   beltJoint,
   merger,

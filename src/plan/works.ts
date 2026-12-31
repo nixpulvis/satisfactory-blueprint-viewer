@@ -1,5 +1,5 @@
 // What each building of a blueprint does in a minute, and its power.
-import type { Building } from "../blueprint/read.js";
+import type { BuildingData } from "../blueprint/read.js";
 import { textOf } from "../blueprint/texts.js";
 import type { Limit } from "./balance.js";
 import { isSink, isWorker, recipeOf } from "./joined.js";
@@ -17,7 +17,7 @@ export interface Work {
 }
 
 /** Each building that takes, makes or needs something, by its id. */
-export function worksOf(buildings: Building[], limits: ReadonlyMap<string, Limit>): Map<string, Work> {
+export function worksOf(buildings: BuildingData[], limits: ReadonlyMap<string, Limit>): Map<string, Work> {
   const works = new Map<string, Work>();
   for (const b of buildings) {
     const recipe = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined,

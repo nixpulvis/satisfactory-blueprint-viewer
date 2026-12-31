@@ -1,7 +1,7 @@
 // The lanes of a blueprint: the belts and the pipes that go straight through it from an opening. A row of copies joins them from one copy to
 // the next. And how much goes through each belt, lift and pipe.
 import { connectorsOf } from "../blueprint/connectors.js";
-import type { Blueprint, Building } from "../blueprint/read.js";
+import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
 import { endAt, place, readPiece, type Piece, type Port } from "./piece.js";
@@ -20,14 +20,14 @@ export interface Lane {
 }
 
 /** The end at the other side of a line or a joint, straight through it. */
-function across(b: Building, name: string): string | undefined {
+function across(b: BuildingData, name: string): string | undefined {
   if (isLine(b)) return name.slice(0, -1) + (name.endsWith("0") ? 1 : 0);
   const all = connectorsOf(b.type),
     from = all.find((c) => c.name === name);
   return from && all.find((c) => c.way.every((v, i) => Math.abs(v + from.way[i]) < 0.01))?.name;
 }
 /** The place of an end of a building in the blueprint. */
-export function placeOf(b: Building, name: string): Vec3 {
+export function placeOf(b: BuildingData, name: string): Vec3 {
   if (isLine(b)) return endAt(b, { name, pipe: false });
   return place(connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0], b);
 }
@@ -62,7 +62,7 @@ export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports
 }
 
 /** Finds the items that can come to a belt, a pipe or a joint, from all that it is joined with. free has the item at each opening. */
-function sourcesIn(byId: Map<string, Building>, joined: Map<string, Place>, free: Map<string, string | undefined>) {
+function sourcesIn(byId: Map<string, BuildingData>, joined: Map<string, Place>, free: Map<string, string | undefined>) {
   return (start: string) => {
     const found = new Set<string>(),
       seen = new Set([start]);
@@ -130,7 +130,7 @@ export function traceOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
     joined = joints(buildings),
     // Each end of a line or a joint, with what comes in there. What goes out is below 0.
     into = new Map<string, number>(),
-    endsOf = (b: Building) => (b.ends ?? []).map((e) => keyOf(b.id, e.name)),
+    endsOf = (b: BuildingData) => (b.ends ?? []).map((e) => keyOf(b.id, e.name)),
     nodes = buildings.filter((b) => passes(b) && b.ends?.length),
     free = new Map(ports.map((p) => [keyOf(...p.end), itemAt(p)])),
     sources = sourcesIn(byId, joined, free);
@@ -263,7 +263,7 @@ export function traceOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
   return { flows, branches };
 
   /** The first building behind a row of belts or pipes. */
-  function farEnd(b: Building, name: string): Building | undefined {
+  function farEnd(b: BuildingData, name: string): BuildingData | undefined {
     for (const seen = new Set<string>(); isLine(b);) {
       if (seen.has(b.id)) return;
       seen.add(b.id);

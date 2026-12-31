@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
-import { type Blueprint, type Building } from "../src/blueprint/index.js";
+import { type Blueprint, type BuildingData } from "../src/blueprint/index.js";
 import { chainPower } from "../src/blueprint/chain.js";
 import { upperFloor } from "../src/blueprint/copy.js";
 import { idleBelts } from "../src/blueprint/idle.js";
@@ -154,11 +154,11 @@ test("the network of the machines and the network of the parts are the same kind
   expect(inside.inputs.length).toBeGreaterThan(0);
   expect(plates.pipes.nodes.size).toBe(0);
   // Between parts: a smelter whose belt ends where the one of a constructor starts.
-  const belt = (id: string, from: number, to: number, ends: Building["ends"]): Building => ({
+  const belt = (id: string, from: number, to: number, ends: BuildingData["ends"]): BuildingData => ({
       ...{ id, type: "ConveyorBeltMk1", position: [0, 1, from], rotation: [0, 0, 0, 1], scale: [1, 1, 1], path: [[0, 0, 0], [0, 0, to - from]], ends }, // prettier-ignore
     }),
-    machine = (id: string, type: string, recipeClass: string, z: number, ends: Building["ends"]): Building => ({
-      ...{ id, type, recipeClass, position: [0, 0, z], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ends },
+    machine = (id: string, type: string, recipe: string, z: number, ends: BuildingData["ends"]): BuildingData => ({
+      ...{ id, type, recipe, position: [0, 0, z], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ends },
     }),
     end = (name: string, to?: [string, string]) => ({ name, pipe: false, ...(to && { to }) }),
     ingots = new Factory({

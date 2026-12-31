@@ -1,29 +1,15 @@
-import type { Building } from "satisfactory-engine/blueprint";
-import { Factory } from "satisfactory-engine/factory";
-import type { Model, Vec3 } from "satisfactory-engine/model";
-
-const building = (
-  id: string,
-  type: string,
-  position: Vec3,
-  more: Partial<Building> = {},
-): Building => ({
-  id,
-  type,
-  position,
-  rotation: [0, 0, 0, 1],
-  scale: [1, 1, 1],
-  ...more,
-});
+import { Building, Factory, Machine } from "satisfactory-engine/factory";
+import type { Model } from "satisfactory-engine/model";
 
 export default function (model: Model, { copies }: { copies: number }) {
   // The middle of the row is the middle of the designer.
   const buildings = Array.from({ length: copies }, (_, i) => {
     const x = 8 * i - 4 * (copies - 1);
     return [
-      building(`floor ${i}`, "Foundation_8x1_01", [x, 0.5, 0]),
-      building(`smelter ${i}`, "SmelterMk1", [x, 1, 0], {
-        recipeClass: "Recipe_IngotCopper",
+      new Building("Foundation_8x1_01", { at: [x, 0.5, 0] }),
+      new Machine("SmelterMk1", {
+        at: [x, 1, 0],
+        recipe: "Recipe_IngotCopper",
         clock: 1.5,
       }),
     ];
