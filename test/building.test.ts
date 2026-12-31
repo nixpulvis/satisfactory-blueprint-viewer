@@ -90,6 +90,33 @@ describe("Building", () => {
   });
 });
 
+describe("the settings of a machine after new", () => {
+  it("takes what the game has, and nothing else", () => {
+    const m = new Machine("ConstructorMk1");
+    expect(m.recipe).toBeUndefined();
+    m.recipe = "Recipe_IronPlate";
+    m.clock = 2.5;
+    m.somersloops = 1;
+    expect(m.rates.out).toEqual([["Desc_IronPlate", 100]]);
+    expect(() => (m.recipe = "Recipe_Plastic")).toThrow("Constructor has no recipe Plastic");
+    expect(() => (m.clock = 3)).toThrow(RangeError);
+    expect(() => (m.somersloops = 2)).toThrow("room for 1");
+    // Nothing of that changed it, and a copy has all.
+    expect({ ...m }).toMatchObject({ recipe: "Recipe_IronPlate", clock: 2.5, boost: 2 });
+    expect(structuredClone({ ...m })).toMatchObject({ recipe: "Recipe_IronPlate", clock: 2.5 });
+    m.recipe = undefined;
+    expect(m.rates.out).toEqual([]);
+  });
+
+  it("does not change in a factory, which has its results already", () => {
+    const m = new Machine("SmelterMk1", { recipe: "Recipe_IngotIron" }),
+      factory = new Factory({ buildings: [m] });
+    expect(() => (m.clock = 2)).toThrow("is in a factory");
+    expect(() => (m.somersloops = 1)).toThrow("is in a factory");
+    expect(factory.withSettings(new Map([[m.id, { clock: 2 }]])).machines[0].clock).toBe(2);
+  });
+});
+
 describe("what all buildings have", () => {
   it("knows the power that it needs, also if it is no machine", () => {
     expect(new Building("StreetLight").consumption).toBe(1);

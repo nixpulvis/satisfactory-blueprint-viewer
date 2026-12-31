@@ -131,8 +131,11 @@ export class Building implements BuildingData {
   /** The building with the values of a file, in the class for its type: a Machine, a Belt, a Splitter and so on. */
   static from(data: BuildingData): Building {
     if (data instanceof Building) return data;
-    const own = classOf(data);
-    return Object.assign(Object.create((own ? CLASSES[own] : Building).prototype), data);
+    const own = classOf(data),
+      building: Building = Object.assign(Object.create((own ? CLASSES[own] : Building).prototype), data);
+    // A file can have what this library does not know, such as the recipe of a mod.
+    if (building instanceof Machine) checkSettings(building);
+    return building;
   }
 
   /** The name in the game. */
@@ -217,24 +220,58 @@ export class Building implements BuildingData {
   }
 }
 
-/** A machine, a miner, a pump or a generator: a building with a recipe and a clock speed. */
+/** The buildings of a factory. It works out its results one time, thus they stay as they are. */
+const placedInFactory = new WeakSet<Building>();
+/** Say that a building is in a factory now. */
+export const place = (b: Building) => void placedInFactory.add(b);
+function checkFree(b: Building) {
+  if (placedInFactory.has(b)) throw new Error(`This ${b.name} is in a factory. Change it before that, or make a new factory with withSettings.`);
+}
+/**
+ * Check each new recipe and clock speed of a machine. They stay values of its own, not of its class, because a copy ({ ...machine }) and a message to a
+ * worker have only those.
+ */
+function checkSettings(machine: Machine) {
+  const settings: Pick<BuildingData, "recipe" | "clock"> = { recipe: machine.recipe, clock: machine.clock },
+    own = <K extends "recipe" | "clock">(key: K, check: (value: NonNullable<BuildingData[K]>) => void) =>
+      Object.defineProperty(machine, key, {
+        enumerable: true,
+        configurable: true,
+        get: () => settings[key],
+        set(value: BuildingData[K]) {
+          checkFree(machine);
+          if (value !== undefined) check(value!);
+          settings[key] = value;
+        },
+      });
+  own("recipe", (recipe) => {
+    if (!machine.recipes.includes(recipe)) throw new Error(`${machine.name} has no recipe ${RECIPES[recipe]?.name ?? recipe}.`);
+  });
+  own("clock", (clock) => {
+    if (!(clock >= LEAST_CLOCK && clock <= MOST_CLOCK)) throw new RangeError(`The clock speed must be from ${LEAST_CLOCK * 100}% to ${MOST_CLOCK * 100}%.`);
+  });
+}
+
+/**
+ * A machine, a miner, a pump or a generator: a building with a recipe and a clock speed. Set them with new or after it, as in the game. In a factory, use
+ * withSettings.
+ */
 export class Machine extends Building {
   declare type: MachineType;
-  /** The key of its recipe in RECIPES. */
+  /** The key of its recipe in RECIPES, one of `recipes`. A new machine has none. */
   declare recipe?: string;
-  /** The clock speed: 1 is 100%. */
+  /** The clock speed: 1 is 100%, which is also what it has if it is not set. */
   declare clock?: number;
   /** How much more it makes with its Somersloops: 2 is the double. */
-  declare boost?: number;
+  declare readonly boost?: number;
 
   constructor(type: MachineType, { recipe, clock, somersloops, ...options }: MachineOptions = {}) {
     super(type, options);
     if (!hasSettings({ type })) throw new Error(`${this.name} has no recipe and no clock speed. Make it with new Building("${type}").`);
-    if (recipe !== undefined && !this.recipes.includes(recipe)) throw new Error(`${this.name} has no recipe ${RECIPES[recipe]?.name ?? recipe}.`);
-    if (clock !== undefined && !(clock >= LEAST_CLOCK && clock <= MOST_CLOCK)) throw new RangeError(`The clock speed must be from ${LEAST_CLOCK * 100}% to ${MOST_CLOCK * 100}%.`);
-    if (somersloops !== undefined && !(Number.isInteger(somersloops) && somersloops >= 0 && somersloops <= this.somersloopSlots))
-      throw new RangeError(`${this.name} has room for ${this.somersloopSlots} Somersloops.`);
-    this.set({ recipe, clock, boost: somersloops === undefined ? undefined : boostOf(type, somersloops) });
+    checkSettings(this);
+    this.recipe = recipe;
+    this.clock = clock;
+    if (somersloops !== undefined) this.somersloops = somersloops;
   }
 
   /** What it can be set to: the keys in RECIPES, by name, with the alternate ones last. */
@@ -257,6 +294,12 @@ export class Machine extends Building {
   /** The Somersloops in it. */
   get somersloops(): number {
     return Math.round(((this.boost ?? 1) - 1) * this.somersloopSlots);
+  }
+  set somersloops(somersloops: number) {
+    checkFree(this);
+    if (!(Number.isInteger(somersloops) && somersloops >= 0 && somersloops <= this.somersloopSlots))
+      throw new RangeError(`${this.name} has room for ${this.somersloopSlots} Somersloops.`);
+    this.set({ boost: boostOf(this.type, somersloops) });
   }
   /** How many Somersloops fit in it. */
   get somersloopSlots(): number {

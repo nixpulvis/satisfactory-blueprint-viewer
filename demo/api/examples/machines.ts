@@ -3,8 +3,9 @@ import { MATERIALS, bar, type Model, type Vec3 } from "satisfactory-engine/model
 import { itemName, rateText, type MachineType } from "satisfactory-engine/plan";
 
 export default function (model: Model, { type }: { type: MachineType }) {
-  const first = new Machine(type).recipes[0];
-  const machine = new Machine(type, { recipe: first, clock: 1.5 });
+  const machine = new Machine(type);
+  machine.recipe = machine.recipes[0]; // a new machine has none, as in the game
+  machine.clock = 1.5;
   machine.draw(model);
 
   const rates = new Map([...machine.rates.in, ...machine.rates.out]);

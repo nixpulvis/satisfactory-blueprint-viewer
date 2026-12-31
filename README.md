@@ -53,11 +53,16 @@ refinery.consumption; // in MW
 refinery.ports; // where each belt and pipe joins, its direction, and what goes through it
 refinery.draw(model);
 
+// Set it with new, or later.
+refinery.recipe = "Recipe_Alternate_Plastic_1";
+refinery.clock = 2;
+refinery.somersloops = 1;
+
 const pole = new Building("PowerPoleMk1", { at: [8, 1, 0] });
 new Factory({ buildings: [refinery, pole, new PowerLine(refinery, pole)] });
 ```
 
-A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
+A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. A machine in a `Factory` does not change, because the factory has its results already: `factory.withSettings` gives a new factory. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
 
 ### Belts, pipes, splitters and lines
 

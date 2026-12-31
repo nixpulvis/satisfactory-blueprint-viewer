@@ -15,7 +15,7 @@ import { outlineOf } from "../plan/piece.js";
 import { isFluid } from "../plan/recipes.js";
 import { turnLanes } from "../plan/turned.js";
 import { Analysis } from "./analysis.js";
-import { Building, Machine, PowerLine } from "./building.js";
+import { Building, Machine, PowerLine, place } from "./building.js";
 import { Network, POWER, type NetworkNode } from "./network.js";
 
 /** The sizes of the Blueprint Designers in foundations of 8 m: along x, along z, and up. */
@@ -175,6 +175,7 @@ export class Factory {
     this.color = color;
     this.icon = icon;
     this.buildings = buildings.map(Building.from);
+    this.buildings.forEach(place);
     this.parts = parts;
     this.designer = designer;
     if (new Set(parts.map((p) => p.id)).size < parts.length) throw new Error("Two parts of the factory have the same id.");
