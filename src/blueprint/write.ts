@@ -351,12 +351,14 @@ function units(b: BuildingData) {
 
 /** What buildings cost: the class of each item, such as Desc_IronPlate, and how many. */
 export type Cost = [item: string, count: number][];
-/** Add up costs, with the most of an item first. */
+/** Add up costs. */
 export function sumCosts(costs: Cost[]): Cost {
   const sum = new Map<string, number>();
   for (const [item, n] of costs.flat()) sum.set(item, (sum.get(item) ?? 0) + n);
-  return [...sum].sort((a, b) => b[1] - a[1]);
+  return [...sum];
 }
+/** The same, with the most of an item first, for a person. */
+export const sortedCost = (cost: Cost): Cost => cost.toSorted((a, b) => b[1] - a[1]);
 /** What one building costs, with what is in its slots. It is undefined if nobody measured this type. */
 export function costOf(b: BuildingData, saved: Saved | undefined = buildings[b.type]): Cost | undefined {
   if (!saved) return;

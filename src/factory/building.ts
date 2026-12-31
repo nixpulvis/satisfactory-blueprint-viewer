@@ -8,7 +8,7 @@ import { jointsOf } from "../blueprint/power.js";
 import { curve, placed, type BuildingData, type OutputRule, type Quat } from "../blueprint/read.js";
 import { markOf } from "../blueprint/marks.js";
 import { textOf } from "../blueprint/texts.js";
-import { costOf, isItem, roundedSpline, type Cost } from "../blueprint/write.js";
+import { costOf, isItem, roundedSpline, sortedCost, type Cost } from "../blueprint/write.js";
 import { machineTip } from "../model/machines.js";
 import { Model, type Vec3 } from "../model/index.js";
 import { wireCurve } from "../model/parts.js";
@@ -134,7 +134,8 @@ export class Building implements BuildingData {
    * Somersloops in a machine. It is undefined if this library does not know it, as for a building of a mod.
    */
   get cost(): Cost | undefined {
-    return this.mod ? undefined : costOf(this);
+    const cost = this.mod ? undefined : costOf(this);
+    return cost && sortedCost(cost);
   }
   get layer(): Layer {
     return kindOf(this.type).layer;

@@ -6,7 +6,7 @@ import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "../bluep
 import { countBuildings, countRecipes, drawBlueprint, type Drawn } from "../blueprint/draw.js";
 import { upgraded } from "../blueprint/marks.js";
 import { BlueprintError, placed, readBlueprint, type Blueprint, type BuildingData, type Quat } from "../blueprint/read.js";
-import { costOf, hung, sumCosts, writeBlueprint, type BlueprintFiles, type Cost } from "../blueprint/write.js";
+import { costOf, hung, sortedCost, sumCosts, writeBlueprint, type BlueprintFiles, type Cost } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
@@ -253,7 +253,7 @@ export class Factory {
    * of its buildings otherwise. That sum does not have what this library does not know, such as a building of a mod.
    */
   get cost(): Cost {
-    return (this.known.cost ??= sumCosts([this.options.cost ?? this.ownCost, ...this.parts.map((p) => p.factory.cost)]));
+    return (this.known.cost ??= sortedCost(sumCosts([this.options.cost ?? this.ownCost, ...this.parts.map((p) => p.factory.cost)])));
   }
   private get ownCost(): Cost {
     const byId = new Map(this.all.map((b) => [b.id, b]));
