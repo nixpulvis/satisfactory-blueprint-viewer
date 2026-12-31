@@ -1,7 +1,7 @@
 // The examples of the API page. Each file in the folder examples is the code that the page shows, and the same code draws the model beside it.
-import type { Blueprint, Layer } from "../../src/blueprint/index.js";
-import type { DesignerName } from "../../src/factory/index.js";
-import type { Decks, Model } from "../../src/model/index.js";
+import type { Layer } from "../../src/blueprint/index.js";
+import type { DesignerName, Factory } from "../../src/factory/index.js";
+import type { Floors, Model } from "../../src/model/index.js";
 import { LAYERS } from "../../src/blueprint/index.js";
 import { RECIPES } from "../../src/plan/index.js";
 import belt from "./examples/belt.js";
@@ -11,7 +11,7 @@ import clashes from "./examples/clashes.js";
 import compose from "./examples/compose.js";
 import connectors from "./examples/connectors.js";
 import curve from "./examples/curve.js";
-import decks from "./examples/decks.js";
+import floors from "./examples/floors.js";
 import details from "./examples/details.js";
 import hypertubes from "./examples/hypertubes.js";
 import idle from "./examples/idle.js";
@@ -55,7 +55,7 @@ type Values<C> = { [K in keyof C]: C[K] extends { is: "range" } ? number : C[K] 
 export type FileName = "Iron Ingots" | "Reinforced Iron Plates" | "Iron Rods" | "Modular Frames" | "Plastic" | "My Factory";
 export interface Files {
   bytes(name: FileName): ArrayBuffer;
-  blueprint(name: FileName): Blueprint;
+  factory(name: FileName): Factory;
 }
 interface Base {
   /** The name of its file, and its address on the page. */
@@ -89,9 +89,9 @@ const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => 
 
 /** What each entry point of the library is for. */
 export const MODULES = {
-  factory: "Puts buildings and blueprints together to a factory of any size, and tells what it does. It is the best place to start.",
+  factory: "Reads, builds, draws and works out a factory of any size, and makes the files for the game. It is the best place to start.",
   model: "Draws machines, belts, pipes and other parts, and has the viewer.",
-  blueprint: "Reads and writes the blueprint files of the game, and draws them.",
+  blueprint: "Reads and writes the files of the game. A Factory uses it, so you need it only for what a file has.",
   plan: "Does the math of a factory: rates, power, belts, and how many copies you need.",
 };
 
@@ -112,18 +112,18 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "pick",
         title: "Tell what a building is",
-        text: "Click a building. drawn.pick finds what is below the mouse, and describeBuilding tells what the game says about it and what it does.",
+        text: "Click a building. drawn.pick finds what is below the mouse, and describe of its analysis tells what the game says about it and what it does.",
         files: ["Iron Rods"],
         controls: {},
-        mount: (element, files, tell) => pick(element, files.blueprint("Iron Rods"), tell),
+        mount: (element, files, tell) => pick(element, files.factory("Iron Rods"), tell),
       },
       {
-        id: "decks",
+        id: "floors",
         title: "Look between two floors",
-        text: "drawCopy puts a blueprint in a larger model. If it has an upper floor, the viewer can move the floors apart.",
+        text: "drawCopy puts a factory in a larger model. If it has an upper floor, the viewer can move the floors apart.",
         files: ["Reinforced Iron Plates"],
-        controls: { decks: choice("Floors", "split", { split: "Apart", built: "As built", low: "Lower", up: "Upper" }) },
-        mount: (element, files) => decks(element, files.blueprint("Reinforced Iron Plates")) as (values: { decks: Decks }) => unknown,
+        controls: { floors: choice("Floors", "split", { split: "Apart", built: "As built", lower: "Lower", upper: "Upper" }) },
+        mount: (element, files) => floors(element, files.factory("Reinforced Iron Plates")) as (values: { floors: Floors }) => unknown,
       },
     ],
   },
@@ -215,10 +215,10 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "marks",
         title: "Faster belts",
-        text: "upgraded gives the blueprint with faster belts, lifts or pipes. The first blueprint stays as it is.",
+        text: "withMarks gives the factory with faster belts, lifts or pipes. The first one stays as it is.",
         files: ["Iron Rods"],
         controls: { mark: range("Mk.", 3, 1, 6) },
-        draw: (model, values, files) => marks(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => marks(model, files.factory("Iron Rods"), values),
       }),
       drawn({
         id: "clashes",
@@ -237,7 +237,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "read",
         title: "Read and draw a file",
-        text: "readBlueprint reads a file of the game, and drawBlueprint draws it. Each layer is a group that you can hide.",
+        text: "Factory.read reads a file of the game, and draw draws it. Each layer is a group that you can hide.",
         files: ["Reinforced Iron Plates"],
         controls: { layer: choice("Layer", "all", { all: "All", ...LAYERS }) },
         draw: (model, { layer }, files) => read(model, files.bytes("Reinforced Iron Plates"), { layer: layer as Layer | "all" }),
@@ -245,17 +245,17 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "write",
         title: "Make a blueprint in code",
-        text: "writeBlueprint makes the two files that the game reads. Here, readBlueprint reads them again and draws them.",
+        text: "write makes the two files that the game reads. Here, Factory.read reads them again.",
         controls: { copies: range("Smelters", 3, 1, 4) },
         draw: write,
       }),
       drawn({
         id: "chain",
         title: "Power without poles",
-        text: "chainPower lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",
+        text: "withChainedPower lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",
         files: ["Iron Rods"],
         controls: { chained: check("Without poles", true) },
-        draw: (model, values, files) => chain(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => chain(model, files.factory("Iron Rods"), values),
       }),
       {
         id: "categories",
@@ -288,7 +288,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         title: "What goes in and out",
         text: "The analysis of a factory follows the belts and the pipes. It finds the free ends (ports), and what goes in and out (net).",
         files: ["Iron Rods"],
-        draw: (model, _, files) => piece(model, files.blueprint("Iron Rods")),
+        draw: (model, _, files) => piece(model, files.factory("Iron Rods")),
       }),
       drawn({
         id: "numbers",
@@ -296,23 +296,23 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "The analysis works out all belts, machines and the power. Give the rods a slower constructor, and see which machines then wait.",
         files: ["Reinforced Iron Plates"],
         controls: { clock: range("Clock speed of the rods", 1, 0.1, 2.5, { step: 0.05, text: percent }) },
-        draw: (model, values, files) => numbers(model, files.blueprint("Reinforced Iron Plates"), values),
+        draw: (model, values, files) => numbers(model, files.factory("Reinforced Iron Plates"), values),
       }),
       plain({
         id: "routes",
         title: "Which machine feeds which",
         text: "routes follows each item from one machine to the next, through all belts and splitters between them.",
         files: ["Reinforced Iron Plates"],
-        draw: (model, _, files) => routes(model, files.blueprint("Reinforced Iron Plates")),
+        draw: (model, _, files) => routes(model, files.factory("Reinforced Iron Plates")),
       }),
       drawn({
         id: "idle",
         az: BACK,
         title: "Belts that carry nothing",
-        text: "A Refinery that makes only a fluid needs no belt behind it. idleBelts finds such belts, and the model marks them.",
+        text: "A Refinery that makes only a fluid needs no belt behind it. idle finds such belts, and the model marks them.",
         files: ["Plastic"],
         controls: { recipe: choice("Recipe", "Recipe_ResidualFuel", recipeNames("Recipe_ResidualFuel", "Recipe_Plastic")) },
-        draw: (model, values, files) => idle(model, files.blueprint("Plastic"), values),
+        draw: (model, values, files) => idle(model, files.factory("Plastic"), values),
       }),
       plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "sinkPoints gives the points for one item.", draw: sink }),
       drawn({
@@ -336,7 +336,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "A Factory holds buildings and other factories. Where the belts of two parts meet, they join. Only a blueprint designer has a size, and the model marks what sticks out of it.",
         files: ["Iron Rods"],
         controls: { copies: range("Copies", 3, 1, 8), designer: choice("Designer", "Mk.1", { "Mk.1": "Mk.1", "Mk.2": "Mk.2", "Mk.3": "Mk.3" }) },
-        draw: (model, { copies, designer }, files) => compose(model, files.blueprint("Iron Rods"), { copies, designer: designer as DesignerName }),
+        draw: (model, { copies, designer }, files) => compose(model, files.factory("Iron Rods"), { copies, designer: designer as DesignerName }),
       }),
       drawn({
         id: "networks",
@@ -344,7 +344,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "A factory has one Network each for belts, pipes and power. A node is a machine, or a whole factory in a larger one.",
         files: ["Reinforced Iron Plates"],
         controls: { kind: choice("Network", "belts", { belts: "Belts", power: "Power" }) },
-        draw: (model, { kind }, files) => networks(model, files.blueprint("Reinforced Iron Plates"), { kind: kind as "belts" | "power" }),
+        draw: (model, { kind }, files) => networks(model, files.factory("Reinforced Iron Plates"), { kind: kind as "belts" | "power" }),
       }),
       drawn({
         id: "lanes",
@@ -352,7 +352,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "lanes has the belts that go straight through a blueprint, so that copies side by side join. withTurnedLanes lets the items come in at the other end.",
         files: ["Iron Rods"],
         controls: { turned: check("Turn the input") },
-        draw: (model, values, files) => lanes(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => lanes(model, files.factory("Iron Rods"), values),
       }),
       drawn({
         id: "stack",
@@ -360,7 +360,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "Stack places the copies, and finds the belts that join them. wiringSteps says how to build those belts.",
         files: ["Iron Rods"],
         controls: { copies: range("Copies", 8, 1, 16), rows: range("Rows", 2, 1, 4), floors: range("Floors", 2, 1, 3) },
-        draw: (model, values, files) => stack(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => stack(model, files.factory("Iron Rods"), values),
       }),
       drawn({
         id: "through",
@@ -368,7 +368,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "through tells where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
         files: ["Plastic"],
         controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the blueprints", true) },
-        draw: (model, values, files) => through(model, files.blueprint("Plastic"), values),
+        draw: (model, values, files) => through(model, files.factory("Plastic"), values),
       }),
       drawn({
         id: "solve",
@@ -380,7 +380,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
           limit: range("Most copies of Iron Ingots", 0, 0, 4, { text: (v) => (v ? String(v) : "No limit") }),
         },
         draw: (model, values, files) =>
-          solve(model, (["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"] as const).map(files.blueprint), values), // prettier-ignore
+          solve(model, (["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"] as const).map(files.factory), values), // prettier-ignore
       }),
       {
         id: "share",

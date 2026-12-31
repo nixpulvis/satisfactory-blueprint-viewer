@@ -5,11 +5,12 @@
 // Iron Ingots feeds Reinforced Iron Plates: 60 ore/min become 60 ingots, and those become 5 plates. All places are in meters, y is up, and the
 // items go along z. demo/example.ts puts them in one line, so the belts between them have the same x.
 //
-// writeBlueprint cannot make a building that data/saved.json does not have yet, such as a wall with a window. Those stay as they are in the file,
+// The library cannot make a building that data/saved.json does not have yet, such as a wall with a window. Those stay as they are in the file,
 // thus a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { canWrite, connectorsOf, readBlueprint, roundedSpline, writeBlueprint } from "satisfactory-engine/blueprint";
+import { canWrite, connectorsOf, roundedSpline } from "satisfactory-engine/blueprint";
+import { Factory } from "satisfactory-engine/factory";
 
 const OUT = path.join(import.meta.dirname, "../demo/public/blueprints");
 /** The buildings of the blueprint that this script makes now. */
@@ -206,9 +207,9 @@ function save(name, make, { description, designer }) {
   const file = path.join(OUT, name + ".sbp"),
     original = fs.existsSync(file) ? new Uint8Array(fs.readFileSync(file)).buffer : undefined,
     isNew = (b) => canWrite(b.type),
-    kept = original ? readBlueprint(name, original).buildings.filter((b) => !isNew(b)) : [],
+    kept = original ? Factory.read(name, original).buildings.filter((b) => !isNew(b)) : [],
     all = [...buildings.filter(isNew), ...kept],
-    { sbp, sbpcfg } = writeBlueprint({ name, description, designer, cost: [], buildings: all, gameBuild: 0 }, original);
+    { sbp, sbpcfg } = new Factory({ name, description, designer, buildings: all }).write({ original });
   fs.writeFileSync(file, sbp);
   fs.writeFileSync(file + "cfg", sbpcfg);
   console.log(`${name}: ${all.length} buildings, ${sbp.length} bytes`);

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { describeBuilding, withMark, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { RECIPES, burning, mostSpeed, numbersOf, pieceOf, piecePower, pieceShards, platesOf, rateText, ratesOf, recipesOf, shardsFor, withSettings } from "../src/plan/index.js";
+import { withMark, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { describeBuilding } from "../src/blueprint/describe.js";
+import { RECIPES, burning, piecePower, pieceShards, rateText, ratesOf, recipesOf, shardsFor } from "../src/plan/index.js";
+import { mostSpeed, numbersOf, withSettings } from "../src/plan/numbers.js";
+import { pieceOf } from "../src/plan/items.js";
+import { platesOf } from "../src/plan/plates.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
 const building = (id: string, type: string, more: Partial<Building> = {}): Building => ({ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });

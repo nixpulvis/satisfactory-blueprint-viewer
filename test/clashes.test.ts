@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readBlueprint } from "../src/blueprint/index.js";
+import { readBlueprint } from "../src/blueprint/read.js";
 import type { Vec3 } from "../src/model/index.js";
 import { clashes, linesIn, type Lines } from "../src/plan/index.js";
 

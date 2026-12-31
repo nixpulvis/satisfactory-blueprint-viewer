@@ -141,5 +141,5 @@ export const number = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v) : +v.t
 export const unit = (item: string) => (isFluid(item) ? " m³/min" : "/min");
 /** A rate as text, such as 30/min or 30 m³/min. */
 export const perMinute = (rate: number, fluid: boolean) => number(rate) + (fluid ? " m³/min" : "/min");
-/** The rate of an item as text, with the unit that fits it. */
-export const rateText = (item: string, rate: number) => perMinute(rate, isFluid(item));
+/** A rate as text, such as 30/min or 30 m³/min. of is the item, or only if it is a fluid. */
+export const rateText = (of: string | { fluid: boolean }, rate: number) => perMinute(rate, typeof of === "string" ? isFluid(of) : of.fluid);

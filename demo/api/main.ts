@@ -1,7 +1,7 @@
 // The API page: examples of what the library does, each with its code, and a list of all that it exports.
 import "../../src/model/viewer.css";
 import * as THREE from "three";
-import { readBlueprint } from "../../src/blueprint/index.js";
+import { Factory } from "../../src/factory/index.js";
 import { createViewer, type Model } from "../../src/model/index.js";
 import api from "virtual:api";
 import { highlight, written } from "./code.js";
@@ -70,7 +70,7 @@ async function filesFor(names: FileName[]): Promise<Files> {
       }),
     ),
   );
-  return { bytes: (name) => bytes.get(name)!, blueprint: (name) => readBlueprint(name, bytes.get(name)!) };
+  return { bytes: (name) => bytes.get(name)!, factory: (name) => Factory.read(name, bytes.get(name)!) };
 }
 
 /** The input for a value, and what reads it. */

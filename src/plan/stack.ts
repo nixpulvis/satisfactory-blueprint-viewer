@@ -7,7 +7,7 @@ import type { Through } from "./through.js";
 
 /** What a stack needs to know about an opening of a blueprint. */
 export type Opening = Pick<Port, "id" | "out" | "pipe" | "at"> & {
-  /** The ways of its pipe through the blueprint (throughOf). With these, the copies join inside, and not in front of the stack. */
+  /** The ways of its pipe through the blueprint (through of an Analysis). With these, the copies join inside, and not in front of the stack. */
   through?: Through;
 };
 /** What a stack needs to know about a blueprint. A Piece has all of it. */
@@ -206,7 +206,7 @@ export class Stack<P extends Opening = Port> {
     return sideOf(this.piece, port, this.isBack(port)).far ? column + 1 : this.count(line) - column;
   }
   /**
-   * The belts and the pipes between the copies of each row, from the lanes of the blueprint (lanesOf, with the ports of the piece). A lane that
+   * The belts and the pipes between the copies of each row, from the lanes of the blueprint (lanes of an Analysis, or lanesAt with the ports of the piece). A lane that
    * does not go straight through the blueprint has none.
    */
   joins(lanes: (Pick<Lane, "at" | "next"> & { port: P })[]): Join<P>[] {
@@ -419,7 +419,7 @@ export class Stack<P extends Opening = Port> {
   }
 
   /**
-   * Where the pipe of a copy joins the other rows and floors inside the blueprints, for pipeRuns. For an output, read it the other way: the
+   * Where the pipe of a copy joins the other rows and floors inside the blueprints, for pipeRuns of an Analysis. For an output, read it the other way: the
    * items go out where copies is below 0. What it does not name goes on to the next copies of the row. Only the copy at the opening of its
    * row has any.
    */

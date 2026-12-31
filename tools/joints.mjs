@@ -4,21 +4,21 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Matrix4, Quaternion, Vector3 } from "three";
-import { readBlueprint } from "../dist/blueprint/index.js";
+import { Factory } from "../dist/factory/index.js";
 
 const folder = process.argv[2],
   found = {};
 for (const name of fs.readdirSync(folder).filter((f) => f.endsWith(".sbp"))) {
-  let blueprint;
+  let factory;
   try {
     const { buffer, byteOffset, byteLength } = fs.readFileSync(path.join(folder, name));
-    blueprint = readBlueprint(name, buffer.slice(byteOffset, byteOffset + byteLength));
+    factory = Factory.read(name, buffer.slice(byteOffset, byteOffset + byteLength));
   } catch (error) {
     console.error(`${name}: ${error.message}`);
     continue;
   }
-  const byId = new Map(blueprint.buildings.map((b) => [b.id, b]));
-  for (const { wire, line, position } of blueprint.buildings) {
+  const byId = new Map(factory.buildings.map((b) => [b.id, b]));
+  for (const { wire, line, position } of factory.buildings) {
     // The place of a wire is its second end.
     const ends = line ?? [undefined, position];
     wire?.forEach((id, i) => {
@@ -30,7 +30,7 @@ for (const name of fs.readdirSync(folder).filter((f) => f.endsWith(".sbp"))) {
           .toArray()
           .map((v) => (Math.round(v * 20) / 20 + 0).toFixed(2))
           .join(", "),
-        list = (found[`${b.type} (build ${blueprint.gameBuild})`] ??= {});
+        list = (found[`${b.type} (build ${factory.gameBuild})`] ??= {});
       list[place] = (list[place] ?? 0) + 1;
     });
   }

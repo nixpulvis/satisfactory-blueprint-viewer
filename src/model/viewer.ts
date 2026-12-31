@@ -12,8 +12,8 @@ export interface Camera {
   cz: number;
 }
 
-/** How to show the two decks of a model: moved apart, as they are, or only one of them. */
-export type Decks = "split" | "built" | "low" | "up";
+/** How to show the two floors of a model: moved apart, as they are, or only one of them. */
+export type Floors = "split" | "built" | "lower" | "upper";
 
 export interface Scene {
   /** The same key is the same model with a different setting: the camera then stays where the person put it. */
@@ -24,15 +24,15 @@ export interface Scene {
   build(model: Model): void;
   /** The camera to start with. The viewer calls it after build. */
   camera(): Camera;
-  /** The height of the point that the camera looks at. gap is the space between the decks. */
+  /** The height of the point that the camera looks at. gap is the space between the floors. */
   height(gap: number): number;
   /** How much wider than high the model is. A narrow view then moves the camera back. */
   wide?: number;
-  /** Only for a model with two decks. */
-  decks?: Decks;
+  /** Only for a model with two floors. */
+  floors?: Floors;
   /** The view. A new one can change the camera, also if the key is the same. */
   view?: string;
-  /** Hide the plates of the lower deck, because the upper one covers it. */
+  /** Hide the plates of the lower floor, because the upper one covers it. */
   hideLower?: boolean;
   /** How much farther the camera goes if a new size of the same model does not fit. */
   spare?: number;
@@ -220,7 +220,7 @@ export function createViewer<S extends Scene = Scene>(
       if ([dist, cx, cz].join() !== was) whole = undefined;
     };
 
-  // Show only the parts that a person can see now. A deck that is hidden does not count.
+  // Show only the parts that a person can see now. A floor that is hidden does not count.
   const countParts = () => {
     const n = new Map<string, number>();
     for (const [name, group] of model!.parts) {
@@ -258,13 +258,13 @@ export function createViewer<S extends Scene = Scene>(
     s.build(model);
     model.finish();
     order = same ? takeOver(old, model.labels, order) : [];
-    const { decks } = s;
-    goal = decks === "split" ? 16 : 0;
-    if (still || !decks) gap = goal;
-    model.lows.forEach((g) => (g.visible = decks !== "up"));
-    model.ups.forEach((g) => (g.visible = decks !== "low"));
-    model.lifts.forEach((l) => (l.group.visible = decks !== "low" && decks !== "up"));
-    model.frames.forEach((f) => (f.visible = !decks || decks === "built"));
+    const { floors } = s;
+    goal = floors === "split" ? 16 : 0;
+    if (still || !floors) gap = goal;
+    model.lowerFloors.forEach((g) => (g.visible = floors !== "upper"));
+    model.upperFloors.forEach((g) => (g.visible = floors !== "lower"));
+    model.lifts.forEach((l) => (l.group.visible = floors !== "lower" && floors !== "upper"));
+    model.frames.forEach((f) => (f.visible = !floors || floors === "built"));
     countParts();
     c.setAttribute("aria-label", s.label);
     same ? keep(newView) : reset();
@@ -308,9 +308,9 @@ export function createViewer<S extends Scene = Scene>(
     // The test reads this.
     c.dataset.cam = [az, el, dist, cx, cz, lift].map((n) => n.toFixed(2)).join();
     paint(S, C, c, w, h);
-    const { decks, hideLower } = scene,
+    const { floors, hideLower } = scene,
       tall = showHeights();
-    const hidden = (l: Label) => l.tall !== tall || (decks === "low" && !!l.deck) || (decks === "up" && !l.deck) || (!!hideLower && !l.deck && !l.lane);
+    const hidden = (l: Label) => l.tall !== tall || (floors === "lower" && !!l.floor) || (floors === "upper" && !l.floor) || (!!hideLower && !l.floor && !l.lane);
     const r = place({ labels: model!.labels, lines, camera: C, W, H, gap, order, still, hidden });
     order = r.order;
     return r.moving;

@@ -1,8 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { drawCopy, upgraded, upperFloor, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { drawCopy, upperFloor } from "../src/blueprint/copy.js";
+import { upgraded } from "../src/blueprint/marks.js";
 import { Model, type Vec3 } from "../src/model/index.js";
-import { Stack, flowsOf, lanesOf, pieceOf } from "../src/plan/index.js";
+import { Stack } from "../src/plan/index.js";
+import { flowsOf, lanesOf } from "../src/plan/lanes.js";
+import { pieceOf } from "../src/plan/items.js";
 
 const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
 const building = (id: string, type: string, position: Vec3, more: Partial<Building> = {}): Building => ({ id, type, position, rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
@@ -180,24 +184,24 @@ describe("drawCopy", () => {
     expect(upperFloor(blueprint(plates))).toBeUndefined();
     expect(upperFloor(blueprint(upper))).toBe(12);
   });
-  it("draws the two lifts at a floor hole as one, which gets longer when the decks move apart", () => {
+  it("draws the two lifts at a floor hole as one, which gets longer when the floors move apart", () => {
     const model = new Model(undefined as unknown as HTMLElement),
-      { low, up } = drawCopy(model, model.root, blueprint(upper.filter((b) => !b.type.startsWith("Constructor"))), {
+      { lower: low, upper: up } = drawCopy(model, model.root, blueprint(upper.filter((b) => !b.type.startsWith("Constructor"))), {
         nameOf: (b) => (b.type.includes("Passthrough") ? "hole" : undefined),
       });
-    expect(model.lifts.map(({ bottom, floor, down }) => ({ bottom, floor, down }))).toEqual([{ bottom: 1.9, floor: 11.9, down: false }]);
-    // The heads go with their decks: one at 2 m and one at 13 m.
-    const heights = (deck: THREE.Object3D) => new THREE.Box3().setFromObject(deck);
+    expect(model.lifts.map(({ bottom, to, down }) => ({ bottom, to, down }))).toEqual([{ bottom: 1.9, to: 11.9, down: false }]);
+    // The heads go with their floors: one at 2 m and one at 13 m.
+    const heights = (floor: THREE.Object3D) => new THREE.Box3().setFromObject(floor);
     expect(heights(low).max.y).toBeCloseTo(3);
     expect(heights(up).max.y).toBeCloseTo(14);
     expect(model.parts.filter(([name]) => name === "hole").map(([, group]) => group)).toEqual([up]);
   });
-  it("draws the power lines, and one between the decks gets longer when they move apart", () => {
+  it("draws the power lines, and one between the floors gets longer when they move apart", () => {
     const model = new Model(undefined as unknown as HTMLElement),
       pole = (id: string, y: number) => building(id, "PowerPoleMk1", [0, y, 4]),
       line = (id: string, a: string, b: string, at: Vec3) => building(id, "PowerLine", at, { wire: [a, b], line: [[0, a === "p1" ? 8 : 19, 4], at] }),
       list = [floor("low", 0, 0.5, 0), floor("up", 0, 11.5, 0), pole("p1", 1), pole("p2", 12), line("w1", "p1", "p2", [0, 19, 4])],
-      { whole, low, up } = drawCopy(model, model.root, blueprint(list)),
+      { whole, lower: low, upper: up } = drawCopy(model, model.root, blueprint(list)),
       wire = whole.children.find((o) => o instanceof THREE.Mesh) as THREE.Mesh,
       top = () => new THREE.Box3().setFromBufferAttribute(wire.geometry.attributes.position as THREE.BufferAttribute);
     expect([low, up].every((g) => g.children.length)).toBe(true);

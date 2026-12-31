@@ -1,14 +1,17 @@
 // The results for one factory. Each part is worked out when somebody asks for it the first time, and then it stays.
 import { describeBuilding, type About } from "../blueprint/describe.js";
+import { idleBelts } from "../blueprint/idle.js";
 import type { Building } from "../blueprint/read.js";
 import { clashes, linesIn, type Clash } from "../plan/clashes.js";
 import { pieceOf } from "../plan/items.js";
-import { flowsOf, lanesOf, type Lane } from "../plan/lanes.js";
-import { mostSpeed, numbersOf, type Numbers } from "../plan/numbers.js";
+import { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "../plan/lanes.js";
+import { flowsFrom, mostSpeed, numbersOf, type Flow, type Numbers } from "../plan/numbers.js";
 import type { MachineGroup, Piece, Port } from "../plan/piece.js";
 import { platesOf, type Plate } from "../plan/plates.js";
 import { routesOf, type Route } from "../plan/routes.js";
 import { throughOf, type Through } from "../plan/through.js";
+import type { Tap } from "../plan/stack.js";
+import { pipeRuns, type PipeRun } from "../plan/ways.js";
 import type { Work } from "../plan/works.js";
 import type { Factory } from "./factory.js";
 
@@ -38,7 +41,7 @@ export class Analysis {
     return this.once("numbers", () => numbersOf(this.blueprint, this.piece));
   }
 
-  /** What a Stack and the solver need to know about the factory. */
+  /** The plain data of the factory for a Stack and for an app that plans: its net, its ports, its machines and works, and the space that it takes. */
   get piece(): Piece {
     return this.once("piece", () => pieceOf(this.blueprint));
   }
@@ -59,23 +62,26 @@ export class Analysis {
     return this.piece.works;
   }
   /** What each belt, lift and pipe carries, by its id. */
-  get flows(): Numbers["flows"] {
+  get flows(): Map<string, Flow> {
     return this.numbers.flows;
   }
   /**
-   * How much goes through each belt, lift and pipe in a minute, by its id. In a pipe, a number below 0 goes against its path. itemAt tells which item
-   * comes in at an opening. The file does not say that for a machine with more than one belt, thus flows can be without the belts of such a machine.
+   * The flows if other items come in: itemAt tells which one at each opening. The file does not say that for a machine with more than one belt, thus
+   * flows takes the first item of each opening. Without an answer of itemAt, the belts of such a machine are not in the list.
    */
-  ratesWith(itemAt: (port: Port) => string | undefined = () => undefined): Map<string, number> {
-    const items = new Map(this.ports.map((port) => [port.id, itemAt(port)]));
-    return this.once(`rates ${JSON.stringify([...items.values()])}`, () => flowsOf(this.blueprint, (port) => items.get(port.id)));
+  flowsWith(itemAt: (port: Port) => string | undefined): Map<string, Flow> {
+    const items = new Map(this.ports.map((port) => [port.id, itemAt(port)])),
+      at = (port: Port) => items.get(port.id);
+    return this.once(`flows ${JSON.stringify([...items.values()])}`, () =>
+      flowsFrom(this.blueprint, itemsOf(this.blueprint, at, this.piece), flowsOf(this.blueprint, at, this.piece)),
+    );
   }
   /** What comes in and goes out at each place of a splitter, a merger, a junction, a container or a sink, by its id. */
-  get branches(): Numbers["branches"] {
+  get branches(): Map<string, Branch[]> {
     return this.numbers.branches;
   }
   /** In MW: what it needs on average, the most that it needs at once, and what its generators make. */
-  get power(): Numbers["power"] {
+  get power(): { consumption: number; maxConsumption: number; production: number } {
     return this.numbers.power;
   }
   /** What a person should know, such as a belt that is too slow or a machine that waits. */
@@ -97,6 +103,17 @@ export class Analysis {
   /** Where a pipe can go through the factory to the next row or floor, by the id of its opening. */
   get through(): Map<string, Through> {
     return this.once("through", () => throughOf(this.blueprint, this.ports));
+  }
+  /**
+   * The parts of each pipe of a lane, in the direction of the fluid, by the id of the pipe. In a stack, a pipe can also join the copies inside, and then
+   * some pipes go the other way. taps are the places where that is (Stack.taps). There is no answer for pipes in a loop.
+   */
+  pipeRuns(lane: Lane, taps: Tap[], itemAt: (port: Port) => string | undefined = () => undefined): Map<string, PipeRun[]> | undefined {
+    return pipeRuns(this.blueprint, lane, new Map([...this.flowsWith(itemAt)].map(([id, { perMinute }]) => [id, perMinute])), taps);
+  }
+  /** The ids of the belts, the lifts, the splitters and the mergers that never carry an item, because of the recipes of the machines. */
+  get idle(): Set<string> {
+    return this.once("idle", () => idleBelts(this.blueprint.buildings));
   }
   /** The numbers as plates for a model. */
   get plates(): Plate[] {

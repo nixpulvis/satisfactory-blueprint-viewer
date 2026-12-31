@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { connectorsOf, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { Stack, flowsOf, lanesOf, pieceOf, pipeRuns, throughOf } from "../src/plan/index.js";
+import { Stack } from "../src/plan/index.js";
+import { flowsOf, lanesOf } from "../src/plan/lanes.js";
+import { pieceOf } from "../src/plan/items.js";
+import { pipeRuns } from "../src/plan/ways.js";
+import { throughOf } from "../src/plan/through.js";
 
 /** The names of the arms of a junction, from their directions in the data of the game. */
 const NAMES = Object.fromEntries(connectorsOf("PipelineJunction_Cross").map((c) => [Math.abs(c.way[0]) > 0.5 ? (c.way[0] > 0 ? "+x" : "-x") : c.way[2] > 0 ? "+z" : "-z", c.name])),

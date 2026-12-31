@@ -1,8 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { PHASES, RECIPES, copiesOf, extraction, isFluid, minutesFor, pieceOf, piecePower, pieceShards, shortfalls, sinkPoints, solve, throughCap } from "../src/plan/index.js";
+import { type Blueprint, type Building, type End } from "../src/blueprint/index.js";
+import { readBlueprint } from "../src/blueprint/read.js";
+import { RECIPES, copiesOf, extraction, piecePower, pieceShards, sinkPoints } from "../src/plan/index.js";
+import { pieceOf } from "../src/plan/items.js";
+import { solve, shortfalls, throughCap } from "../src/plan/solve.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -406,7 +409,7 @@ describe("solve", () => {
 
   it("keeps to what a stop takes from outside", () => {
     const all = [{ id: "a", piece: { net: { Desc_OreIron: -30, Desc_IronIngot: 30 } }, goal: { item: "Desc_IronIngot", rate: 30, most: true } }],
-      cap = [{ id: "cap", rate: 75, links: [], rest: [{ stop: "a", item: "Desc_OreIron" }] }],
+      cap = [{ id: "cap", rate: 75, links: [], rest: [{ node: "a", item: "Desc_OreIron" }] }],
       s = solve(all, [], cap);
     expect(s.needs.a.Desc_OreIron).toBeCloseTo(75);
     expect(throughCap(cap[0], s)).toBeCloseTo(75);

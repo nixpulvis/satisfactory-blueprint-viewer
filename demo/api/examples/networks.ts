@@ -1,17 +1,15 @@
-import { drawBlueprint, type Blueprint } from "satisfactory-engine/blueprint";
-import { Factory } from "satisfactory-engine/factory";
+import type { Factory } from "satisfactory-engine/factory";
 import { MATERIALS, beam, type Model, type Vec3 } from "satisfactory-engine/model";
 
 export default function (
   model: Model,
-  blueprint: Blueprint,
+  factory: Factory,
   { kind }: { kind: "belts" | "power" },
 ) {
-  const factory = Factory.fromBlueprint(blueprint),
-    network = factory[kind]; // also: factory.pipes
+  const network = factory[kind]; // also: factory.pipes
   // Draw only what is in the network.
   const buildings = factory.buildings.filter((b) => network.nodes.has(b.id));
-  drawBlueprint(model, factory.with({ buildings }).toBlueprint());
+  factory.with({ buildings }).draw(model);
 
   const above = (id: string): Vec3 => {
     const [x, y, z] = network.nodes.get(id)!.building!.position;

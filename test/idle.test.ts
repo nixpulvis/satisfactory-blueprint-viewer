@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { idleBelts, type Building, type End } from "../src/blueprint/index.js";
+import { type Building, type End } from "../src/blueprint/index.js";
+import { idleBelts } from "../src/blueprint/idle.js";
 
 const building = (id: string, type: string, ends: End[], recipeClass?: string): Building => ({
   ...{ id, type, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ends, recipeClass },

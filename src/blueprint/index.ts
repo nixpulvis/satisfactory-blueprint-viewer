@@ -1,12 +1,10 @@
 export { SaveError, groupBlueprints, readCategories, readSaveInfo, type Category, type SaveInfo, type Subcategory } from "./categories.js";
-export { BlueprintError, curve, placed, readBlueprint, type Blueprint, type Building, type ElevatorStop, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
+export { BlueprintError, curve, placed, type Blueprint, type Building, type ElevatorStop, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
 export { LAYERS, kindOf, type Kind, type Layer, type PortName, type Shape, type Side } from "./catalog.js";
-export { describeBuilding, type About, type Rate } from "./describe.js";
-export { countBuildings, countRecipes, drawBlueprint, type Drawn } from "./draw.js";
-export { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "./copy.js";
-export { idleBelts } from "./idle.js";
-export { chainPower } from "./chain.js";
+export { type About, type Rate } from "./describe.js";
+export { type Drawn } from "./draw.js";
+export { type CopyOptions, type DrawnCopy } from "./copy.js";
 export { connectorsOf, type Connector } from "./connectors.js";
-export { canWrite, iconOf, roundedSpline, usualPaint, writeBlueprint, type BlueprintFiles } from "./write.js";
-export { markOf, upgraded, withMark } from "./marks.js";
+export { canWrite, iconOf, roundedSpline, usualPaint, type BlueprintFiles } from "./write.js";
+export { markOf, withMark } from "./marks.js";
 export { fromDrop, fromInput, type Added } from "./files.js";

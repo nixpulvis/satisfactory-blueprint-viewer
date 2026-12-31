@@ -11,7 +11,7 @@ export interface Placing {
   /** The size of the view. */
   W: number;
   H: number;
-  /** The space between the two decks. */
+  /** The space between the two floors. */
   gap: number;
   /** The left to right order of the plates in the last frame. */
   order: Label[];
@@ -51,7 +51,7 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
   });
   const near: Label[] = [];
   labels.forEach((l) => {
-    l.v.set(l.p[0], l.p[1] + (l.deck ? gap : 0), l.p[2]);
+    l.v.set(l.p[0], l.p[1] + (l.floor ? gap : 0), l.p[2]);
     l.v.project(camera);
     l.x = ((l.v.x + 1) / 2) * W;
     l.y = ((1 - l.v.y) / 2) * H;
@@ -68,12 +68,12 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
   });
   for (let k = 0; k < o.length; k++) for (let i = 1; i < o.length; i++) if (o[i - 1].x > o[i].x + (o[i].X === undefined ? 0 : 10)) [o[i - 1], o[i]] = [o[i], o[i - 1]];
 
-  // Start a new row for each deck, for machines much nearer to the front, and when a row is full.
+  // Start a new row for each floor, for machines much nearer to the front, and when a row is full.
   type Row = { y: number; w: number; h: number; t: number; l: Label[] };
   const rows: Row[] = [];
   [0, 1].forEach((d) => {
     let q: Row | null = null;
-    o.filter((l) => l.deck === d || (l.deck > 1 && d))
+    o.filter((l) => l.floor === d || (l.floor > 1 && d))
       .sort((a, b) => a.y - b.y)
       .forEach((l) => {
         if (!q || l.y - q.y > H * 0.24 || q.w + l.w + G > W - 4) rows.push((q = { y: l.y, w: -G, h: 0, t: 0, l: [] }));

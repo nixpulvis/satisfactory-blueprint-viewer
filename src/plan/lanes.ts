@@ -32,10 +32,7 @@ export function placeOf(b: Building, name: string): Vec3 {
   return place(connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0], b);
 }
 
-/**
- * The belts and the pipes that go straight through a blueprint, one lane for each opening.
- * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.lanes`.
- */
+/** The belts and the pipes that go straight through a blueprint, one lane for each opening. */
 export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Lane[] {
   const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     /** What an end joins. A file can say it at one of the two only. */
@@ -103,7 +100,6 @@ const round = (v: number) => Math.round(v * 1e3) / 1e3 || 0;
  * list if that is not enough, such as in a loop.
  *
  * itemAt tells what comes in at a port. It is only needed for a machine with more than one belt, because the file does not say which item is on which.
- * @deprecated Use `ratesWith` of the `analysis` of a `Factory`.
  */
 export const flowsOf = (blueprint: Blueprint, itemAt: (port: Port) => string | undefined = () => undefined, piece = readPiece(blueprint)): Map<string, number> =>
   traceOf(blueprint, itemAt, piece).flows;

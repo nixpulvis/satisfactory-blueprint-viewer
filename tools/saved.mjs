@@ -1,5 +1,5 @@
 // Makes src/blueprint/data/saved.json: what the game writes in a file for each type of building, and where a belt or a pipe joins it.
-// writeBlueprint needs this, because the game expects each part of a building in the file. Nobody writes these numbers by hand.
+// write of a Factory needs this, because the game expects each part of a building in the file. Nobody writes these numbers by hand.
 //
 //   curl -o recipes.json "https://satisfactory.wiki.gg/index.php?title=Template:DocsRecipes.json&action=raw"
 //   curl -o paths.json https://raw.githubusercontent.com/AaditS22/satisfactory-ai/HEAD/data/content_paths.json

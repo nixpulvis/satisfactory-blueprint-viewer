@@ -56,13 +56,13 @@ export function liftPath({ at: [x, z], bottom, top, down }: Lift): Vec3[] {
   return down ? path.reverse() : path;
 }
 
-/** A lift that ends on the upper deck. Its top moves with that deck. */
-export interface DeckLift extends BeltStyle {
+/** A lift that ends on the upper floor. Its top moves with that floor. */
+export interface FloorLift extends BeltStyle {
   at: Vec2;
-  /** The height of its lower end, in the lower part of the model. The usual one is the floor of the lower deck. */
+  /** The height of its lower end, in the lower part of the model. The usual one is on the lower floor. */
   bottom?: number;
-  /** The height of the upper deck, before it moves up. */
-  floor?: number;
+  /** The height of the upper floor, before it moves up. */
+  to?: number;
   /** The items go down. */
   down: boolean;
 }
@@ -82,8 +82,8 @@ export interface Label {
   text: string;
   /** The place that it points to. */
   p: Vec3;
-  /** The deck of that place: 1 moves up with the upper deck. */
-  deck: number;
+  /** The floor of that place: 1 moves up with the upper floor. */
+  floor: number;
   /** A plate beside the end of a lane. out is true if the lane goes out. */
   lane: boolean;
   out: boolean;
@@ -114,7 +114,7 @@ export interface Label {
 
 export interface LabelStyle {
   sub?: string;
-  deck?: number;
+  floor?: number;
   lane?: boolean;
   out?: boolean;
   color?: string;
@@ -126,7 +126,7 @@ export interface LabelStyle {
 
 /**
  * One 3D model: its parts, its plates and what moves in it. A page gets an empty model from the viewer and draws in it.
- * A model can have two decks. Then the lower and the upper parts go in groups of their own (deck), and the viewer can move them apart.
+ * A model can have two floors. Then the lower and the upper parts go in groups of their own (floor), and the viewer can move them apart.
  */
 export class Model {
   readonly root = new THREE.Group();
@@ -135,12 +135,12 @@ export class Model {
   readonly parts: [name: string, group: THREE.Object3D][] = [];
   /** The boxes of thin lines around the blueprints. */
   readonly frames: THREE.Object3D[] = [];
-  readonly lows: THREE.Object3D[] = [];
-  readonly ups: THREE.Object3D[] = [];
-  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean; bottom: number; floor: number }[] = [];
+  readonly lowerFloors: THREE.Object3D[] = [];
+  readonly upperFloors: THREE.Object3D[] = [];
+  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean; bottom: number; to: number }[] = [];
   /** The items that move on belts. Each entry is one part, also if it is for many belts. */
   readonly items: { o: THREE.InstancedMesh; paths: Vec3[][]; belts: Track[] }[] = [];
-  /** The power lines from the lower deck to the upper one. y has the heights of the corners before the decks move. */
+  /** The power lines from the lower floor to the upper one. y has the heights of the corners before the floors move. */
   private readonly wires: { shape: THREE.TubeGeometry; y: Float32Array; gap: number }[] = [];
   readonly riders: { o: THREE.Mesh; path: THREE.CurvePath<THREE.Vector3>; length: number; start: number; once: boolean }[] = [];
   private readonly stamps: (NameStamp & { group: Group })[] = [];
@@ -218,8 +218,8 @@ export class Model {
     o.instanceMatrix.needsUpdate = true;
   }
 
-  /** A lift to the upper deck. It gets longer when the decks move apart. */
-  deckLift(group: Group, { at: [x, z], down, bottom = 1, floor = 12, ...style }: DeckLift) {
+  /** A lift to the upper floor. It gets longer when the floors move apart. */
+  floorLift(group: Group, { at: [x, z], down, bottom = 1, to = 12, ...style }: FloorLift) {
     const lift = new THREE.Group();
     lift.position.set(x, 0, z);
     group.add(lift);
@@ -235,10 +235,10 @@ export class Model {
         lift.add(o);
         return o;
       });
-    this.lifts.push({ group: lift, sides, items, down, bottom, floor });
+    this.lifts.push({ group: lift, sides, items, down, bottom, to });
   }
 
-  /** A power line from the lower deck to the upper one. It gets longer when the decks move apart. */
+  /** A power line from the lower floor to the upper one. It gets longer when the floors move apart. */
   deckWire(group: Group, wire: { from: Vec3; to: Vec3 }) {
     const shape = wireShape(wire);
     if (!shape) return;
@@ -278,7 +278,7 @@ export class Model {
     this.note("box", f);
   }
 
-  label(text: string, p: Vec3, { sub, deck = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
+  label(text: string, p: Vec3, { sub, floor = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
     const e = document.createElement("div");
     // White is a blueprint, orange is what goes in or out, and dark is all the rest.
     e.className = "lb" + (stamp && !dark ? "" : lane ? " lane" : " part") + (color ? " mc" : "");
@@ -287,7 +287,7 @@ export class Model {
     for (const line of sub?.split("\n") ?? []) e.append(document.createElement("br"), line);
     this.plates.appendChild(e);
     this.labels.push({
-      ...{ e, text, p, deck, lane, out, stamp, tall },
+      ...{ e, text, p, floor, lane, out, stamp, tall },
       ...{ v: new THREE.Vector3(), w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, Y: 0, off: 0, on: false, lead: false },
     });
   }
@@ -320,11 +320,11 @@ export class Model {
     this.clearLabels();
   }
 
-  /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the decks. */
+  /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the floors. */
   pose(time: number, gap: number) {
-    this.ups.forEach((group) => (group.position.y = gap));
+    this.upperFloors.forEach((group) => (group.position.y = gap));
     this.lifts.forEach((l) => {
-      const [lo, hi] = [l.bottom + 0.6, l.floor + 0.6 + gap];
+      const [lo, hi] = [l.bottom + 0.6, l.to + 0.6 + gap];
       l.sides.forEach((o) => {
         o.scale.y = hi - lo + 1;
         o.position.y = (hi + lo) / 2;

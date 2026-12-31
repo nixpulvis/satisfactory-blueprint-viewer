@@ -19,7 +19,6 @@ export {
   machinePower,
   markFor,
   number,
-  perMinute,
   powerAt,
   powerOf,
   rateText,
@@ -35,17 +34,15 @@ export {
 } from "./recipes.js";
 export { PHASES, minutesFor, type Phase } from "./phases.js";
 export { type Limit } from "./balance.js";
-export { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "./lanes.js";
-export { pieceOf } from "./items.js";
-export { canSet, mostSpeed, numbersOf, somersloopsOf, withSettings, type Flow, type Numbers, type Setting } from "./numbers.js";
-export { mostPower, piecePower, pieceShards, type MachineGroup, type Piece, type Port } from "./piece.js";
-export { copiesOf, shortfalls, solve, throughCap, type Cap, type Goal, type Link, type Mix, type Shortfall, type Solution, type Stop } from "./solve.js";
+export { type Branch, type Lane } from "./lanes.js";
+export { canSet, somersloopsOf, type Flow, type Setting } from "./numbers.js";
+export { piecePower, pieceShards, type MachineGroup, type Piece, type Port } from "./piece.js";
+export { copiesOf, type Cap, type Goal, type Link, type Mix, type Shortfall, type Solution } from "./solve.js";
 export { Stack, canHaveRows, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
-export { turnLanes } from "./turned.js";
-export { throughOf, type Through } from "./through.js";
-export { routesOf, type Route } from "./routes.js";
-export { platesOf, type Plate } from "./plates.js";
+export { type Through } from "./through.js";
+export { type Route } from "./routes.js";
+export { type Plate } from "./plates.js";
 export { type Work } from "./works.js";
-export { pipeRuns, type PipeRun } from "./ways.js";
+export { type PipeRun } from "./ways.js";
 export { wiringOf, wiringSteps } from "./wiring.js";
 export { hasPlan, linkTo, planIn, type SharedPlan } from "./share.js";

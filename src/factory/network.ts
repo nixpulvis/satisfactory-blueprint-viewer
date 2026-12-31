@@ -1,6 +1,6 @@
 // What is connected to what. It is the same inside of a factory and between factories: a node can be a machine or a whole factory.
 import type { Port } from "../plan/piece.js";
-import { copiesOf, shortfalls, solve, throughCap, type Cap, type Link, type Mix, type Shortfall, type Solution, type Stop } from "../plan/solve.js";
+import { copiesOf, shortfalls, solve, throughCap, type Cap, type Link, type Mix, type Shortfall, type Solution, type SolverNode } from "../plan/solve.js";
 
 /** The power in the net of a node, in MW. All other keys of a net are items. */
 export const POWER = "Power";
@@ -13,21 +13,21 @@ export interface NetworkNode {
   /** Its openings, if it is a factory. */
   ports?: Port[];
 }
-/** A connection from one node to another. A power line has no direction, thus its from and its to can be the other way round. */
-export type NetworkLink = Link;
-
 export interface NetworkOptions<N extends NetworkNode = NetworkNode> {
   nodes: Iterable<N>;
-  links: Iterable<NetworkLink>;
+  /** A power line has no direction, thus its from and its to can be the other way round. */
+  links: Iterable<Link>;
   /** The nodes that get an item from outside, and those that send one there. */
   inputs?: Iterable<{ to: string; item: string }>;
   outputs?: Iterable<{ from: string; item: string }>;
 }
 
+/** What a person asks of one node: its goal, its limit, and more. */
+export type NodeOptions = Omit<SolverNode, "id" | "piece">;
 /** What a person asks of a network. */
 export interface SolveOptions {
-  /** By the id of the node: its goal, its limit, and the other settings of a Stop. */
-  stops?: Readonly<Record<string, Omit<Stop, "id" | "piece">>>;
+  /** By the id of the node. */
+  nodes?: Readonly<Record<string, NodeOptions>>;
   caps?: Cap[];
   mixes?: Mix[];
   /** Lists of connections, by their ids, that carry only what the others can't bring. The first list carries the least. */
@@ -37,7 +37,7 @@ export interface SolveOptions {
 /** Nodes and the connections between them. Belts, pipes and power lines each have one of their own. */
 export class Network<N extends NetworkNode = NetworkNode> {
   readonly nodes: ReadonlyMap<string, N>;
-  readonly links: readonly NetworkLink[];
+  readonly links: readonly Link[];
   readonly inputs: readonly { to: string; item: string }[];
   readonly outputs: readonly { from: string; item: string }[];
   private known?: N[][];
@@ -53,11 +53,11 @@ export class Network<N extends NetworkNode = NetworkNode> {
   }
 
   /** The connections that bring something to a node. */
-  into(id: string): NetworkLink[] {
+  into(id: string): Link[] {
     return this.links.filter((l) => l.to === id);
   }
   /** The connections that take something away from a node. */
-  outOf(id: string): NetworkLink[] {
+  outOf(id: string): Link[] {
     return this.links.filter((l) => l.from === id);
   }
 
@@ -82,13 +82,13 @@ export class Network<N extends NetworkNode = NetworkNode> {
   }
 
   /** The nodes as the solver takes them. */
-  private stops({ stops = {} }: SolveOptions): Stop[] {
-    for (const id of Object.keys(stops)) if (!this.nodes.has(id)) throw new Error(`There is a goal or a limit for ${id}, but no node with this id.`);
-    return [...this.nodes.values()].map(({ id, net, ports }) => ({ ...stops[id], id, piece: { net, ...(ports && { ports }) } }));
+  private asked({ nodes = {} }: SolveOptions): SolverNode[] {
+    for (const id of Object.keys(nodes)) if (!this.nodes.has(id)) throw new Error(`There is a goal or a limit for ${id}, but no node with this id.`);
+    return [...this.nodes.values()].map(({ id, net, ports }) => ({ ...nodes[id], id, piece: { net, ...(ports && { ports }) } }));
   }
   /** How much of each node the goals need. The net of a node is what one copy of it does. */
   solve(options: SolveOptions = {}): NetworkSolution {
-    const solution = solve(this.stops(options), [...this.links], options.caps, options.mixes, options.last);
+    const solution = solve(this.asked(options), [...this.links], options.caps, options.mixes, options.last);
     return new NetworkSolution(solution, () => this.shortfalls(options, solution));
   }
   /**
@@ -96,7 +96,7 @@ export class Network<N extends NetworkNode = NetworkNode> {
    * This one is for an app that solves in more than one step, and puts the results together.
    */
   shortfalls(options: SolveOptions, solution: Pick<Solution, "reached">): Shortfall[] {
-    return shortfalls(this.stops(options), [...this.links], solution, options.caps, options.mixes);
+    return shortfalls(this.asked(options), [...this.links], solution, options.caps, options.mixes);
   }
 }
 
@@ -133,7 +133,7 @@ export class NetworkSolution implements Solution {
     return copiesOf(this.runs[id] ?? 0, options);
   }
   /** How much goes through a cap in a minute. */
-  through(cap: Cap): number {
+  throughCap(cap: Cap): number {
     return throughCap(cap, this);
   }
 }

@@ -60,10 +60,7 @@ function boxesOf(b: Building): Box[] {
   ];
 }
 
-/**
- * The ways of each pipe through a blueprint, by the id of its port. A pipe that has no room for one is not in it, or has only the other one.
- * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.through`.
- */
+/** The ways of each pipe through a blueprint, by the id of its port. A pipe that has no room for one is not in it, or has only the other one. */
 export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Map<string, Through> {
   const { buildings } = blueprint,
     { min, max, slab } = readPiece(blueprint),

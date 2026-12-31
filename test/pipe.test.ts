@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { drawBlueprint, drawCopy, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { type Blueprint, type Building } from "../src/blueprint/index.js";
+import { drawBlueprint } from "../src/blueprint/draw.js";
+import { drawCopy } from "../src/blueprint/copy.js";
 import { MATERIALS, Model, branches, junctionsOf, pipeMaterial, type Vec3 } from "../src/model/index.js";
 
 const space = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
@@ -87,10 +89,10 @@ describe("the color of a pipe", () => {
   });
 });
 
-describe("lifts to the upper deck", () => {
-  it("reach it from any height, also when the decks are apart", () => {
+describe("lifts to the upper floor", () => {
+  it("reach it from any height, also when the floors are apart", () => {
     const model = new Model(undefined as never);
-    model.deckLift(model.root, { at: [0, 0], down: true, bottom: 6 });
+    model.floorLift(model.root, { at: [0, 0], down: true, bottom: 6 });
     for (const gap of [0, 16]) {
       model.pose(0, gap);
       model.root.updateMatrixWorld(true);

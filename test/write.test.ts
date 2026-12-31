@@ -2,20 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
-import {
-  BlueprintError,
-  canWrite,
-  connectorsOf,
-  curve,
-  iconOf,
-  kindOf,
-  readBlueprint,
-  roundedSpline,
-  usualPaint,
-  writeBlueprint,
-  type Blueprint,
-  type Building,
-} from "../src/blueprint/index.js";
+import { BlueprintError, canWrite, connectorsOf, curve, iconOf, kindOf, roundedSpline, usualPaint, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { readBlueprint } from "../src/blueprint/read.js";
+import { writeBlueprint } from "../src/blueprint/write.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));

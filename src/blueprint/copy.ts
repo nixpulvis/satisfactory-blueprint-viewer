@@ -1,4 +1,4 @@
-// Draws a blueprint as one of many copies in a model: at a place, with two decks that the viewer can move apart, and with belts that show
+// Draws a blueprint as one of many copies in a model: at a place, with two floors that the viewer can move apart, and with belts that show
 // what they carry there. drawBlueprint is for a page that shows a single file, with its layers.
 import { LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
 import { kindOf } from "./catalog.js";
@@ -10,28 +10,32 @@ import * as THREE from "three";
 import { MATERIALS, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
 
 export interface CopyOptions {
+  /** The group that it goes in. Without one, it goes in the model itself. */
+  group?: Group;
+  /** The place of its middle on the ground. */
+  at?: Vec3;
   /** How to draw a belt or a lift, and the mark of a pipe. Without it, each has the mark of the file, and a belt has items if the machines use it. */
   style?(line: Building): BeltStyle;
   /** If the fluid in a pipe goes against its path. The arrows on the pipes show the way. */
   against?(pipe: Building): boolean;
-  /** The parts of a pipe, each in the direction of its fluid (pipeRuns). Without them, the pipe has one part, as against says. */
+  /** The parts of a pipe, each in the direction of its fluid (pipeRuns of an Analysis). Without them, the pipe has one part, as against says. */
   runs?(pipe: Building): { path: Vec3[]; moving: boolean }[] | undefined;
   /** The name of a building for the legend. The belts and the pipes have theirs from the model. */
   nameOf?(building: Building): string | undefined;
 }
 
-/** The parts of a copy. Without an upper floor, all is in low. */
+/** The parts of a copy. Without an upper floor, all is in lower. */
 export interface DrawnCopy {
-  /** What does not move: the parts between the decks. */
+  /** What does not move: the parts between the floors. */
   whole: Group;
-  low: Group;
-  up: Group;
+  lower: Group;
+  upper: Group;
 }
 
 /** The model draws the top of a belt this far above its connectors. */
 const BELT_TOP = 0.1,
-  /** A floor that is this much higher than the lowest one is a deck of its own. */
-  DECK = 6;
+  /** A floor that is this much higher than the lowest one is a floor of its own. */
+  APART = 6;
 
 const floorOf = (b: Building) => {
   const { shape: s } = kindOf(b.type);
@@ -46,7 +50,7 @@ export function upperFloor({ buildings }: Blueprint): number | undefined {
     }),
     // The machines of a blueprint can stand on a floor that is not in it.
     low = Math.min(...tops, ...buildings.flatMap((b) => (kindOf(b.type).shape.is === "machine" ? [b.position[1]] : []))),
-    high = tops.filter((y) => y > low + DECK);
+    high = tops.filter((y) => y > low + APART);
   return high.length ? Math.min(...high) : undefined;
 }
 
@@ -104,7 +108,7 @@ function socketOf(g: Group, type: string, joint: THREE.Vector3) {
 }
 
 /** Draw a blueprint in a group. at is the place of its middle on the ground. */
-export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at, style, against, runs, nameOf }: CopyOptions & { at?: Vec3 } = {}): DrawnCopy {
+export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at, style, against, runs, nameOf }: CopyOptions = {}): DrawnCopy {
   // The usual paint of the game is not a choice of the player.
   const buildings = blueprint.buildings.map((b) => (b.paint === "Slot0" ? { ...b, paint: undefined } : b)),
     byId = new Map(buildings.map((b) => [b.id, b])),
@@ -114,7 +118,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     floor = upperFloor(blueprint),
     near = nearOf(buildings),
     moving = { belts: true, idle: style ? new Set<string>() : idleBelts(buildings) },
-    /** If a height is on the upper deck. The bottom of its floor belongs to it. */
+    /** If a height is on the upper floor. The bottom of its floor belongs to it. */
     isUp = (y: number) => floor !== undefined && y > floor - 1.01,
     pipes = new Map<Group, { path: Vec3[]; moving: boolean; mark: number }[]>(),
     places = new Map(
@@ -122,8 +126,8 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     ),
     power = wiring(buildings, places),
     wired = new Set([...power.ends.values()].flat());
-  model.lows.push(low);
-  model.ups.push(up);
+  model.lowerFloors.push(low);
+  model.upperFloors.push(up);
 
   for (const { b, from, to } of slabs(buildings.filter(floorOf))) {
     const y = placed(b, to)[1],
@@ -138,7 +142,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       s = kind.shape,
       path = b.path?.map((p) => placed(b, p)),
       heights = path?.map((p) => p[1]) ?? [b.position[1]],
-      deck = isUp(Math.min(...heights)) ? up : low;
+      level = isUp(Math.min(...heights)) ? up : low;
     if (s.is === "floor" || s.is === "wire") continue;
     if (s.is === "lift") {
       const run = through(b, byId);
@@ -146,34 +150,34 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       const [bottom, top] = [run.from, run.to].sort((p, q) => p - q),
         look = style?.(b) ?? { mark: s.mark, moving: !moving.idle.has(b.id) },
         between = floor !== undefined && !isUp(bottom) && isUp(top),
-        g = place(between ? whole : deck, { ...b, position: [b.position[0], 0, b.position[2]] }, LIFT_TURNS),
+        g = place(between ? whole : level, { ...b, position: [b.position[0], 0, b.position[2]] }, LIFT_TURNS),
         // The first lift has the head at the start, and the last one has the head at the end.
         heads = [...new Set([b, run.last])].flatMap((lift) => liftHeads(lift, look.mark ?? s.mark, near).map((head) => ({ lift, head }))),
         // The lift ends in its head, or it goes on into the floor.
         past = (end: LiftHead["end"]) => (heads.some(({ head }) => head.end === end) ? 0 : 0.5),
         [from, to] = [bottom - past("bottom"), top + past("top")];
-      // Each head moves with its own deck.
-      for (const { lift, head } of heads) liftHead(place(still.get(between && head.end === "top" ? up : between ? low : deck)!, lift), head);
-      if (between) model.deckLift(g, { at: [0, 0], down: run.from > run.to, bottom: from - 0.1, floor: to - 1.1, ...look });
+      // Each head moves with its own floor.
+      for (const { lift, head } of heads) liftHead(place(still.get(between && head.end === "top" ? up : between ? low : level)!, lift), head);
+      if (between) model.floorLift(g, { at: [0, 0], down: run.from > run.to, bottom: from - 0.1, to: to - 1.1, ...look });
       else model.lift(g, { at: [0, 0], bottom: from, top: to, down: run.from > run.to, ...look });
       continue;
     }
     if (s.is === "belt") {
-      if (path && path.length > 1) model.belt(deck, path.map(([x, y, z]): Vec3 => [x, y + BELT_TOP, z]), style?.(b) ?? { mark: s.mark, moving: !moving.idle.has(b.id) }); // prettier-ignore
+      if (path && path.length > 1) model.belt(level, path.map(([x, y, z]): Vec3 => [x, y + BELT_TOP, z]), style?.(b) ?? { mark: s.mark, moving: !moving.idle.has(b.id) }); // prettier-ignore
       continue;
     }
     if (s.is === "pipe" && path?.length === 2) {
-      pipes.set(deck, [
-        ...(pipes.get(deck) ?? []),
+      pipes.set(level, [
+        ...(pipes.get(level) ?? []),
         ...(runs?.(b) ?? [{ path: against?.(b) ? path.reverse() : path, moving: true }]).map((run) => ({ ...run, mark: style?.(b).mark ?? s.mark })),
       ]);
       continue;
     }
-    if (s.is === "pipe") model.note("pipe" + s.mark, deck);
-    model.note(nameOf?.(b), deck);
-    const g = place(still.get(deck)!, b);
+    if (s.is === "pipe") model.note("pipe" + s.mark, level);
+    model.note(nameOf?.(b), level);
+    const g = place(still.get(level)!, b);
     g.scale.set(...b.scale);
-    shape(model, deck, g, b, kind, moving, near);
+    shape(model, level, g, b, kind, moving, near);
     for (const joint of power.joints.get(b.id) ?? []) {
       if (!wired.has(joint)) continue;
       const at = places.get(b.id)!,
@@ -184,13 +188,13 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     }
   }
   for (const [b, ends] of power.ends) {
-    // The deck of an end is the one of its building.
+    // The floor of an end is the one of its building.
     const [one, two] = ends.map((p, i) => ({ at: p.toArray() as Vec3, up: isUp(byId.get(b.wire![i])?.position[1] ?? p.y) })),
       [from, to] = one.up ? [two, one] : [one, two];
     if (from.up === to.up) {
-      const deck = to.up ? up : low;
-      model.note(nameOf?.(b), deck);
-      wire(still.get(deck)!, { from: from.at, to: to.at });
+      const level = to.up ? up : low;
+      model.note(nameOf?.(b), level);
+      wire(still.get(level)!, { from: from.at, to: to.at });
     } else {
       model.note(nameOf?.(b), whole);
       model.deckWire(whole, { from: from.at, to: to.at });
@@ -203,7 +207,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       { arrows: (i) => list[i].moving, mark: (i) => list[i].mark },
     );
   for (const g of still.values()) merge(g);
-  return { whole, low, up };
+  return { whole, lower: low, upper: up };
 }
 
 /** A group with the place and the direction of a building. */

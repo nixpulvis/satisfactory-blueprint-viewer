@@ -1,5 +1,4 @@
-import { drawCopy, type Blueprint } from "satisfactory-engine/blueprint";
-import { Factory } from "satisfactory-engine/factory";
+import type { Factory } from "satisfactory-engine/factory";
 import {
   MATERIALS,
   beltLine,
@@ -15,15 +14,15 @@ const style = (copies: number) => ({ mark: markFor(RATE * copies), moving: true 
 
 export default function (
   model: Model,
-  blueprint: Blueprint,
+  factory: Factory,
   options: { copies: number; rows: number; floors: number },
 ) {
   const { root } = model,
-    { piece, lanes } = Factory.fromBlueprint(blueprint).analysis,
+    { piece, lanes } = factory.analysis,
     stack = new Stack(piece, options);
 
   for (let i = 0; i < options.copies; i++)
-    drawCopy(model, root, blueprint, {
+    factory.drawCopy(model, {
       at: stack.toWorld([0, 0, 0], stack.spot(i)),
       style(belt) {
         const lane = lanes.find(({ lines }) => lines.has(belt.id));

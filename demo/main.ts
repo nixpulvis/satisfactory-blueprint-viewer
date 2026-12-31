@@ -1,43 +1,9 @@
 // The demo page of the engine. It starts with an example that connects two blueprints and a machine. It also reads the files of a person in the
 // browser, draws them, and lists what is in them.
 import "../src/model/viewer.css";
-import {
-  BlueprintError,
-  LAYERS,
-  countBuildings,
-  describeBuilding,
-  drawBlueprint,
-  fromDrop,
-  fromInput,
-  kindOf,
-  readBlueprint,
-  type About,
-  type Added,
-  type Blueprint,
-  type Building,
-  type Drawn,
-  type Layer,
-  type Rate,
-} from "../src/blueprint/index.js";
-import {
-  LEAST_CLOCK,
-  MOST_CLOCK,
-  RECIPES,
-  canSet,
-  isGenerator,
-  itemName,
-  number,
-  numbersOf,
-  perMinute,
-  platesOf,
-  rateText,
-  recipesOf,
-  somersloopSlots,
-  somersloopsOf,
-  withSettings,
-  type Numbers,
-  type Setting,
-} from "../src/plan/index.js";
+import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Building, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
+import { Factory } from "../src/factory/index.js";
+import { LEAST_CLOCK, MOST_CLOCK, RECIPES, canSet, isGenerator, itemName, number, rateText, recipesOf, somersloopSlots, somersloopsOf, type Setting } from "../src/plan/index.js";
 import { MATERIALS, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
@@ -63,13 +29,13 @@ const megawatts = (n: number) => `${number(n)} MW`;
 const tip = $("tip");
 const viewer = createViewer($("view"), { controls: $("panel"), wheel: "always", onHover: hover, onClick: click });
 let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | undefined, chosen: Building | undefined;
-/** The blueprint of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
-let original: Blueprint | undefined, shown: Blueprint | undefined, numbers: Numbers | undefined;
+/** The factory of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
+let original: Factory | undefined, shown: Factory | undefined;
 const settings = new Map<string, Setting>();
 /** If the example shows, and not a file. */
 let inExample = false;
 /** A building of the model as it is now. */
-const now = (b: Building) => shown!.buildings.find((o) => o.id === b.id)!;
+const now = (b: Building) => shown!.flat.buildings.find((o) => o.id === b.id)!;
 
 /** A small square in the color that a building of a mod has in the model. */
 const swatch = (color: string) => {
@@ -85,7 +51,7 @@ function title(name: string): (string | Node)[] {
 }
 
 /** A rate. If the machine waits at times, also the one at its full speed. */
-const rateOf = ({ perMinute: rate, full, fluid }: Rate) => (full === undefined ? "" : `${number(rate)} of `) + perMinute(full ?? rate, fluid);
+const rateOf = (rate: Rate) => (rate.full === undefined ? "" : `${number(rate.perMinute)} of `) + rateText(rate, rate.full ?? rate.perMinute);
 /** What goes in and out of a machine, without a side that is empty. */
 const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
   ([["Input", needs], ["Output", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
@@ -105,7 +71,7 @@ function hover(at: PointerAt | undefined) {
     drawn?.mark("hover", b === chosen ? undefined : b);
     viewer.refresh();
     if (b) {
-      const about = describeBuilding(now(b), shown!, numbers),
+      const about = shown!.analysis.describe(now(b)),
         // What it does, in a few short lines. Without that, what it is.
         does = [
           ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item}`).join(", ")}`) : []),
@@ -146,7 +112,7 @@ function details() {
   $("part").hidden = !chosen;
   if (!chosen) return $("part").replaceChildren();
   const b = now(chosen),
-    about = describeBuilding(b, shown!, numbers),
+    about = shown!.analysis.describe(b),
     close = el("button", "Close", { class: "close" }),
     link = (text: string, href: string) => el("p", [el("a", text, { href, target: "_blank", rel: "noopener" })]),
     parts: Node[] = [el("div", [el("h2", [...(about.color ? [swatch(about.color)] : []), ...title(about.name)]), close], { class: "part-top" })];
@@ -173,7 +139,7 @@ function details() {
 /** Where a branch is and where it leads. A click opens the building there. */
 function wayOf({ out, side, to }: Branch) {
   const name = el("button", to?.name ?? "", { class: "open" });
-  name.onclick = () => choose(original!.buildings.find((o) => o.id === to!.id));
+  name.onclick = () => choose(original!.flat.buildings.find((o) => o.id === to!.id));
   const start = side ? `${capital(side)}, ${out ? "to" : "from"} ` : out ? "To " : "From ";
   return el("span", [start, to ? name : "outside"]);
 }
@@ -213,7 +179,7 @@ function controls(file: Building, b: Building): Node[] {
       ),
     );
   // The machines that do the same in the file.
-  const alike = original!.buildings.filter((o) => o.type === file.type && o.recipeClass === file.recipeClass && canSet(o)),
+  const alike = original!.flat.buildings.filter((o) => o.type === file.type && o.recipeClass === file.recipeClass && canSet(o)),
     same = (o: Building) => o.recipeClass === b.recipeClass && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
   if (alike.length > 1 && !alike.every((o) => same(now(o)))) {
     const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${file.recipe}` : ""}`, { class: "close" });
@@ -230,8 +196,7 @@ function change(list: Building[], setting: Setting) {
 /** Work out the numbers again, and show them. The place in the page stays. */
 function update() {
   const focus = document.activeElement?.id;
-  shown = withSettings(original!, settings);
-  numbers = numbersOf(shown);
+  shown = original!.withSettings(settings);
   pointed = undefined;
   details();
   info(shown);
@@ -243,7 +208,7 @@ addEventListener("keydown", (e) => {
 });
 
 /** Show the example at one of its steps. The settings stay, because it is the same factory. */
-function showStep(step: number, end: Blueprint, feed: Blueprint) {
+function showStep(step: number, end: Factory, feed: Factory) {
   const kept = inExample ? [...settings] : [];
   show(example(step, end, feed), true);
   for (const [id, setting] of kept) settings.set(id, setting);
@@ -258,33 +223,34 @@ const showNumbers = (on: boolean) => {
   if ($("view").classList.contains("bare") === on) $("controls").querySelector<HTMLElement>("[data-a=labels]")!.click();
 };
 
-function show(b: Blueprint, isExample = false) {
+function show(factory: Factory, isExample = false) {
   const changes = isExample !== inExample;
   inExample = isExample;
   $("steps").hidden = !isExample;
   // The whole factory is not one blueprint, so it has no designer.
-  $("designer").hidden = isExample && b.name !== END;
+  $("designer").hidden = isExample && factory.name !== END;
   choose(undefined);
   pointed = undefined;
   tip.hidden = true;
   settings.clear();
-  original = shown = b;
-  numbers = numbersOf(b);
+  original = shown = factory;
   $("panel").hidden = false;
-  $("name").textContent = b.name;
-  const [x, z, up] = b.designer.map((n) => n * 8);
+  const { name, designer } = factory.toBlueprint(),
+    { buildings } = factory.flat;
+  $("name").textContent = name;
+  const [x, z, up] = designer.map((n) => n * 8);
   // The three designers of the game are cubes. A mod can have one of a different size.
   const mark = x === z && z === up ? [32, 40, 48].indexOf(x) + 1 : 0;
   $("designer").replaceChildren(
     ...(mark ? [el("span", `Blueprint Mk.${mark}`, { class: `dz dz${mark}` })] : []),
-    el("span", mark ? `${b.designer[0]} × ${b.designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × depth × height)`),
+    el("span", mark ? `${designer[0]} × ${designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × depth × height)`),
   );
   viewer.show({
     // Each step of the example has more in it, so the camera starts again.
-    key: isExample ? `${b.name}, ${b.buildings.length}` : b.name,
-    label: `3D model of the blueprint ${b.name}, ${b.buildings.length} buildings`,
+    key: isExample ? `${name}, ${buildings.length}` : name,
+    label: `3D model of the blueprint ${name}, ${buildings.length} buildings`,
     build(m) {
-      drawn = drawBlueprint((model = m), b);
+      drawn = factory.draw((model = m));
       plates();
     },
     camera() {
@@ -302,15 +268,15 @@ function show(b: Blueprint, isExample = false) {
   });
   if (changes) showNumbers(isExample && !matchMedia("(max-width: 900px)").matches);
   layers();
-  info(b);
+  info(factory);
   $("info").parentElement!.scrollTop = 0;
 }
 
 /** The numbers on the model, which a button shows. White is a machine, dark is a belt or a pipe, and a red edge is something to look at. */
 function plates() {
-  if (!model || !shown || !numbers) return;
+  if (!model || !shown) return;
   model.clearLabels();
-  for (const { layer, lines, at, size, rank, wrong } of platesOf(shown, numbers))
+  for (const { layer, lines, at, size, rank, wrong } of shown.analysis.plates)
     if (drawn!.layers[layer]?.visible)
       model.label(lines[0], at, {
         ...(lines.length > 1 && { sub: lines.slice(1).join("\n") }),
@@ -340,8 +306,8 @@ function layers() {
   );
 }
 
-/** What the blueprint needs and makes in a minute, its power, and its machines. */
-function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
+/** What the factory needs and makes in a minute, its power, and its machines. */
+function works({ analysis: { piece, power, notes }, flat }: Factory): Node[] {
   const parts: Node[] = [],
     part = (name: string, list: [string, number][]) => {
       if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [itemName(i), rateText(i, v)])));
@@ -370,7 +336,7 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
   }
   // The machines that do the same are one row. A click opens the first one.
   const groups = new Map<string, Building[]>();
-  for (const m of b.buildings) {
+  for (const m of flat.buildings) {
     if (!canSet(m)) continue;
     const key = [m.type, m.recipeClass, m.clock ?? 1, m.boost ?? 1].join();
     groups.set(key, [...(groups.get(key) ?? []), m]);
@@ -386,7 +352,7 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
               open = el("button", RECIPES[m.recipeClass ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
               clock = m.clock ?? 1,
               somersloops = somersloopsOf(m);
-            open.onclick = () => choose(original!.buildings.find((o) => o.id === m.id));
+            open.onclick = () => choose(original!.flat.buildings.find((o) => o.id === m.id));
             return [
               open,
               `${count(list.length)} × ${kindOf(m.type).name}` +
@@ -400,17 +366,19 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
 }
 
 const colorOf = ({ mod }: { mod?: string }) => cssColor(mod ? modColor(mod) : MATERIALS.alien.color.getHex());
-function info(b: Blueprint) {
+function info(factory: Factory) {
   const parts: Node[] = [],
-    kinds = countBuildings(b),
+    { description, cost, flat } = factory,
+    kinds = factory.countBuildings(),
     guesses = kinds.filter((k) => k.guess);
-  if (b.description) parts.push(el("h3", "Description"), el("p", b.description, { class: "about" }));
-  parts.push(...works(b, numbers!));
+  if (description) parts.push(el("h3", "Description"), el("p", description, { class: "about" }));
+  parts.push(...works(factory));
   parts.push(
-    el("h3", `Buildings, ${count(b.buildings.length)}`),
+    el("h3", `Buildings, ${count(flat.buildings.length)}`),
     rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
   );
-  if (b.cost.length) parts.push(el("h3", "Items to build it"), rows(b.cost.map(([n, c]): [string, string] => [n, count(c)])));
+  // No file says what the belts and the miner of the example cost.
+  if (cost.length && !(inExample && factory.name !== END)) parts.push(el("h3", "Items to build it"), rows(cost.map(([n, c]): [string, string] => [n, count(c)])));
   const mods = [...new Set(kinds.flatMap((k) => k.mod ?? []))];
   if (mods.length) parts.push(el("p", `The colored squares are from ${mods.length > 1 ? "mods" : "a mod"}: ${mods.join(", ")}.`, { class: "note" }));
   if (guesses.length) parts.push(el("p", `The shape or the direction of these is a guess: ${guesses.map((k) => k.name).join(", ")}.`, { class: "note" }));
@@ -425,9 +393,9 @@ function fail(message: string) {
 /** Read and show one blueprint. The panel stays as it was if the file is not good. */
 function load(name: string, main: ArrayBuffer, config?: ArrayBuffer) {
   try {
-    const b = readBlueprint(name, main, config);
+    const factory = Factory.read(name, main, config);
     fail("");
-    show(b);
+    show(factory);
     return true;
   } catch (e) {
     if (!(e instanceof BlueprintError)) throw e;
@@ -595,7 +563,7 @@ async function fromSite(path: string) {
 async function startExample() {
   const turn = ++latest;
   try {
-    const [end, feed] = await Promise.all([END, FEED].map(async (name) => readBlueprint(name, ...(await filesOf(name)))));
+    const [end, feed] = await Promise.all([END, FEED].map(async (name) => Factory.read(name, ...(await filesOf(name)))));
     if (turn !== latest) return;
     $("steps")
       .querySelector(".row")!

@@ -1,10 +1,13 @@
 // A factory of any size: buildings, and other factories. A blueprint is only the form that the game saves, and the designer is a limit of that.
 import { kindOf } from "../blueprint/catalog.js";
+import { chainPower } from "../blueprint/chain.js";
 import { connectorsOf } from "../blueprint/connectors.js";
+import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "../blueprint/copy.js";
+import { countBuildings, countRecipes, drawBlueprint, type Drawn } from "../blueprint/draw.js";
 import { upgraded } from "../blueprint/marks.js";
 import { BlueprintError, placed, readBlueprint, type Blueprint, type Building, type Quat } from "../blueprint/read.js";
 import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
-import type { Vec3 } from "../model/index.js";
+import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
 import { withSettings, type Setting } from "../plan/numbers.js";
@@ -167,9 +170,6 @@ export class Factory {
     if (parts.some((p) => p.id.includes("/"))) throw new Error("The id of a part can't have a slash in it.");
   }
 
-  static fromBlueprint(blueprint: Blueprint): Factory {
-    return new Factory(blueprint);
-  }
   /** Read the .sbp file of a blueprint, and its .sbpcfg file for the description. It throws a BlueprintError if it is not one. */
   static read(name: string, sbp: ArrayBuffer, sbpcfg?: ArrayBuffer): Factory {
     return new Factory(readBlueprint(name, sbp, sbpcfg));
@@ -195,6 +195,13 @@ export class Factory {
   withTurnedLanes(lanes: Iterable<Pick<Lane, "lines" | "joints">>): Factory {
     const all = new Map([...lanes].flatMap(({ lines, joints }) => [...lines, ...joints].map((id) => [id, true] as const)));
     return this.change(all, (blueprint, own) => turnLanes(blueprint, [{ lines: new Set(own.keys()), joints: new Set() }]));
+  }
+  /**
+   * The factory without its power poles: the power lines go from building to building. In the game this needs the research Upgraded Power Connectors.
+   * The lines go through all of the factory, thus it is flat.
+   */
+  withChainedPower(): Factory {
+    return this.flat.with({ buildings: chainPower(this.toBlueprint()).buildings });
   }
   /** Change the own buildings, and those of the parts with the ids that they have there. */
   private change<T>(all: ReadonlyMap<string, T>, change: (blueprint: Blueprint, own: Map<string, T>) => Blueprint): Factory {
@@ -310,6 +317,27 @@ export class Factory {
     return new Network({ nodes, links: links.filter((l) => l.from !== l.to) });
   }
 
+  /** Draw it in a model, with a group for each layer. The result finds the building that a person points at. */
+  draw(model: Model): Drawn {
+    return drawBlueprint(model, this.toBlueprint());
+  }
+  /** Draw it as one of many copies, such as in a row. If it has an upper floor, the viewer can move that away from the lower one. */
+  drawCopy(model: Model, { group = model.root, ...options }: CopyOptions = {}): DrawnCopy {
+    return drawCopy(model, group, this.toBlueprint(), options);
+  }
+  /** The height of the top of its upper floor, or nothing if it has only one floor. */
+  get upperFloor(): number | undefined {
+    return upperFloor(this.toBlueprint());
+  }
+  /** Its buildings in groups, for a list: the name, how many, the layer, and if this package only guesses their shape. */
+  countBuildings() {
+    return countBuildings(this.toBlueprint());
+  }
+  /** What its machines make: the recipe, the machine and how many. */
+  countRecipes() {
+    return countRecipes(this.toBlueprint());
+  }
+
   /** The buildings that stick out of a designer. Its middle is the middle of the factory's space, and its floor is at the height 0. */
   outside(designer: DesignerName | Vec3): Building[] {
     const [width, depth, height] = sizeOf(designer).map((n) => n * TILE),
@@ -320,7 +348,7 @@ export class Factory {
     });
   }
   /**
-   * The factory as one blueprint, with the buildings of all its parts. With a designer, it throws a FitError if something sticks out, and
+   * The factory as one blueprint, which is what a file of the game has: all buildings, also those of its parts. With a designer, it throws a FitError if something sticks out, and
    * the error has a list of it. Without one, any size is right, and the blueprint has the smallest designer that is large enough.
    */
   toBlueprint({ designer }: ToBlueprint = {}): Blueprint {
@@ -335,8 +363,8 @@ export class Factory {
     }
     return { ...this.toBlueprint(), designer: [...sizeOf(designer)] };
   }
-  /** The two files for the game. original is the .sbp file that the factory is from, as in writeBlueprint. */
-  toFiles({ original, ...options }: ToBlueprint & { original?: ArrayBuffer } = {}): BlueprintFiles {
+  /** The two files for the game. original is the .sbp file that the factory is from: what this library does not know stays as it is there. */
+  write({ original, ...options }: ToBlueprint & { original?: ArrayBuffer } = {}): BlueprintFiles {
     return writeBlueprint(this.toBlueprint(options), original);
   }
 

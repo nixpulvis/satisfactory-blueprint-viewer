@@ -29,25 +29,31 @@ export interface Numbers {
   notes: string[];
 }
 
-/**
- * All that a page can show about one blueprint: what goes in and out, what each line carries, the power, and what is wrong.
- * @deprecated Use `Factory.fromBlueprint(blueprint).analysis`.
- */
+/** What each line carries, by its id, from its items (itemsOf) and its rate (flowsOf). */
+export function flowsFrom({ buildings }: Blueprint, items: Map<string, string[]>, rates: Map<string, number>): Map<string, Flow> {
+  const byId = new Map(buildings.map((b) => [b.id, b]));
+  return new Map(
+    [...rates].map(([id, perMinute]) => {
+      const b = byId.get(id)!;
+      return [id, { perMinute, items: items.get(id) ?? [], most: (b.type.startsWith("Pipeline") ? PIPES : BELTS)[markOf(b) - 1] ?? Infinity }];
+    }),
+  );
+}
+
+/** All that a page can show about one blueprint: what goes in and out, what each line carries, the power, and what is wrong. */
 export function numbersOf(blueprint: Blueprint, piece = pieceOf(blueprint)): Numbers {
   const itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]])),
     items = itemsOf(blueprint, (p) => itemAt.get(p.id), piece),
     trace = traceOf(blueprint, (p) => itemAt.get(p.id), piece),
     byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
-    flows = new Map<string, Flow>(),
+    flows = flowsFrom(blueprint, items, trace.flows),
     /** For each speed, how many lines are too slow, and the most that one of them must carry. */
     slow = new Map<string, { count: number; rate: number }>();
-  for (const [id, flow] of trace.flows) {
+  for (const [id, { perMinute: flow, most }] of flows) {
     const b = byId.get(id)!,
       pipe = b.type.startsWith("Pipeline"),
       mark = markOf(b),
-      most = (pipe ? PIPES : BELTS)[mark - 1] ?? Infinity,
       rate = Math.abs(flow);
-    flows.set(id, { perMinute: flow, items: items.get(id) ?? [], most });
     if (rate <= most * (1 + 1e-4)) continue;
     const key = `Mk.${mark} ${pipe ? "pipe" : b.type.startsWith("ConveyorLift") ? "lift" : "belt"}`,
       s = slow.get(key) ?? { count: 0, rate: 0 };
@@ -68,10 +74,7 @@ export function numbersOf(blueprint: Blueprint, piece = pieceOf(blueprint)): Num
   };
 }
 
-/**
- * How much faster than now the whole blueprint can run, if all its machines get a higher clock speed: until one of them is at 250%, or until the fastest belt or pipe is full.
- * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.mostSpeed`.
- */
+/** How much faster than now the whole blueprint can run, if all its machines get a higher clock speed: until one of them is at 250%, or until the fastest belt or pipe is full. */
 export function mostSpeed(blueprint: Blueprint, { piece, flows }: Pick<Numbers, "piece" | "flows"> = numbersOf(blueprint)): number {
   const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     lines = [...flows].map(([id, f]) => (byId.get(id)!.type.startsWith("Pipeline") ? PIPES : BELTS).at(-1)! / Math.abs(f.perMinute));
@@ -93,10 +96,7 @@ export const canSet = (b: Building) => !b.mod && (isMachine(b.type) || isGenerat
 /** The number of Somersloops in a machine. */
 export const somersloopsOf = (b: Building) => Math.round(((b.boost ?? 1) - 1) * somersloopSlots(b.type));
 
-/**
- * The blueprint with other settings, by the id of the building. The first blueprint does not change.
- * @deprecated Use `withSettings` of a `Factory`.
- */
+/** The blueprint with other settings, by the id of the building. The first blueprint does not change. */
 export function withSettings(blueprint: Blueprint, settings: ReadonlyMap<string, Setting>): Blueprint {
   return {
     ...blueprint,

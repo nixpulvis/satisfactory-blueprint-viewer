@@ -48,7 +48,7 @@ const isPowerPart = ({ class: c }: Part) => c.endsWith(".FGPowerConnectionCompon
 /** The number of the icon of an item or a building, by its class, such as Desc_IronPlate or Build_StreetLight. It is for `icon` of a blueprint. */
 export const iconOf = (type: string): number | undefined => (icons as Record<string, number>)[type];
 
-/** Whether writeBlueprint knows how the game saves this type of building. */
+/** Whether this package knows how the game saves this type of building. */
 export const canWrite = (type: string): boolean => type in buildings;
 
 /**

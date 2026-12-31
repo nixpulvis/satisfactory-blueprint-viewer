@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Blueprint, Building, End } from "../src/blueprint/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { Stack, lanesOf, linesIn, pieceOf, turnLanes } from "../src/plan/index.js";
+import { Stack, linesIn } from "../src/plan/index.js";
+import { lanesOf } from "../src/plan/lanes.js";
+import { pieceOf } from "../src/plan/items.js";
+import { turnLanes } from "../src/plan/turned.js";
 
 const end = (name: string, to?: [string, string]): End => ({ name, pipe: false, ...(to && { to }) }),
   building = (id: string, type: string, position: Vec3, more: Partial<Building> = {}): Building => ({ id, type, position, rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more }),

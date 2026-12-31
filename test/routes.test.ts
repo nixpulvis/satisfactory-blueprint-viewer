@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Blueprint, Building, End } from "../src/blueprint/index.js";
-import { routesOf } from "../src/plan/index.js";
+import { routesOf } from "../src/plan/routes.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
 const building = (id: string, type: string, ends: End[], more: Partial<Building> = {}): Building => ({

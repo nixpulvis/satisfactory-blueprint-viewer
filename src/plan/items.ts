@@ -10,10 +10,7 @@ import { canTurn } from "./turned.js";
 /** The most ways to try. A machine has four belts at most, which is 24 ways. */
 const MOST = 120;
 
-/**
- * What a blueprint needs and makes, and where. The first item of each opening is the one that its belts are made for.
- * @deprecated Use `Factory.fromBlueprint(blueprint).analysis.piece`.
- */
+/** What a blueprint needs and makes, and where. The first item of each opening is the one that its belts are made for. */
 export function pieceOf(blueprint: Blueprint): Piece {
   const piece = readPiece(blueprint),
     first = new Map<string, string | undefined>(piece.ports.map((p) => [p.id, p.items[0]])),

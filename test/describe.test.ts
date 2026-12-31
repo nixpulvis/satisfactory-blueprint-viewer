@@ -2,7 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { describeBuilding, drawBlueprint, readBlueprint, type Building } from "../src/blueprint/index.js";
+import { type Building } from "../src/blueprint/index.js";
+import { describeBuilding } from "../src/blueprint/describe.js";
+import { drawBlueprint } from "../src/blueprint/draw.js";
+import { readBlueprint } from "../src/blueprint/read.js";
 import { modOf } from "../src/blueprint/read.js";
 import { Model } from "../src/model/index.js";
 
