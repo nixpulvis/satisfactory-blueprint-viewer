@@ -1,4 +1,14 @@
-import { ArrayProperty, BlueprintReader, FPropertyTagNode, SaveComponent, SaveEntity, SetProperty, TOCBlob } from "@etothepii/satisfactory-file-parser";
+import {
+  ArrayProperty,
+  BlueprintReader,
+  ConveyorSpecialProperties,
+  EmptySpecialProperties,
+  FPropertyTagNode,
+  SaveComponent,
+  SaveEntity,
+  SetProperty,
+  TOCBlob,
+} from "@etothepii/satisfactory-file-parser";
 
 /**
  * Reads the buildings and connectors of a blueprint. The file has the length of each one, and this reader never goes past it.
@@ -54,6 +64,11 @@ export class ObjectReader extends BlueprintReader {
     return super.readString();
   }
 
+  /** If the reader is at the end of the content of the object. */
+  get done() {
+    return this.currentByte === this.bufferView.byteLength;
+  }
+
   /** Check the length of a list that comes `after` this many bytes. Each entry of a list takes one byte or more. */
   checkList(after: number) {
     this.checkRoom(4 + after + this.bufferView.getInt32(this.currentByte + after, true));
@@ -79,6 +94,14 @@ Object.assign(SetProperty, {
     // A set starts with the number of entries to remove.
     if (args[0] instanceof ObjectReader) args[0].checkList(4);
     parseSet(...args);
+  },
+});
+// A belt or a lift without its last four bytes has nothing more to read.
+const { Parse: parseConveyor } = ConveyorSpecialProperties;
+Object.assign(ConveyorSpecialProperties, {
+  Parse(...args: Parameters<typeof parseConveyor>) {
+    const [reader] = args;
+    return reader instanceof ObjectReader && reader.done ? EmptySpecialProperties.Parse(reader) : parseConveyor(...args);
   },
 });
 Object.assign(FPropertyTagNode, {

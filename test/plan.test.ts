@@ -340,7 +340,7 @@ describe("solve", () => {
       links = ["a", "b", "c"].map((id) => link(id, "end", "Desc_OreIron")),
       [a, b, c] = links.map((l) => l.id),
       flows = (rate: number, last?: string[][], some = ends(rate)) => {
-        const s = solve(some, links, [], last);
+        const s = solve(some, links, [], [], last);
         return [a, b, c].map((id) => +s.flows[id].toFixed(4));
       };
     // The ones without a limit come after those with one, unless this says something else.
@@ -386,6 +386,35 @@ describe("solve", () => {
       s = solve(all, [], cap);
     expect(s.needs.a.Desc_OreIron).toBeCloseTo(75);
     expect(throughCap(cap[0], s)).toBeCloseTo(75);
+  });
+
+  it("keeps the shares of several sources", () => {
+    // Biomass from wood and from leaves. Wood needs fewer machines.
+    const all = (leaves: object, goal: object) => [
+        { id: "wood", piece: { net: { Desc_Wood: -60, Desc_GenericBiomass: 300 } } },
+        { id: "leaves", piece: { net: { Desc_Leaves: -120, Desc_GenericBiomass: 60 } }, ...leaves },
+        { id: "fuel", piece: { net: { Desc_GenericBiomass: -120, Desc_Biofuel: 60 } }, goal: { item: "Desc_Biofuel", rate: 100, ...goal } },
+      ],
+      two = ["wood", "leaves"].map((from) => ({ id: from, from, to: "fuel", item: "Desc_GenericBiomass" })),
+      mix = (share: number) => [
+        {
+          parts: [
+            { links: ["wood"], share: 1 - share },
+            { links: ["leaves"], share },
+          ],
+        },
+      ],
+      flows = (share: number, leaves = {}, goal = {}) => {
+        const s = solve(all(leaves, goal), two, [], mix(share));
+        return [s.flows.wood, s.flows.leaves, s.runs.fuel * 60];
+      };
+    expect(solve(all({}, {}), two).flows.leaves).toBeCloseTo(0);
+    for (const share of [0, 0.25, 0.5, 1]) expect(flows(share)).toEqual([200 * (1 - share), 200 * share, 100].map((v) => expect.closeTo(v, 4)));
+    // The size of the plan can be free, and a limit then holds back all of it.
+    expect(flows(0.5, { limit: 2 }, { most: true })).toEqual([120, 120, 120].map((v) => expect.closeTo(v, 4)));
+    expect(flows(0.5, { limit: 1 })).toEqual([60, 60, 60].map((v) => expect.closeTo(v, 4)));
+    const low = all({ limit: 1 }, {});
+    expect(shortfalls(low, two, solve(low, two, [], mix(0.5)), [], mix(0.5))).toEqual([{ id: "fuel", by: [{ id: "leaves", run: expect.closeTo(100 / 60, 4) }] }]);
   });
 
   it("is quick for a large plan", () => {
