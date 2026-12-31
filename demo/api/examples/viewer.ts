@@ -1,4 +1,10 @@
-import { MAT, box, createViewer, machine, powerPole } from "satisfactory-engine/model";
+import {
+  MATERIALS,
+  box,
+  createViewer,
+  machine,
+  powerPole,
+} from "satisfactory-engine/model";
 
 export default function (element: HTMLElement) {
   const viewer = createViewer(element);
@@ -6,7 +12,12 @@ export default function (element: HTMLElement) {
     key: "constructor",
     label: "A Constructor beside a power pole",
     build({ root }) {
-      box(root, { size: [16, 1, 16], at: [0, 0.5, 0], material: MAT.slab, edges: true });
+      box(root, {
+        size: [16, 1, 16],
+        at: [0, 0.5, 0],
+        material: MATERIALS.slab,
+        edges: true,
+      });
       machine(root, {
         kind: "constructor",
         at: [-2, 1, 0],

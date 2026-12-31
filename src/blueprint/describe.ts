@@ -1,5 +1,5 @@
 // What a page can tell about one building: the text of the game about it, and what this one does.
-import { MAT, cssColor, modColor } from "../model/index.js";
+import { MATERIALS, cssColor, modColor } from "../model/index.js";
 import type { Numbers } from "../plan/numbers.js";
 import { recipeOf } from "../plan/joined.js";
 import {
@@ -108,7 +108,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
     };
   if (text) about.description = text.text;
   if (b.mod) about.mod = b.mod;
-  if (b.mod || kind.unknown) about.color = cssColor(b.mod ? modColor(b.mod) : MAT.alien.color.getHex());
+  if (b.mod || kind.unknown) about.color = cssColor(b.mod ? modColor(b.mod) : MATERIALS.alien.color.getHex());
 
   if (recipe) {
     const rates = made && ratesOf(made, clock, b.boost),

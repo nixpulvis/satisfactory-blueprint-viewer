@@ -1,6 +1,12 @@
 import { drawCopy, type Blueprint } from "satisfactory-engine/blueprint";
 import { Factory } from "satisfactory-engine/factory";
-import { MAT, beltLine, box, branches, type Model } from "satisfactory-engine/model";
+import {
+  MATERIALS,
+  beltLine,
+  box,
+  branches,
+  type Model,
+} from "satisfactory-engine/model";
 import { Stack, markFor, wiringSteps } from "satisfactory-engine/plan";
 
 /** Iron Ingots or Iron Rods per minute for one copy. */
@@ -54,7 +60,7 @@ export default function (
         floor * stack.floorHeight + piece.slab / 2,
         (min[2] + max[2]) / 2,
       ],
-      material: MAT.slab,
+      material: MATERIALS.slab,
     });
   return wiringSteps(stack); // how to build the lines in the game
 }

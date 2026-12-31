@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { BlueprintError, chainPower, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
 import { socket, wiring } from "../src/blueprint/power.js";
 import { placed } from "../src/blueprint/read.js";
-import { MAT, box, ribbon, type Model, type Vec3 } from "../src/model/index.js";
+import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../src/model/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -326,9 +326,9 @@ it("has a demo with power for each machine and lamp, and no power line goes thro
     blueprint = readBlueprint("Demo", new Uint8Array(b).buffer),
     model = {
       root: new THREE.Group(),
-      belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MAT.path }),
+      belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MATERIALS.path }),
       lift: (group: THREE.Object3D, { bottom, top }: { bottom: number; top: number }) =>
-        box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MAT.path }),
+        box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MATERIALS.path }),
       flow: () => {},
     },
     lines = blueprint.buildings.flatMap((q) => q.wire ?? []),

@@ -38,7 +38,7 @@ import {
   type Numbers,
   type Setting,
 } from "../src/plan/index.js";
-import { MAT, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
+import { MATERIALS, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
 import { END, FEED, STEPS, example } from "./example.js";
@@ -399,7 +399,7 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
   return parts;
 }
 
-const colorOf = ({ mod }: { mod?: string }) => cssColor(mod ? modColor(mod) : MAT.alien.color.getHex());
+const colorOf = ({ mod }: { mod?: string }) => cssColor(mod ? modColor(mod) : MATERIALS.alien.color.getHex());
 function info(b: Blueprint) {
   const parts: Node[] = [],
     kinds = countBuildings(b),

@@ -1,5 +1,5 @@
 import { curve, roundedSpline } from "satisfactory-engine/blueprint";
-import { MAT, cylinder, type Model, type Vec3 } from "satisfactory-engine/model";
+import { MATERIALS, cylinder, type Model, type Vec3 } from "satisfactory-engine/model";
 
 export default function (model: Model, { radius }: { radius: number }) {
   const corners: Vec3[] = [
@@ -15,7 +15,7 @@ export default function (model: Model, { radius }: { radius: number }) {
       radius: 0.3,
       height: 3,
       at: [at[0], 1.5, at[2]],
-      material: MAT.orange,
+      material: MATERIALS.orange,
     });
   return spline;
 }

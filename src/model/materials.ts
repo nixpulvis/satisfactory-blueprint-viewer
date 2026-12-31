@@ -28,7 +28,7 @@ export const machineMaterial = Object.fromEntries(Object.entries(MACHINE_COLORS)
 export const cssColor = (color: number) => "#" + color.toString(16).padStart(6, "0");
 
 /** The materials of all other parts. */
-export const MAT = {
+export const MATERIALS = {
   /** Splitters and mergers. */
   splitter: flat(0x464852),
   /** The sign of an output that takes only what the others leave over. */
@@ -63,7 +63,7 @@ export const MAT = {
   platform: flat(0x7d84ad),
   steel: flat(0xc9ccd8),
 };
-export type MaterialName = keyof typeof MAT;
+export type MaterialName = keyof typeof MATERIALS;
 
 const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61, 0x4cff3a, 0x3fe6f5].map((c) => flat(c));
 /** The color of a belt or a lift: each mark has its own. Mk.6 is cyan in the game too. */

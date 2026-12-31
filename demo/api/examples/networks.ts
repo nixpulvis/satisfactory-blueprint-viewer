@@ -1,6 +1,6 @@
 import { drawBlueprint, type Blueprint } from "satisfactory-engine/blueprint";
 import { Factory } from "satisfactory-engine/factory";
-import { MAT, beam, type Model, type Vec3 } from "satisfactory-engine/model";
+import { MATERIALS, beam, type Model, type Vec3 } from "satisfactory-engine/model";
 
 export default function (
   model: Model,
@@ -22,7 +22,7 @@ export default function (
       from: above(from),
       to: above(to),
       width: 0.6,
-      material: MAT.orange,
+      material: MATERIALS.orange,
     });
   return {
     nodes: network.nodes.size,

@@ -1,6 +1,6 @@
 // Where the power lines join the buildings.
 import * as THREE from "three";
-import { MAT, type Vec3 } from "../model/index.js";
+import { MATERIALS, type Vec3 } from "../model/index.js";
 import { kindOf, type Kind } from "./catalog.js";
 import type { Building } from "./read.js";
 
@@ -219,7 +219,7 @@ function bracketAt(group: THREE.Object3D, joint: THREE.Vector3): THREE.Group | u
       o.position.set(x, y, z);
       g.add(o);
     };
-  add(insulator, MAT.dark, 0, 0, 0);
+  add(insulator, MATERIALS.dark, 0, 0, 0);
   add(new THREE.BoxGeometry(BRACKET, down, BRACKET), material, 0, -(INSULATOR + down) / 2, 0);
   if (out > BRACKET / 2) {
     // The arm starts at the side of the post, so that no two faces are at the same place.
@@ -260,7 +260,7 @@ export function socketAt(group: THREE.Object3D, joint: THREE.Vector3): THREE.Obj
       .find(({ face, point }) => !covered(point.clone().addScaledVector(face.normal, 0.05), face.mesh)),
     bracket = best && best.distance > ON_SURFACE && !covered(here) ? bracketAt(group, here) : undefined;
   if (bracket) return bracket;
-  const o = new THREE.Mesh(disc, MAT.dark);
+  const o = new THREE.Mesh(disc, MATERIALS.dark);
   if (best) {
     here.copy(best.point);
     const size = inset(here, best.face, faces) / RADIUS;

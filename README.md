@@ -242,10 +242,10 @@ clashes(linesIn(blueprint.buildings)); // [{ what: "lifts", at: [3, 2, 6] }]
 In `build`, add parts to `model.root`. Each function takes the group first, and then its options:
 
 ```ts
-import { MAT, box, machine, powerPole, type Model } from "satisfactory-engine/model";
+import { MATERIALS, box, machine, powerPole, type Model } from "satisfactory-engine/model";
 
 function build({ root }: Model) {
-  box(root, { size: [32, 1, 32], at: [16, 0.5, 16], material: MAT.slab, edges: true });
+  box(root, { size: [32, 1, 32], at: [16, 0.5, 16], material: MATERIALS.slab, edges: true });
   machine(root, { kind: "constructor", at: [8, 1, 16], width: 8, length: 10, height: 8.5 });
   powerPole(root, { at: [16, 1, 16], height: 7 });
 }

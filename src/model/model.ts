@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { MAT, beltMaterial } from "./materials.js";
+import { MATERIALS, beltMaterial } from "./materials.js";
 import { merge } from "./merge.js";
 import { pipelineJunction, wireShape } from "./parts.js";
 import { junctionsOf, straightPipe } from "./pipes.js";
@@ -192,7 +192,7 @@ export class Model {
     if (!belts.length) return;
     const o = new THREE.InstancedMesh(
       itemShape,
-      MAT.item,
+      MATERIALS.item,
       belts.reduce((sum, b) => sum + b.n, 0),
     );
     // The items move, thus the space that they took at first says nothing.
@@ -231,7 +231,7 @@ export class Model {
         return o;
       }),
       items = (style.moving ? [0, 1, 2, 3] : []).map(() => {
-        const o = new THREE.Mesh(itemShape, MAT.item);
+        const o = new THREE.Mesh(itemShape, MATERIALS.item);
         lift.add(o);
         return o;
       });
@@ -242,7 +242,7 @@ export class Model {
   deckWire(group: Group, wire: { from: Vec3; to: Vec3 }) {
     const shape = wireShape(wire);
     if (!shape) return;
-    const o = new THREE.Mesh(shape, MAT.path),
+    const o = new THREE.Mesh(shape, MATERIALS.path),
       { array, count } = shape.attributes.position;
     // Its end moves after this, thus the space that it took at first says nothing.
     o.frustumCulled = false;
@@ -266,7 +266,7 @@ export class Model {
   /** A person that rides through a tube. once is true if the person does not come back. */
   rider(group: Group, points: Vec3[], once = false) {
     const path = chain(points),
-      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MAT.orange);
+      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MATERIALS.orange);
     o.scale.z = 1.8;
     group.add(o);
     this.riders.push({ o, path, length: path.getLength(), start: this.riders.length * 9, once });

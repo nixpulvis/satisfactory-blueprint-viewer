@@ -1,4 +1,4 @@
-import { MAT, box, type Model } from "satisfactory-engine/model";
+import { MATERIALS, box, type Model } from "satisfactory-engine/model";
 import { itemName, sinkPoints } from "satisfactory-engine/plan";
 
 const ITEMS = [
@@ -17,7 +17,7 @@ export default function (model: Model) {
     box(model.root, {
       size: [5, height, 5],
       at: [i * 7, height / 2, 0],
-      material: MAT.orange,
+      material: MATERIALS.orange,
       edges: true,
     });
     model.label(itemName(item), [i * 7, height, 0], { sub: `${points} points` });

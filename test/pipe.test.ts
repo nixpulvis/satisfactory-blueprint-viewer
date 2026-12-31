@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { drawBlueprint, drawCopy, type Blueprint, type Building } from "../src/blueprint/index.js";
-import { MAT, Model, branches, junctionsOf, pipeMaterial, type Vec3 } from "../src/model/index.js";
+import { MATERIALS, Model, branches, junctionsOf, pipeMaterial, type Vec3 } from "../src/model/index.js";
 
 const space = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
 const draw = (points: Vec3[], arrows = false) => {
@@ -24,7 +24,7 @@ describe("pipes", () => {
       [10, 1, 0],
       [10, 1, 8],
     ]);
-    const [junction, ...others] = of(MAT.steel as THREE.Material);
+    const [junction, ...others] = of(MATERIALS.steel as THREE.Material);
     expect(others).toEqual([]);
     const { min, max } = space(junction);
     expect(min.toArray()).toEqual([9, 0, -1]);
@@ -60,8 +60,8 @@ describe("pipes", () => {
       [0, 1, 0],
       [12, 1, 0],
     ];
-    expect(draw(line).of(MAT.dark as THREE.Material)).toEqual([]);
-    expect(draw(line, true).of(MAT.dark as THREE.Material).length).toBeGreaterThan(0);
+    expect(draw(line).of(MATERIALS.dark as THREE.Material)).toEqual([]);
+    expect(draw(line, true).of(MATERIALS.dark as THREE.Material).length).toBeGreaterThan(0);
   });
 });
 

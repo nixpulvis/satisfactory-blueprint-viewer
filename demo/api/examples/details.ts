@@ -1,5 +1,5 @@
 import {
-  MAT,
+  MATERIALS,
   arrow,
   box,
   fan,
@@ -20,7 +20,12 @@ export default function (model: Model) {
   const { root } = model;
   const label = (name: string, x: number, y: number, z = 0) =>
     model.label(name, [x, y, z]);
-  box(root, { size: [64, 1, 24], at: [24, -0.5, 4], material: MAT.slab, edges: true });
+  box(root, {
+    size: [64, 1, 24],
+    at: [24, -0.5, 4],
+    material: MATERIALS.slab,
+    edges: true,
+  });
   streetLight(root, { at: [-4, 0, 0], direction: 1 });
   label("streetLight", -4, 10, 5);
   floodlight(root, { at: [6, 9, 0] });
@@ -34,12 +39,12 @@ export default function (model: Model) {
     height: 6,
     bottomWidth: 4,
     topWidth: 2,
-    material: MAT.concrete,
+    material: MATERIALS.concrete,
   });
   label("pillarSupport", 31, 6);
   ruler(root, { at: [38, 0], heights: [0, 4, 8] });
   label("ruler", 38, 8);
-  ring(root, { at: [46, 2, 0], axis: "z", material: MAT.orange });
+  ring(root, { at: [46, 2, 0], axis: "z", material: MATERIALS.orange });
   label("ring", 46, 3.5);
 
   arrow(root, { at: [0, 0, 10], direction: 0 });

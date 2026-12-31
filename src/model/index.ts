@@ -2,7 +2,7 @@ export {
   LINE,
   MACHINE_COLORS,
   MARK,
-  MAT,
+  MATERIALS,
   beltMaterial,
   cssColor,
   machineMaterial,

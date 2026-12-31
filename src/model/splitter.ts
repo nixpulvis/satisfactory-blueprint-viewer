@@ -1,5 +1,5 @@
 // Splitters and mergers, with signs on the top that show where the items go in and out, and what the player set.
-import { MAT } from "./materials.js";
+import { MATERIALS } from "./materials.js";
 import { ORIGIN, box, extrude, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
 
 /** What an output of a Smart Splitter lets through. any is the usual one, and undefined is all that no other output has a rule for. */
@@ -25,7 +25,7 @@ function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: B
   const g = turned(group, { at: [0, y, 0], turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
     flat = turned(g),
     overflow = out && rules.includes("overflow"),
-    material = overflow ? MAT.overflow : out ? MAT.steel : MAT.orange,
+    material = overflow ? MATERIALS.overflow : out ? MATERIALS.steel : MATERIALS.orange,
     bar = (x: number, width: number, length: number) => box(g, { size: [width, SIGN, length], at: [x, 0, 0], material }),
     arrow = (base: number, tip: number) => extrude(flat, { corners: [[base, -0.35], [tip, 0], [base, 0.35]], width: SIGN, material }); // prettier-ignore
   flat.rotation.x = -Math.PI / 2;
@@ -45,7 +45,7 @@ function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: B
 export function beltJoint(group: Group, { at: [x, y, z] = ORIGIN, ports = [] }: Pick<Turned, "at"> & { ports?: BeltPort[] } = {}) {
   const body = 2 - (ports.length ? SIGN : 0),
     top = turned(group, { at: [x, y + body, z] });
-  box(group, { size: [4, body, 4], at: [x, y + body / 2, z], material: MAT.splitter, edges: true });
+  box(group, { size: [4, body, 4], at: [x, y + body / 2, z], material: MATERIALS.splitter, edges: true });
   for (const port of ports) sign(top, port, SIGN / 2);
 }
 

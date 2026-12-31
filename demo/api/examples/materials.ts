@@ -1,6 +1,6 @@
 import {
   MACHINE_COLORS,
-  MAT,
+  MATERIALS,
   beltMaterial,
   box,
   cssColor,
@@ -35,9 +35,9 @@ export default function (model: Model) {
       `Pipe Mk.${mark}`,
       pipeMaterial(mark),
     ]),
-    ["MAT.orange", MAT.orange],
-    ["MAT.concrete", MAT.concrete],
-    ["MAT.glass", MAT.glass],
+    ["MATERIALS.orange", MATERIALS.orange],
+    ["MATERIALS.concrete", MATERIALS.concrete],
+    ["MATERIALS.glass", MATERIALS.glass],
     ["FicsitWiremod", modMaterial("FicsitWiremod")], // each mod has a color of its own
   ]);
   return {

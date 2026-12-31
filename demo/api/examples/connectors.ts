@@ -5,7 +5,7 @@ import {
   type Blueprint,
   type Building,
 } from "satisfactory-engine/blueprint";
-import { MAT, beam, type Model, type Vec3 } from "satisfactory-engine/model";
+import { MATERIALS, beam, type Model, type Vec3 } from "satisfactory-engine/model";
 
 export default function (model: Model, { type }: { type: string }) {
   const building: Building = {
@@ -31,7 +31,7 @@ export default function (model: Model, { type }: { type: string }) {
       from: at,
       to: end,
       width: 0.5,
-      material: pipe ? MAT.extractor : MAT.orange,
+      material: pipe ? MATERIALS.extractor : MATERIALS.orange,
     });
     model.label(name, end);
   }

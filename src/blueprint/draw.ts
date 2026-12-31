@@ -1,6 +1,6 @@
 import {
   MARK,
-  MAT,
+  MATERIALS,
   ORIGIN,
   box,
   itemShape,
@@ -67,7 +67,7 @@ function catwalk(g: THREE.Object3D, { rails, rise }: Extract<Shape, { is: "catwa
     deck.position.set(half, rise / 2, 0);
     deck.rotation.z = Math.atan2(rise, 2 * half);
   }
-  box(deck, { size: [2 * end, 0.2, 2 * half], at: [0, 0, 0], material: MAT.slate, edges: true });
+  box(deck, { size: [2 * end, 0.2, 2 * half], at: [0, 0, 0], material: MATERIALS.slate, edges: true });
   for (const side of rails) {
     const v = side[0] === "-" ? -1 : 1,
       x = v * (end - 0.1),
@@ -78,7 +78,7 @@ function catwalk(g: THREE.Object3D, { rails, rise }: Extract<Shape, { is: "catwa
 }
 
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
-const painted = (b: Building, usual: MaterialName) => MAT[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
+const painted = (b: Building, usual: MaterialName) => MATERIALS[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
 
 /** The direction in which a tube leaves an entrance, as the entrance sees it. It is undefined if no tube is there. */
 function wayOf(b: Building, tubes: Building[]) {
@@ -180,22 +180,22 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
     case "box":
       if (s.ports) return beltJoint(g, { at: [0, -s.h / 2, 0], ports: portsOf(b, s.ports) });
-      return box(g, { size: [s.w, s.h, s.l], at: [s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0], material: MAT[s.color], edges: true });
+      return box(g, { size: [s.w, s.h, s.l], at: [s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0], material: MATERIALS[s.color], edges: true });
     case "blocks":
-      for (const [x0, y0, z0, x1, y1, z1, m] of s.list) parts.blocksAt(g)(x0, y0, z0, x1, y1, z1, MAT[m]);
+      for (const [x0, y0, z0, x1, y1, z1, m] of s.list) parts.blocksAt(g)(x0, y0, z0, x1, y1, z1, MATERIALS[m]);
       return;
     case "railing":
       return parts.railing(g, { from: [0, 0, -s.l / 2], to: [0, 0, s.l / 2] });
     case "taper":
-      return parts.pillarSupport(g, { at: [0, -s.h / 2, 0], height: s.h, bottomWidth: s.w, topWidth: s.top, material: MAT.concrete });
+      return parts.pillarSupport(g, { at: [0, -s.h / 2, 0], height: s.h, bottomWidth: s.w, topWidth: s.top, material: MATERIALS.concrete });
     case "catwalk":
       return catwalk(g, s);
     case "floor":
-      return box(g, { size: [s.w, s.h, s.l], at: [0, 0, 0], material: s.glass ? MAT.glassFloor : painted(b, "slab"), edges: true });
+      return box(g, { size: [s.w, s.h, s.l], at: [0, 0, 0], material: s.glass ? MATERIALS.glassFloor : painted(b, "slab"), edges: true });
     case "wall":
-      return box(g, { size: [0.3, s.h, s.w], at: [0, s.h / 2, 0], material: s.window ? MAT.glass : MAT.wall, edges: true });
+      return box(g, { size: [0.3, s.h, s.w], at: [0, s.h / 2, 0], material: s.window ? MATERIALS.glass : MATERIALS.wall, edges: true });
     case "slope":
-      return surface(g, s.corners, s.solid, s.solid ? MAT.slab : MAT.wall);
+      return surface(g, s.corners, s.solid, s.solid ? MATERIALS.slab : MATERIALS.wall);
     case "part":
       g.rotateY(((s.turn ?? 0) * Math.PI) / 2);
       return part(g, s);
@@ -203,8 +203,8 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
       return parts.powerPole(g, { height: s.h });
     case "support": {
       const h = b.length ?? 1;
-      box(g, { size: [0.4, Math.max(h, 0.2), 0.4], at: [0, h / 2, 0], material: MAT.post });
-      return box(g, { size: [0.4, 0.2, 2], at: [0, h, 0], material: MAT.post });
+      box(g, { size: [0.4, Math.max(h, 0.2), 0.4], at: [0, h / 2, 0], material: MATERIALS.post });
+      return box(g, { size: [0.4, 0.2, 2], at: [0, h, 0], material: MATERIALS.post });
     }
     case "ladder":
       return parts.ladder(g, { height: b.length ?? LADDER_STEP });

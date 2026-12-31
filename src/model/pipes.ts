@@ -1,6 +1,6 @@
 // Pipes: their straight parts, and the places that need a junction.
 import * as THREE from "three";
-import { MAT, pipeMaterial } from "./materials.js";
+import { MATERIALS, pipeMaterial } from "./materials.js";
 import { box, type Group, type Vec3 } from "./shapes.js";
 
 const RADIUS = 0.65,
@@ -30,7 +30,7 @@ export function straightPipe(group: Group, from: Vec3, to: Vec3, { mark = 1, arr
       const half = new THREE.Group();
       half.position.set(-0.2, RADIUS, side * 0.28);
       half.rotation.y = (side * Math.PI) / 4;
-      box(half, { size: [0.95, 0.12, 0.22], at: [0, 0, 0], material: MAT.dark });
+      box(half, { size: [0.95, 0.12, 0.22], at: [0, 0, 0], material: MATERIALS.dark });
       arrow.add(half);
     }
     group.add(arrow);

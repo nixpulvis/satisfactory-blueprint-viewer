@@ -1,6 +1,6 @@
 // The machines that make items. Each kind has one shape, which scales with the size of the machine.
 import * as THREE from "three";
-import { MAT, machineMaterial, type MachineKind } from "./materials.js";
+import { MATERIALS, machineMaterial, type MachineKind } from "./materials.js";
 import { box, cylinder, type Group, type Vec3 } from "./shapes.js";
 
 /** A machine, and the space that it takes. */
@@ -72,7 +72,7 @@ export function machine(group: Group, { kind, at: [x, y, z], width, length, heig
     w = turn ? length : width,
     l = turn ? width : length,
     small = Math.min(w, l);
-  box(group, { size: [width, 1, length], at: [x, y + 0.5, z], material: MAT.dark });
+  box(group, { size: [width, 1, length], at: [x, y + 0.5, z], material: MATERIALS.dark });
   box(group, { size: [width, b * height - 1, length], at: [x, y + (b * height + 1) / 2, z], material: q, edges: true });
   parts.forEach(([t, px, pz, pw, pl, lo, hi]) => {
     const X = x + (turn ? pz * l : px * w),
@@ -82,14 +82,14 @@ export function machine(group: Group, { kind, at: [x, y, z], width, length, heig
       top = y + hi * height;
     if (t === "cylinder") {
       cylinder(group, { radius: (pw * small) / 2, height: h, at: [X, cy, Z], material: q });
-      const o = new THREE.Mesh(new THREE.CylinderGeometry(pw * small * 0.36, pw * small * 0.36, 0.15, 24), MAT.dark);
+      const o = new THREE.Mesh(new THREE.CylinderGeometry(pw * small * 0.36, pw * small * 0.36, 0.15, 24), MATERIALS.dark);
       o.position.set(X, top, Z);
       group.add(o);
     } else {
       const W = turn ? pl * l : pw * w,
         L = turn ? pw * w : pl * l;
       box(group, { size: [W, h, L], at: [X, cy, Z], material: q, edges: true });
-      box(group, { size: [W * 0.7, 0.15, L * 0.7], at: [X, top, Z], material: MAT.dark });
+      box(group, { size: [W * 0.7, 0.15, L * 0.7], at: [X, top, Z], material: MATERIALS.dark });
     }
   });
 }

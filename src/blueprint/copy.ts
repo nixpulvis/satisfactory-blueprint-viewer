@@ -7,7 +7,7 @@ import { socketAt, wiring } from "./power.js";
 import { placed, type Blueprint, type Building } from "./read.js";
 import { liftHead, wire } from "../model/parts.js";
 import * as THREE from "three";
-import { MAT, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
+import { MATERIALS, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
 
 export interface CopyOptions {
   /** How to draw a belt or a lift, and the mark of a pipe. Without it, each has the mark of the file, and a belt has items if the machines use it. */
@@ -129,7 +129,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
     const y = placed(b, to)[1],
       g = isUp(y) ? up : low,
       h = place(still.get(g)!, b),
-      material = floorOf(b)!.glass ? MAT.glassFloor : b.paint === "Concrete" ? MAT.path : g === up ? MAT.slabUpper : MAT.slab;
+      material = floorOf(b)!.glass ? MATERIALS.glassFloor : b.paint === "Concrete" ? MATERIALS.path : g === up ? MATERIALS.slabUpper : MATERIALS.slab;
     box(h, { size: to.map((v, i) => v - from[i]) as Vec3, at: to.map((v, i) => (v + from[i]) / 2) as Vec3, material, edges: true });
   }
 

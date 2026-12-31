@@ -1,6 +1,6 @@
 // Power without poles: lines that go from building to building.
 import * as THREE from "three";
-import { MAT, box, ribbon, type Model, type Vec3 } from "../model/index.js";
+import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../model/index.js";
 import { drawBlueprint } from "./draw.js";
 import { jointsOf } from "./power.js";
 import { placed, type Blueprint, type Building } from "./read.js";
@@ -20,9 +20,9 @@ function lineOf(a: Building, b: Building): Building {
 function crossed(blueprint: Blueprint, lines: Building[]) {
   const model = {
     root: new THREE.Group(),
-    belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MAT.path }),
+    belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MATERIALS.path }),
     lift: (group: THREE.Object3D, { bottom, top }: { bottom: number; top: number }) =>
-      box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MAT.path }),
+      box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MATERIALS.path }),
     flow: () => {},
   } as unknown as Model;
   return new Set(
