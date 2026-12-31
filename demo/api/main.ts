@@ -46,6 +46,13 @@ const linkOf = (name: string) => {
   const entry = byName.get(name);
   return entry && `#${place(entry)}`;
 };
+/** A text with its names of code, which are between backticks. */
+const prose = (text: string, link = linkOf) =>
+  text.split("`").map((part, i) => {
+    if (i % 2 === 0) return part;
+    const href = link(part);
+    return el("code", href ? [el("a", part, { href })] : part);
+  });
 /** What an example imports from the library. */
 const importsOf = (code: string) =>
   [...code.matchAll(/import (?:type )?\{([^}]*)\} from "satisfactory-engine\/(\w+)"/g)].flatMap(([, names, module]) =>
@@ -137,7 +144,7 @@ function cardOf(example: Example) {
       "article",
       [
         el("h3", [el("a", example.title, { href: "#" + example.id })]),
-        el("p", example.text),
+        el("p", prose(example.text)),
         el(
           "div",
           [...visual, el("div", [el("pre", [el("code", highlight(code, linkOf))], { class: "code", tabindex: "0", "aria-label": "Code" }), resultPart], { class: "text" })],
@@ -219,7 +226,7 @@ for (const { id, name, text, examples } of TOPICS) {
     starts.set(card, start);
     return card;
   });
-  $("examples").append(el("section", [el("h2", name), el("p", text), ...cards], { id }));
+  $("examples").append(el("section", [el("h2", name), el("p", prose(text)), ...cards], { id }));
   $("toc").append(el("a", name, { href: "#" + id, class: "top" }), ...examples.map(({ id, title }) => el("a", title, { href: "#" + id })));
 }
 $("toc").append(el("a", "All names", { href: "#reference", class: "top" }));
@@ -229,12 +236,26 @@ const rows = api.map((entry) => {
   const { name, kind, text, code } = entry,
     examples = usedIn.get(place(entry)) ?? [],
     [first] = text.split(/(?<=[.])\s/),
-    row = el("details", [el("summary", [el("code", name), el("span", kind, { class: "kind" }), el("span", first, { class: "first" })])], { id: place(entry), class: "name" });
+    row = el(
+      "details",
+      [
+        el("summary", [
+          el("code", name),
+          el("span", kind, { class: "kind" }),
+          el(
+            "span",
+            prose(first, () => undefined),
+            { class: "first" },
+          ),
+        ]),
+      ],
+      { id: place(entry), class: "name" },
+    );
   // Most people open only a few.
   row.ontoggle = () => {
     if (row.childElementCount > 1) return;
     row.append(
-      ...(text ? [el("p", text)] : []),
+      ...(text ? [el("p", prose(text))] : []),
       el(
         "pre",
         [
@@ -252,7 +273,7 @@ const rows = api.map((entry) => {
 });
 const groups = Object.entries(MODULES).map(([name, text]) => {
   const own = rows.filter(({ entry }) => entry.module === name).map(({ row }) => row);
-  return el("div", [el("h3", [el("code", `satisfactory-engine/${name}`)]), el("p", text), ...own]);
+  return el("div", [el("h3", [el("code", `satisfactory-engine/${name}`)]), el("p", prose(text)), ...own]);
 });
 $("names").append(...groups);
 $<HTMLInputElement>("search").oninput = (e) => {

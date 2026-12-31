@@ -90,7 +90,7 @@ const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => 
 export const MODULES = {
   factory: "Reads, builds, draws and works out a factory of any size, and makes the files for the game. It is the best place to start.",
   model: "Draws machines, belts, pipes and other parts, and has the viewer.",
-  blueprint: "Reads and writes the files of the game. A Factory uses it, so you need it only for what a file has.",
+  blueprint: "Reads and writes the files of the game. A `Factory` uses it, so you need it only for what a file has.",
   plan: "Does the math of a factory: rates, power, belts, and how many copies you need.",
 };
 
@@ -104,14 +104,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "viewer",
         title: "Show a model",
-        text: "createViewer makes a view that a person can turn, move and zoom. In build, you add parts to an empty model.",
+        text: "`createViewer` makes a view that a person can turn, move and zoom. In `build`, you add parts to an empty model.",
         controls: {},
         mount: viewer,
       },
       {
         id: "pick",
         title: "Tell what a building is",
-        text: "Click a building. drawn.pick finds what is below the mouse, and describe of its analysis tells what the game says about it and what it does.",
+        text: "Click a building. `drawn.pick` finds what is below the mouse, and `describe` of its analysis tells what the game says about it and what it does.",
         files: ["Iron Rods"],
         controls: {},
         mount: (element, files, tell) => pick(element, files.factory("Iron Rods"), tell),
@@ -119,7 +119,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "floors",
         title: "Look between two floors",
-        text: "drawCopy puts a factory in a larger model. If it has an upper floor, the viewer can move the floors apart.",
+        text: "`drawCopy` puts a factory in a larger model. If it has an upper floor, the viewer can move the floors apart.",
         files: ["Reinforced Iron Plates"],
         controls: { floors: choice("Floors", "split", { split: "Apart", built: "As built", lower: "Lower", upper: "Upper" }) },
         mount: (element, files) => floors(element, files.factory("Reinforced Iron Plates")) as (values: { floors: Floors }) => unknown,
@@ -129,14 +129,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "shapes-and-buildings",
     name: "Buildings and shapes",
-    text: "What you build in the game, you make with new. The other parts of a model are functions.",
+    text: "What you build in the game, you make with `new`. The other parts of a model are functions.",
     examples: [
       plain({ id: "shapes", az: FRONT, title: "Basic shapes", text: "All other parts are made of these. Sizes are in meters, and y is up.", draw: shapes }),
       plain({ id: "materials", az: FRONT, title: "Colors", text: "The colors of machines, belts, pipes, other parts and mods.", draw: materials }),
       drawn({
         id: "machines",
         title: "Machines",
-        text: "A Machine knows its name, size, recipes, power, and where its belts and pipes join. Make one with its class in the game, and draw it or put it in a Factory.",
+        text: "A `Machine` knows its name, size, recipes, power, and where its belts and pipes join. Make one with its class in the game, and draw it or put it in a `Factory`.",
         controls: {
           type: choice("Machine", "OilRefinery", {
             SmelterMk1: "Smelter",
@@ -151,15 +151,15 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         },
         draw: (model, { type }) => machines(model, { type: type as MachineType }),
       }),
-      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "A PowerLine joins two buildings, at the connectors that they have in the game.", draw: power }),
+      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "A `PowerLine` joins two buildings, at the connectors that they have in the game.", draw: power }),
       plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
       plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
-      plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "model.rider sends a person through the tube.", draw: hypertubes }),
+      plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "`model.rider` sends a person through the tube.", draw: hypertubes }),
       plain({
         id: "details",
         az: FRONT,
         title: "Lights, signs, beams and railings",
-        text: "All that you build is a Building. It knows its name, size, cost and power. The last parts are functions, because nobody builds them: they explain a model.",
+        text: "All that you build is a `Building`. It knows its name, size, cost and power. The last parts are functions, because nobody builds them: they explain a model.",
         draw: details,
       }),
     ],
@@ -173,14 +173,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         id: "groups",
         az: FRONT,
         title: "Parts that belong together",
-        text: "groupAt makes an empty group at a place, turned in quarter turns. What you add to it moves and turns with it.",
+        text: "`groupAt` makes an empty group at a place, turned in quarter turns. What you add to it moves and turns with it.",
         controls: { count: range("Groups", 4, 1, 8), turns: range("Turn of each next one", 0.5, 0, 2, { step: 0.25 }) },
         draw: groups,
       }),
       drawn({
         id: "repeat",
         title: "Many copies",
-        text: "merge joins all parts of a group with the same material, and repeat draws one shape at many places. Hundreds of copies are then as fast to draw as one.",
+        text: "`merge` joins all parts of a group with the same material, and `repeat` draws one shape at many places. Hundreds of copies are then as fast to draw as one.",
         controls: { count: range("Copies", 100, 1, 400) },
         draw: repeat,
       }),
@@ -194,14 +194,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "belt",
         title: "Belts and lifts",
-        text: "A Belt goes through a list of points, and a Lift goes straight up or down. The items go from the first point to the last one.",
+        text: "A `Belt` goes through a list of points, and a `Lift` goes straight up or down. The items go from the first point to the last one.",
         controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
         draw: belt,
       }),
       drawn({
         id: "pipes",
         title: "Pipes",
-        text: "A Pipe goes through a list of points. Where pipes meet, put a junction between them.",
+        text: "A `Pipe` goes through a list of points. Where pipes meet, put a junction between them.",
         controls: { mark: range("Mk.", 1, 1, 2) },
         draw: pipes,
       }),
@@ -216,14 +216,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "speeds",
         title: "Which belt is fast enough",
-        text: "markFor gives the lowest mark that carries a rate, on a belt or in a pipe.",
+        text: "`markFor` gives the lowest mark that carries a rate, on a belt or in a pipe.",
         controls: { rate: range("Rate", 100, 10, 1300, { step: 10, text: (v) => `${v} per minute` }) },
         draw: speeds,
       }),
       drawn({
         id: "marks",
         title: "Faster belts",
-        text: "withMarks gives the factory with faster belts, lifts or pipes. The first one stays as it is.",
+        text: "`withMarks` gives the factory with faster belts, lifts or pipes. The first one stays as it is.",
         files: ["Iron Rods"],
         controls: { mark: range("Mk.", 3, 1, 6) },
         draw: (model, values, files) => marks(model, files.factory("Iron Rods"), values),
@@ -231,7 +231,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "clashes",
         title: "What nobody can build",
-        text: "clashes finds belts, lifts, splitters and pipes that stand in each other. Move the upper belt until all is right.",
+        text: "`clashes` finds belts, lifts, splitters and pipes that stand in each other. Move the upper belt until all is right.",
         controls: { height: range("Height of the belt", 3, 2, 8, { step: 0.5, text: (v) => `${v} m` }) },
         draw: clashes,
       }),
@@ -245,7 +245,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "read",
         title: "Read and draw a file",
-        text: "Factory.read reads a file of the game, and draw draws it. Each layer is a group that you can hide.",
+        text: "`Factory.read` reads a file of the game, and `draw` draws it. Each layer is a group that you can hide.",
         files: ["Reinforced Iron Plates"],
         controls: { layer: choice("Layer", "all", { all: "All", ...LAYERS }) },
         draw: (model, { layer }, files) => read(model, files.bytes("Reinforced Iron Plates"), { layer: layer as Layer | "all" }),
@@ -253,14 +253,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "write",
         title: "Make a blueprint in code",
-        text: "write makes the two files that the game reads. Here, Factory.read reads them again.",
+        text: "`write` makes the two files that the game reads. Here, `Factory.read` reads them again.",
         controls: { copies: range("Smelters", 3, 1, 4) },
         draw: write,
       }),
       drawn({
         id: "chain",
         title: "Power without poles",
-        text: "withChainedPower lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",
+        text: "`withChainedPower` lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",
         files: ["Iron Rods"],
         controls: { chained: check("Without poles", true) },
         draw: (model, values, files) => chain(model, files.factory("Iron Rods"), values),
@@ -268,7 +268,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "categories",
         title: "Groups of the build menu",
-        text: "The game keeps the categories of the blueprints in the save file. readCategories finds them, and groupBlueprints sorts your files into them.",
+        text: "The game keeps the categories of the blueprints in the save file. `readCategories` finds them, and `groupBlueprints` sorts your files into them.",
         files: ["My Factory"],
         controls: {},
         give: (files) => categories(files.bytes("My Factory")),
@@ -294,7 +294,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({
         id: "piece",
         title: "What goes in and out",
-        text: "The analysis of a factory follows the belts and the pipes. It finds the free ends (ports), and what goes in and out (net).",
+        text: "The analysis of a factory follows the belts and the pipes. It finds the free ends (`ports`), and what goes in and out (`net`).",
         files: ["Iron Rods"],
         draw: (model, _, files) => piece(model, files.factory("Iron Rods")),
       }),
@@ -309,7 +309,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({
         id: "routes",
         title: "Which machine feeds which",
-        text: "routes follows each item from one machine to the next, through all belts and splitters between them.",
+        text: "`routes` follows each item from one machine to the next, through all belts and splitters between them.",
         files: ["Reinforced Iron Plates"],
         draw: (model, _, files) => routes(model, files.factory("Reinforced Iron Plates")),
       }),
@@ -317,12 +317,12 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         id: "idle",
         az: BACK,
         title: "Belts that carry nothing",
-        text: "A Refinery that makes only a fluid needs no belt behind it. idle finds such belts, and the model marks them.",
+        text: "A Refinery that makes only a fluid needs no belt behind it. `idle` finds such belts, and the model marks them.",
         files: ["Plastic"],
         controls: { recipe: choice("Recipe", "Recipe_ResidualFuel", recipeNames("Recipe_ResidualFuel", "Recipe_Plastic")) },
         draw: (model, values, files) => idle(model, files.factory("Plastic"), values),
       }),
-      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "An Item knows its name, its unit and its points.", draw: sink }),
+      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "An `Item` knows its name, its unit and its points.", draw: sink }),
     ],
   },
   {
@@ -333,7 +333,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "compose",
         title: "Any size, from blueprints",
-        text: "A Factory holds buildings and other factories. Where the belts of two parts meet, they join. Only a blueprint designer has a size, and the model marks what sticks out of it.",
+        text: "A `Factory` holds buildings and other factories. Where the belts of two parts meet, they join. Only a blueprint designer has a size, and the model marks what sticks out of it.",
         files: ["Iron Rods"],
         controls: { copies: range("Copies", 3, 1, 8), designer: choice("Designer", "Mk.1", { "Mk.1": "Mk.1", "Mk.2": "Mk.2", "Mk.3": "Mk.3" }) },
         draw: (model, { copies, designer }, files) => compose(model, files.factory("Iron Rods"), { copies, designer: designer as DesignerName }),
@@ -341,7 +341,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "networks",
         title: "What is connected to what",
-        text: "A factory has one Network each for belts, pipes and power. A node is a machine, or a whole factory in a larger one.",
+        text: "A factory has one `Network` each for belts, pipes and power. A node is a machine, or a whole factory in a larger one.",
         files: ["Reinforced Iron Plates"],
         controls: { kind: choice("Network", "belts", { belts: "Belts", power: "Power" }) },
         draw: (model, { kind }, files) => networks(model, files.factory("Reinforced Iron Plates"), { kind: kind as "belts" | "power" }),
@@ -349,7 +349,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "lanes",
         title: "Lanes to the next copy",
-        text: "lanes has the belts that go straight through a blueprint, so that copies side by side join. withTurnedLanes lets the items come in at the other end.",
+        text: "`lanes` has the belts that go straight through a blueprint, so that copies side by side join. `withTurnedLanes` lets the items come in at the other end.",
         files: ["Iron Rods"],
         controls: { turned: check("Turn the input") },
         draw: (model, values, files) => lanes(model, files.factory("Iron Rods"), values),
@@ -357,7 +357,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "stack",
         title: "Rows and floors",
-        text: "Stack places the copies, and finds the belts that join them. wiringSteps says how to build those belts.",
+        text: "`Stack` places the copies, and finds the belts that join them. `wiringSteps` says how to build those belts.",
         files: ["Iron Rods"],
         controls: { copies: range("Copies", 8, 1, 16), rows: range("Rows", 2, 1, 4), floors: range("Floors", 2, 1, 3) },
         draw: (model, values, files) => stack(model, files.factory("Iron Rods"), values),
@@ -365,7 +365,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "through",
         title: "Pipes through the floors",
-        text: "through tells where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
+        text: "`through` tells where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
         files: ["Plastic"],
         controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the blueprints", true) },
         draw: (model, values, files) => through(model, files.factory("Plastic"), values),
@@ -373,7 +373,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "solve",
         title: "A whole factory",
-        text: "solve of a Network finds how much of each blueprint a goal needs, and copies how many copies that is. If a limit holds the goal back, shortfalls says which one.",
+        text: "`solve` of a `Network` finds how much of each blueprint a goal needs, and `copies` how many copies that is. If a limit holds the goal back, `shortfalls` says which one.",
         files: ["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"],
         controls: {
           rate: range("Modular Frames", 6, 2, 12, { text: (v) => `${v}/min` }),
@@ -385,7 +385,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "share",
         title: "A plan in a link",
-        text: "linkTo makes a link to Composer that has a whole plan in it, and planIn reads it.",
+        text: "`linkTo` makes a link to Composer that has a whole plan in it, and `planIn` reads it.",
         controls: {},
         give: () => share(),
       },
