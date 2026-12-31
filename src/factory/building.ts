@@ -142,16 +142,14 @@ export class Building implements BuildingData {
   get ports(): BuildingPort[] {
     const { needs, makes } = this.items;
     return connectorsOf(this.type).map(({ name, pipe, at, way }) => {
-      const start = placed(this, at),
-        end = placed(this, at.map((v, i) => v + way[i]) as Vec3),
-        // The names of the others, such as Connection0, do not tell it.
-        out = /in|out/i.test(name) || isOutAt(this, name) ? isOutAt(this, name) : undefined;
+      // The names of the others, such as Connection0, do not tell it.
+      const out = /in|out/i.test(name) || isOutAt(this, name) ? isOutAt(this, name) : undefined;
       return {
         name,
         ...(out !== undefined && { out }),
         pipe,
-        at: start,
-        way: end.map((v, i) => v - start[i]) as Vec3,
+        at: placed(this, at),
+        way: placed({ position: [0, 0, 0], rotation: this.rotation }, way),
         items: (out ? makes : needs).filter((item) => isFluid(item) === pipe),
       };
     });
