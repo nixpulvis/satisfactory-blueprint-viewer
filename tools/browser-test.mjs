@@ -58,35 +58,36 @@ const choose = async (page, ...names) => {
 
 await Promise.all([
   visit("example", "", {}, async (page) => {
-    await shows(page, "Copper factory");
+    await shows(page, "Reinforced Iron Plates");
     const info = async () => (await page.locator("#info").innerText()).replace(/\s+/g, " "),
       step = async (name) => {
         await page.locator("#steps button", { hasText: name }).click();
         return info();
-      };
-    check("example: starts with two blueprints", /Copper Ingots Needs.*Wire x2 Needs Copper Ingot 30\/min Makes Wire 60\/min/.test(await info()));
-    check("example: draws them, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await page.locator("#view").evaluate((e) => e.classList.contains("bare"))));
-    check("example: connects them", (await step("Connect")).startsWith("Needs Copper Ore 30/min Makes Wire 60/min"));
-    check("example: adds a machine", (await step("Add a machine")).startsWith("Needs Copper Ore 30/min Makes Cable 30/min Power Needs 16 MW"));
-    await page.locator("#info .open", { hasText: "Cable" }).click();
+      },
+      bare = () => page.locator("#view").evaluate((e) => e.classList.contains("bare"));
+    check("example: starts with one blueprint", (await info()).includes("Needs Iron Ingot 60/min Makes Reinforced Iron Plate 5/min"));
+    check("example: draws it, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await bare()));
+    check("example: feeds it", (await step("Feed it")).startsWith("Needs Iron Ore 60/min Makes Reinforced Iron Plate 5/min Power Needs 49.9 MW"));
+    check("example: adds a miner", (await step("Add a miner")).startsWith("Makes Reinforced Iron Plate 5/min Power Needs 54.9 MW"));
+    await page.locator("#info .open", { hasText: "Iron Ore" }).click();
     await page.fill("#set-clock", "50");
     await page.press("#set-clock", "Enter");
-    check("example: a slower machine holds back the ones before it", (await info()).startsWith("Needs Copper Ore 15/min Makes Cable 15/min"));
-    await step("Connect");
-    check("example: a setting stays for the next steps", (await step("Add a machine")).includes("Makes Cable 15/min"));
+    check("example: with a slower miner, the machines after it wait", (await info()).includes("too little Iron Ore"));
+    await step("Feed it");
+    check("example: a setting stays for the next steps", (await step("Add a miner")).includes("too little Iron Ore"));
     await choose(page, "two-foundations-1-2.sbp");
-    check("example: a file takes its place", !(await page.locator("#steps").isVisible()) && (await page.locator("#view").evaluate((e) => e.classList.contains("bare"))));
+    check("example: a file takes its place", !(await page.locator("#steps").isVisible()) && (await bare()));
   }),
-  visit("viewer", "?blueprint=Demo", {}, async (page) => {
-    await shows(page, "Demo");
+  visit("viewer", "?blueprint=Reinforced%20Iron%20Plates", {}, async (page) => {
+    await shows(page, "Reinforced Iron Plates");
     await page.waitForTimeout(300);
-    check("viewer: opens the larger example", (await colors(page, "#view canvas")) > 20 && (await page.locator("#info").innerText()).includes("Reinforced Iron Plate"));
-    check("viewer: the demo has something on each layer", (await page.locator("#layers button").count()) === 7);
+    check("viewer: opens a blueprint of the site", (await colors(page, "#view canvas")) > 20 && (await page.locator("#info").innerText()).includes("Reinforced Iron Plate"));
+    check("viewer: the blueprint has something on each layer", (await page.locator("#layers button").count()) === 7);
     check(
       "viewer: tells the mark of the designer",
       (await page.locator("#designer .dz3").innerText()) === "Blueprint Mk.3" && (await page.locator("#designer").innerText()).includes("6 × 6 foundations"),
     );
-    check("viewer: the demo is not in a list", !(await page.locator("#served").isVisible()) && !(await page.locator("#list").isVisible()));
+    check("viewer: the blueprints of the example are not in a list", !(await page.locator("#served").isVisible()) && !(await page.locator("#list").isVisible()));
     await choose(page, "container-and-belts.sbp", "container-and-belts.sbpcfg");
     check("viewer: draws the blueprint", (await colors(page, "#view canvas")) > 20);
     const text = await page.locator("#info").innerText();
@@ -111,8 +112,8 @@ await Promise.all([
     await page.waitForFunction(() => !document.querySelector("#error").hidden);
     check("viewer: explains a bad file", (await page.locator("#error").innerText()).includes("not a blueprint file"));
   }),
-  visit("details", "?blueprint=Demo", {}, async (page) => {
-    await shows(page, "Demo");
+  visit("details", "?blueprint=Iron%20Ingots", {}, async (page) => {
+    await shows(page, "Iron Ingots");
     await page.locator("#view").scrollIntoViewIfNeeded();
     const part = page.locator("#part"),
       tip = page.locator("#tip");
@@ -143,8 +144,9 @@ await Promise.all([
     await page.mouse.click(x + width / 2, y + height / 2);
     check("details: tells which mod a building is from", (await part.innerText()).includes("FicsitWiremod") && (await part.locator(".swatch").count()) === 1);
   }),
-  visit("numbers", "?blueprint=Demo", {}, async (page) => {
-    await shows(page, "Demo");
+  visit("numbers", "", {}, async (page) => {
+    await shows(page, "Reinforced Iron Plates");
+    await page.locator("#steps button", { hasText: "Feed it" }).click();
     const info = page.locator("#info"),
       has = async (what, ...texts) => {
         const text = (await info.innerText()).replace(/\s+/g, " ");
@@ -175,9 +177,10 @@ await Promise.all([
     await part.locator("li .open").last().click();
     check("numbers: a click on a branch opens what is there", ["Constructor", "Smelter"].includes(await part.locator("h2").innerText()));
     await page.keyboard.press("Escape");
-    check("numbers: they are not on the model at first", await page.locator("#view").evaluate((e) => e.classList.contains("bare")));
     const plates = async () =>
       (await page.locator(".lb").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText))).join(", ").replace(/\n/g, " ");
+    await page.click("[data-a=labels]");
+    check("numbers: a button hides them", await page.locator("#view").evaluate((e) => e.classList.contains("bare")));
     await page.click("[data-a=labels]");
     await page.waitForTimeout(200);
     const all = await plates();
@@ -192,8 +195,8 @@ await Promise.all([
     await page.click("[data-a=labels]");
     check("numbers: a belt tells what it carries", /[\d.]+\/min [A-Z]/.test(await page.locator("#tip").innerText()));
   }),
-  visit("details on a phone", "?blueprint=Demo", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
-    await shows(page, "Demo");
+  visit("details on a phone", "?blueprint=Reinforced%20Iron%20Plates", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
+    await shows(page, "Reinforced Iron Plates");
     await page.locator("#view canvas").scrollIntoViewIfNeeded();
     const q = await page.locator("#view canvas").boundingBox();
     await page.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2);
@@ -251,7 +254,7 @@ await Promise.all([
     await same("a dropped folder gives all its files", "bad, worse");
   }),
   visit("example on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
-    await shows(page, "Copper factory");
+    await shows(page, "Reinforced Iron Plates");
     check("example on a phone: fits the screen", await fits(page));
   }),
   visit("viewer on a phone", "", { width: 390, height: 844, colorScheme: "dark" }, async (page) => {

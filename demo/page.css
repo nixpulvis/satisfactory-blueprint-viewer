@@ -74,8 +74,7 @@
     display: none;
   }
 }
-:is(.choose.link span, .pick a) {
-  color: inherit;
+.choose.link span {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -388,10 +387,6 @@
 }
 .info h3 {
   margin: 18px 0 6px;
-}
-.info h2 {
-  margin: 22px 0 0;
-  font-size: 22px;
 }
 .info > :first-child {
   margin-top: 0;

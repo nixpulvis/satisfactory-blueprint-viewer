@@ -237,15 +237,15 @@ What it does not do yet: the paint colors of a building do not show, and the dir
 
 ## The demo page
 
-`demo` is the page of this library. It starts with an example (`demo/example.ts`): two blueprints, a belt that connects them, and a machine without a blueprint, with the numbers at each step. It also opens blueprint files from the game, one or a whole folder, and shows them in 3D. With the save file, they are in the same groups as in the game. The files stay in the browser.
+`demo` is the page of this library. It starts with an example (`demo/example.ts`): a blueprint, a second one that feeds it, and a miner without a blueprint, with the numbers at each step. It also opens blueprint files from the game, one or a whole folder, and shows them in 3D. With the save file, they are in the same groups as in the game. The files stay in the browser.
 
 It is at https://nixpulvis.com/satisfactory-engine/. Each push to `master` runs the tests, and then puts the new version there (see `.github/workflows/deploy.yml`). Each pull request from a branch of this repository has a live preview at `/pr-preview/pr-<number>/` there, and a comment on the pull request has the link.
 
 `npm run dev` starts it on your computer, and `npm run build:demo` makes a folder `site` that any static host can serve.
 
-To serve your own blueprints, put the `.sbp` file, and the `.sbpcfg` file with the same name, in `demo/public/blueprints`. Folders are the groups in the list: `Category/Subcategory/NAME.sbp`. The page lists them (but not `Demo`, the larger example, which has a link of its own), and `?blueprint=Category/Subcategory/NAME` opens one directly.
+To serve your own blueprints, put the `.sbp` file, and the `.sbpcfg` file with the same name, in `demo/public/blueprints`. Folders are the groups in the list: `Category/Subcategory/NAME.sbp`. The page lists them (but not the two of the example), and `?blueprint=Category/Subcategory/NAME` opens one directly.
 
-`node tools/demo.mjs` makes the larger example. To show a different one, replace `Demo.sbp` and `Demo.sbpcfg` with files from the game.
+`node tools/demo.mjs` makes the two blueprints of the example.
 
 ## Work on it
 

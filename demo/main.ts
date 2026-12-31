@@ -41,7 +41,7 @@ import {
 import { MAT, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
-import { STEPS, example, type Example } from "./example.js";
+import { END, FEED, STEPS, example } from "./example.js";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 /** An element with a text or other elements in it. The texts of a file never become markup. */
@@ -66,8 +66,8 @@ let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | unde
 /** The blueprint of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
 let original: Blueprint | undefined, shown: Blueprint | undefined, numbers: Numbers | undefined;
 const settings = new Map<string, Setting>();
-/** The example, while it is the one that shows. */
-let shownExample: Example | undefined;
+/** If the example shows, and not a file. */
+let inExample = false;
 /** A building of the model as it is now. */
 const now = (b: Building) => shown!.buildings.find((o) => o.id === b.id)!;
 
@@ -242,29 +242,28 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && chosen) choose(undefined);
 });
 
-/** Show the example at one of its steps. The camera and the settings stay, because it is the same factory. */
-function showStep(step: number) {
-  const kept = shownExample && new Map(settings);
-  const at = example(step);
-  show(at.whole, at);
-  for (const [id, setting] of kept ?? []) settings.set(id, setting);
-  if (settings.size) update();
+/** Show the example at one of its steps. The settings stay, because it is the same factory. */
+function showStep(step: number, end: Blueprint, feed: Blueprint) {
+  const kept = inExample ? [...settings] : [];
+  show(example(step, end, feed), true);
+  for (const [id, setting] of kept) settings.set(id, setting);
+  if (kept.length) update();
   $("steps")
     .querySelectorAll("button")
     .forEach((e, i) => e.setAttribute("aria-pressed", String(i === step)));
   $("steps").querySelector("p")!.textContent = STEPS[step].text;
 }
-/** The numbers on the model are on in the example, and off at first in a file. */
+/** The numbers on the model are on in the example, and off at first in a file. A small screen has no room for them. */
 const showNumbers = (on: boolean) => {
   if ($("view").classList.contains("bare") === on) $("controls").querySelector<HTMLElement>("[data-a=labels]")!.click();
 };
 
-function show(b: Blueprint, from?: Example) {
-  const first = from && !shownExample;
-  if (!from && shownExample) showNumbers(false);
-  shownExample = from;
-  $("steps").hidden = !from;
-  $("designer").hidden = $("layers").hidden = !!from;
+function show(b: Blueprint, isExample = false) {
+  const changes = isExample !== inExample;
+  inExample = isExample;
+  $("steps").hidden = !isExample;
+  // The whole factory is not one blueprint, so it has no designer.
+  $("designer").hidden = isExample && b.name !== END;
   choose(undefined);
   pointed = undefined;
   tip.hidden = true;
@@ -281,15 +280,14 @@ function show(b: Blueprint, from?: Example) {
     el("span", mark ? `${b.designer[0]} × ${b.designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × depth × height)`),
   );
   viewer.show({
-    key: b.name,
+    // Each step of the example has more in it, so the camera starts again.
+    key: isExample ? `${b.name}, ${b.buildings.length}` : b.name,
     label: `3D model of the blueprint ${b.name}, ${b.buildings.length} buildings`,
     build(m) {
       drawn = drawBlueprint((model = m), b);
       plates();
     },
     camera() {
-      // From the side, so that the whole line is in the picture, also with what comes at the next steps.
-      if (from) return { az: -0.3, el: 0.5, dist: 112, cx: -6, cz: 0 };
       const { min, max } = drawn!.size;
       if (drawn!.size.isEmpty()) return { az: -2.45, el: 0.5, dist: 60, cx: 0, cz: 0 };
       return {
@@ -302,7 +300,7 @@ function show(b: Blueprint, from?: Example) {
     },
     height: () => (drawn!.size.isEmpty() ? 0 : (drawn!.size.min.y + drawn!.size.max.y) / 2),
   });
-  if (first) showNumbers(true);
+  if (changes) showNumbers(isExample && !matchMedia("(max-width: 900px)").matches);
   layers();
   info(b);
   $("info").parentElement!.scrollTop = 0;
@@ -406,13 +404,7 @@ function info(b: Blueprint) {
     kinds = countBuildings(b),
     guesses = kinds.filter((k) => k.guess);
   if (b.description) parts.push(el("h3", "Description"), el("p", b.description, { class: "about" }));
-  const separate = shownExample && shownExample.parts.length > 1 ? shownExample.parts : undefined;
-  if (separate)
-    for (const part of separate) {
-      const own = withSettings(part, settings);
-      parts.push(el("h2", part.name), ...works(own, numbersOf(own)));
-    }
-  else parts.push(...works(b, numbers!));
+  parts.push(...works(b, numbers!));
   parts.push(
     el("h3", `Buildings, ${count(b.buildings.length)}`),
     rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
@@ -574,31 +566,51 @@ addEventListener("drop", (e) => {
   fromDrop(e.dataTransfer!).then(open);
 });
 
-// A larger blueprint, for a person who has none. tools/demo.mjs makes it.
-const DEMO = "Demo";
-
 // The blueprints that the site has itself (public/blueprints). Their folders are the groups: Category/Subcategory/NAME.sbp.
 const links = new Map<string, HTMLElement>();
-async function fromSite(path: string) {
-  const b = blueprints.find((b) => b.name === path),
-    turn = ++latest;
-  if (!b) return fail(`This site has no blueprint with the name ${path}.`);
+/** The two files of a blueprint on this site. */
+async function filesOf(path: string): Promise<[main: ArrayBuffer, config?: ArrayBuffer]> {
   const get = async (end: string) => {
     const r = await fetch(`./blueprints/${path.split("/").map(encodeURIComponent).join("/")}.${end}`);
     if (!r.ok) throw new Error(String(r.status));
     return r.arrayBuffer();
   };
+  return Promise.all([get("sbp"), blueprints.find((b) => b.name === path)?.config ? get("sbpcfg") : undefined]);
+}
+async function fromSite(path: string) {
+  const turn = ++latest;
+  if (!blueprints.some((b) => b.name === path)) return fail(`This site has no blueprint with the name ${path}.`);
   try {
-    const [main, config] = await Promise.all([get("sbp"), b.config ? get("sbpcfg") : undefined]);
+    const files = await filesOf(path);
     // The person can open a file of their own before this one is here.
-    if (turn !== latest || !load(path.split("/").at(-1)!, main, config)) return;
+    if (turn !== latest || !load(path.split("/").at(-1)!, ...files)) return;
     const link = links.get(path);
     if (link) mark(link);
   } catch {
     if (turn === latest) fail(`${path} did not load.`);
   }
 }
-const listed = blueprints.filter((b) => b.name !== DEMO);
+/** The page starts with this, so that a person sees at once what the engine does. */
+async function startExample() {
+  const turn = ++latest;
+  try {
+    const [end, feed] = await Promise.all([END, FEED].map(async (name) => readBlueprint(name, ...(await filesOf(name)))));
+    if (turn !== latest) return;
+    $("steps")
+      .querySelector(".row")!
+      .append(
+        ...STEPS.map(({ name }, i) => {
+          const button = el("button", `${i + 1}. ${name}`);
+          button.onclick = () => showStep(i, end, feed);
+          return button;
+        }),
+      );
+    showStep(0, end, feed);
+  } catch {
+    if (turn === latest) fail("The example did not load.");
+  }
+}
+const listed = blueprints.filter((b) => b.name !== END && b.name !== FEED);
 if (listed.length) {
   const list: Parameters<typeof groups<{ name: string; path: string }>>[0] = [];
   for (const { name: path } of listed) {
@@ -623,14 +635,5 @@ if (listed.length) {
   );
 }
 const wanted = new URLSearchParams(location.search).get("blueprint");
-$("steps")
-  .querySelector(".row")!
-  .append(
-    ...STEPS.map(({ name }, i) => {
-      const button = el("button", `${i + 1}. ${name}`);
-      button.onclick = () => showStep(i);
-      return button;
-    }),
-  );
 if (wanted) fromSite(wanted);
-else showStep(0);
+else startExample();
