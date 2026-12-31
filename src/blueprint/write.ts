@@ -11,7 +11,7 @@ import {
   StructProperty,
   type FPropertyTagNode,
   type ObjectReference,
-} from "@etothepii/satisfactory-file-parser";
+} from "./parser.js";
 import type { SplitterRule, Vec3 } from "../model/index.js";
 import { RECIPES, isFluid, shardsFor } from "../plan/recipes.js";
 import { LADDER_STEP } from "./catalog.js";

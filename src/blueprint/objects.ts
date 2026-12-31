@@ -1,14 +1,4 @@
-import {
-  ArrayProperty,
-  BlueprintReader,
-  ConveyorSpecialProperties,
-  EmptySpecialProperties,
-  FPropertyTagNode,
-  SaveComponent,
-  SaveEntity,
-  SetProperty,
-  TOCBlob,
-} from "@etothepii/satisfactory-file-parser";
+import { ArrayProperty, BlueprintReader, ConveyorSpecialProperties, EmptySpecialProperties, FPropertyTagNode, SaveComponent, SaveEntity, SetProperty, TOCBlob } from "./parser.js";
 
 /**
  * Reads the buildings and connectors of a blueprint. The file has the length of each one, and this reader never goes past it.

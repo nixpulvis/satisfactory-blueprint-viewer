@@ -1,6 +1,6 @@
 // The groups that the player made for the blueprints in the build menu. The game keeps them in the save file (.sav), and not in
 // the files of the blueprints. A save can have hundreds of megabytes inside, thus this reads only the part that has the groups.
-import { SatisfactorySaveHeader, SaveReader } from "@etothepii/satisfactory-file-parser";
+import { SatisfactorySaveHeader, SaveReader } from "./parser.js";
 import { inflate } from "pako";
 
 export interface Subcategory {
