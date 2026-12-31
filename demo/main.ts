@@ -88,7 +88,7 @@ function title(name: string): (string | Node)[] {
 const rateOf = ({ perMinute: rate, full, fluid }: Rate) => (full === undefined ? "" : `${number(rate)} of `) + perMinute(full ?? rate, fluid);
 /** What goes in and out of a machine, without a side that is empty. */
 const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
-  ([[isGenerator(b.type) ? "Burns" : "Takes", needs], ["Makes", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
+  ([["Input", needs], ["Output", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
 
 type Branch = About["branches"][number];
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -347,8 +347,8 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
       if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [itemName(i), rateText(i, v)])));
     },
     net = Object.entries(piece.net);
-  part("Needs", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
-  part("Makes", net.filter(([, v]) => v > 0)); // prettier-ignore
+  part("Input", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
+  part("Output", net.filter(([, v]) => v > 0)); // prettier-ignore
   part("Goes to the AWESOME Sink", Object.entries(piece.sunk));
   const watts: [string, string][] = [];
   if (power.needs) watts.push(["Needs", megawatts(power.needs) + (power.most > power.needs * 1.001 ? `, up to ${megawatts(power.most)}` : "")]);

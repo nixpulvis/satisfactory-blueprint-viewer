@@ -87,7 +87,7 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
       main = work.out.length ? work.out : work.in,
       lines = [
         // A fluid that comes out beside the product matters too.
-        ...main.map(([item, rate]) => `${work.out.length ? "" : "Takes "}${itemName(item)} ${rateText(item, rate)}`),
+        ...main.map(([item, rate]) => `${work.out.length ? "" : "Input: "}${itemName(item)} ${rateText(item, rate)}`),
         ...(work.needs ? [`${number(+work.needs.toFixed(1))} MW`] : []),
         ...(work.makes ? [`Makes ${number(+work.makes.toFixed(1))} MW`] : []),
       ];

@@ -67,7 +67,8 @@ function at(o, kind, x, floor, z, turned = false) {
     way = turned ? -1 : 1;
   return joins(o, x + way * dx, floor + dy, z + way * dz);
 }
-const lamp = (x, floor, z) => at(build("StreetLight", [x, floor, z]), "lamp", x, floor, z);
+/** A light that shines to the front. */
+const lamp = (x, floor, z) => at(build("StreetLight", [x, floor, z], {}, { turns: 2 }), "lamp", x, floor, z, true);
 
 /** 60 ore a minute become 60 ingots. */
 function ingots() {
@@ -98,11 +99,9 @@ function plates() {
   // They stand in the lower floor and end below the upper one, a little inside the edges, so that no two faces are at the same place.
   for (const x of [-22.5, 22.5]) for (const z of [-6.5, 22.5]) for (let y = 2; y < 12; y += 4) build("Pillar_Small_Metal", [x, y, z]);
 
-  // Lower floor: the ingots go through a container, and become 30 plates and 15 rods.
+  // Lower floor: the ingots become 30 plates and 15 rods.
   const y = LOW + BELT;
-  belt([X, y, -24], [X, y, -20]);
-  build("StorageContainerMk1", [X, LOW, -15]);
-  belt([X, y, -10], [X, y, -3]);
+  belt([X, y, -24], [X, y, -3]);
   splitter(-4, y, -1);
   belt([-6, y, -1], [-13, y, -1], [-13, y, 3]);
   belt([-4, y, 1], [-4, y, 3]);
