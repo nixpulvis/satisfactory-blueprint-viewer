@@ -10,7 +10,6 @@ import chain from "./examples/chain.js";
 import clashes from "./examples/clashes.js";
 import compose from "./examples/compose.js";
 import connectors from "./examples/connectors.js";
-import curve from "./examples/curve.js";
 import floors from "./examples/floors.js";
 import details from "./examples/details.js";
 import hypertubes from "./examples/hypertubes.js";
@@ -166,13 +165,6 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "beltLine draws a belt through a list of points. Where it goes straight up or down, it becomes a lift.",
         controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
         draw: belt,
-      }),
-      drawn({
-        id: "curve",
-        title: "Belts with round corners",
-        text: "lineThrough makes a belt for a Factory from its corners. In the game, you place the ends and it works out the curve. In code, this function does that.",
-        controls: { radius: range("Radius", 2, 2, 10, { text: (v) => `${v} m` }) },
-        draw: curve,
       }),
       drawn({
         id: "pipes",
