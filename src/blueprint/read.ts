@@ -1,5 +1,5 @@
 // Reads the files that the game saves for a blueprint. All of it runs in the browser, and no part of the file leaves the page.
-import { BlueprintConfig, BlueprintConfigReader, BlueprintHeader, HierarchyVersion, type SaveComponent, type SaveEntity } from "@etothepii/satisfactory-file-parser";
+import { BlueprintConfig, BlueprintConfigReader, BlueprintHeader, HierarchyVersion, type SaveComponent, type SaveEntity } from "./parser.js";
 import { Quaternion, Vector3 } from "three";
 import type { SplitterRule, Vec3 } from "../model/index.js";
 import { LADDER_STEP } from "./catalog.js";

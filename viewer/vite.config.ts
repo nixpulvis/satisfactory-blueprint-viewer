@@ -24,10 +24,6 @@ export default defineConfig({
   // Relative addresses, so that the page works in any folder of any static host.
   base: "./",
   plugins: [blueprints()],
-  resolve: {
-    // The file parser asks Node for web streams. The browser has its own.
-    alias: { "stream/web": path.join(import.meta.dirname, "stream-web.ts") },
-  },
   build: {
     outDir: "../site",
     emptyOutDir: true,
