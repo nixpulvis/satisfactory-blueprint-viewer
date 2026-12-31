@@ -3,5 +3,5 @@ package-lock.json
 src/blueprint/data/
 src/plan/data/
 site/
-viewer/public/
-viewer/index.html
+demo/public/
+demo/index.html

@@ -1,4 +1,4 @@
-// Makes the blueprint that the viewer page shows first: viewer/public/blueprints/Demo.sbp and .sbpcfg.
+// Makes the blueprint of the demo page: demo/public/blueprints/Demo.sbp and .sbpcfg.
 //
 //   npm run build && node tools/demo.mjs
 //
@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { canWrite, connectorsOf, readBlueprint, roundedSpline, writeBlueprint } from "satisfactory-engine/blueprint";
 
-const OUT = path.join(import.meta.dirname, "../viewer/public/blueprints/Demo"),
+const OUT = path.join(import.meta.dirname, "../demo/public/blueprints/Demo"),
   original = new Uint8Array(fs.readFileSync(OUT + ".sbp")).buffer,
   buildings = [];
 

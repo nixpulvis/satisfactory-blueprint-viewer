@@ -1,4 +1,5 @@
-// The blueprint viewer page. It reads the files in the browser, draws them, and lists what is in them.
+// The demo page of the engine. It starts with an example that connects two blueprints and a machine. It also reads the files of a person in the
+// browser, draws them, and lists what is in them.
 import "../src/model/viewer.css";
 import {
   BlueprintError,
@@ -40,6 +41,7 @@ import {
 import { MAT, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
+import { STEPS, example, type Example } from "./example.js";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 /** An element with a text or other elements in it. The texts of a file never become markup. */
@@ -64,6 +66,8 @@ let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | unde
 /** The blueprint of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
 let original: Blueprint | undefined, shown: Blueprint | undefined, numbers: Numbers | undefined;
 const settings = new Map<string, Setting>();
+/** The example, while it is the one that shows. */
+let shownExample: Example | undefined;
 /** A building of the model as it is now. */
 const now = (b: Building) => shown!.buildings.find((o) => o.id === b.id)!;
 
@@ -238,7 +242,29 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && chosen) choose(undefined);
 });
 
-function show(b: Blueprint) {
+/** Show the example at one of its steps. The camera and the settings stay, because it is the same factory. */
+function showStep(step: number) {
+  const kept = shownExample && new Map(settings);
+  const at = example(step);
+  show(at.whole, at);
+  for (const [id, setting] of kept ?? []) settings.set(id, setting);
+  if (settings.size) update();
+  $("steps")
+    .querySelectorAll("button")
+    .forEach((e, i) => e.setAttribute("aria-pressed", String(i === step)));
+  $("steps").querySelector("p")!.textContent = STEPS[step].text;
+}
+/** The numbers on the model are on in the example, and off at first in a file. */
+const showNumbers = (on: boolean) => {
+  if ($("view").classList.contains("bare") === on) $("controls").querySelector<HTMLElement>("[data-a=labels]")!.click();
+};
+
+function show(b: Blueprint, from?: Example) {
+  const first = from && !shownExample;
+  if (!from && shownExample) showNumbers(false);
+  shownExample = from;
+  $("steps").hidden = !from;
+  $("designer").hidden = $("layers").hidden = !!from;
   choose(undefined);
   pointed = undefined;
   tip.hidden = true;
@@ -262,6 +288,8 @@ function show(b: Blueprint) {
       plates();
     },
     camera() {
+      // From the side, so that the whole line is in the picture, also with what comes at the next steps.
+      if (from) return { az: -0.3, el: 0.5, dist: 112, cx: -6, cz: 0 };
       const { min, max } = drawn!.size;
       if (drawn!.size.isEmpty()) return { az: -2.45, el: 0.5, dist: 60, cx: 0, cz: 0 };
       return {
@@ -274,6 +302,7 @@ function show(b: Blueprint) {
     },
     height: () => (drawn!.size.isEmpty() ? 0 : (drawn!.size.min.y + drawn!.size.max.y) / 2),
   });
+  if (first) showNumbers(true);
   layers();
   info(b);
   $("info").parentElement!.scrollTop = 0;
@@ -377,7 +406,13 @@ function info(b: Blueprint) {
     kinds = countBuildings(b),
     guesses = kinds.filter((k) => k.guess);
   if (b.description) parts.push(el("h3", "Description"), el("p", b.description, { class: "about" }));
-  parts.push(...works(b, numbers!));
+  const separate = shownExample && shownExample.parts.length > 1 ? shownExample.parts : undefined;
+  if (separate)
+    for (const part of separate) {
+      const own = withSettings(part, settings);
+      parts.push(el("h2", part.name), ...works(own, numbersOf(own)));
+    }
+  else parts.push(...works(b, numbers!));
   parts.push(
     el("h3", `Buildings, ${count(b.buildings.length)}`),
     rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
@@ -539,7 +574,7 @@ addEventListener("drop", (e) => {
   fromDrop(e.dataTransfer!).then(open);
 });
 
-// The page starts with this blueprint, so that a person sees at once what the viewer does. tools/demo.mjs makes it.
+// A larger blueprint, for a person who has none. tools/demo.mjs makes it.
 const DEMO = "Demo";
 
 // The blueprints that the site has itself (public/blueprints). Their folders are the groups: Category/Subcategory/NAME.sbp.
@@ -588,4 +623,14 @@ if (listed.length) {
   );
 }
 const wanted = new URLSearchParams(location.search).get("blueprint");
-if (wanted || blueprints.some((b) => b.name === DEMO)) fromSite(wanted || DEMO);
+$("steps")
+  .querySelector(".row")!
+  .append(
+    ...STEPS.map(({ name }, i) => {
+      const button = el("button", `${i + 1}. ${name}`);
+      button.onclick = () => showStep(i);
+      return button;
+    }),
+  );
+if (wanted) fromSite(wanted);
+else showStep(0);

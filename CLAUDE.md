@@ -4,7 +4,7 @@ A TypeScript library that reads Satisfactory blueprint files, draws them in 3D a
 
 Three apps use it, so a change here can change all of them:
 
-- `viewer`: the Blueprint Viewer, the demo app of the library, in this repository. It keeps this name. It has no link to the guide, on purpose.
+- `demo`: the page Satisfactory Engine, in this repository. It shows two blueprints, connects them and adds a machine, and it opens the files of a person. It has no link to the guide, on purpose.
 - [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide): the guide.
 - [satisfactory-composer](https://github.com/nixpulvis/satisfactory-composer): the tool that plans factories.
 
@@ -29,10 +29,10 @@ Three apps use it, so a change here can change all of them:
 
 ## Test and release
 
-- `npm test` runs the tests, builds, opens the package in plain Node, and opens the viewer page in Chromium. Also run `npx prettier --check src test viewer`, as GitHub does.
+- `npm test` runs the tests, builds, opens the package in plain Node, and opens the demo page in Chromium. Also run `npx prettier --check src test demo`, as GitHub does.
 - If you change a shape, look at a picture of it too.
 - Change `version` in `package.json`, commit, and push to `master`. Commits have no co-author or attribution lines.
-- The viewer page goes live by itself at https://nixpulvis.com/satisfactory-engine/ after a push to `master`. Each pull request has a live preview, with the link in a comment.
+- The demo page goes live by itself at https://nixpulvis.com/satisfactory-engine/ after a push to `master`. Each pull request has a live preview, with the link in a comment.
 - The apps name the full hash of one commit here. In each app, run `npm run update-library` (see its README) and `npm test`, and then push. Each app goes live by itself after that.
 
-Known limits and ideas are in the [issues](https://github.com/nixpulvis/satisfactory-engine/issues). Older ones about the viewer page are in the issues of the guide.
+Known limits and ideas are in the [issues](https://github.com/nixpulvis/satisfactory-engine/issues). Older ones about the demo page are in the issues of the guide.

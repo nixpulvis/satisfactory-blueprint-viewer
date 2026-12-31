@@ -10,7 +10,7 @@ A TypeScript library that shows Satisfactory in 3D in a browser, and does the ma
 | `satisfactory-engine/viewer.css` | The styles of the viewer.                                                                                                                              |
 | `satisfactory-engine/theme.css`  | The colors, the tags and the buttons that the pages of all apps share.                                                                                 |
 
-See it at work in its demo app, the [Blueprint Viewer](https://nixpulvis.com/satisfactory-engine/). That page is in this repository too, in `viewer`.
+See it at work on its [demo page](https://nixpulvis.com/satisfactory-engine/), which is in this repository too, in `demo`.
 
 There is no server part. A file that a person opens stays in the browser.
 
@@ -235,17 +235,17 @@ The names and the sizes in `src/blueprint/data` come from the documentation file
 
 What it does not do yet: the paint colors of a building do not show, and the directions of some buildings, such as corner ramps, are not checked against the game.
 
-## The demo app: Blueprint Viewer
+## The demo page
 
-`viewer` is the demo app of this library. It is a page that opens blueprint files from the game, one or a whole folder, and shows them in 3D. With the save file, they are in the same groups as in the game. The files stay in the browser.
+`demo` is the page of this library. It starts with an example (`demo/example.ts`): two blueprints, a belt that connects them, and a machine without a blueprint, with the numbers at each step. It also opens blueprint files from the game, one or a whole folder, and shows them in 3D. With the save file, they are in the same groups as in the game. The files stay in the browser.
 
 It is at https://nixpulvis.com/satisfactory-engine/. Each push to `master` runs the tests, and then puts the new version there (see `.github/workflows/deploy.yml`). Each pull request from a branch of this repository has a live preview at `/pr-preview/pr-<number>/` there, and a comment on the pull request has the link.
 
-`npm run dev` starts it on your computer, and `npm run build:viewer` makes a folder `site` that any static host can serve.
+`npm run dev` starts it on your computer, and `npm run build:demo` makes a folder `site` that any static host can serve.
 
-To serve your own blueprints, put the `.sbp` file, and the `.sbpcfg` file with the same name, in `viewer/public/blueprints`. Folders are the groups in the list: `Category/Subcategory/NAME.sbp`. The page lists them (but not `Demo`, which it shows when it opens), and `?blueprint=Category/Subcategory/NAME` opens one directly.
+To serve your own blueprints, put the `.sbp` file, and the `.sbpcfg` file with the same name, in `demo/public/blueprints`. Folders are the groups in the list: `Category/Subcategory/NAME.sbp`. The page lists them (but not `Demo`, the larger example, which has a link of its own), and `?blueprint=Category/Subcategory/NAME` opens one directly.
 
-`node tools/demo.mjs` makes the demo. To show a different one, replace `Demo.sbp` and `Demo.sbpcfg` with files from the game.
+`node tools/demo.mjs` makes the larger example. To show a different one, replace `Demo.sbp` and `Demo.sbpcfg` with files from the game.
 
 ## Work on it
 
@@ -253,7 +253,7 @@ You need Node.js 22 or later.
 
 ```sh
 npm install     # also makes dist
-npm test        # reads real blueprint files, and opens the viewer page in Chromium
+npm test        # reads real blueprint files, and opens the demo page in Chromium
 npm run build
 ```
 

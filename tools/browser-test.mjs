@@ -1,6 +1,6 @@
-// Opens the built page in a real browser: the viewer page with real blueprint files.
+// Opens the built page in a real browser: the demo page with real blueprint files.
 //
-//   npm run build:viewer && node tools/browser-test.mjs
+//   npm run build:demo && node tools/browser-test.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { folder, launch, open } from "./browser.mjs";
@@ -57,10 +57,30 @@ const choose = async (page, ...names) => {
 };
 
 await Promise.all([
-  visit("viewer", "", {}, async (page) => {
+  visit("example", "", {}, async (page) => {
+    await shows(page, "Copper factory");
+    const info = async () => (await page.locator("#info").innerText()).replace(/\s+/g, " "),
+      step = async (name) => {
+        await page.locator("#steps button", { hasText: name }).click();
+        return info();
+      };
+    check("example: starts with two blueprints", /Copper Ingots Needs.*Wire x2 Needs Copper Ingot 30\/min Makes Wire 60\/min/.test(await info()));
+    check("example: draws them, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await page.locator("#view").evaluate((e) => e.classList.contains("bare"))));
+    check("example: connects them", (await step("Connect")).startsWith("Needs Copper Ore 30/min Makes Wire 60/min"));
+    check("example: adds a machine", (await step("Add a machine")).startsWith("Needs Copper Ore 30/min Makes Cable 30/min Power Needs 16 MW"));
+    await page.locator("#info .open", { hasText: "Cable" }).click();
+    await page.fill("#set-clock", "50");
+    await page.press("#set-clock", "Enter");
+    check("example: a slower machine holds back the ones before it", (await info()).startsWith("Needs Copper Ore 15/min Makes Cable 15/min"));
+    await step("Connect");
+    check("example: a setting stays for the next steps", (await step("Add a machine")).includes("Makes Cable 15/min"));
+    await choose(page, "two-foundations-1-2.sbp");
+    check("example: a file takes its place", !(await page.locator("#steps").isVisible()) && (await page.locator("#view").evaluate((e) => e.classList.contains("bare"))));
+  }),
+  visit("viewer", "?blueprint=Demo", {}, async (page) => {
     await shows(page, "Demo");
     await page.waitForTimeout(300);
-    check("viewer: starts with the demo", (await colors(page, "#view canvas")) > 20 && (await page.locator("#info").innerText()).includes("Reinforced Iron Plate"));
+    check("viewer: opens the larger example", (await colors(page, "#view canvas")) > 20 && (await page.locator("#info").innerText()).includes("Reinforced Iron Plate"));
     check("viewer: the demo has something on each layer", (await page.locator("#layers button").count()) === 7);
     check(
       "viewer: tells the mark of the designer",
@@ -91,7 +111,7 @@ await Promise.all([
     await page.waitForFunction(() => !document.querySelector("#error").hidden);
     check("viewer: explains a bad file", (await page.locator("#error").innerText()).includes("not a blueprint file"));
   }),
-  visit("details", "", {}, async (page) => {
+  visit("details", "?blueprint=Demo", {}, async (page) => {
     await shows(page, "Demo");
     await page.locator("#view").scrollIntoViewIfNeeded();
     const part = page.locator("#part"),
@@ -123,7 +143,7 @@ await Promise.all([
     await page.mouse.click(x + width / 2, y + height / 2);
     check("details: tells which mod a building is from", (await part.innerText()).includes("FicsitWiremod") && (await part.locator(".swatch").count()) === 1);
   }),
-  visit("numbers", "", {}, async (page) => {
+  visit("numbers", "?blueprint=Demo", {}, async (page) => {
     await shows(page, "Demo");
     const info = page.locator("#info"),
       has = async (what, ...texts) => {
@@ -172,7 +192,7 @@ await Promise.all([
     await page.click("[data-a=labels]");
     check("numbers: a belt tells what it carries", /[\d.]+\/min [A-Z]/.test(await page.locator("#tip").innerText()));
   }),
-  visit("details on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
+  visit("details on a phone", "?blueprint=Demo", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
     await shows(page, "Demo");
     await page.locator("#view canvas").scrollIntoViewIfNeeded();
     const q = await page.locator("#view canvas").boundingBox();
@@ -229,6 +249,10 @@ await Promise.all([
     });
     await page.waitForFunction(() => !document.querySelector("#error").hidden);
     await same("a dropped folder gives all its files", "bad, worse");
+  }),
+  visit("example on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
+    await shows(page, "Copper factory");
+    check("example on a phone: fits the screen", await fits(page));
   }),
   visit("viewer on a phone", "", { width: 390, height: 844, colorScheme: "dark" }, async (page) => {
     await choose(page, "mod-circuitry.sbp");
