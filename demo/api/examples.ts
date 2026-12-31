@@ -83,10 +83,19 @@ const choice = (label: string, value: string, options: Record<string, string>) =
 const check = (label: string, value = false) => ({ is: "check", label, value }) as const;
 const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, RECIPES[key].name]));
 
-export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; examples: Example[] }[] = [
+/** What each entry point of the library is for. */
+export const MODULES = {
+  model: "Draws machines, belts, pipes and other parts, and has the viewer.",
+  blueprint: "Reads and writes the blueprint files of the game, and draws them.",
+  plan: "Does the math of a factory: rates, power, belts, and how many copies you need.",
+};
+
+/** The examples, by what a person wants to do. One topic can use more than one entry point. */
+export const TOPICS: { id: string; name: string; text: string; examples: Example[] }[] = [
   {
-    name: "model",
-    text: "Draws machines, belts, pipes and other parts, and has the viewer.",
+    id: "view",
+    name: "View",
+    text: "Show a model, turn it, and find what a person clicks.",
     examples: [
       {
         id: "viewer",
@@ -95,30 +104,32 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
         controls: {},
         mount: viewer,
       },
-      plain({ id: "machines", az: FRONT, title: "Machines", text: "Each kind of machine has one shape, which takes the size that you give it.", draw: machines }),
+      {
+        id: "pick",
+        title: "Tell what a building is",
+        text: "Click a building. drawn.pick finds what is below the mouse, and describeBuilding tells what the game says about it and what it does.",
+        files: ["Iron Rods"],
+        controls: {},
+        mount: (element, files, tell) => pick(element, files.blueprint("Iron Rods"), tell),
+      },
+      {
+        id: "decks",
+        title: "Look between two floors",
+        text: "drawCopy puts a blueprint in a larger model. If it has an upper floor, the viewer can move the floors apart.",
+        files: ["Reinforced Iron Plates"],
+        controls: { decks: choice("Floors", "split", { split: "Apart", built: "As built", low: "Lower", up: "Upper" }) },
+        mount: (element, files) => decks(element, files.blueprint("Reinforced Iron Plates")) as (values: { decks: Decks }) => unknown,
+      },
+    ],
+  },
+  {
+    id: "shapes-and-buildings",
+    name: "Buildings and shapes",
+    text: "The parts that you can put in a model.",
+    examples: [
       plain({ id: "shapes", az: FRONT, title: "Basic shapes", text: "All other parts are made of these. Sizes are in meters, and y is up.", draw: shapes }),
       plain({ id: "materials", az: FRONT, title: "Colors", text: "The colors of machines, belts, pipes, other parts and mods.", draw: materials }),
-      drawn({
-        id: "belt",
-        title: "Belts and lifts",
-        text: "beltLine draws a belt through a list of points. Where it goes straight up or down, it becomes a lift.",
-        controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
-        draw: belt,
-      }),
-      drawn({
-        id: "pipes",
-        title: "Pipes",
-        text: "The arrows show the way of the fluid. Each corner gets a pipeline junction, and so does each place where pipes meet.",
-        controls: { mark: range("Mk.", 1, 1, 2) },
-        draw: pipes,
-      }),
-      plain({
-        id: "splitters",
-        az: FRONT,
-        title: "Splitters and mergers",
-        text: "An orange arrow is an input, and a white one is an output. A Smart Splitter and a Priority Merger also show their settings.",
-        draw: splitters,
-      }),
+      plain({ id: "machines", az: FRONT, title: "Machines", text: "Each kind of machine has one shape, which takes the size that you give it.", draw: machines }),
       plain({ id: "power", az: FRONT, title: "Generators and miners", text: "Generators, a miner, a water extractor and the parts that bring power.", draw: power }),
       plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
       plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
@@ -134,40 +145,38 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
     ],
   },
   {
-    name: "blueprint",
-    text: "Reads and writes the blueprint files of the game, and draws them.",
+    id: "belts-and-pipes",
+    name: "Belts and pipes",
+    text: "Draw belts, lifts and pipes, choose their mark, and join them.",
     examples: [
       drawn({
-        id: "read",
-        title: "Read and draw a file",
-        text: "readBlueprint reads a file of the game, and drawBlueprint draws it. Each layer is a group that you can hide.",
-        files: ["Reinforced Iron Plates"],
-        controls: { layer: choice("Layer", "all", { all: "All", ...LAYERS }) },
-        draw: (model, { layer }, files) => read(model, files.bytes("Reinforced Iron Plates"), { layer: layer as Layer | "all" }),
+        id: "belt",
+        title: "Belts and lifts",
+        text: "beltLine draws a belt through a list of points. Where it goes straight up or down, it becomes a lift.",
+        controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
+        draw: belt,
       }),
-      {
-        id: "pick",
-        title: "Tell what a building is",
-        text: "Click a building. drawn.pick finds what is below the mouse, and describeBuilding tells what the game says about it and what it does.",
-        files: ["Iron Rods"],
-        controls: {},
-        mount: (element, files, tell) => pick(element, files.blueprint("Iron Rods"), tell),
-      },
       drawn({
-        id: "write",
-        title: "Make a blueprint in code",
-        text: "writeBlueprint makes the two files that the game reads. Here, readBlueprint reads them again and draws them.",
-        controls: { copies: range("Smelters", 3, 1, 4) },
-        draw: write,
+        id: "curve",
+        title: "Belts with round corners",
+        text: "roundedSpline makes the points that the game saves for a belt, and curve gives the line through them. The posts show the points.",
+        controls: { radius: range("Radius", 2, 2, 10, { text: (v) => `${v} m` }) },
+        draw: curve,
       }),
-      {
-        id: "decks",
-        title: "Look between two floors",
-        text: "drawCopy puts a blueprint in a larger model. If it has an upper floor, the viewer can move the floors apart.",
-        files: ["Reinforced Iron Plates"],
-        controls: { decks: choice("Floors", "split", { split: "Apart", built: "As built", low: "Lower", up: "Upper" }) },
-        mount: (element, files) => decks(element, files.blueprint("Reinforced Iron Plates")) as (values: { decks: Decks }) => unknown,
-      },
+      drawn({
+        id: "pipes",
+        title: "Pipes",
+        text: "The arrows show the way of the fluid. Each corner gets a pipeline junction, and so does each place where pipes meet.",
+        controls: { mark: range("Mk.", 1, 1, 2) },
+        draw: pipes,
+      }),
+      plain({
+        id: "splitters",
+        az: FRONT,
+        title: "Splitters and mergers",
+        text: "An orange arrow is an input, and a white one is an output. A Smart Splitter and a Priority Merger also show their settings.",
+        draw: splitters,
+      }),
       drawn({
         id: "connectors",
         title: "Where belts and pipes join",
@@ -185,11 +194,11 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
         draw: connectors,
       }),
       drawn({
-        id: "curve",
-        title: "Belts with round corners",
-        text: "roundedSpline makes the points that the game saves for a belt, and curve gives the line through them. The posts show the points.",
-        controls: { radius: range("Radius", 2, 2, 10, { text: (v) => `${v} m` }) },
-        draw: curve,
+        id: "speeds",
+        title: "Which belt is fast enough",
+        text: "markFor gives the lowest mark that carries a rate, on a belt or in a pipe.",
+        controls: { rate: range("Rate", 100, 10, 1300, { step: 10, text: (v) => `${v} per minute` }) },
+        draw: speeds,
       }),
       drawn({
         id: "marks",
@@ -200,21 +209,41 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
         draw: (model, values, files) => marks(model, files.blueprint("Iron Rods"), values),
       }),
       drawn({
+        id: "clashes",
+        title: "What nobody can build",
+        text: "clashes finds belts, lifts, splitters and pipes that stand in each other. Move the upper belt until all is right.",
+        controls: { height: range("Height of the belt", 3, 2, 8, { step: 0.5, text: (v) => `${v} m` }) },
+        draw: clashes,
+      }),
+    ],
+  },
+  {
+    id: "files",
+    name: "Blueprint files",
+    text: "Read, write and change the files of the game.",
+    examples: [
+      drawn({
+        id: "read",
+        title: "Read and draw a file",
+        text: "readBlueprint reads a file of the game, and drawBlueprint draws it. Each layer is a group that you can hide.",
+        files: ["Reinforced Iron Plates"],
+        controls: { layer: choice("Layer", "all", { all: "All", ...LAYERS }) },
+        draw: (model, { layer }, files) => read(model, files.bytes("Reinforced Iron Plates"), { layer: layer as Layer | "all" }),
+      }),
+      drawn({
+        id: "write",
+        title: "Make a blueprint in code",
+        text: "writeBlueprint makes the two files that the game reads. Here, readBlueprint reads them again and draws them.",
+        controls: { copies: range("Smelters", 3, 1, 4) },
+        draw: write,
+      }),
+      drawn({
         id: "chain",
         title: "Power without poles",
         text: "chainPower lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",
         files: ["Iron Rods"],
         controls: { chained: check("Without poles", true) },
         draw: (model, values, files) => chain(model, files.blueprint("Iron Rods"), values),
-      }),
-      drawn({
-        id: "idle",
-        az: BACK,
-        title: "Belts that carry nothing",
-        text: "A Refinery that makes only a fluid needs no belt behind it. idleBelts finds such belts, and the model marks them.",
-        files: ["Plastic"],
-        controls: { recipe: choice("Recipe", "Recipe_ResidualFuel", recipeNames("Recipe_ResidualFuel", "Recipe_Plastic")) },
-        draw: (model, values, files) => idle(model, files.blueprint("Plastic"), values),
       }),
       {
         id: "categories",
@@ -227,8 +256,9 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
     ],
   },
   {
-    name: "plan",
-    text: "Does the math of a factory: rates, power, belts, and how many copies you need.",
+    id: "rates",
+    name: "Rates and power",
+    text: "The math of one machine or one blueprint.",
     examples: [
       drawn({
         id: "recipes",
@@ -240,13 +270,6 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
           somersloops: range("Somersloops", 0, 0, 2),
         },
         draw: recipes,
-      }),
-      drawn({
-        id: "speeds",
-        title: "Which belt is fast enough",
-        text: "markFor gives the lowest mark that carries a rate, on a belt or in a pipe.",
-        controls: { rate: range("Rate", 100, 10, 1300, { step: 10, text: (v) => `${v} per minute` }) },
-        draw: speeds,
       }),
       plain({
         id: "piece",
@@ -270,6 +293,23 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
         files: ["Reinforced Iron Plates"],
         draw: (model, _, files) => routes(model, files.blueprint("Reinforced Iron Plates")),
       }),
+      drawn({
+        id: "idle",
+        az: BACK,
+        title: "Belts that carry nothing",
+        text: "A Refinery that makes only a fluid needs no belt behind it. idleBelts finds such belts, and the model marks them.",
+        files: ["Plastic"],
+        controls: { recipe: choice("Recipe", "Recipe_ResidualFuel", recipeNames("Recipe_ResidualFuel", "Recipe_Plastic")) },
+        draw: (model, values, files) => idle(model, files.blueprint("Plastic"), values),
+      }),
+      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "sinkPoints gives the points for one item.", draw: sink }),
+    ],
+  },
+  {
+    id: "factories",
+    name: "Factories",
+    text: "Put copies together, and find how many you need.",
+    examples: [
       drawn({
         id: "lanes",
         title: "Lanes to the next copy",
@@ -306,14 +346,6 @@ export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; exam
         draw: (model, values, files) =>
           solve(model, (["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"] as const).map(files.blueprint), values), // prettier-ignore
       }),
-      drawn({
-        id: "clashes",
-        title: "What nobody can build",
-        text: "clashes finds belts, lifts, splitters and pipes that stand in each other. Move the upper belt until all is right.",
-        controls: { height: range("Height of the belt", 3, 2, 8, { step: 0.5, text: (v) => `${v} m` }) },
-        draw: clashes,
-      }),
-      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "sinkPoints gives the points for one item.", draw: sink }),
       {
         id: "share",
         title: "A plan in a link",

@@ -282,6 +282,23 @@ await Promise.all([
     await set("#clashes input", 6);
     await until("clashes", "[]");
     check("API: a control changes the example", true);
+    // Count the labels that the page shows after each frame, while a slider moves.
+    await page.locator("#recipes").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    const least = await page.evaluate(async () => {
+      const slider = document.querySelector("#recipes input[type=range]"),
+        counts = [];
+      for (let i = 0; i < 8; i++) {
+        slider.valueAsNumber += 0.1;
+        slider.dispatchEvent(new Event("input"));
+        for (let k = 0; k < 2; k++) {
+          await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+          counts.push([...document.querySelectorAll("#recipes .lb")].filter((e) => e.style.visibility === "visible").length);
+        }
+      }
+      return Math.min(...counts);
+    });
+    check("API: the labels stay while a slider moves", least === 3);
     await page.locator("#pick").scrollIntoViewIfNeeded();
     const before = await result("pick").textContent(),
       q = await page.locator("#pick canvas").boundingBox();
@@ -294,7 +311,7 @@ await Promise.all([
       await page.waitForTimeout(500);
       return page.locator("#" + id).evaluate((e) => Math.abs(e.getBoundingClientRect().top) < 40);
     };
-    for (const id of ["machines", "stack", "blueprint", "reference"]) check(`API: the contents lead to ${id}`, await jumps(id));
+    for (const id of ["machines", "stack", "files", "reference"]) check(`API: the contents lead to ${id}`, await jumps(id));
 
     // The list has what a person can import, and no more.
     for (const module of ["model", "blueprint", "plan"]) {

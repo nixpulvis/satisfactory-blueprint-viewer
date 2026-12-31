@@ -108,6 +108,8 @@ export interface Label {
   on: boolean;
   was?: boolean;
   lead: boolean;
+  /** Which of the spots around its place a stamp has, or -1 if none was free. */
+  spot?: number;
 }
 
 export interface LabelStyle {

@@ -5,7 +5,7 @@ import { readBlueprint } from "../../src/blueprint/index.js";
 import { createViewer, type Model } from "../../src/model/index.js";
 import api from "virtual:api";
 import { highlight, written } from "./code.js";
-import { MODULES, type Control, type Example, type FileName, type Files } from "./examples.js";
+import { MODULES, TOPICS, type Control, type Example, type FileName, type Files } from "./examples.js";
 import type { Entry } from "./reference.js";
 import ingots from "../public/blueprints/Iron Ingots.sbp?url";
 import plates from "../public/blueprints/Reinforced Iron Plates.sbp?url";
@@ -212,15 +212,15 @@ const near = new IntersectionObserver(
   },
   { rootMargin: "500px" },
 );
-for (const { name, text, examples } of MODULES) {
+for (const { id, name, text, examples } of TOPICS) {
   const cards = examples.map((example) => {
     const { card, uses, start } = cardOf(example);
     for (const use of uses) usedIn.set(use, [...(usedIn.get(use) ?? []), example]);
     starts.set(card, start);
     return card;
   });
-  $("examples").append(el("section", [el("h2", [el("code", `satisfactory-engine/${name}`)]), el("p", text), ...cards], { id: name }));
-  $("toc").append(el("a", name, { href: "#" + name, class: "top" }), ...examples.map(({ id, title }) => el("a", title, { href: "#" + id })));
+  $("examples").append(el("section", [el("h2", name), el("p", text), ...cards], { id }));
+  $("toc").append(el("a", name, { href: "#" + id, class: "top" }), ...examples.map(({ id, title }) => el("a", title, { href: "#" + id })));
 }
 $("toc").append(el("a", "All names", { href: "#reference", class: "top" }));
 
@@ -250,9 +250,9 @@ const rows = api.map((entry) => {
   };
   return { entry, row };
 });
-const groups = MODULES.map(({ name }) => {
+const groups = Object.entries(MODULES).map(([name, text]) => {
   const own = rows.filter(({ entry }) => entry.module === name).map(({ row }) => row);
-  return el("div", [el("h3", [el("code", `satisfactory-engine/${name}`)]), ...own]);
+  return el("div", [el("h3", [el("code", `satisfactory-engine/${name}`)]), el("p", text), ...own]);
 });
 $("names").append(...groups);
 $<HTMLInputElement>("search").oninput = (e) => {
