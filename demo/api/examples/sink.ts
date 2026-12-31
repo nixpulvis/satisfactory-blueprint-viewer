@@ -16,7 +16,7 @@ export default function (model: Model) {
     box(model.root, {
       size: [5, height, 5],
       at: [i * 7, height / 2, 0],
-      material: MATERIALS.orange,
+      material: MATERIALS.primary,
       edges: true,
     });
     model.label(name, [i * 7, height, 0], { sub: `${sinkPoints} points` });

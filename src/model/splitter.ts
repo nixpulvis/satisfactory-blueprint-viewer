@@ -25,7 +25,7 @@ function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: B
   const g = groupAt(group, { at: [0, y, 0], turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
     flat = groupAt(g),
     overflow = out && rules.includes("overflow"),
-    material = overflow ? MATERIALS.overflow : out ? MATERIALS.steel : MATERIALS.orange,
+    material = overflow ? MATERIALS.overflow : out ? MATERIALS.steel : MATERIALS.primary,
     bar = (x: number, width: number, length: number) => box(g, { size: [width, SIGN, length], at: [x, 0, 0], material }),
     arrow = (base: number, tip: number) => extrude(flat, { corners: [[base, -0.35], [tip, 0], [base, 0.35]], width: SIGN, material }); // prettier-ignore
   flat.rotation.x = -Math.PI / 2;

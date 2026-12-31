@@ -41,7 +41,7 @@ export default function (model: Model) {
   label("ruler", 46, 8);
   person(root, { at: [50, 0, 0] });
   label("person", 50, 1.8);
-  ring(root, { at: [46, 2, 10], axis: "z", material: MATERIALS.orange });
+  ring(root, { at: [46, 2, 10], axis: "z", material: MATERIALS.primary });
   label("ring", 46, 3.5, 10);
   arrow(root, { at: [0, 0, 10], direction: 0 });
   label("arrow", 0, 0, 10);

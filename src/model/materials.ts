@@ -29,6 +29,9 @@ export const cssColor = (color: number) => "#" + color.toString(16).padStart(6, 
 
 /** The materials of all other parts. */
 export const MATERIALS = {
+  /** The Primary Color and the Secondary Color of the FICSIT Factory swatch, which most buildings have before a player paints them. */
+  primary: flat(0xfa9549),
+  secondary: flat(0x5f668c),
   /** Splitters and mergers. */
   splitter: flat(0x464852),
   /** The sign of an output that takes only what the others leave over. */
@@ -43,11 +46,9 @@ export const MATERIALS = {
   item: flat(0x26272c),
   concrete: flat(0x74757f),
   path: flat(0xa9abb5),
-  slate: flat(0x5f668c),
   // The FICSIT Foundation swatch, which a Painted Beam has when it is built.
   iron: flat(0x6b6b6e),
   post: flat(0x8f97c4),
-  orange: flat(0xfa9549),
   soil: flat(0x57503f),
   roof: flat(0x565d85),
   light: glow(0xffe9c4),

@@ -70,7 +70,7 @@ function catwalk(g: THREE.Object3D, { rails, rise }: Extract<Shape, { is: "catwa
     deck.position.set(half, rise / 2, 0);
     deck.rotation.z = Math.atan2(rise, 2 * half);
   }
-  box(deck, { size: [2 * end, 0.2, 2 * half], at: [0, 0, 0], material: MATERIALS.slate, edges: true });
+  box(deck, { size: [2 * end, 0.2, 2 * half], at: [0, 0, 0], material: MATERIALS.secondary, edges: true });
   for (const side of rails) {
     const v = side[0] === "-" ? -1 : 1,
       x = v * (end - 0.1),
@@ -81,7 +81,7 @@ function catwalk(g: THREE.Object3D, { rails, rise }: Extract<Shape, { is: "catwa
 }
 
 /** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
-const painted = (b: BuildingData, usual: MaterialName) => MATERIALS[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "orange" : usual];
+const painted = (b: BuildingData, usual: MaterialName) => MATERIALS[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "primary" : usual];
 
 /** The direction in which a tube leaves an entrance, as the entrance sees it. It is undefined if no tube is there. */
 function wayOf(b: BuildingData, tubes: BuildingData[]) {
@@ -217,7 +217,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
     case "beam": {
       const l = b.length ?? 4,
         // The color of the parts that a player did not paint: Painted Beams are orange, and metal ones look like metal pillars.
-        usual = b.type === "Beam_Concrete" ? "concrete" : b.type === "Beam_Painted" && !b.paint ? "orange" : "slate";
+        usual = b.type === "Beam_Concrete" ? "concrete" : b.type === "Beam_Painted" && !b.paint ? "primary" : "secondary";
       return box(g, { size: [l, s.w, s.w], at: [l / 2, 0, 0], material: painted(b, usual), edges: true });
     }
     case "lift": {

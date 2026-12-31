@@ -12,7 +12,7 @@ export default function (model: Model, factory: Factory) {
   const routes = factory.analysis.routes.filter((route) => route.from && route.to);
   for (const { from, to, item } of routes) {
     const [a, b] = [above(from!), above(to!)];
-    bar(model.root, { from: a, to: b, width: 0.6, material: MATERIALS.orange });
+    bar(model.root, { from: a, to: b, width: 0.6, material: MATERIALS.primary });
     model.label(item.name, a.map((v, i) => (v + b[i]) / 2) as Vec3);
   }
   return routes.map(({ item }) => item.name);

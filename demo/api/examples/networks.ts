@@ -20,7 +20,7 @@ export default function (
       from: above(from),
       to: above(to),
       width: 0.6,
-      material: MATERIALS.orange,
+      material: MATERIALS.primary,
     });
   return {
     nodes: network.nodes.size,

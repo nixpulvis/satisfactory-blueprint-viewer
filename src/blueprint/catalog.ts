@@ -66,7 +66,7 @@ export type Shape =
       w: number;
       l: number;
       h: number;
-      color: "orange" | "slate" | "generator" | "extractor" | "steel" | "platform" | "concrete" | "splitter" | "power" | "dark" | "light" | "alien";
+      color: "primary" | "secondary" | "generator" | "extractor" | "steel" | "platform" | "concrete" | "splitter" | "power" | "dark" | "light" | "alien";
       mid?: boolean;
       /** The origin is the back of the box, and the box goes along x from there. */
       back?: boolean;
@@ -170,25 +170,25 @@ const KNOWN = {
     [-4, 0, -7, 4, 1, 7, "dark"],
     [-3.6, 1, -6.6, 3.6, 6, 0, "steel"],
     [-2.4, 6, -5.4, 2.4, 20, -0.6, "steel"],
-    [-3.8, 9, -6, 3.8, 10.2, 0, "orange"],
+    [-3.8, 9, -6, 3.8, 10.2, 0, "primary"],
     [-2.6, 1, 0, 2.6, 4, 6.6, "steel"],
   ]),
   // The sizes are from the wiki.
   FrackingSmasher: blocks(23, [
     [-10, 0, -10, 10, 2, 10, "dark"],
     [-7, 2, -7, 7, 12, 7, "steel"],
-    [-8, 7, -8, 8, 8.2, 8, "orange"],
+    [-8, 7, -8, 8, 8.2, 8, "primary"],
     [-3.5, 12, -3.5, 3.5, 23, 3.5, "steel"],
   ]),
   FrackingExtractor: blocks(5, [
     [-2, 0, -2, 2, 1, 2, "dark"],
     [-1.5, 1, -1.5, 1.5, 3.4, 1.5, "steel"],
-    [-0.7, 3.4, -0.7, 0.7, 5, 0.7, "orange"],
+    [-0.7, 3.4, -0.7, 0.7, 5, 0.7, "primary"],
   ]),
   // Its long side is along x: the wires in saved blueprints join it 18 m from its middle there.
-  HadronCollider: box(38, 24, 32, "slate"),
-  Converter: { name: "Converter", ...box(16, 16, 18, "slate") },
-  QuantumEncoder: { name: "Quantum Encoder", ...box(22, 48, 17, "slate") },
+  HadronCollider: box(38, 24, 32, "secondary"),
+  Converter: { name: "Converter", ...box(16, 16, 18, "secondary") },
+  QuantumEncoder: { name: "Quantum Encoder", ...box(22, 48, 17, "secondary") },
   GeneratorCoal: part("coalGenerator", "power"),
   GeneratorFuel: part("fuelGenerator", "power"),
   GeneratorBiomass_Automated: { name: "Biomass Burner", ...box(8, 8, 7, "generator", "power") },
@@ -199,11 +199,11 @@ const KNOWN = {
   TrainStation: { name: "Train Station", ...part("trainPlatform", "machines", { kind: "station" }) },
   TrainDockingStation: { name: "Freight Platform", ...part("trainPlatform", "machines", { kind: "item" }) },
   TrainDockingStationLiquid: { name: "Fluid Freight Platform", ...part("trainPlatform", "machines", { kind: "fluid" }) },
-  TruckStation: { name: "Truck Station", ...box(16, 22, 12, "slate") },
-  DroneStation: { name: "Drone Port", ...box(24, 24, 15, "slate") },
-  StorageContainerMk1: box(5, 10, 4, "orange"),
+  TruckStation: { name: "Truck Station", ...box(16, 22, 12, "secondary") },
+  DroneStation: { name: "Drone Port", ...box(24, 24, 15, "secondary") },
+  StorageContainerMk1: box(5, 10, 4, "primary"),
   StorageContainerMk2: part("industrialContainer", "machines"),
-  StoragePlayer: box(1, 2, 1, "orange"),
+  StoragePlayer: box(1, 2, 1, "primary"),
   CentralStorage: { name: "Dimensional Depot Uploader", ...part("dimensionalDepot", "machines") },
   PipeStorageTank: box(6, 6, 8, "extractor"),
   IndustrialTank: part("fluidBuffer", "machines"),
@@ -213,7 +213,7 @@ const KNOWN = {
   TradingPost: part("hub", "machines"),
   ResourceSinkShop: blocks(5, [
     [-2, 0, -3, 2, 0.6, 3, "dark"],
-    [-1, 0.6, -2.8, 1.8, 5, 2.8, "orange"],
+    [-1, 0.6, -2.8, 1.8, 5, 2.8, "primary"],
     [-1.1, 1.6, -1.8, -1, 4, 1.8, "light"],
   ]),
   Mam: blocks(5, [
@@ -224,8 +224,8 @@ const KNOWN = {
   WorkBench: box(4, 3, 3, "steel"),
   Workshop: blocks(5.5, [
     [-3, 0, -5, 3, 0.8, 5, "dark"],
-    [0, 0.8, -4.7, 2.8, 5.5, 4.7, "slate"],
-    [-2.6, 0.8, -4.7, 0, 1.3, 4.7, "orange"],
+    [0, 0.8, -4.7, 2.8, 5.5, 4.7, "secondary"],
+    [-2.6, 0.8, -4.7, 0, 1.3, 4.7, "primary"],
   ]),
   ConveyorAttachmentSplitter: joint(SPLITTER),
   ConveyorAttachmentMerger: joint(MERGER),
@@ -366,21 +366,21 @@ export function kindOf(type: string): Kind {
   if (has(/^(Pillar|PillarBase|PillarTop)/)) {
     const [w, l, up] = row.size ?? [4, 4, 4];
     // Only the concrete ones look like concrete. The supports are from the set of the metal ones.
-    const color = has(/Concrete/) ? "concrete" : "slate";
+    const color = has(/Concrete/) ? "concrete" : "secondary";
     if (has(/^PillarBase/)) return is("floors", { is: "taper", w, top: w / 2, h: up, color });
     return is("floors", { is: "box", w, l, h: up, color, mid: true });
   }
   if (CATWALKS[type]) return is("floors", { is: "catwalk", rails: CATWALKS[type] });
   if (type === "CatwalkRamp") return is("floors", { is: "catwalk", rails: ["-z", "+z"], rise: 2 });
-  if (has(/^(Walkway|Catwalk)/)) return is("floors", { is: "box", w: 4, l: 4, h: 0.4, color: "slate", mid: true }, has(/Ramp|Stairs/));
+  if (has(/^(Walkway|Catwalk)/)) return is("floors", { is: "box", w: 4, l: 4, h: 0.4, color: "secondary", mid: true }, has(/Ramp|Stairs/));
   if (has(/^(Fence|Railing)/)) return is("floors", { is: "railing", l: row.w ?? 4 });
-  if (has(/^(Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "orange" });
+  if (has(/^(Concrete_Barrier|SM_Railing)/)) return is("floors", { is: "box", w: 0.2, l: row.w ?? 4, h: h ?? 1, color: "primary" });
   if (has(/^Beam_Connector/)) return is("floors", { is: "box", w: 1.1, l: 1.1, h: 1.1, color: "dark", mid: true });
   if (has(/^Beam/)) return is("floors", { is: "beam", w: row.w ?? (has(/Cable/) ? 0.3 : 1) }, !row.w);
   if (has(/^StandaloneWidgetSign/)) {
     const [w, up] = (SIGNS as Record<string, [number, number]>)[type.replace("StandaloneWidgetSign_", "")] ?? [2, 1];
     // The front is at +z.
-    return is("other", { is: "box", w, l: 0.15, h: up, color: "orange", mid: true, sign: true });
+    return is("other", { is: "box", w, l: 0.15, h: up, color: "primary", mid: true, sign: true });
   }
   // Something else, such as a building of a mod: a small box at its place.
   return { ...is("other", { is: "box", w: 2, l: 2, h: 2, color: "alien" }, true), unknown: true };

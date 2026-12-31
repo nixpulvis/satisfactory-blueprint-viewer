@@ -22,7 +22,7 @@ export default function (model: Model) {
   box(place("box", 0, 0), {
     size: [4, 4, 4],
     at: [0, 2, 0],
-    material: MATERIALS.orange,
+    material: MATERIALS.primary,
     edges: true,
   });
   cylinder(place("cylinder", 1, 0), {
@@ -43,7 +43,7 @@ export default function (model: Model) {
     from: [-2, 0, -2],
     to: [2, 4, 2],
     width: 0.6,
-    material: MATERIALS.orange,
+    material: MATERIALS.primary,
   });
   ramp(place("ramp", 4, 0), {
     at: [-3, 0, -2],
@@ -71,7 +71,7 @@ export default function (model: Model) {
       [0, 1, -2],
       [0, 3, 3],
     ],
-    material: MATERIALS.slate,
+    material: MATERIALS.secondary,
   });
   quad(place("quad", 2, 1), {
     corners: [

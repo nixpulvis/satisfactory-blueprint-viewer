@@ -35,7 +35,8 @@ export default function (model: Model) {
       `Pipe Mk.${mark}`,
       pipeMaterial(mark),
     ]),
-    ["MATERIALS.orange", MATERIALS.orange],
+    ["MATERIALS.primary", MATERIALS.primary],
+    ["MATERIALS.secondary", MATERIALS.secondary],
     ["MATERIALS.concrete", MATERIALS.concrete],
     ["MATERIALS.glass", MATERIALS.glass],
     ["FicsitWiremod", modMaterial("FicsitWiremod")], // each mod has a color of its own

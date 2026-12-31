@@ -76,7 +76,7 @@ export function miner(group: Group, { at: [x, y, z] = ORIGIN, mark = 1 }: Place 
   s(-2.8, 0.8, 4.4, 2.8, low, 8.8, MATERIALS.steel);
   s(-3, 0.8, -5, 3, low, 4.4, MATERIALS.steel);
   s(-2.6, low, -4.6, 2.6, top - 2, 3.6, MATERIALS.steel);
-  s(-2.75, low + 3.5, -4.75, 2.75, low + 4.7, 3.75, MATERIALS.orange);
+  s(-2.75, low + 3.5, -4.75, 2.75, low + 4.7, 3.75, MATERIALS.primary);
   s(-1.9, top - 2, -3.8, 1.9, top, 2.6, MATERIALS.steel);
   s(0.8, top, -0.3, 1.8, 18.2, 0.7, MATERIALS.dark);
   s(-1.2, 0.8, 8.5, 1.2, 3, 9, MATERIALS.dark);
@@ -84,9 +84,9 @@ export function miner(group: Group, { at: [x, y, z] = ORIGIN, mark = 1 }: Place 
 
 /** A Large Fan, 4 x 4 x 2 m, that looks toward +z. It is at its middle. */
 export function fan(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
-  box(group, { size: [4, 4, 1.4], at: [x, y, z - 0.3], material: MATERIALS.slate, edges: true });
+  box(group, { size: [4, 4, 1.4], at: [x, y, z - 0.3], material: MATERIALS.secondary, edges: true });
   const o = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.5, 24), MATERIALS.dark),
-    r = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.14, 8, 28), MATERIALS.orange);
+    r = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.14, 8, 28), MATERIALS.primary);
   o.rotation.x = Math.PI / 2;
   o.position.set(x, y, z + 0.25);
   r.position.set(x, y, z + 0.5);
@@ -138,7 +138,7 @@ export function hypertube(group: Group, { points }: { points: Vec3[] }) {
 /** A Hypertube Entrance: an open cylinder with a ring around its mouth. The tube leaves it to +z. It is less than 1.5 m around its middle, to stay above the floor. */
 export function hypertubeEntrance(group: Group, { at = ORIGIN }: Place = {}) {
   const h = groupAt(group, { at }),
-    body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 28, 1, true), MATERIALS.orange),
+    body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 28, 1, true), MATERIALS.primary),
     mouth = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.15, 8, 28), MATERIALS.dark);
   body.rotation.x = Math.PI / 2;
   body.position.z = -0.4;
@@ -164,7 +164,7 @@ export function floorHole(group: Group, { at = ORIGIN, joins, thickness = 1 }: P
       }
     return;
   }
-  const [radius, material] = joins === "pipe" ? [1.1, MATERIALS.orange] : [1.5, MATERIALS.steel];
+  const [radius, material] = joins === "pipe" ? [1.1, MATERIALS.primary] : [1.5, MATERIALS.steel];
   for (const side of [-1, 1]) {
     cylinder(h, { radius, height: 0.3, at: [0, side * (half + 0.1), 0], material });
     cylinder(h, { radius: radius - 0.3, height: 0.1, at: [0, side * (half + 0.23), 0], material: MATERIALS.dark });
@@ -180,8 +180,8 @@ export function hypertubeRegulator(group: Group, { at: [x, y, z] = ORIGIN, axis 
       h.add(q);
     };
   c(1.32, -1.2, 1.2, MATERIALS.dark);
-  c(1.45, -1.35, -0.95, MATERIALS.orange);
-  c(1.45, 0.95, 1.35, MATERIALS.orange);
+  c(1.45, -1.35, -0.95, MATERIALS.primary);
+  c(1.45, 0.95, 1.35, MATERIALS.primary);
   c(1.38, -0.12, 0.12, MATERIALS.light);
   h.position.set(x, y, z);
   if (axis === "x") h.rotation.z = Math.PI / 2;
@@ -197,7 +197,7 @@ export const THREE_WAYS: Vec3[] = [
 
 /** A branch or a junction: one short, thick tube for each opening. */
 export function hypertubeJunction(group: Group, { at: [x, y, z] = ORIGIN, openings = THREE_WAYS }: Place & { openings?: Vec3[] } = {}) {
-  const o = new THREE.Mesh(new THREE.SphereGeometry(1.2, 18, 12), MATERIALS.orange);
+  const o = new THREE.Mesh(new THREE.SphereGeometry(1.2, 18, 12), MATERIALS.primary);
   o.position.set(x, y, z);
   group.add(o);
   openings.forEach((d) => {
@@ -209,8 +209,8 @@ export function hypertubeJunction(group: Group, { at: [x, y, z] = ORIGIN, openin
         q.position.z = (a + b) / 2;
         h.add(q);
       };
-    add(1.2, 0, 2.1, MATERIALS.orange);
-    add(1.38, 2.1, 2.5, MATERIALS.slate);
+    add(1.2, 0, 2.1, MATERIALS.primary);
+    add(1.38, 2.1, 2.5, MATERIALS.secondary);
     const w = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 1.9), MATERIALS.dark);
     w.position.set(0, 1.2, 1.05);
     h.add(w);
@@ -232,9 +232,9 @@ export function ring(group: Group, { at: [x, y, z] = ORIGIN, axis = "x", materia
 /** A Straight Arrow, a pattern in the middle of one foundation. y is the top of the foundation, and d is the direction: 0 = +x, 1 = +z, 2 = -x, 3 = -z. */
 export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: Place & { direction?: Direction } = {}) {
   const h = groupAt(group, { at: [x, y + 0.03, z], turns: -direction });
-  box(h, { size: [3.4, 0.04, 0.8], at: [-0.6, 0, 0], material: MATERIALS.orange });
+  box(h, { size: [3.4, 0.04, 0.8], at: [-0.6, 0, 0], material: MATERIALS.primary });
   [-1, 1].forEach((k) => {
-    const o = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 0.8), MATERIALS.orange);
+    const o = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 0.8), MATERIALS.primary);
     o.position.set(0.95, 0, k * 0.72);
     o.rotation.y = (k * Math.PI) / 4;
     h.add(o);
@@ -255,14 +255,14 @@ export function railing(group: Group, { from: [x0, y, z0], to: [x1, , z1] }: { f
     n = Math.max(1, Math.round(L / 4)),
     X = x1 !== x0;
   for (let i = 0; i <= n; i++) box(group, { size: [0.14, 1.1, 0.14], at: [x0 + ((x1 - x0) * i) / n, y + 0.55, z0 + ((z1 - z0) * i) / n], material: MATERIALS.post });
-  box(group, { size: [X ? L : 0.16, 0.1, X ? 0.16 : L], at: [(x0 + x1) / 2, y + 1.12, (z0 + z1) / 2], material: MATERIALS.orange });
+  box(group, { size: [X ? L : 0.16, 0.1, X ? 0.16 : L], at: [(x0 + x1) / 2, y + 1.12, (z0 + z1) / 2], material: MATERIALS.primary });
   box(group, { size: [X ? L : 0.05, 0.8, X ? 0.05 : L], at: [(x0 + x1) / 2, y + 0.6, (z0 + z1) / 2], material: MATERIALS.glass });
 }
 
 /** A ladder that goes up from at, with its back at -x. */
 export function ladder(group: Group, { at: [x, y, z] = ORIGIN, height, turns }: Turned & { height: number }) {
   const g = groupAt(group, { at: [x, y, z], turns });
-  for (const side of [-0.35, 0.35]) box(g, { size: [0.1, height, 0.1], at: [0, height / 2, side], material: MATERIALS.orange });
+  for (const side of [-0.35, 0.35]) box(g, { size: [0.1, height, 0.1], at: [0, height / 2, side], material: MATERIALS.primary });
   for (let step = 0.25; step < height; step += 0.5) box(g, { size: [0.06, 0.06, 0.6], at: [0, step, 0], material: MATERIALS.post });
 }
 
@@ -275,14 +275,14 @@ export function elevatorShaft(group: Group, { at, turns, height }: Turned & { he
     half = SHAFT / 2,
     thick = 0.5,
     side = half - thick / 2;
-  for (const x of [-side, side]) for (const z of [-side, side]) box(g, { size: [thick, height, thick], at: [x, height / 2, z], material: MATERIALS.slate, edges: true });
+  for (const x of [-side, side]) for (const z of [-side, side]) box(g, { size: [thick, height, thick], at: [x, height / 2, z], material: MATERIALS.secondary, edges: true });
   for (let y = STOP; y <= height; y += STOP)
     for (const v of [-side, side]) {
-      box(g, { size: [SHAFT - 2 * thick, 0.3, thick], at: [0, y - 0.15, v], material: MATERIALS.slate });
-      box(g, { size: [thick, 0.3, SHAFT - 2 * thick], at: [v, y - 0.15, 0], material: MATERIALS.slate });
+      box(g, { size: [SHAFT - 2 * thick, 0.3, thick], at: [0, y - 0.15, v], material: MATERIALS.secondary });
+      box(g, { size: [thick, 0.3, SHAFT - 2 * thick], at: [v, y - 0.15, 0], material: MATERIALS.secondary });
     }
-  for (const y of [0.15, STOP - 0.9]) box(g, { size: [6, 0.3, 6], at: [0, y, 0], material: MATERIALS.orange, edges: true });
-  for (const x of [-2.85, 2.85]) for (const z of [-2.85, 2.85]) box(g, { size: [0.3, STOP - 1.2, 0.3], at: [x, STOP / 2 - 0.4, z], material: MATERIALS.orange });
+  for (const y of [0.15, STOP - 0.9]) box(g, { size: [6, 0.3, 6], at: [0, y, 0], material: MATERIALS.primary, edges: true });
+  for (const x of [-2.85, 2.85]) for (const z of [-2.85, 2.85]) box(g, { size: [0.3, STOP - 1.2, 0.3], at: [x, STOP / 2 - 0.4, z], material: MATERIALS.primary });
 }
 
 /** A floor stop of a Personnel Elevator, with its door at +x. at is the middle of its bottom. */
@@ -292,10 +292,10 @@ export function elevatorStop(group: Group, { at, turns }: Turned = {}) {
     b = blocksAt(g);
   // The two parts of the door, and the wall around it.
   for (const s of [-1, 1]) {
-    b(out - 0.3, 0, Math.min(s * 1.4, s * out), out, STOP, Math.max(s * 1.4, s * out), MATERIALS.slate);
-    b(out - 0.25, 0, Math.min(0, s * 1.4), out - 0.1, 3, Math.max(0, s * 1.4), MATERIALS.orange);
+    b(out - 0.3, 0, Math.min(s * 1.4, s * out), out, STOP, Math.max(s * 1.4, s * out), MATERIALS.secondary);
+    b(out - 0.25, 0, Math.min(0, s * 1.4), out - 0.1, 3, Math.max(0, s * 1.4), MATERIALS.primary);
   }
-  b(out - 0.3, 3, -1.4, out, STOP, 1.4, MATERIALS.slate);
+  b(out - 0.3, 3, -1.4, out, STOP, 1.4, MATERIALS.secondary);
 }
 
 /** A railway along a list of points: two rails on ties. */
@@ -342,23 +342,23 @@ export function trainPlatform(group: Group, { at, turns, kind = "station" }: Tur
       [-6.5, 6.5].forEach((u) => box(h, { size: [1.2, 13, 1.2], at: [u, 10.9, k * 15.6], material: MATERIALS.platform, edges: true }));
     });
     box(h, { size: [15.8, 1.4, 34], at: [0, 18, 0], material: MATERIALS.roof, edges: true });
-    box(h, { size: [15.9, 0.7, 34.1], at: [0, 19, 0], material: MATERIALS.orange, edges: true });
+    box(h, { size: [15.9, 0.7, 34.1], at: [0, 19, 0], material: MATERIALS.primary, edges: true });
     return;
   }
   if (kind === "fluid") [-3.7, 3.7].forEach((u) => drum(h, { radius: 3.4, bottom: 1, top: 10, at: [u, 12.6], material: MATERIALS.extractor }));
   else box(h, { size: [13, 8, 8.4], at: [0, 5, 12.4], material: MATERIALS.platform, edges: true });
   box(h, { size: [15, 3.4, 5], at: [0, 2.7, -13.6], material: MATERIALS.platform, edges: true });
   [-6.8, 6.8].forEach((u) => {
-    [-10, 7].forEach((w) => box(h, { size: [0.9, 12, 0.9], at: [u, 7, w], material: MATERIALS.slate, edges: true }));
-    box(h, { size: [0.9, 0.9, 18], at: [u, 13, -1.5], material: MATERIALS.slate, edges: true });
+    [-10, 7].forEach((w) => box(h, { size: [0.9, 12, 0.9], at: [u, 7, w], material: MATERIALS.secondary, edges: true }));
+    box(h, { size: [0.9, 0.9, 18], at: [u, 13, -1.5], material: MATERIALS.secondary, edges: true });
   });
-  box(h, { size: [14.5, 0.9, 2.4], at: [0, 13, 0], material: MATERIALS.orange, edges: true });
+  box(h, { size: [14.5, 0.9, 2.4], at: [0, 13, 0], material: MATERIALS.primary, edges: true });
   [-3, 3].forEach((u) => [1, 5].forEach((v) => box(h, { size: [2, 1.6, 0.6], at: [u, v, 16.8], material: MATERIALS.dark })));
 }
 
 /** An industrial storage container, 5 x 11 x 8 m. */
 export function industrialContainer(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
-  box(group, { size: [5, 8, 10.6], at: [x, y + 4, z], material: MATERIALS.orange, edges: true });
+  box(group, { size: [5, 8, 10.6], at: [x, y + 4, z], material: MATERIALS.primary, edges: true });
   [-3.4, 0, 3.4].forEach((k) => box(group, { size: [5.15, 8.1, 0.5], at: [x, y + 4.05, z + k], material: MATERIALS.dark }));
   [-1, 1].forEach((k) => [1, 5].forEach((v) => box(group, { size: [2.2, 1.8, 0.5], at: [x, y + v, z + k * 5.3], material: MATERIALS.dark })));
 }
@@ -367,10 +367,10 @@ export function industrialContainer(group: Group, { at: [x, y, z] = ORIGIN }: Pl
 export function awesomeSink(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   const m = x - 2;
   box(group, { size: [16, 1, 14], at: [m, y + 0.5, z], material: MATERIALS.dark, edges: true });
-  box(group, { size: [14, 8.5, 11.5], at: [m, y + 5.2, z + 0.75], material: MATERIALS.slate, edges: true });
-  box(group, { size: [14.3, 1.4, 11.8], at: [m, y + 7.6, z + 0.75], material: MATERIALS.orange, edges: true });
-  drum(group, { radius: 3.4, bottom: y + 9.4, top: y + 21, at: [m, z + 0.75], material: MATERIALS.slate });
-  drum(group, { radius: 3.7, bottom: y + 21, top: y + 24, at: [m, z + 0.75], material: MATERIALS.orange });
+  box(group, { size: [14, 8.5, 11.5], at: [m, y + 5.2, z + 0.75], material: MATERIALS.secondary, edges: true });
+  box(group, { size: [14.3, 1.4, 11.8], at: [m, y + 7.6, z + 0.75], material: MATERIALS.primary, edges: true });
+  drum(group, { radius: 3.4, bottom: y + 9.4, top: y + 21, at: [m, z + 0.75], material: MATERIALS.secondary });
+  drum(group, { radius: 3.7, bottom: y + 21, top: y + 24, at: [m, z + 0.75], material: MATERIALS.primary });
   box(group, { size: [3, 2.6, 0.5], at: [x, y + 1.6, z - 5], material: MATERIALS.dark, edges: true });
 }
 
@@ -412,24 +412,24 @@ export function hub(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   const s = blocksAt(group, [x, y, z]);
   s(-7, 0, -12.8, 5.6, 0.6, 12.8, MATERIALS.dark);
   s(-4.5, 1.2, -8.7, 5.1, 4.8, 0, MATERIALS.steel);
-  s(-4.6, 4.9, -8.9, 5.2, 5.5, 0.4, MATERIALS.orange);
+  s(-4.6, 4.9, -8.9, 5.2, 5.5, 0.4, MATERIALS.primary);
   s(-4.7, 1.3, -5.9, -4.5, 3.9, -4, MATERIALS.light);
   [-1.9, 1.9].forEach((k) => s(k - 1.4, 0.6, -12.3, k + 1.4, 3.4, -9.7, MATERIALS.generator));
-  s(-4.2, 8.1, -12.1, 4.2, 8.4, -7.3, MATERIALS.slate);
+  s(-4.2, 8.1, -12.1, 4.2, 8.4, -7.3, MATERIALS.secondary);
   [-4.1, 4.1].forEach((k) => [-11.9, -7].forEach((q) => s(k - 0.25, 0.6, q - 0.25, k + 0.25, 8.1, q + 0.25, MATERIALS.post)));
-  s(-4.9, 0.9, -8.2, -4.3, 8.4, -7.6, MATERIALS.orange);
-  s(-4.3, 0.6, 4.8, 4.3, 5, 9, MATERIALS.slate);
-  s(-4.3, 4.2, 0, 4.3, 4.8, 5.8, MATERIALS.slate);
-  [-3.4, 3.4].forEach((k) => (s(k - 0.4, 5, 5, k + 0.4, 9, 11, MATERIALS.post), s(k - 0.3, 9, 7.4, k + 0.3, 15.5, 9.4, MATERIALS.orange)));
+  s(-4.9, 0.9, -8.2, -4.3, 8.4, -7.6, MATERIALS.primary);
+  s(-4.3, 0.6, 4.8, 4.3, 5, 9, MATERIALS.secondary);
+  s(-4.3, 4.2, 0, 4.3, 4.8, 5.8, MATERIALS.secondary);
+  [-3.4, 3.4].forEach((k) => (s(k - 0.4, 5, 5, k + 0.4, 9, 11, MATERIALS.post), s(k - 0.3, 9, 7.4, k + 0.3, 15.5, 9.4, MATERIALS.primary)));
   drum(group, { radius: 2.2, bottom: y + 5.4, top: y + 8, at: [x, z + 8.4], material: MATERIALS.dark });
   drum(group, { radius: 2.7, bottom: y + 8, top: y + 23, at: [x, z + 8.4], material: MATERIALS.steel });
-  drum(group, { radius: 2.75, bottom: y + 17, top: y + 18.4, at: [x, z + 8.4], material: MATERIALS.orange });
+  drum(group, { radius: 2.75, bottom: y + 17, top: y + 18.4, at: [x, z + 8.4], material: MATERIALS.primary });
   drum(group, { radius: 1.7, bottom: y + 23, top: y + 28, at: [x, z + 8.4], material: MATERIALS.steel });
 }
 
 /** A Dimensional Depot Uploader, 5 x 9 m, with its opening at the end with the larger z. The game shows the glow behind a window. */
 export function dimensionalDepot(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
-  box(group, { size: [5, 4.4, 9], at: [x, y + 2.2, z], material: MATERIALS.slate, edges: true });
+  box(group, { size: [5, 4.4, 9], at: [x, y + 2.2, z], material: MATERIALS.secondary, edges: true });
   box(group, { size: [5.1, 2.2, 4.6], at: [x, y + 2.5, z], material: MATERIALS.alien });
   box(group, { size: [2.2, 1.8, 0.3], at: [x, y + 1, z + 4.5], material: MATERIALS.dark });
 }
@@ -446,8 +446,8 @@ export function trainCar(group: Group, { at: [x, y, z] = ORIGIN, engine = false 
   box(group, { size: [15, 0.8, 4.4], at: [x, y + 1.3, z], material: MATERIALS.dark });
   [-5, 5].forEach((k) => box(group, { size: [3, 0.9, 3.6], at: [x + k, y + 0.8, z], material: MATERIALS.dark }));
   if (engine) {
-    box(group, { size: [13, 4.2, 4.6], at: [x - 0.8, y + 3.8, z], material: MATERIALS.orange, edges: true });
-    box(group, { size: [2, 2.6, 4.4], at: [x + 6.6, y + 3, z], material: MATERIALS.orange, edges: true });
+    box(group, { size: [13, 4.2, 4.6], at: [x - 0.8, y + 3.8, z], material: MATERIALS.primary, edges: true });
+    box(group, { size: [2, 2.6, 4.4], at: [x + 6.6, y + 3, z], material: MATERIALS.primary, edges: true });
     box(group, { size: [0.3, 1.4, 3.8], at: [x + 5.8, y + 5, z], material: MATERIALS.glassFloor });
   } else box(group, { size: [14, 4, 4.8], at: [x, y + 3.8, z], material: MATERIALS.steel, edges: true });
 }
@@ -462,7 +462,7 @@ export function trainSignal(group: Group, { at: [x, y, z] = ORIGIN, kind = "bloc
   box(group, { size: [0.35, 6, 0.35], at: [X, y + 3, Z], material: MATERIALS.post });
   box(group, { size: [1.3, kind === "path" ? 3 : 1.7, 1.3], at: [X, y + 6.4, Z], material: MATERIALS.dark });
   (kind === "path" ? [0.7, -0.7] : [0]).forEach((k) =>
-    box(group, { size: [1.4, 0.8, 1.4], at: [X, y + 6.4 + k, Z], material: kind === "path" ? MATERIALS.light : MATERIALS.orange }),
+    box(group, { size: [1.4, 0.8, 1.4], at: [X, y + 6.4 + k, Z], material: kind === "path" ? MATERIALS.light : MATERIALS.primary }),
   );
 }
 
@@ -562,7 +562,7 @@ export function quad(group: Group, { corners, material }: { corners: [Vec3, Vec3
 
 /** A person, to show how large the rest is. */
 export function person(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
-  const o = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.3, 10), MATERIALS.orange),
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.3, 10), MATERIALS.primary),
     h = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), MATERIALS.dark);
   o.position.set(x, y + 0.65, z);
   h.position.set(x, y + 1.55, z);

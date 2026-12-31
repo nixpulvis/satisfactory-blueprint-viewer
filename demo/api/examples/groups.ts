@@ -17,7 +17,12 @@ export default function (
 
     // A group can be in another group.
     const arm = groupAt(crane, { at: [0, 9, 0] });
-    box(arm, { size: [8, 1, 1], at: [3, 0, 0], material: MATERIALS.orange, edges: true });
+    box(arm, {
+      size: [8, 1, 1],
+      at: [3, 0, 0],
+      material: MATERIALS.primary,
+      edges: true,
+    });
     box(arm, { size: [1, 3, 1], at: [6.5, -2, 0], material: MATERIALS.dark });
   }
 }

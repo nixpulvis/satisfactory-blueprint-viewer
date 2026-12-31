@@ -266,7 +266,7 @@ export class Model {
   /** A person that rides through a tube. once is true if the person does not come back. */
   rider(group: Group, points: Vec3[], once = false) {
     const path = chain(points),
-      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MATERIALS.orange);
+      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MATERIALS.primary);
     o.scale.z = 1.8;
     group.add(o);
     this.riders.push({ o, path, length: path.getLength(), start: this.riders.length * 9, once });
