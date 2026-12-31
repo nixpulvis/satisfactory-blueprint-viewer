@@ -247,16 +247,14 @@ factory.analysis.describe(belt); // its name, the text of the game, and what it 
 
 It uses the recipe, the clock speed and the Somersloops of each machine in the file. A machine that gets too few parts from the others waits, and one whose product has no place to go stops at times. Then the rates and the power are lower, and `power.maxConsumption` is what the factory can need at once. Pumps and lights count too. A blueprint file does not say what a generator burns, thus its power counts, but its fuel does not until a person chooses one.
 
-`withSettings` gives the factory with other settings, for example those that a person tries on a page.
+`withSettings` gives the factory with other settings, for example those that a person tries on a page. The function gets each machine, and gives what changes, or nothing. A setting that the game does not have throws an error, as on a machine. The ids stay the same, but a machine that changes is a new one, so read it from the new factory.
 
 ```ts
 import { burning } from "satisfactory-engine/plan";
 
-const settings = new Map([
-  [smelter.id, { clock: 1.5, somersloops: 1 }],
-  [generator.id, { recipe: burning("GeneratorCoal", "Desc_Coal") }],
-]);
-factory.withSettings(settings).analysis.power;
+factory.withSettings(() => ({ clock: 1.5 })).analysis.power; // all machines
+factory.withSettings((machine) => machine.id === smelter.id && { clock: 1.5, somersloops: 1 }); // only one
+factory.withSettings((machine) => machine.type === "GeneratorCoal" && { recipe: burning("GeneratorCoal", "Desc_Coal") });
 ```
 
 `ratesOf` gives what one recipe takes and makes in a minute, and `rateText` writes a rate, such as 30/min. `recipesOf` lists the recipes of a machine, and the fuels of a generator. `somersloopSlots` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
@@ -278,13 +276,13 @@ for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (s
 
 Then the fluid can go another way in some copies than in the blueprint alone. `pipeRuns` of the analysis finds the direction in each pipe from `stack.taps(port, copy)`, and `runs` of `drawCopy` draws it.
 
-`joins(lanes)` has the belts and the pipes from one copy of a row to the next, each with the number of copies behind it. `carries(port, copy)` is that number for a lane inside a copy. In a long row, the copies near the opening need a faster belt than their file has: `withMarks` gives a factory with these.
+`joins(lanes)` has the belts and the pipes from one copy of a row to the next, each with the number of copies behind it. `carries(port, copy)` is that number for a lane inside a copy. In a long row, the copies near the opening need a faster belt than their file has: `withMarks` gives a factory with these. Its function gets each belt, lift and pipe, and gives the Mk. that it needs, or nothing.
 
 ```ts
 const { lanes } = plates.analysis;
 for (const { path, copies } of stack.joins(lanes)) new Belt(path, { mark: markFor(30 * copies) }).draw(model);
-const marks = lanes.flatMap(({ port, lines }) => [...lines].map((id): [string, number] => [id, markFor(30 * stack.carries(port, 0))]));
-plates.withMarks(new Map(marks)).draw(model); // the first copy
+const laneOf = (id: string) => lanes.find(({ lines }) => lines.has(id));
+plates.withMarks(({ id }) => laneOf(id) && markFor(30 * stack.carries(laneOf(id)!.port, 0))).draw(model); // the first copy
 ```
 
 `canHaveRows` says if a blueprint has an opening at the side of the next row.

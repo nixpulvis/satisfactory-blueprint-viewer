@@ -6,10 +6,10 @@ import { chainPower } from "../src/blueprint/chain.js";
 import { upperFloor } from "../src/blueprint/copy.js";
 import { idleBelts } from "../src/blueprint/idle.js";
 import { readBlueprint } from "../src/blueprint/read.js";
-import { DESIGNERS, Factory, FitError, Network, POWER } from "../src/factory/index.js";
+import { type Building, DESIGNERS, Factory, FitError, Network, POWER } from "../src/factory/index.js";
 import { clashes, copiesOf, linesIn } from "../src/plan/index.js";
 import { flowsOf, lanesOf } from "../src/plan/lanes.js";
-import { mostSpeed, numbersOf, withSettings } from "../src/plan/numbers.js";
+import { mostSpeed, numbersOf } from "../src/plan/numbers.js";
 import { pieceOf } from "../src/plan/items.js";
 import { platesOf } from "../src/plan/plates.js";
 import { routesOf } from "../src/plan/routes.js";
@@ -132,17 +132,18 @@ test("only a designer limits the size", () => {
 test("settings and marks change a building in a part", () => {
   const two = row(2),
     id = rods.buildings.find((b) => b.type === "ConstructorMk1")!.id,
-    slow = two.withSettings(new Map([[`row1/${id}`, { clock: 0.5 }]]));
-  const alone = numbersOf(withSettings(rods.toBlueprint(), new Map([[id, { clock: 0.5 }]]))).piece.net;
+    slow = two.withSettings((m) => m.id === `row1/${id}` && { clock: 0.5 });
+  const alone = rods.withSettings((m) => m.id === id && { clock: 0.5 }).analysis.net;
   expect(slow.analysis.net.Desc_IronRod).toBeCloseTo(rods.analysis.net.Desc_IronRod + alone.Desc_IronRod);
   // The first one stays as it was.
   expect(two.analysis.net.Desc_IronRod).toBeCloseTo(2 * rods.analysis.net.Desc_IronRod);
   const belt = rods.buildings.find((b) => b.type === "ConveyorBeltMk1")!.id,
-    marked = two.withMarks(new Map([[`row0/${belt}`, 3]]));
+    marked = two.withMarks((line) => line.id === `row0/${belt}` && 3);
   expect(marked.flat.buildings.filter((b) => b.type === "ConveyorBeltMk3").map((b) => b.id)).toEqual([`row0/${belt}`]);
   // Only an exact mark makes a belt slower.
   const type = (factory: Factory) => factory.flat.buildings.find((b) => b.id === `row0/${belt}`)!.type,
-    slower = new Map([[`row0/${belt}`, 2]]);
+    slower = (line: Building) => line.id === `row0/${belt}` && 2;
+  expect(() => two.withMarks(() => 7)).toThrow("There is no Conveyor Belt Mk.7");
   expect([type(marked.withMarks(slower)), type(marked.withMarks(slower, { exact: true }))]).toEqual(["ConveyorBeltMk3", "ConveyorBeltMk2"]);
 });
 

@@ -2,10 +2,7 @@ import type { Factory } from "satisfactory-engine/factory";
 import { MARK, box, type Model } from "satisfactory-engine/model";
 
 export default function (model: Model, factory: Factory, { recipe }: { recipe: string }) {
-  const refineries = factory.machines;
-  const changed = factory.withSettings(
-    new Map(refineries.map((b) => [b.id, { recipe }])),
-  );
+  const changed = factory.withSettings(() => ({ recipe })); // all machines
   changed.draw(model); // no item moves on an idle belt
   const { idle } = changed.analysis;
   for (const { id, position } of changed.buildings)

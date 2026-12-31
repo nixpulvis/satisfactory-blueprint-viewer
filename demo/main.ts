@@ -168,7 +168,8 @@ function controls(file: Machine, b: Machine): Node[] {
     );
   const clock = el("input", "", { type: "number", id: "set-clock", min: String(LEAST_CLOCK * 100), max: String(MOST_CLOCK * 100), step: "any" }) as HTMLInputElement;
   clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
-  clock.onchange = () => (clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: clock.valueAsNumber / 100 }) : details());
+  clock.onchange = () =>
+    clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: Math.min(MOST_CLOCK, Math.max(LEAST_CLOCK, clock.valueAsNumber / 100)) }) : details();
   fields.push(field("Clock speed", clock, " %"));
   const slots = b.somersloopSlots;
   if (slots)
@@ -187,7 +188,7 @@ function controls(file: Machine, b: Machine): Node[] {
       `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${RECIPES[file.recipe]?.name ?? file.recipe}` : ""}`,
       { class: "close" },
     );
-    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { somersloops: b.somersloops }) });
+    all.onclick = () => change(alike, { ...(b.recipes.includes(own) && { recipe: own }), clock: b.clock ?? 1, ...(slots && { somersloops: b.somersloops }) });
     fields.push(el("p", [all]));
   }
   return fields;
@@ -200,7 +201,7 @@ function change(list: Building[], setting: Setting) {
 /** Work out the numbers again, and show them. The place in the page stays. */
 function update() {
   const focus = document.activeElement?.id;
-  shown = original!.withSettings(settings);
+  shown = original!.withSettings((m) => settings.get(m.id));
   pointed = undefined;
   details();
   info(shown);

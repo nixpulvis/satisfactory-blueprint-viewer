@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { withMark, type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { describeBuilding } from "../src/blueprint/describe.js";
+import { Factory } from "../src/factory/index.js";
 import { RECIPES, burning, piecePower, pieceShards, rateText, ratesOf, recipesOf, shardsFor } from "../src/plan/index.js";
-import { mostSpeed, numbersOf, withSettings } from "../src/plan/numbers.js";
+import { mostSpeed, numbersOf } from "../src/plan/numbers.js";
 import { pieceOf } from "../src/plan/items.js";
 import { platesOf } from "../src/plan/plates.js";
 
@@ -108,7 +109,7 @@ describe("generators", () => {
     expect(notes.join()).toContain("no fuel");
   });
   it("burn what a person chooses", () => {
-    const b = withSettings(generator(), new Map([["g", { recipe: burning("GeneratorCoal", "Desc_Coal"), clock: 2 }]])),
+    const b = new Factory(generator()).withSettings(() => ({ recipe: burning("GeneratorCoal", "Desc_Coal"), clock: 2 })).toBlueprint(),
       { power, piece, notes } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_Coal: -30, Desc_Water: -90 });
     expect(power.production).toBe(150);
@@ -126,15 +127,13 @@ describe("generators", () => {
 describe("withSettings", () => {
   it("changes the speed, the Somersloops and the recipe, and not the first blueprint", () => {
     const b = screws(),
-      c = withSettings(b, new Map([["screw", { clock: 2, somersloops: 1 }], ["rod", { clock: 9, somersloops: 5, recipe: "Recipe_IngotIron" }], ["in", { clock: 2 }]])); // prettier-ignore
+      c = new Factory(b).withSettings((m) => m.id === "screw" && { clock: 2, somersloops: 1 });
     expect(c.buildings.find((o) => o.id === "screw")).toMatchObject({ clock: 2, boost: 2 });
-    // A constructor has no such recipe, and the game has no such speed.
-    expect(c.buildings.find((o) => o.id === "rod")).toMatchObject({ clock: 2.5, boost: 2, recipe: "Recipe_IronRod" });
-    expect(c.buildings.find((o) => o.id === "in")).toBe(b.buildings[0]);
+    expect(c.machines.find((o) => o.id === "rod")).toMatchObject({ clock: undefined, recipe: "Recipe_IronRod" });
     expect(b.buildings.every((o) => o.clock === undefined)).toBe(true);
   });
   it("needs four times the power for the double output", () => {
-    const [one, two] = [undefined, 1].map((somersloops) => pieceOf(withSettings(blueprint(maker("m", "IronPlate")), new Map([["m", { somersloops }]]))));
+    const [one, two] = [undefined, 1].map((somersloops) => new Factory(blueprint(maker("m", "IronPlate"))).withSettings(() => ({ somersloops })).analysis.piece);
     expect(two.net).toEqual({ Desc_IronIngot: -30, Desc_IronPlate: 40 });
     expect(piecePower(two)).toBe(4 * piecePower(one));
   });

@@ -31,6 +31,7 @@ import {
   type MachineType,
 } from "../plan/recipes.js";
 import { consumptionOf } from "../plan/works.js";
+import type { Setting } from "../plan/numbers.js";
 
 /** A place where a belt or a pipe joins a building. */
 export interface BuildingPort {
@@ -69,13 +70,7 @@ export interface BuildingOptions extends PlaceOptions, Pick<BuildingData, "stops
   /** The height of a ladder, a Personnel Elevator, a Conveyor Pole or a pipe support, or of the floor that a floor hole goes through. All others have one size, and take none. */
   height?: number;
 }
-export interface MachineOptions extends PlaceOptions {
-  /** The key of the recipe in RECIPES. For a generator, it is what it burns. It must be one of `recipes`. */
-  recipe?: string;
-  /** The clock speed: 1 is 100%. It goes from 1% to 250%, as in the game. */
-  clock?: number;
-  somersloops?: number;
-}
+export interface MachineOptions extends PlaceOptions, Setting {}
 
 const hasSettings = ({ type, mod }: Pick<BuildingData, "type" | "mod">) => !mod && (isMachine(type) || isGenerator(type));
 const quarter = (turns: number): Quat => [0, Math.sin((turns * Math.PI) / 4), 0, Math.cos((turns * Math.PI) / 4)];
@@ -328,7 +323,7 @@ export interface MarkedLineOptions extends LineOptions {
 const openEnds = (name: string, pipe: boolean) => [0, 1].map((i) => ({ name: name + i, pipe }));
 const CONVEYOR = "ConveyorAny",
   PIPELINE = "PipelineConnection";
-function checkMark(name: string, mark: number, speeds: number[]) {
+export function checkMark(name: string, mark: number, speeds: number[]) {
   if (!speeds[mark - 1]) throw new RangeError(`There is no ${name} Mk.${mark}. The marks are 1 to ${speeds.length}.`);
 }
 

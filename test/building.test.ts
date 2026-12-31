@@ -68,7 +68,7 @@ describe("Building", () => {
     expect(factory.buildings[1]).toBeInstanceOf(Machine);
     expect(JSON.parse(JSON.stringify(factory.buildings[1]))).toEqual(data);
     // Also after a change, and in a part of a larger one.
-    const changed = new Factory().add({ id: "a", factory: factory.withSettings(new Map([["smelter", { recipe: "Recipe_IngotIron" }]])), at: [0, 0, 8] }).flat.buildings[1];
+    const changed = new Factory().add({ id: "a", factory: factory.withSettings(() => ({ recipe: "Recipe_IngotIron" })), at: [0, 0, 8] }).flat.buildings[1];
     expect(changed).toBeInstanceOf(Machine);
     expect((changed as Machine).rates.out).toEqual([["Desc_IronIngot", 30]]);
   });
@@ -113,7 +113,12 @@ describe("the settings of a machine after new", () => {
       factory = new Factory({ buildings: [m] });
     expect(() => (m.clock = 2)).toThrow("is in a factory");
     expect(() => (m.somersloops = 1)).toThrow("is in a factory");
-    expect(factory.withSettings(new Map([[m.id, { clock: 2 }]])).machines[0].clock).toBe(2);
+    expect(factory.withSettings(() => ({ clock: 2 })).machines[0].clock).toBe(2);
+    // What it does not have is an error there too.
+    expect(() => factory.withSettings(() => ({ clock: 3 }))).toThrow("from 1% to 250%");
+    expect(() => factory.withSettings(() => ({ recipe: "Recipe_Plastic" }))).toThrow("no recipe Plastic");
+    expect(() => factory.withSettings(() => ({ somersloops: 2 }))).toThrow("room for 1");
+    expect(m.clock).toBeUndefined();
   });
 });
 

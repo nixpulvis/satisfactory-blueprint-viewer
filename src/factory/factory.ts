@@ -10,12 +10,12 @@ import { costOf, hung, sortedCost, sumCosts, writeBlueprint, type BlueprintFiles
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
-import { withSettings, type Setting } from "../plan/numbers.js";
+import type { Setting } from "../plan/numbers.js";
 import { outlineOf } from "../plan/piece.js";
-import { isFluid } from "../plan/recipes.js";
+import { BELTS, PIPES, isFluid } from "../plan/recipes.js";
 import { turnLanes } from "../plan/turned.js";
 import { Analysis } from "./analysis.js";
-import { Building, Machine, PowerLine, place } from "./building.js";
+import { Belt, Building, Lift, Machine, Pipe, PowerLine, checkMark, place } from "./building.js";
 import { Network, POWER, type NetworkNode } from "./network.js";
 
 /** The sizes of the Blueprint Designers in foundations of 8 m: along x, along z, and up. */
@@ -129,6 +129,25 @@ function joinParts(buildings: BuildingData[], partOf: (id: string) => string | u
   );
 }
 
+/** What a function gives for a building that stays as it is. */
+type Nothing = undefined | null | false | 0;
+/** What the function gives for each building, by its id, without those that stay. */
+const chosen = <B extends Building, T>(buildings: readonly B[], choose: (b: B) => T | Nothing) =>
+  new Map(
+    buildings.flatMap((b): [string, T][] => {
+      const value = choose(b);
+      return value ? [[b.id, value]] : [];
+    }),
+  );
+/** A copy of a machine with other settings. */
+function changedMachine(b: BuildingData, { recipe, clock, somersloops }: Setting): Machine {
+  const machine = Building.from({ ...b }) as Machine;
+  if (recipe !== undefined) machine.recipe = recipe;
+  if (clock !== undefined) machine.clock = clock;
+  if (somersloops !== undefined) machine.somersloops = somersloops;
+  return machine;
+}
+
 /** The highest and the lowest point of a building. */
 function heightsOf(b: BuildingData): [low: number, high: number] {
   const { shape: s } = kindOf(b.type),
@@ -199,12 +218,27 @@ export class Factory {
   add(part: FactoryPart): Factory {
     return this.with({ parts: [...this.parts, part] });
   }
-  /** The factory with other recipes, clock speeds or Somersloops, by the id of the building in flat. */
-  withSettings(settings: ReadonlyMap<string, Setting>): Factory {
-    return this.change(settings, (blueprint, own) => withSettings(blueprint, own));
+  /**
+   * The factory with other recipes, clock speeds or Somersloops. The function gets each machine of flat, and gives what changes, or nothing. What the game does
+   * not have throws an error, as on a machine.
+   */
+  withSettings(settingOf: (machine: Machine) => Setting | Nothing): Factory {
+    return this.change(chosen(this.flat.machines, settingOf), (blueprint, own) => ({
+      ...blueprint,
+      buildings: blueprint.buildings.map((b) => {
+        const setting = own.get(b.id);
+        return setting ? changedMachine(b, setting) : b;
+      }),
+    }));
   }
-  /** The factory with faster belts, lifts and pipes: the least mark of each one, by its id in flat. One that is faster stays, unless the marks are exact. */
-  withMarks(marks: ReadonlyMap<string, number>, options: { exact?: boolean } = {}): Factory {
+  /**
+   * The factory with faster belts, lifts and pipes. The function gets each one of flat, and gives the least mark for it, or nothing. One that is faster stays,
+   * unless the marks are exact.
+   */
+  withMarks(markOf: (line: Belt | Lift | Pipe) => number | Nothing, options: { exact?: boolean } = {}): Factory {
+    const lines = this.flat.buildings.filter((b) => b instanceof Belt || b instanceof Lift || b instanceof Pipe),
+      marks = chosen(lines, markOf);
+    for (const line of lines) if (marks.has(line.id)) checkMark(line.name.replace(/ Mk\.\d$/, ""), marks.get(line.id)!, line instanceof Pipe ? PIPES : BELTS);
     return this.change(marks, (blueprint, own) => upgraded(blueprint, own, options));
   }
   /** The factory with some of the lanes of its analysis the other way round, so that their items come in at the other end. All ids stay the same. */
