@@ -18,7 +18,7 @@ import { LADDER_STEP } from "./catalog.js";
 import icons from "./data/icons.json" with { type: "json" };
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
-import { BlueprintError, building, placed, type Blueprint, type Building, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
+import { BlueprintError, building, curve, placed, type Blueprint, type Building, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
 import { nameOf } from "./names.js";
 import { pathOf } from "./properties.js";
 
@@ -242,6 +242,26 @@ export function roundedSpline(corners: Vec3[], radius = 2): SplinePoint[] {
   return spline;
 }
 
+/** What is special about a belt that is made from its corners. */
+export interface LineOptions {
+  id: string;
+  /** The radius of the round corners in meters. In the game, the smallest one is 2 m. */
+  radius?: number;
+  /** What it joins at its two ends. In a Factory, a belt also joins the parts whose open belts it meets. */
+  ends?: End[];
+}
+/**
+ * A belt or a hypertube for a Factory, through a list of points, with a round corner at each point between its ends. It has the curve that the game works out
+ * when a player builds it, and that a blueprint file saves. type is such as ConveyorBeltMk1.
+ */
+export function lineThrough(type: string, corners: Vec3[], { id, radius, ends }: LineOptions): Building {
+  const spline = roundedSpline(
+    corners.map((p) => minus(p, corners[0])),
+    radius,
+  );
+  return { id, type, position: corners[0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], spline, path: curve(spline), ...(ends && { ends }) };
+}
+
 /** The properties that say how a building is: its curve, its recipe, its paint. */
 function look(v: Values, b: Building, { special, recipe }: Saved): Record<string, Unnamed | undefined> {
   const spline = b.spline ?? (b.path && straight(b.path)),
@@ -341,7 +361,9 @@ function units(b: Building) {
   // TODO: verify in the game that a Personnel Elevator costs 1 set for each section of 4 m. Its cost grows with its height, but the step is a guess.
   if (b.type === "Elevator" && b.length !== undefined) return Math.max(1, Math.ceil(b.length / ELEVATOR_PIECE));
   if (b.type === "PowerLine" && b.line) return Math.max(1, Math.ceil(length(minus(b.line[1], b.line[0])) / WIRE_PIECE));
-  const path = b.path?.reduce((sum, p, i, all) => sum + (i ? length(minus(p, all[i - 1])) : 0), 0) ?? (b.top && length(b.top));
+  // The game counts the length of the curve. path can be only the points of it.
+  const line = b.spline ? curve(b.spline) : b.path,
+    path = line?.reduce((sum, p, i, all) => sum + (i ? length(minus(p, all[i - 1])) : 0), 0) ?? (b.top && length(b.top));
   return path === undefined ? 1 : Math.max(1, Math.round(path / PIECE(b.type)));
 }
 

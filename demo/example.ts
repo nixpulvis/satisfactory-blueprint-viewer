@@ -1,6 +1,6 @@
 // The factory that the page starts with: a blueprint, a second one that feeds it, and a miner that has no blueprint. The files of the two are in
 // public/blueprints, and tools/demo.mjs makes them. The items go along z, all places are in meters, and y is up.
-import { roundedSpline, type Building } from "../src/blueprint/index.js";
+import { lineThrough, type Building } from "../src/blueprint/index.js";
 import { Factory } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
 import { RECIPES, extraction } from "../src/plan/index.js";
@@ -24,17 +24,14 @@ const part = (id: string, type: string, position: Vec3, more: Partial<Building> 
   ...more,
 });
 /** A belt from one place to another. Where it meets the open belt of a part, the two join. from is the building where it starts, if that is not in a part. */
-function belt(id: string, start: Vec3, end: Vec3, from?: [id: string, name: string]): Building {
-  const spline = roundedSpline([[0, 0, 0], end.map((v, i) => v - start[i]) as Vec3]);
-  return part(id, "ConveyorBeltMk1", start, {
-    spline,
-    path: spline.map((p) => p.at),
+const belt = (id: string, start: Vec3, end: Vec3, from?: [id: string, name: string]): Building =>
+  lineThrough("ConveyorBeltMk1", [start, end], {
+    id,
     ends: [
       { name: "ConveyorAny0", pipe: false, ...(from && { to: from }) },
       { name: "ConveyorAny1", pipe: false },
     ],
   });
-}
 /** The place where the items come in or go out. */
 function openingOf({ name, analysis }: Factory, out: boolean): Vec3 {
   const port = analysis.ports.find((p) => p.out === out && !p.pipe);

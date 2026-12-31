@@ -170,7 +170,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "curve",
         title: "Belts with round corners",
-        text: "roundedSpline makes the points that the game saves for a belt, and curve gives the line through them. The posts show the points.",
+        text: "lineThrough makes a belt for a Factory from its corners. In the game, you place the ends and it works out the curve. In code, this function does that.",
         controls: { radius: range("Radius", 2, 2, 10, { text: (v) => `${v} m` }) },
         draw: curve,
       }),

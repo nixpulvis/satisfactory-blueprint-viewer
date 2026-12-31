@@ -9,7 +9,7 @@
 // thus a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { canWrite, connectorsOf, roundedSpline } from "satisfactory-engine/blueprint";
+import { canWrite, connectorsOf, lineThrough } from "satisfactory-engine/blueprint";
 import { Factory } from "satisfactory-engine/factory";
 
 const OUT = path.join(import.meta.dirname, "../demo/public/blueprints");
@@ -26,11 +26,9 @@ function build(type, at, more = {}, { turns = 0 } = {}) {
 const machine = (type, recipe, at, clock = 1, turns = 0) => build(type, at, { recipeClass: "Recipe_" + recipe, clock }, { turns });
 /** A belt or a tube along straight lines, with round corners. */
 function line(type, points, radius) {
-  const spline = roundedSpline(
-    points.map((p) => p.map((v, i) => v - points[0][i])),
-    radius,
-  );
-  return build(type, points[0], { spline, path: spline.map((p) => p.at) });
+  const b = lineThrough(type, points, { id: `${type} ${buildings.length}`, radius });
+  buildings.push(b);
+  return b;
 }
 const belt = (...points) => line("ConveyorBeltMk1", points);
 /** A lift that is open to -z at both ends. It stops in the middle of the upper floor, at a floor hole, and a second lift goes on from there. */
