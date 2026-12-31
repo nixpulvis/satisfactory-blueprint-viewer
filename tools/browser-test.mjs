@@ -288,6 +288,14 @@ await Promise.all([
     for (let x = 0.1; x < 0.9 && before === (await result("pick").textContent()); x += 0.1) await page.mouse.click(q.x + x * q.width, q.y + q.height * 0.62);
     check("API: a click tells what a building is", before !== (await result("pick").textContent()));
 
+    /** If a link of the contents brings its part to the top, also after the examples on the way have started. */
+    const jumps = async (id) => {
+      await page.locator(`#toc a[href="#${id}"]`).click();
+      await page.waitForTimeout(500);
+      return page.locator("#" + id).evaluate((e) => Math.abs(e.getBoundingClientRect().top) < 40);
+    };
+    for (const id of ["machines", "stack", "blueprint", "reference"]) check(`API: the contents lead to ${id}`, await jumps(id));
+
     // The list has what a person can import, and no more.
     for (const module of ["model", "blueprint", "plan"]) {
       const names = Object.keys(await import(`../dist/${module}/index.js`)),
@@ -309,6 +317,10 @@ await Promise.all([
     await page.waitForSelector("#stack canvas[data-cam]");
     check("API on a phone: fits the screen", await fits(page));
     check("API on a phone: the contents are closed", !(await page.locator("#toc").isVisible()));
+    await page.locator("#contents summary").click();
+    await page.locator('#toc a[href="#pipes"]').click();
+    await page.waitForTimeout(500);
+    check("API on a phone: the contents lead to an example", await page.locator("#pipes").evaluate((e) => Math.abs(e.getBoundingClientRect().top) < 40));
   }),
   visit("example on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
     await shows(page, "Reinforced Iron Plates");

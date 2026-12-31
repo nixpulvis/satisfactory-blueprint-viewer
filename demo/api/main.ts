@@ -275,6 +275,7 @@ const small = matchMedia("(max-width: 1100px)");
 const fold = () => ($<HTMLDetailsElement>("contents").open = !small.matches);
 small.addEventListener("change", fold);
 fold();
-$("toc").onclick = () => small.matches && fold();
+// A listener, because onclick would stop the link if it returned false.
+$("toc").addEventListener("click", () => small.matches && fold());
 go();
 for (const card of starts.keys()) near.observe(card);
