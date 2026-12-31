@@ -3,10 +3,10 @@
 import "../src/model/viewer.css";
 import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
 import { Building, Machine, Factory } from "../src/factory/index.js";
-import { LEAST_CLOCK, MOST_CLOCK, RECIPES, isGenerator, itemName, number, rateText, type Setting } from "../src/plan/index.js";
+import { Item, LEAST_CLOCK, MOST_CLOCK, RECIPES, isGenerator, number, type Setting } from "../src/plan/index.js";
 import { MATERIALS, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
-import { add, lonely, sessions, type Item, type Session } from "./collection.js";
+import { add, lonely, sessions, type OpenedFile, type Session } from "./collection.js";
 import { END, FEED, STEPS, example } from "./example.js";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -51,7 +51,7 @@ function title(name: string): (string | Node)[] {
 }
 
 /** A rate. If the machine waits at times, also the one at its full speed. */
-const rateOf = (rate: Rate) => (rate.full === undefined ? "" : `${number(rate.perMinute)} of `) + rateText(rate, rate.full ?? rate.perMinute);
+const rateOf = (rate: Rate) => (rate.full === undefined ? "" : `${number(rate.perMinute)} of `) + rate.item.rateText(rate.full ?? rate.perMinute);
 /** What goes in and out of a machine, without a side that is empty. */
 const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
   ([["Input", needs], ["Output", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
@@ -74,7 +74,7 @@ function hover(at: PointerAt | undefined) {
       const about = shown!.analysis.describe(now(b)),
         // What it does, in a few short lines. Without that, what it is.
         does = [
-          ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item}`).join(", ")}`) : []),
+          ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item.name}`).join(", ")}`) : []),
           ...about.branches.map((o) => `${capital(o.side && sided(about) === o.out ? o.side : o.out ? "output" : "input")}: ${what(o)}`),
           ...about.numbers.map(([name, value]) => (name === "Carries" ? value : `${name}: ${value}`)),
         ],
@@ -121,7 +121,7 @@ function details() {
   else if (about.color) parts.push(el("p", "This viewer does not know this building. It can be from a newer version of the game."));
   // First what it does now, then what a person can set, and what it is.
   if (about.recipe && !(b instanceof Machine)) parts.push(el("h3", `Recipe: ${about.recipe.name}`));
-  for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item, rateOf(r)])));
+  for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item.name, rateOf(r)])));
   for (const out of [false, true]) {
     const list = about.branches.filter((o) => o.out === out);
     if (list.length) parts.push(el("h4", out ? "Output" : "Input"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
@@ -312,15 +312,18 @@ function layers() {
 }
 
 /** What the factory needs and makes in a minute, its power, and its machines. */
-function works({ analysis: { piece, power, notes }, flat }: Factory): Node[] {
+function works({ analysis: { piece, net: all, power, notes }, flat }: Factory): Node[] {
   const parts: Node[] = [],
-    part = (name: string, list: [string, number][]) => {
-      if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [itemName(i), rateText(i, v)])));
+    part = (name: string, list: [Item, number][]) => {
+      if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [i.name, i.rateText(v)])));
     },
-    net = Object.entries(piece.net);
+    net = [...all];
   part("Input", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
   part("Output", net.filter(([, v]) => v > 0)); // prettier-ignore
-  part("Goes to the AWESOME Sink", Object.entries(piece.sunk));
+  part(
+    "Goes to the AWESOME Sink",
+    Object.entries(piece.sunk).map(([key, v]) => [Item.of(key), v]),
+  );
   const watts: [string, string][] = [];
   if (power.consumption) watts.push(["Consumption", megawatts(power.consumption)]);
   if (power.maxConsumption > power.consumption * 1.001) watts.push(["Maximum Consumption", megawatts(power.maxConsumption)]);
@@ -381,7 +384,7 @@ function info(factory: Factory) {
     el("h3", `Buildings, ${count(flat.buildings.length)}`),
     rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
   );
-  if (cost.length) parts.push(el("h3", "Items to build it"), rows(cost.map(([item, n]): [string, string] => [itemName(item), count(n)])));
+  if (cost.length) parts.push(el("h3", "Items to build it"), rows(cost.map(([item, n]): [string, string] => [item.name, count(n)])));
   const mods = [...new Set(kinds.flatMap((k) => k.mod ?? []))];
   if (mods.length) parts.push(el("p", `The colored squares are from ${mods.length > 1 ? "mods" : "a mod"}: ${mods.join(", ")}.`, { class: "note" }));
   if (guesses.length) parts.push(el("p", `The shape or the direction of these is a guess: ${guesses.map((k) => k.name).join(", ")}.`, { class: "note" }));
@@ -408,7 +411,7 @@ function load(name: string, main: ArrayBuffer, config?: ArrayBuffer) {
 }
 
 // The lists of blueprints. A button or a link opens each one.
-let current: { mark: HTMLElement; item: Item } | undefined;
+let current: { mark: HTMLElement; item: OpenedFile } | undefined;
 function mark(e: HTMLElement) {
   document.querySelectorAll(".names [aria-current]").forEach((o) => o.removeAttribute("aria-current"));
   e.setAttribute("aria-current", "true");
@@ -431,9 +434,9 @@ function groups<T extends { name: string }>(list: { name: string; none: boolean;
   );
 }
 
-const buttons = new Map<Item, HTMLElement>();
+const buttons = new Map<OpenedFile, HTMLElement>();
 let latest = 0;
-async function openItem(item: Item) {
+async function openItem(item: OpenedFile) {
   const turn = ++latest,
     [main, config] = await Promise.all([item.main!.arrayBuffer(), item.config?.arrayBuffer()]);
   // The person can press a different name before the file is read.

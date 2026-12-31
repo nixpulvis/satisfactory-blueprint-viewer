@@ -8,7 +8,6 @@ import {
   ruler,
   type Model,
 } from "satisfactory-engine/model";
-import { itemName } from "satisfactory-engine/plan";
 
 export default function (model: Model) {
   const { root } = model;
@@ -51,7 +50,7 @@ export default function (model: Model) {
   return Object.fromEntries(
     buildings.map(({ name, cost = [], consumption }) => [
       name,
-      { cost: cost.map(([item, n]) => `${n} ${itemName(item)}`).join(", "), consumption },
+      { cost: cost.map(([item, n]) => `${n} ${item.name}`).join(", "), consumption },
     ]),
   );
 }

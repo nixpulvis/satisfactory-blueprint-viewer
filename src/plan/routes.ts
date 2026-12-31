@@ -3,6 +3,7 @@ import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import { pieceOf } from "./items.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
 import type { Piece } from "./piece.js";
+import { Item } from "./item.js";
 import { RECIPES, isFluid, sinkPoints } from "./recipes.js";
 
 /** The way of an item from one machine to another. Belts, splitters, junctions and containers only pass it on, so they are not in it. */
@@ -11,7 +12,7 @@ export interface Route {
   from?: string;
   /** The id of the machine or the AWESOME Sink that takes it. Without one, it leaves the blueprint. */
   to?: string;
-  item: string;
+  item: Item;
 }
 
 /** The rules of Smart Splitters do not count, thus a route can be one that they stop. */
@@ -47,7 +48,7 @@ export function routesOf(blueprint: Blueprint, { ports, net }: Pick<Piece, "port
   function add(from: BuildingData | undefined, item: string, to: Iterable<BuildingData | undefined>) {
     for (const b of to) {
       if (b === from || !(b ? takes(b, item) : net[item] > 0)) continue;
-      routes.set([from?.id, b?.id, item].join("\n"), { ...(from && { from: from.id }), ...(b && { to: b.id }), item });
+      routes.set([from?.id, b?.id, item].join("\n"), { ...(from && { from: from.id }), ...(b && { to: b.id }), item: Item.of(item) });
     }
   }
 

@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
-import { RECIPES, copiesOf, extraction, piecePower, pieceShards, sinkPoints } from "../src/plan/index.js";
+import { Item, RECIPES, copiesOf, extraction, piecePower, pieceShards } from "../src/plan/index.js";
 import { pieceOf } from "../src/plan/items.js";
 import { solve, shortfalls, throughCap } from "../src/plan/solve.js";
 
@@ -111,8 +111,8 @@ describe("phases of the Space Elevator", () => {
 describe("sinks", () => {
   const sink = pieceOf(print(belt("in", 0, undefined, ["s", "Input0"]), building("s", "ResourceSink", 8, { ends: [end("Input0", ["in", "ConveyorAny1"])] })));
   it("knows what an AWESOME Sink takes", () => {
-    expect(sinkPoints("Desc_IronPlate")).toBe(6);
-    for (const i of ["Desc_Water", "Desc_NuclearWaste", "Desc_CrystalShard"]) expect(sinkPoints(i)).toBe(0);
+    expect(Item.of("Desc_IronPlate").sinkPoints).toBe(6);
+    for (const i of ["Desc_Water", "Desc_NuclearWaste", "Desc_CrystalShard"]) expect(Item.of(i).sinkPoints).toBe(0);
     expect(sink.ports.map(({ out, items, sink }) => [out, items, sink])).toEqual([[false, [], true]]);
     expect([piecePower(sink), piecePower(sink, 0)]).toEqual([30, 0]);
   });

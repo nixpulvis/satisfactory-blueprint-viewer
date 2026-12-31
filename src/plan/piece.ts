@@ -189,8 +189,8 @@ export function readPiece(blueprint: Blueprint): Piece {
       g = groups.get(id) ?? { recipe: recipe!, count: 0, clock, boost, efficiency };
     g.count++;
     groups.set(id, g);
-    for (const [i, v] of own!.in) net[i] = (net[i] ?? 0) - v;
-    for (const [i, v] of own!.out) net[i] = (net[i] ?? 0) + v;
+    for (const [i, v] of own!.in) net[i.key] = (net[i.key] ?? 0) - v;
+    for (const [i, v] of own!.out) net[i.key] = (net[i.key] ?? 0) + v;
   }
   for (const i in sunk) net[i] -= sunk[i];
   for (const i in net) if (Math.abs(net[i]) < 1e-4) delete net[i];

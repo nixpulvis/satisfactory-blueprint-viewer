@@ -1,6 +1,6 @@
 import { Belt, Machine } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { itemName, number, rateText } from "satisfactory-engine/plan";
+import { number, type Item } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,
@@ -8,14 +8,14 @@ export default function (
 ) {
   const assembler = new Machine("AssemblerMk1", { recipe, clock, somersloops });
   assembler.draw(model);
-  const side = (list: [item: string, perMinute: number][], z: number, out: boolean) =>
+  const side = (list: [item: Item, perMinute: number][], z: number, out: boolean) =>
     list.forEach(([item, rate], i) => {
       const x = (i - (list.length - 1) / 2) * 5;
       const [from, to] = out ? [z, z + 10] : [z - 10, z];
       // prettier-ignore
       new Belt([[x, 1, from], [x, 1, to]]).draw(model);
-      model.label(itemName(item), [x, 1, z + (out ? 9 : -9)], {
-        sub: rateText(item, rate),
+      model.label(item.name, [x, 1, z + (out ? 9 : -9)], {
+        sub: item.rateText(rate),
         lane: true,
         out,
       });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Blueprint, BuildingData, End } from "../src/blueprint/index.js";
 import { routesOf } from "../src/plan/routes.js";
+import { keys } from "./keys.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
 const building = (id: string, type: string, ends: End[], more: Partial<BuildingData> = {}): BuildingData => ({
@@ -32,7 +33,7 @@ describe("routesOf", () => {
       building("m", "ConveyorAttachmentMerger", [end("Input1"), end("Input2"), end("Output1")]),
       belt("out", "m Output1"),
     );
-    expect(routesOf(b)).toEqual([
+    expect(keys(routesOf(b))).toEqual([
       { to: "rod", item: "Desc_IronIngot" },
       { from: "rod", to: "one", item: "Desc_IronRod" },
       { from: "rod", to: "two", item: "Desc_IronRod" },
@@ -55,12 +56,12 @@ describe("routesOf", () => {
       maker("one", "Screw"),
       maker("two", "Screw"),
     );
-    const rods = routesOf(b).filter((r) => r.item === "Desc_IronRod");
+    const rods = routesOf(b).filter((r) => r.item.key === "Desc_IronRod");
     expect(rods.map((r) => [r.from, r.to])).toEqual([["rod", "one"], ["rod", "two"], ["late", "two"]]); // prettier-ignore
   });
   it("ends at a sink, also from a machine without a belt", () => {
     const b = blueprint(maker("rod", "IronRod"), building("sink", "ResourceSink", [end("Input0", "rod Output0")]));
-    expect(routesOf(b)).toContainEqual({ from: "rod", to: "sink", item: "Desc_IronRod" });
+    expect(keys(routesOf(b))).toContainEqual({ from: "rod", to: "sink", item: "Desc_IronRod" });
   });
   it("takes fluids both ways through a pipe", () => {
     const pipe = (id: string, a?: string, z?: string) => building(id, "Pipeline", [end("PipelineConnection0", a, true), end("PipelineConnection1", z, true)], { path: [[0, 0, 0], [4, 0, 0]] }), // prettier-ignore
@@ -71,6 +72,6 @@ describe("routesOf", () => {
           recipe: "Recipe_Alternate_WetConcrete",
         }),
       );
-    expect(routesOf(b)).toContainEqual({ from: "pump", to: "wet", item: "Desc_Water" });
+    expect(keys(routesOf(b))).toContainEqual({ from: "pump", to: "wet", item: "Desc_Water" });
   });
 });

@@ -12,27 +12,21 @@ export {
   burning,
   extraction,
   generatorPower,
-  isFluid,
   isGenerator,
-  itemName,
   machinePower,
   markFor,
   number,
   powerAt,
   powerOf,
-  rateText,
-  ratesOf,
   recipesOf,
   shardsFor,
-  sinkPoints,
   somersloopSlots,
-  unit,
   SINK_POWER,
   type MachineType,
   type Purity,
   type Recipe,
 } from "./recipes.js";
-export { PHASES, minutesFor, type Phase } from "./phases.js";
+export { Item } from "./item.js";
 export { type Limit } from "./balance.js";
 export { type Branch, type Lane } from "./lanes.js";
 export { type Flow, type Setting } from "./numbers.js";

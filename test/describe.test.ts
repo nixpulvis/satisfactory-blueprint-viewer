@@ -8,6 +8,7 @@ import { drawBlueprint } from "../src/blueprint/draw.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { modOf } from "../src/blueprint/read.js";
 import { Model } from "../src/model/index.js";
+import { keys } from "./keys.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -33,7 +34,7 @@ describe("describeBuilding", () => {
   it("tells what a machine makes at its clock speed", () => {
     const about = tell(make("ConstructorMk1", { recipe: "Recipe_IronPlate", clock: 0.5 }));
     expect(about).toMatchObject({ name: "Constructor", group: "Machines", guess: false, count: 1 });
-    expect(about.recipe).toEqual({ name: "Iron Plate", in: [{ item: "Iron Ingot", perMinute: 15, fluid: false }], out: [{ item: "Iron Plate", perMinute: 10, fluid: false }] });
+    expect(keys(about.recipe)).toEqual({ name: "Iron Plate", in: [{ item: "Desc_IronIngot", perMinute: 15 }], out: [{ item: "Desc_IronPlate", perMinute: 10 }] });
     expect(about.facts).toContainEqual(["Clock speed", "50%"]);
     expect(about.facts).toContainEqual(["Size (width × length × height)", "8 × 10 × 8.5 m"]);
     expect(tell(make("ConveyorBeltMk1")).facts).toContainEqual(["Speed", "up to 60 items/min"]);

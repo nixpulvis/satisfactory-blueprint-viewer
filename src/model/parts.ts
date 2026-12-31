@@ -2,7 +2,7 @@
 // Each function adds one part to a group. The sizes are in meters, and y is up.
 import * as THREE from "three";
 import { LINE, MATERIALS, beltMaterial, signMaterial } from "./materials.js";
-import { ORIGIN, bar, box, cylinder, chain, drum, extrude, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
+import { ORIGIN, bar, box, cylinder, chain, drum, extrude, groupAt, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
 
 type Place = Pick<Turned, "at">;
 /** A direction on the ground: 0 is +x, 1 is +z, 2 is -x and 3 is -z. */
@@ -28,7 +28,7 @@ export interface LiftHead {
 }
 /** Draw the head of a lift. Its corner at the back is cut, as in the game. */
 export function liftHead(group: Group, { at, way: [dx, dz], end, reach = LIFT_HEAD, mark = 1 }: LiftHead) {
-  const h = turned(group, { at, turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
+  const h = groupAt(group, { at, turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
     r = LIFT_HEAD,
     up = end === "top" ? 1 : -1,
     corners: [number, number][] = [
@@ -45,7 +45,7 @@ export function liftHead(group: Group, { at, way: [dx, dz], end, reach = LIFT_HE
 
 /** A coal generator, 10 x 26 m. The two ports are on the front, 11 m from the center. */
 export function coalGenerator(group: Group, { at, turns }: Turned = {}) {
-  const h = turned(group, { at, turns });
+  const h = groupAt(group, { at, turns });
   box(h, { size: [10, 1, 26], at: [0, 0.5, -0.5], material: MATERIALS.dark });
   box(h, { size: [9.8, 8, 14.5], at: [0, 5, -6.2], material: MATERIALS.generator, edges: true });
   box(h, { size: [8, 3.8, 11], at: [0, 2.9, 6.6], material: MATERIALS.generator, edges: true });
@@ -57,7 +57,7 @@ export function coalGenerator(group: Group, { at, turns }: Turned = {}) {
 
 /** A fuel generator, 20 x 20 m with cut corners. The one port is on the front. */
 export function fuelGenerator(group: Group, { at, turns }: Turned = {}) {
-  const h = turned(group, { at, turns });
+  const h = groupAt(group, { at, turns });
   drum(h, { radius: 10.6, bottom: 0, top: 1, at: [0, 0], material: MATERIALS.dark, sides: 8 });
   drum(h, { radius: 10.4, bottom: 1, top: 5.5, at: [0, 0], material: MATERIALS.generator, sides: 8 });
   drum(h, { radius: 7, bottom: 5.5, top: 11, at: [0, 0], material: MATERIALS.generator, sides: 8 });
@@ -101,7 +101,7 @@ export function fan(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
 
 /** A water extractor, 20 x 18 m. The port is on the front. */
 export function waterExtractor(group: Group, { at, turns }: Turned = {}) {
-  const h = turned(group, { at, turns });
+  const h = groupAt(group, { at, turns });
   box(h, { size: [20, 1.4, 18], at: [0, 0.3, 4], material: MATERIALS.dark });
   box(h, { size: [19, 2, 17], at: [0, 2, 4], material: MATERIALS.extractor, edges: true });
   box(h, { size: [9.5, 8, 11], at: [-0.25, 7, 0.6], material: MATERIALS.extractor, edges: true });
@@ -137,7 +137,7 @@ export function hypertube(group: Group, { points }: { points: Vec3[] }) {
 
 /** A Hypertube Entrance: an open cylinder with a ring around its mouth. The tube leaves it to +z. It is less than 1.5 m around its middle, to stay above the floor. */
 export function hypertubeEntrance(group: Group, { at = ORIGIN }: Place = {}) {
-  const h = turned(group, { at }),
+  const h = groupAt(group, { at }),
     body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 28, 1, true), MATERIALS.orange),
     mouth = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.15, 8, 28), MATERIALS.dark);
   body.rotation.x = Math.PI / 2;
@@ -151,7 +151,7 @@ export function hypertubeEntrance(group: Group, { at = ORIGIN }: Place = {}) {
  * at is the middle of the floor, and thickness is how thick the floor is.
  */
 export function floorHole(group: Group, { at = ORIGIN, joins, thickness = 1 }: Place & { joins: "lift" | "pipe" | "hypertube"; thickness?: number }) {
-  const h = turned(group, { at }),
+  const h = groupAt(group, { at }),
     half = thickness / 2;
   if (joins === "lift") {
     // The dark middle looks like a hole. The lift goes through it.
@@ -231,7 +231,7 @@ export function ring(group: Group, { at: [x, y, z] = ORIGIN, axis = "x", materia
 
 /** A Straight Arrow, a pattern in the middle of one foundation. y is the top of the foundation, and d is the direction: 0 = +x, 1 = +z, 2 = -x, 3 = -z. */
 export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: Place & { direction?: Direction } = {}) {
-  const h = turned(group, { at: [x, y + 0.03, z], turns: -direction });
+  const h = groupAt(group, { at: [x, y + 0.03, z], turns: -direction });
   box(h, { size: [3.4, 0.04, 0.8], at: [-0.6, 0, 0], material: MATERIALS.orange });
   [-1, 1].forEach((k) => {
     const o = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 0.8), MATERIALS.orange);
@@ -261,7 +261,7 @@ export function railing(group: Group, { from: [x0, y, z0], to: [x1, , z1] }: { f
 
 /** A ladder that goes up from at, with its back at -x. */
 export function ladder(group: Group, { at: [x, y, z] = ORIGIN, height, turns }: Turned & { height: number }) {
-  const g = turned(group, { at: [x, y, z], turns });
+  const g = groupAt(group, { at: [x, y, z], turns });
   for (const side of [-0.35, 0.35]) box(g, { size: [0.1, height, 0.1], at: [0, height / 2, side], material: MATERIALS.orange });
   for (let step = 0.25; step < height; step += 0.5) box(g, { size: [0.06, 0.06, 0.6], at: [0, step, 0], material: MATERIALS.post });
 }
@@ -271,7 +271,7 @@ const SHAFT = 8,
   STOP = 4;
 /** The shaft of a Personnel Elevator, with its cabin at the bottom: a post at each corner, and a ring each 4 m. at is the middle of its bottom. */
 export function elevatorShaft(group: Group, { at, turns, height }: Turned & { height: number }) {
-  const g = turned(group, { at, turns }),
+  const g = groupAt(group, { at, turns }),
     half = SHAFT / 2,
     thick = 0.5,
     side = half - thick / 2;
@@ -287,7 +287,7 @@ export function elevatorShaft(group: Group, { at, turns, height }: Turned & { he
 
 /** A floor stop of a Personnel Elevator, with its door at +x. at is the middle of its bottom. */
 export function elevatorStop(group: Group, { at, turns }: Turned = {}) {
-  const g = turned(group, { at, turns }),
+  const g = groupAt(group, { at, turns }),
     out = SHAFT / 2,
     b = blocksAt(g);
   // The two parts of the door, and the wall around it.
@@ -327,7 +327,7 @@ export function railway(group: Group, { points }: { points: Vec3[] }) {
 
 /** A train station or a platform, 16 m along the track and 34 m across. The openings are on the back. */
 export function trainPlatform(group: Group, { at, turns, kind = "station" }: Turned & { kind?: "station" | "item" | "fluid" } = {}) {
-  const h = turned(group, { at, turns }),
+  const h = groupAt(group, { at, turns }),
     st = kind === "station";
   railway(h, {
     points: [

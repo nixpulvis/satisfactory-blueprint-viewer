@@ -22,7 +22,9 @@ export default function (
     box(model.root, { size: [2.6, 2.6, 2.6], at: position, material: MARK.chosen });
   // row.write({ designer }) makes the files for the game, and throws an error if it does not fit.
   return {
-    net: row.analysis.net,
+    net: Object.fromEntries(
+      [...row.analysis.net].map(([item, rate]) => [item.name, rate]),
+    ),
     openings: row.analysis.ports.length,
     "does not fit": outside.length,
   };

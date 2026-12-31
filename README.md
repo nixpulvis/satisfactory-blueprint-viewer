@@ -25,7 +25,7 @@ import { Factory } from "satisfactory-engine/factory";
 const rods = Factory.read("Iron Rods", sbp);
 const row = new Factory({ name: "Two Iron Rods" }).add({ id: "left", factory: rods, at: [-8, 0, 0] }).add({ id: "right", factory: rods, at: [16, 0, 0] }); // turns: 1 is a quarter turn
 
-row.analysis.net; // { Desc_IronIngot: -90, Desc_IronRod: 90 } in a minute
+row.analysis.net; // a Map in items per minute: -90 for Iron Ingot, 90 for Iron Rod
 row.analysis.power; // in MW
 row.write({ designer: "Mk.3" }); // the .sbp and .sbpcfg files, or a FitError with a list of what sticks out
 ```
@@ -48,7 +48,7 @@ import { Building, Factory, Machine, PowerLine } from "satisfactory-engine/facto
 const refinery = new Machine("OilRefinery", { at: [0, 1, 0], recipe: "Recipe_Plastic", clock: 1.5 });
 refinery.name; // "Refinery", and description has the text of the game
 refinery.recipes; // all that it can make
-refinery.rates; // { in: [["Desc_LiquidOil", 45]], out: [["Desc_Plastic", 30], ["Desc_HeavyOilResidue", 15]] } in a minute
+refinery.rates.out.map(([item, rate]) => `${item.name} ${item.rateText(rate)}`); // ["Plastic 30/min", "Heavy Oil Residue 15 m³/min"]
 refinery.consumption; // in MW
 refinery.ports; // where each belt and pipe joins, its direction, and what goes through it
 refinery.draw(model);
@@ -100,13 +100,13 @@ new PriorityMerger({ at: [12, 1, 20], center: "high" });
 import { Beam } from "satisfactory-engine/factory";
 
 const beam = new Beam([0, 0.5, 0], [9, 0.5, 0]);
-beam.cost; // [["Desc_SteelPlate", 3]]: 1 Steel Beam for each 4 m, rounded up
+beam.cost; // [[item, 3]], where item.name is "Steel Beam": 1 for each 4 m, rounded up
 new Factory({ buildings: [beam, new Belt([[0, 1, 4], [8, 1, 4]])] }).cost; // prettier-ignore
 ```
 
 `size` is the width, length and height before it is turned. Most buildings have one size. Only what a player can stretch, such as a ladder or a Personnel Elevator, takes a `height`: `new Building("Ladder", { height: 8 })`.
 
-The cost counts that height or the length of a line, and the Power Shards and Somersloops in a machine. `itemName` gives the name of an item. The cost of a factory is what its file says, or the sum of its buildings if there is no file or something changed.
+The cost counts that height or the length of a line, and the Power Shards and Somersloops in a machine. Each entry is an `Item` and how many. The cost of a factory is what its file says, or the sum of its buildings if there is no file or something changed.
 
 ## Show a blueprint file
 
@@ -205,7 +205,7 @@ A `Network` has nodes, such as factories, and the connections between them. `sol
 import { Network } from "satisfactory-engine/factory";
 
 const network = new Network({
-  nodes: [plates, frames].map((f) => ({ id: f.name, net: f.analysis.net })),
+  nodes: [plates, frames].map((f) => ({ id: f.name, net: f.analysis.piece.net })),
   links: [{ id: "a", from: plates.name, to: frames.name, item: "Desc_IronPlateReinforced" }],
 });
 const solution = network.solve({ nodes: { [frames.name]: { goal: { item: "Desc_ModularFrame", rate: 10 } } } });
@@ -224,7 +224,7 @@ A goal with `most: true` makes as much as the limits of the other nodes permit. 
 
 `src/plan/data/recipes.json` has the recipes of game version 1.0. `tools/recipes.mjs` makes it from the data of [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools).
 
-`sinkPoints` says what an AWESOME Sink takes. A connection to a blueprint with a sink carries only what the other connections leave over.
+`sinkPoints` of an `Item` says what an AWESOME Sink takes. A connection to a blueprint with a sink carries only what the other connections leave over.
 
 `PHASES` has what the Space Elevator needs for each phase, and `minutesFor` says how long a phase takes at some rates.
 
@@ -236,7 +236,7 @@ A goal with `most: true` makes as much as the limits of the other nodes permit. 
 
 ```ts
 const { net, flows, power, notes } = factory.analysis;
-net; // { Desc_IronIngot: -30, Desc_IronPlate: 20 } in a minute
+net; // a Map in items per minute: -30 for Iron Ingot, 20 for Iron Plate
 flows.get(belt.id); // { perMinute: 30, items: ["Desc_IronIngot"], most: 60 }
 power; // { consumption: 4, maxConsumption: 4, production: 0 } in MW
 notes; // ["1 machine gets too little Iron Rod, so it waits at times."]
@@ -257,7 +257,9 @@ factory.withSettings((machine) => machine.id === smelter.id && { clock: 1.5, som
 factory.withSettings((machine) => machine.type === "GeneratorCoal" && { recipe: burning("GeneratorCoal", "Desc_Coal") });
 ```
 
-`ratesOf` gives what one recipe takes and makes in a minute, and `rateText` writes a rate, such as 30/min. `recipesOf` lists the recipes of a machine, and the fuels of a generator. `somersloopSlots` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
+An `Item` knows its `name`, its `unit`, its `sinkPoints`, and if it `isFluid`. `item.rateText(30)` writes a rate, such as 30/min or 30 m³/min. Buildings, factories and their analysis give items. Plain data, such as `RECIPES`, a file, and the `piece` and the `ports` that a plan uses, has only the key of an item, and `Item.of("Desc_IronPlate")` finds the item. There is one object for each item, so you can compare them with `===`.
+
+`recipesOf` lists the recipes of a machine, and the fuels of a generator. `somersloopSlots` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
 
 ### Stack the copies
 

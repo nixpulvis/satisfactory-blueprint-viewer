@@ -1,23 +1,10 @@
 // What a page can tell about one building: the text of the game about it, and what this one does.
 import { MATERIALS, cssColor, modColor } from "../model/index.js";
 import type { Numbers } from "../plan/numbers.js";
+import { Item } from "../plan/item.js";
 import { recipeOf } from "../plan/joined.js";
-import {
-  BELTS,
-  PIPES,
-  RECIPES,
-  generatorPower,
-  isFluid,
-  isGenerator,
-  itemName,
-  markFor,
-  perMinute,
-  powerAt,
-  powerOf,
-  ratesOf,
-  shardsFor,
-  somersloopSlots,
-} from "../plan/recipes.js";
+import { BELTS, PIPES, RECIPES, generatorPower, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, shardsFor, somersloopSlots } from "../plan/recipes.js";
+import { itemRates } from "../plan/works.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
 import { nameOf, words } from "./names.js";
 import type { Blueprint, BuildingData } from "./read.js";
@@ -25,12 +12,11 @@ import { textOf } from "./texts.js";
 
 /** How much of an item goes through a machine in a minute. */
 export interface Rate {
-  item: string;
+  item: Item;
   /** Items, or m³ of a fluid. */
   perMinute: number;
   /** The rate at the full speed of the machine, if it waits or stops at times. */
   full?: number;
-  fluid: boolean;
 }
 
 export interface About {
@@ -115,9 +101,8 @@ export function describeBuilding(
   if (b.mod || kind.unknown) about.color = cssColor(b.mod ? modColor(b.mod) : MATERIALS.alien.color.getHex());
 
   if (recipe) {
-    const rates = made && ratesOf(made, clock, b.boost),
-      list = (rates: [string, number][] = []) =>
-        rates.map(([item, rate]): Rate => ({ item: itemName(item), perMinute: rate * (limit?.efficiency ?? 1), ...(limit && { full: rate }), fluid: isFluid(item) }));
+    const rates = made && itemRates(made, clock, b.boost),
+      list = (rates: [Item, number][] = []) => rates.map(([item, rate]): Rate => ({ item, perMinute: rate * (limit?.efficiency ?? 1), ...(limit && { full: rate }) }));
     about.recipe = { name: recipe, in: list(rates?.in), out: list(rates?.out) };
   }
   if (recipe || Math.abs(clock - 1) > 0.0001) fact("Clock speed", `${number(clock * 100, 2)}%`);
@@ -133,14 +118,14 @@ export function describeBuilding(
   if (flow) {
     const fluid = shape.is === "pipe",
       rate = perMinute(Math.abs(flow.perMinute), fluid);
-    does("Carries", flow.perMinute ? [rate, flow.items.map(itemName).join(" and ")].filter(Boolean).join(" ") : "Nothing");
+    does("Carries", flow.perMinute ? [rate, flow.items.map((i) => i.name).join(" and ")].filter(Boolean).join(" ") : "Nothing");
     if (Math.abs(flow.perMinute) > flow.most * (1 + 1e-4)) does("Too slow", marks(Math.abs(flow.perMinute), fluid));
   }
   const branches = numbers?.branches?.get(b.id) ?? [];
   about.branches = branches.map(({ out, side, items, pipe, perMinute: rate, to }) => {
     const other = buildings.find((o) => o.id === to);
     return {
-      ...{ out, items: items.map(itemName).join(" and ") },
+      ...{ out, items: items.map((i) => i.name).join(" and ") },
       ...(side && { side }),
       ...(rate !== undefined && { rate: perMinute(rate, pipe) }),
       ...(other && { to: { id: other.id, name: kindOf(other.type).name } }),

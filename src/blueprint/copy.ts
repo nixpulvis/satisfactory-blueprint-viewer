@@ -7,7 +7,7 @@ import { socketAt, wiring } from "./power.js";
 import { placed, type Blueprint, type BuildingData } from "./read.js";
 import { liftHead, wire, type LiftHead } from "../model/parts.js";
 import * as THREE from "three";
-import { MATERIALS, box, merge, turned, type BeltStyle, type Group, type Model, type Vec3 } from "../model/index.js";
+import { MATERIALS, box, merge, groupAt, type BeltStyle, type Group, type Model, type Vec3 } from "../model/index.js";
 
 export interface CopyOptions {
   /** The group that it goes in. Without one, it goes in the model itself. */
@@ -110,9 +110,9 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
   // The usual paint of the game is not a choice of the player.
   const buildings = blueprint.buildings.map((b) => (b.paint === "Slot0" ? { ...b, paint: undefined } : b)),
     byId = new Map(buildings.map((b) => [b.id, b])),
-    whole = turned(parent, { at }),
-    [low, up] = [turned(whole), turned(whole)],
-    still = new Map([whole, low, up].map((g) => [g, turned(g)])),
+    whole = groupAt(parent, { at }),
+    [low, up] = [groupAt(whole), groupAt(whole)],
+    still = new Map([whole, low, up].map((g) => [g, groupAt(g)])),
     floor = upperFloor(blueprint),
     near = nearOf(buildings),
     moving = { belts: true, idle: style ? new Set<string>() : idleBelts(buildings) },
@@ -214,7 +214,7 @@ function place(parent: Group, { position, rotation }: BuildingData, turns = 0) {
   g.position.set(...position);
   g.quaternion.set(...rotation);
   parent.add(g);
-  return turns ? turned(g, { turns }) : g;
+  return turns ? groupAt(g, { turns }) : g;
 }
 
 /** The two heights of a lift, and its last part. At a floor hole, the game has one lift below it and one above. The model draws them as one, from the first of the two. */

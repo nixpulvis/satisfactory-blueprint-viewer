@@ -2,7 +2,7 @@
 // file of the session does (see categories.ts in the library).
 import { SaveError, groupBlueprints, readCategories, readSaveInfo, type Added, type Category } from "../src/blueprint/index.js";
 
-export interface Item {
+export interface OpenedFile {
   name: string;
   main?: File;
   config?: File;
@@ -13,7 +13,7 @@ export interface Session {
   /** If the groups come from a save. */
   grouped: boolean;
   count: number;
-  groups: ReturnType<typeof groupBlueprints<Item>>;
+  groups: ReturnType<typeof groupBlueprints<OpenedFile>>;
 }
 interface Save {
   file: File;
@@ -21,7 +21,7 @@ interface Save {
   saved: number;
 }
 
-const items = new Map<string, Map<string, Item>>(),
+const items = new Map<string, Map<string, OpenedFile>>(),
   saves: Save[] = [],
   /** The groups of a save that this page read before. */
   known = new Map<Save, Category[]>();

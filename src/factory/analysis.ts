@@ -3,6 +3,7 @@ import { describeBuilding, type About } from "../blueprint/describe.js";
 import { idleBelts } from "../blueprint/idle.js";
 import type { BuildingData } from "../blueprint/read.js";
 import { clashes, linesIn, type Clash } from "../plan/clashes.js";
+import { Item } from "../plan/item.js";
 import { pieceOf } from "../plan/items.js";
 import { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "../plan/lanes.js";
 import { flowsFrom, mostSpeed, numbersOf, type Flow, type Numbers } from "../plan/numbers.js";
@@ -46,10 +47,10 @@ export class Analysis {
     return this.once("piece", () => pieceOf(this.blueprint));
   }
   /** Items or m³ in a minute: above 0 is what it makes, and below 0 is what it needs. What it uses itself does not count. */
-  get net(): Record<string, number> {
-    return this.piece.net;
+  get net(): Map<Item, number> {
+    return this.once("net", () => new Map(Object.entries(this.piece.net).map(([key, rate]) => [Item.of(key), rate])));
   }
-  /** The openings where belts and pipes come in and go out. */
+  /** The openings where belts and pipes come in and go out. They are the plain data that a Stack takes, thus their items are keys (Item.of). */
   get ports(): Port[] {
     return this.piece.ports;
   }

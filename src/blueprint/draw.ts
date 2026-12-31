@@ -8,7 +8,7 @@ import {
   merge,
   modMaterial,
   beltJoint,
-  turned,
+  groupAt,
   pipeMaterial,
   type BeltPort,
   type Lift,
@@ -228,7 +228,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
         past = (end: LiftHead["end"]) => (heads.some((h) => h.end === end) ? 0 : 0.5);
       for (const head of heads) parts.liftHead(g, head);
       const lift: Lift = { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), down: (b.top?.[1] ?? 4) < 0, mark: s.mark };
-      model.lift(turned(g, { turns: LIFT_TURNS }), lift);
+      model.lift(groupAt(g, { turns: LIFT_TURNS }), lift);
       if (moving.belts && !moving.idle.has(b.id)) {
         g.updateMatrix();
         model.flow(layer, [liftPath(lift).map((p) => V(p).applyMatrix4(g.matrix).toArray() as Vec3)]);

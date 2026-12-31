@@ -1,0 +1,47 @@
+// The parts and the fluids that move on belts and in pipes, and that buildings cost.
+import { isFluid, itemName, number, sinkPoints } from "./recipes.js";
+
+/**
+ * An item of the game: a part, a fluid or a gas. There is one object for each, thus two of them are the same item if they are ===. Plain data, such as
+ * RECIPES, a file and the plan of an app, has only the key.
+ */
+export class Item {
+  private static readonly known = new Map<string, Item>();
+  /** The class in the game without _C, such as Desc_IronPlate. */
+  readonly key: string;
+
+  private constructor(key: string) {
+    this.key = key;
+  }
+  /** The item with a key. One that this library does not know, such as from a mod, has its key as the name. */
+  static of(key: string): Item {
+    let item = Item.known.get(key);
+    if (!item) Item.known.set(key, (item = new Item(key)));
+    return item;
+  }
+
+  /** The name in the game. */
+  get name(): string {
+    return itemName(this.key);
+  }
+  /** If it is a fluid or a gas, so that it needs a pipe. */
+  get isFluid(): boolean {
+    return isFluid(this.key);
+  }
+  /** The points for one in an AWESOME Sink. It is 0 if the sink does not take it: a fluid, or a few items such as Uranium Waste. */
+  get sinkPoints(): number {
+    return sinkPoints(this.key);
+  }
+  /** The unit of its rates: /min for a part, and m³/min for a fluid. */
+  get unit(): string {
+    return this.isFluid ? " m³/min" : "/min";
+  }
+  /** A rate of it as text, such as 30/min or 30 m³/min. */
+  rateText(perMinute: number): string {
+    return number(perMinute) + this.unit;
+  }
+  /** The key, as in plain data. */
+  toJSON(): string {
+    return this.key;
+  }
+}

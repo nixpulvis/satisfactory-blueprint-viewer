@@ -1,6 +1,5 @@
 import type { Factory } from "satisfactory-engine/factory";
 import { MATERIALS, bar, type Model, type Vec3 } from "satisfactory-engine/model";
-import { itemName } from "satisfactory-engine/plan";
 
 export default function (model: Model, factory: Factory) {
   const machines = factory.machines;
@@ -14,7 +13,7 @@ export default function (model: Model, factory: Factory) {
   for (const { from, to, item } of routes) {
     const [a, b] = [above(from!), above(to!)];
     bar(model.root, { from: a, to: b, width: 0.6, material: MATERIALS.orange });
-    model.label(itemName(item), a.map((v, i) => (v + b[i]) / 2) as Vec3);
+    model.label(item.name, a.map((v, i) => (v + b[i]) / 2) as Vec3);
   }
-  return routes.map(({ item }) => itemName(item));
+  return routes.map(({ item }) => item.name);
 }

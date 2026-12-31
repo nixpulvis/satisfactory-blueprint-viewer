@@ -9,7 +9,7 @@ import {
   quad,
   ramp,
   ribbon,
-  turned,
+  groupAt,
   type Model,
 } from "satisfactory-engine/model";
 
@@ -17,7 +17,7 @@ export default function (model: Model) {
   /** A group at its own place, with a label above it. */
   const place = (name: string, column: number, row: number) => {
     model.label(name, [column * 9, 5, row * 10]);
-    return turned(model.root, { at: [column * 9, 0, row * 10] });
+    return groupAt(model.root, { at: [column * 9, 0, row * 10] });
   };
   box(place("box", 0, 0), {
     size: [4, 4, 4],
@@ -83,10 +83,4 @@ export default function (model: Model) {
     material: MATERIALS.glass,
   });
   frame(place("frame", 3, 1), { size: [5, 4, 5], at: [0, 2, 0] });
-  box(turned(place("turned", 4, 1), { turns: 0.5 }), {
-    size: [4, 4, 4],
-    at: [0, 2, 0],
-    material: MATERIALS.splitter,
-    edges: true,
-  });
 }

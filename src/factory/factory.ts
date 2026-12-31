@@ -10,12 +10,13 @@ import { costOf, hung, sortedCost, sumCosts, writeBlueprint, type BlueprintFiles
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
+import type { Item } from "../plan/item.js";
 import type { Setting } from "../plan/numbers.js";
 import { outlineOf } from "../plan/piece.js";
 import { BELTS, PIPES, isFluid } from "../plan/recipes.js";
 import { turnLanes } from "../plan/turned.js";
 import { Analysis } from "./analysis.js";
-import { Belt, Building, Lift, Machine, Pipe, PowerLine, checkMark, place } from "./building.js";
+import { Belt, Building, Lift, Machine, Pipe, PowerLine, checkMark, itemsIn, place } from "./building.js";
 import { Network, POWER, type NetworkNode } from "./network.js";
 
 /** The sizes of the Blueprint Designers in foundations of 8 m: along x, along z, and up. */
@@ -272,7 +273,7 @@ export class Factory {
       buildings: this.all,
       parts: [],
       designer: undefined,
-      cost: this.cost,
+      cost: this.costKeys,
       gameBuild: this.gameBuild,
     }));
   }
@@ -289,11 +290,14 @@ export class Factory {
     return this.parts.find((part) => id.startsWith(part.id + "/"));
   }
   /**
-   * What it costs to build: the class of each item, such as Desc_IronPlate, and how many. It is the cost in the file if nothing changed since then, and the sum
+   * What it costs to build: each item, and how many. It is the cost in the file if nothing changed since then, and the sum
    * of its buildings otherwise. That sum does not have what this library does not know, such as a building of a mod.
    */
-  get cost(): Cost {
-    return (this.known.cost ??= sortedCost(sumCosts([this.options.cost ?? this.ownCost, ...this.parts.map((p) => p.factory.cost)])));
+  get cost(): [item: Item, count: number][] {
+    return itemsIn(this.costKeys);
+  }
+  private get costKeys(): Cost {
+    return (this.known.cost ??= sortedCost(sumCosts([this.options.cost ?? this.ownCost, ...this.parts.map((p) => p.factory.costKeys)])));
   }
   private get ownCost(): Cost {
     const byId = new Map(this.all.map((b) => [b.id, b]));
@@ -323,9 +327,9 @@ export class Factory {
 
   private itemNetwork(fluid: boolean): Network<FactoryNode> {
     const { routes, works } = this.analysis,
-      own = (net: Record<string, number>) => Object.fromEntries(Object.entries(net).filter(([item]) => isFluid(item) === fluid)),
+      own = (net: Record<string, number>) => Object.fromEntries(Object.entries(net).filter(([key]) => isFluid(key) === fluid)),
       nodeOf = (id: string) => this.partOf(id)?.id ?? id,
-      mine = routes.filter((r) => isFluid(r.item) === fluid),
+      mine = routes.filter((r) => r.item.isFluid === fluid),
       used = new Set(mine.flatMap(({ from, to }) => [from, to].flatMap((id) => (id === undefined ? [] : nodeOf(id))))),
       inputs = new Map<string, { to: string; item: string }>(),
       outputs = new Map<string, { from: string; item: string }>(),
@@ -335,16 +339,20 @@ export class Factory {
       if (!isWorker(building) && !isSink(building)) continue;
       const net: Record<string, number> = {},
         work = works.get(building.id);
-      for (const [item, rate] of work?.out ?? []) net[item] = (net[item] ?? 0) + rate;
-      for (const [item, rate] of work?.in ?? []) net[item] = (net[item] ?? 0) - rate;
+      for (const [item, rate] of work?.out ?? []) net[item.key] = (net[item.key] ?? 0) + rate;
+      for (const [item, rate] of work?.in ?? []) net[item.key] = (net[item.key] ?? 0) - rate;
       const node = { id: building.id, net: own(net), building };
       if (used.has(node.id) || Object.keys(node.net).length) nodes.push(node);
     }
     for (const { id, factory } of this.parts) {
-      const net = own(factory.analysis.net);
+      const net = own(factory.analysis.piece.net);
       if (used.has(id) || Object.keys(net).length) nodes.push({ id, net, ports: factory.analysis.ports.filter((p) => p.pipe === fluid), factory });
     }
-    for (const { from, to, item } of mine) {
+    for (const {
+      from,
+      to,
+      item: { key: item },
+    } of mine) {
       const [a, b] = [from, to].map((id) => (id === undefined ? undefined : nodeOf(id)));
       if (a !== undefined && b !== undefined) {
         // What stays inside of a part is in the network of that part.
@@ -433,7 +441,7 @@ export class Factory {
   }
 
   private blueprintOf(buildings: readonly Building[]): Blueprint {
-    const { name, description, color, icon, cost, gameBuild } = this;
+    const { name, description, color, icon, costKeys: cost, gameBuild } = this;
     return { name, description, color, icon, designer: this.designerFor(buildings), cost, buildings: [...buildings], gameBuild };
   }
   /** The designer of its file, or the smallest one that all buildings fit in. If none is large enough, it has as many foundations as they need. */

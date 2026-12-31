@@ -5,7 +5,7 @@ import type { Vec3 } from "../model/index.js";
 import { isLine, joints, keyOf } from "./joined.js";
 import type { Numbers } from "./numbers.js";
 import { place } from "./piece.js";
-import { itemName, perMinute, rateText } from "./recipes.js";
+import { perMinute } from "./recipes.js";
 
 export interface Plate {
   /** The building that it is about. For a line of belts, it is the one in the middle. */
@@ -77,7 +77,7 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
       plates.push({
         id: middle.id,
         layer: kindOf(middle.type).layer,
-        lines: flow.items.length > 1 ? [rate, ...flow.items.map(itemName)] : [item ? `${itemName(item)} ${rate}` : rate],
+        lines: flow.items.length > 1 ? [rate, ...flow.items.map((i) => i.name)] : [item ? `${item.name} ${rate}` : rate],
         at: pointOn(path, run.length > 1 ? Math.min(left, lengthOf(path)) : lengthOf(path) / 2),
         size,
         rank: 1,
@@ -90,7 +90,7 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
       main = work.out.length ? work.out : work.in,
       lines = [
         // A fluid that comes out beside the product matters too.
-        ...main.map(([item, rate]) => `${work.out.length ? "" : "Input: "}${itemName(item)} ${rateText(item, rate)}`),
+        ...main.map(([item, rate]) => `${work.out.length ? "" : "Input: "}${item.name} ${item.rateText(rate)}`),
       ];
     if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, rank: 0, wrong: piece.limits.has(b.id) });
   }

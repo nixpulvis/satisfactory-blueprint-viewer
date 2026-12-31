@@ -21,16 +21,15 @@ import {
   RECIPES,
   boostOf,
   generatorPower,
-  isFluid,
   isGenerator,
   isMachine,
-  ratesOf,
   recipesOf,
   shardsFor,
   somersloopSlots,
   type MachineType,
 } from "../plan/recipes.js";
-import { consumptionOf } from "../plan/works.js";
+import { consumptionOf, itemRates } from "../plan/works.js";
+import { Item } from "../plan/item.js";
 import type { Setting } from "../plan/numbers.js";
 
 /** A place where a belt or a pipe joins a building. */
@@ -45,7 +44,7 @@ export interface BuildingPort {
   /** The direction out of the building. */
   way: Vec3;
   /** What the recipe of a machine can bring through it. An empty list is anything, or that no recipe is set. */
-  items: string[];
+  items: Item[];
 }
 
 /** Where something stands, and its paint. All that a player builds takes these. */
@@ -72,6 +71,8 @@ export interface BuildingOptions extends PlaceOptions, Pick<BuildingData, "stops
 }
 export interface MachineOptions extends PlaceOptions, Setting {}
 
+/** A cost with its items. */
+export const itemsIn = (cost: Cost) => cost.map(([key, count]): [item: Item, count: number] => [Item.of(key), count]);
 const hasSettings = ({ type, mod }: Pick<BuildingData, "type" | "mod">) => !mod && (isMachine(type) || isGenerator(type));
 const quarter = (turns: number): Quat => [0, Math.sin((turns * Math.PI) / 4), 0, Math.cos((turns * Math.PI) / 4)];
 let made = 0;
@@ -142,12 +143,12 @@ export class Building implements BuildingData {
     return textOf(this)?.text;
   }
   /**
-   * What it costs to build: the class of each item, such as Desc_IronPlate, and how many. It counts the length of what has one, and the Power Shards and
+   * What it costs to build: each item, and how many. It counts the length of what has one, and the Power Shards and
    * Somersloops in a machine. It is undefined if this library does not know it, as for a building of a mod.
    */
-  get cost(): Cost | undefined {
+  get cost(): [item: Item, count: number][] | undefined {
     const cost = this.mod ? undefined : costOf(this);
-    return cost && sortedCost(cost);
+    return cost && itemsIn(sortedCost(cost));
   }
   /** The power that it needs in MW while it works, as the game says it. A machine without a recipe needs none, and one with a recipe that changes its power has the average. */
   get consumption(): number {
@@ -200,12 +201,12 @@ export class Building implements BuildingData {
         pipe,
         at: placed(this, at),
         way: placed({ position: [0, 0, 0], rotation: this.rotation }, way),
-        items: (out ? makes : needs).filter((item) => isFluid(item) === pipe),
+        items: (out ? makes : needs).filter((item) => item.isFluid === pipe),
       };
     });
   }
   /** What goes in and out. Only a machine has it. */
-  protected get items(): { needs: string[]; makes: string[] } {
+  protected get items(): { needs: Item[]; makes: Item[] } {
     return { needs: [], makes: [] };
   }
 
@@ -274,9 +275,9 @@ export class Machine extends Building {
     return recipesOf(this.type);
   }
   /** What it takes and makes in a minute, at its clock speed and with its Somersloops. Without a recipe, both lists are empty. */
-  get rates(): { in: [item: string, perMinute: number][]; out: [item: string, perMinute: number][] } {
+  get rates(): { in: [item: Item, perMinute: number][]; out: [item: Item, perMinute: number][] } {
     const recipe = this.made;
-    return recipe ? ratesOf(recipe, this.clock, this.boost) : { in: [], out: [] };
+    return recipe ? itemRates(recipe, this.clock, this.boost) : { in: [], out: [] };
   }
   /** The power that a generator makes in MW. */
   get production(): number {
@@ -305,7 +306,7 @@ export class Machine extends Building {
     return RECIPES[recipeOf(this) ?? ""];
   }
   protected override get items() {
-    return { needs: this.made?.in.map(([item]) => item) ?? [], makes: this.made?.out.map(([item]) => item) ?? [] };
+    return { needs: this.made?.in.map(([item]) => Item.of(item)) ?? [], makes: this.made?.out.map(([item]) => Item.of(item)) ?? [] };
   }
 }
 

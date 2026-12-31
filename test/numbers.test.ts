@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { withMark, type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { describeBuilding } from "../src/blueprint/describe.js";
-import { Factory } from "../src/factory/index.js";
-import { RECIPES, burning, piecePower, pieceShards, rateText, ratesOf, recipesOf, shardsFor } from "../src/plan/index.js";
+import { Factory, Machine } from "../src/factory/index.js";
+import { RECIPES, burning, piecePower, pieceShards, Item, recipesOf, shardsFor } from "../src/plan/index.js";
 import { mostSpeed, numbersOf } from "../src/plan/numbers.js";
 import { pieceOf } from "../src/plan/items.js";
 import { platesOf } from "../src/plan/plates.js";
+import { keys } from "./keys.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });
 const building = (id: string, type: string, more: Partial<BuildingData> = {}): BuildingData => ({
@@ -51,7 +52,7 @@ describe("numbersOf", () => {
     const about = describeBuilding(b.buildings[3], b, numbersOf(b));
     expect(about.numbers).toContainEqual(["Efficiency", "50%"]);
     expect(about.numbers).toContainEqual(["Waits for", "Iron Rod"]);
-    expect(about.recipe!.out).toEqual([{ item: "Screw", perMinute: expect.closeTo(30), full: 60, fluid: false }]);
+    expect(keys(about.recipe!.out)).toEqual([{ item: "Desc_IronScrew", perMinute: expect.closeTo(30), full: 60 }]);
   });
   it("sinks what is left", () => {
     const b = screws(),
@@ -75,8 +76,8 @@ describe("numbersOf", () => {
   it("tells what is on a belt, and if the belt is too slow", () => {
     const b = screws({ clock: 1 }, { clock: 1.5, boost: 2 }),
       { flows, notes } = numbersOf(b);
-    expect(flows.get("out")).toEqual({ perMinute: 120, items: ["Desc_IronScrew"], most: 60 });
-    expect(flows.get("in")!.items).toEqual(["Desc_IronIngot"]);
+    expect(keys(flows.get("out"))).toEqual({ perMinute: 120, items: ["Desc_IronScrew"], most: 60 });
+    expect(keys(flows.get("in")!.items)).toEqual(["Desc_IronIngot"]);
     expect(notes).toEqual(["1 Mk.1 belt is too slow for the 120/min that it must carry."]);
     expect(describeBuilding(b.buildings[4], b, numbersOf(b)).numbers).toContainEqual(["Carries", "120/min Screw"]);
   });
@@ -147,10 +148,20 @@ describe("withSettings", () => {
   });
 });
 
-describe("ratesOf", () => {
+describe("Item", () => {
   it("counts the clock speed for both sides, and Somersloops only for what it makes", () => {
-    expect(ratesOf(RECIPES.Recipe_IronPlate, 0.5, 2)).toEqual({ in: [["Desc_IronIngot", 15]], out: [["Desc_IronPlate", 20]] });
-    expect([rateText("Desc_IronPlate", 20), rateText("Desc_Water", 1200)]).toEqual(["20/min", "1,200 m³/min"]);
+    expect(keys(new Machine("ConstructorMk1", { recipe: "Recipe_IronPlate", clock: 0.5, somersloops: 1 }).rates)).toEqual({
+      in: [["Desc_IronIngot", 15]],
+      out: [["Desc_IronPlate", 20]],
+    });
+  });
+  it("knows its name, its unit and its points, and there is one of each", () => {
+    const [plate, water] = ["Desc_IronPlate", "Desc_Water"].map(Item.of);
+    expect([plate.name, plate.isFluid, plate.sinkPoints, plate.rateText(20)]).toEqual(["Iron Plate", false, 6, "20/min"]);
+    expect([water.name, water.isFluid, water.sinkPoints, water.rateText(1200)]).toEqual(["Water", true, 0, "1,200 m³/min"]);
+    expect(Item.of("Desc_Water")).toBe(water);
+    expect(JSON.stringify([plate])).toBe('["Desc_IronPlate"]');
+    expect(Item.of("Desc_ThingOfAMod").name).toBe("ThingOfAMod");
   });
 });
 

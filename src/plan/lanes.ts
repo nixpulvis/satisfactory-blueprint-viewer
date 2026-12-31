@@ -5,6 +5,7 @@ import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
 import { endAt, place, readPiece, type Piece, type Port } from "./piece.js";
+import { Item } from "./item.js";
 import { RECIPES, isFluid, ratesOf } from "./recipes.js";
 
 export interface Lane {
@@ -113,7 +114,7 @@ export interface Branch {
   perMinute?: number;
   pipe: boolean;
   /** The items that can be there. */
-  items: string[];
+  items: Item[];
   /** Where it is on a splitter or a merger, as a person sees it who looks the way that the belt goes. */
   side?: "left" | "center" | "right";
   /** The id of the building where the belts or the pipes come from or lead to. Without it, they leave the blueprint. */
@@ -252,7 +253,9 @@ export function traceOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
               : [],
         end = next && farEnd(next, to[1]),
         side = /^ConveyorAttachment(Splitter|Merger)/.test(b.type) && /Splitter/.test(b.type) === out ? SIDES[e.name] : undefined;
-      return [{ end: e.name, out, pipe: e.pipe, items, ...(v !== undefined && { perMinute: Math.abs(round(v)) }), ...(side && { side }), ...(end && { to: end.id }) }];
+      return [
+        { end: e.name, out, pipe: e.pipe, items: items.map(Item.of), ...(v !== undefined && { perMinute: Math.abs(round(v)) }), ...(side && { side }), ...(end && { to: end.id }) },
+      ];
     });
     if (list.length)
       branches.set(

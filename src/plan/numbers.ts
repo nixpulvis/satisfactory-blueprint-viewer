@@ -1,6 +1,7 @@
 // All that a page can tell about how a blueprint works, and the same after a person changes the speed or the recipe of its machines.
 import { markOf } from "../blueprint/marks.js";
 import type { Blueprint } from "../blueprint/read.js";
+import { Item } from "./item.js";
 import { pieceOf } from "./items.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
@@ -11,7 +12,7 @@ export interface Flow {
   /** Items or m³ in a minute. In a pipe, a number below 0 goes against its path. */
   perMinute: number;
   /** The items, if the machines tell. More than one can be on a belt. */
-  items: string[];
+  items: Item[];
   /** The most that it can carry. */
   most: number;
 }
@@ -35,7 +36,7 @@ export function flowsFrom({ buildings }: Blueprint, items: Map<string, string[]>
   return new Map(
     [...rates].map(([id, perMinute]) => {
       const b = byId.get(id)!;
-      return [id, { perMinute, items: items.get(id) ?? [], most: (b.type.startsWith("Pipeline") ? PIPES : BELTS)[markOf(b) - 1] ?? Infinity }];
+      return [id, { perMinute, items: (items.get(id) ?? []).map(Item.of), most: (b.type.startsWith("Pipeline") ? PIPES : BELTS)[markOf(b) - 1] ?? Infinity }];
     }),
   );
 }

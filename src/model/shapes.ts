@@ -134,8 +134,8 @@ export function frame(group: Group, { size, at }: Pick<Box, "size" | "at">) {
   return f;
 }
 
-/** Make a group at a place, turned in quarter turns. */
-export function turned(group: Group, { at = ORIGIN, turns = 0 }: Turned = {}) {
+/** Make an empty group at a place, turned in quarter turns, for the shapes that you put in it. It draws nothing itself. */
+export function groupAt(group: Group, { at = ORIGIN, turns = 0 }: Turned = {}) {
   const h = new THREE.Group();
   h.position.set(...at);
   h.rotation.y = (turns * Math.PI) / 2;

@@ -1,6 +1,5 @@
 import { Building, Factory, Machine } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { itemName } from "satisfactory-engine/plan";
 
 export default function (model: Model, { copies }: { copies: number }) {
   // The middle of the row is the middle of the designer.
@@ -23,6 +22,6 @@ export default function (model: Model, { copies }: { copies: number }) {
   return {
     sbp: `${sbp.length} bytes`,
     sbpcfg: `${sbpcfg.length} bytes`,
-    cost: again.cost.map(([item, count]) => `${count} ${itemName(item)}`),
+    cost: again.cost.map(([item, count]) => `${count} ${item.name}`),
   };
 }

@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import { END, FEED, STEPS, example } from "../demo/example.js";
 import { Factory } from "../src/factory/index.js";
 import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../src/model/index.js";
+import { keys } from "./keys.js";
 
 const [end, feed] = [END, FEED].map((name) => {
     const file = fs.readFileSync(path.join(import.meta.dirname, `../demo/public/blueprints/${name}.sbp`));
@@ -25,7 +26,7 @@ it.each([
         box(group, { size: [2, top - bottom, 2], at: [0, (top + bottom) / 2, 0], material: MATERIALS.path }),
       flow: () => {},
     };
-  expect(found).toEqual(net);
+  expect(keys(found)).toEqual(net);
   expect(notes).toEqual([]);
   expect(clashes).toEqual([]);
   expect(steps[step].draw(model as unknown as Model).crossings()).toEqual([]);

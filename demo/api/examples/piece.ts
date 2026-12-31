@@ -1,6 +1,6 @@
 import type { Factory } from "satisfactory-engine/factory";
 import { frame, type Model, type Vec3 } from "satisfactory-engine/model";
-import { itemName } from "satisfactory-engine/plan";
+import { Item } from "satisfactory-engine/plan";
 
 export default function (model: Model, factory: Factory) {
   factory.draw(model);
@@ -8,7 +8,7 @@ export default function (model: Model, factory: Factory) {
     { min, max } = piece;
   for (const { at, out, items } of ports)
     model.label(out ? "Output" : "Input", at, {
-      sub: items.map(itemName).join(" or "),
+      sub: items.map((key) => Item.of(key).name).join(" or "),
       lane: true,
       out,
     });
@@ -16,5 +16,5 @@ export default function (model: Model, factory: Factory) {
     size: max.map((v, i) => v - min[i]) as Vec3,
     at: max.map((v, i) => (v + min[i]) / 2) as Vec3,
   });
-  return net; // in a minute: above 0 it makes the item, and below 0 it needs it
+  return Object.fromEntries([...net].map(([item, rate]) => [item.name, rate])); // in a minute: above 0 it makes the item, and below 0 it needs it
 }

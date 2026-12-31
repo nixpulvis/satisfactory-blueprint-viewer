@@ -11,6 +11,7 @@ import clashes from "./examples/clashes.js";
 import compose from "./examples/compose.js";
 import floors from "./examples/floors.js";
 import details from "./examples/details.js";
+import groups from "./examples/groups.js";
 import hypertubes from "./examples/hypertubes.js";
 import idle from "./examples/idle.js";
 import lanes from "./examples/lanes.js";
@@ -161,10 +162,25 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         text: "All that you build is a Building. It knows its name, size, cost and power. The last parts are functions, because nobody builds them: they explain a model.",
         draw: details,
       }),
+    ],
+  },
+  {
+    id: "groups-of-parts",
+    name: "Groups",
+    text: "A group draws nothing itself. It holds parts, so that you can place, turn and copy them together. Each draw adds to a group and gives a new one.",
+    examples: [
+      drawn({
+        id: "groups",
+        az: FRONT,
+        title: "Parts that belong together",
+        text: "groupAt makes an empty group at a place, turned in quarter turns. What you add to it moves and turns with it.",
+        controls: { count: range("Groups", 4, 1, 8), turns: range("Turn of each next one", 0.5, 0, 2, { step: 0.25 }) },
+        draw: groups,
+      }),
       drawn({
         id: "repeat",
         title: "Many copies",
-        text: "merge joins all parts with the same material, and repeat draws one shape at many places. Hundreds of copies are then as fast to draw as one.",
+        text: "merge joins all parts of a group with the same material, and repeat draws one shape at many places. Hundreds of copies are then as fast to draw as one.",
         controls: { count: range("Copies", 100, 1, 400) },
         draw: repeat,
       }),
@@ -306,15 +322,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         controls: { recipe: choice("Recipe", "Recipe_ResidualFuel", recipeNames("Recipe_ResidualFuel", "Recipe_Plastic")) },
         draw: (model, values, files) => idle(model, files.factory("Plastic"), values),
       }),
-      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "sinkPoints gives the points for one item.", draw: sink }),
-      drawn({
-        id: "phases",
-        az: FRONT,
-        title: "Phases of the Space Elevator",
-        text: "PHASES has the parts of each phase, and minutesFor says how long they take.",
-        controls: { phase: range("Phase", 2, 1, 5), rate: range("Rate of each part", 5, 1, 60, { text: (v) => `${v} per minute` }) },
-        draw: (model, values) => phases(model, values),
-      }),
+      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "An Item knows its name, its unit and its points.", draw: sink }),
     ],
   },
   {
