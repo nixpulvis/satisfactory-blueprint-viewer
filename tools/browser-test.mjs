@@ -69,6 +69,14 @@ await Promise.all([
     check("example: draws it, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await bare()));
     check("example: feeds it", (await step("Feed it")).startsWith("Input Iron Ore 60/min Output Reinforced Iron Plate 5/min Power Consumption 49.9 MW"));
     check("example: adds a miner", (await step("Add a miner")).startsWith("Output Reinforced Iron Plate 5/min Power Consumption 54.9 MW"));
+    await page.waitForTimeout(300);
+    const plates = await page.locator(".lb").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText.replace(/\n/g, " ")));
+    check(
+      `example: each kind of machine has its plate before the belts: ${plates.join(", ")}`,
+      ["Iron Ore 60/min 5 MW", "Iron Ingot 30/min 4 MW", "Iron Plate 15/min", "Iron Rod 15/min 4 MW", "Screw 30/min", "Reinforced Iron Plate 5/min 15 MW"].every((t) =>
+        plates.some((q) => q.startsWith(t) && q.endsWith("MW")),
+      ),
+    );
     await page.locator("#info .open", { hasText: "Iron Ore" }).click();
     await page.fill("#set-clock", "50");
     await page.press("#set-clock", "Enter");

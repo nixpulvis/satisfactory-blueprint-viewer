@@ -310,13 +310,13 @@ function show(b: Blueprint, isExample = false) {
 function plates() {
   if (!model || !shown || !numbers) return;
   model.clearLabels();
-  for (const { layer, lines, at, size, wrong } of platesOf(shown, numbers))
+  for (const { layer, lines, at, size, rank, wrong } of platesOf(shown, numbers))
     if (drawn!.layers[layer]?.visible)
       model.label(lines[0], at, {
         ...(lines.length > 1 && { sub: lines.slice(1).join("\n") }),
         ...(wrong && { color: "#e0452f" }),
-        stamp: { size, n: 1 },
-        dark: layer === "belts" || layer === "pipes",
+        stamp: { size, n: 1, rank },
+        dark: rank > 0,
       });
   viewer.refresh();
 }

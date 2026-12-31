@@ -169,7 +169,7 @@ describe("platesOf", () => {
       maker("rod", "IronRod", "c ConveyorAny1"),
     );
     b.buildings.slice(0, 3).forEach((o, i) => (o.position = [i * 4, 0, 0]));
-    expect(plates(b).filter((p) => p.layer === "belts")).toEqual([{ id: "b", layer: "belts", lines: ["Iron Ingot 15/min"], at: [6, 0, 0], size: 12, wrong: false }]);
+    expect(plates(b).filter((p) => p.layer === "belts")).toEqual([{ id: "b", layer: "belts", lines: ["Iron Ingot 15/min"], at: [6, 0, 0], size: 12, rank: 1, wrong: false }]);
   });
   it("marks a belt that is too slow", () => {
     expect(plates(screws({ clock: 2.5 }, { clock: 2.5 })).find((p) => p.id === "out")).toMatchObject({ lines: ["Screw 100/min"], wrong: true });

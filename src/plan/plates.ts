@@ -16,6 +16,8 @@ export interface Plate {
   at: Vec3;
   /** How long or wide the thing is, in meters. */
   size: number;
+  /** Which plates get their places first: 0 is a building, and 1 is a belt or a pipe. */
+  rank: number;
   /** A belt is too slow, or a machine waits or stops at times. */
   wrong: boolean;
 }
@@ -78,6 +80,7 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
         lines: flow.items.length > 1 ? [rate, ...flow.items.map(itemName)] : [item ? `${itemName(item)} ${rate}` : rate],
         at: pointOn(path, run.length > 1 ? Math.min(left, lengthOf(path)) : lengthOf(path) / 2),
         size,
+        rank: 1,
         wrong: run.some((r) => Math.abs(flows.get(r.id)?.perMinute ?? 0) > (flows.get(r.id)?.most ?? Infinity) * (1 + 1e-4)),
       });
     }
@@ -91,7 +94,7 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
         ...(work.consumption ? [`${number(+work.consumption.toFixed(1))} MW`] : []),
         ...(work.production ? [`Production: ${number(+work.production.toFixed(1))} MW`] : []),
       ];
-    if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, wrong: piece.limits.has(b.id) });
+    if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, rank: 0, wrong: piece.limits.has(b.id) });
   }
   return plates;
 }
