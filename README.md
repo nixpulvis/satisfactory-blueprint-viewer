@@ -1,25 +1,25 @@
-# Satisfactory blueprint viewer
+# Satisfactory engine
 
-A TypeScript library that shows Satisfactory in 3D in a browser. It has three parts:
+A TypeScript library that shows Satisfactory in 3D in a browser, and does the math of a factory: what goes through its belts and pipes, and what its machines make. It has three parts:
 
-| Import                                     | What it does                                                                                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `satisfactory-blueprint-viewer/model`      | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
-| `satisfactory-blueprint-viewer/blueprint`  | Reads and writes the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                            |
-| `satisfactory-blueprint-viewer/plan`       | Finds what goes in and out of any blueprint, and works out how many copies a factory needs.                                                            |
-| `satisfactory-blueprint-viewer/viewer.css` | The styles of the viewer.                                                                                                                              |
-| `satisfactory-blueprint-viewer/theme.css`  | The colors, the tags and the buttons that the pages of all apps share.                                                                                 |
+| Import                           | What it does                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `satisfactory-engine/model`      | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
+| `satisfactory-engine/blueprint`  | Reads and writes the blueprint files of the game (`.sbp` and `.sbpcfg`) in the browser, and draws them with the first part.                            |
+| `satisfactory-engine/plan`       | Finds what goes in and out of any blueprint, and works out how many copies a factory needs.                                                            |
+| `satisfactory-engine/viewer.css` | The styles of the viewer.                                                                                                                              |
+| `satisfactory-engine/theme.css`  | The colors, the tags and the buttons that the pages of all apps share.                                                                                 |
 
-See it at work: [blueprint viewer](https://nixpulvis.com/satisfactory-blueprint-viewer/). That page is in this repository too, in `viewer`.
+See it at work in its demo app, the [Blueprint Viewer](https://nixpulvis.com/satisfactory-engine/). That page is in this repository too, in `viewer`.
 
 There is no server part. A file that a person opens stays in the browser.
 
 ## Show a blueprint file
 
 ```ts
-import { createViewer } from "satisfactory-blueprint-viewer/model";
-import { drawBlueprint, readBlueprint, type Drawn } from "satisfactory-blueprint-viewer/blueprint";
-import "satisfactory-blueprint-viewer/viewer.css";
+import { createViewer } from "satisfactory-engine/model";
+import { drawBlueprint, readBlueprint, type Drawn } from "satisfactory-engine/blueprint";
+import "satisfactory-engine/viewer.css";
 
 // The element needs a width and a height.
 const viewer = createViewer(document.querySelector<HTMLElement>("#view")!);
@@ -45,7 +45,7 @@ export async function open(file: File) {
 `drawCopy` draws a blueprint at a place in a larger model, such as a row of copies. If the blueprint has an upper floor, the viewer can move it away from the lower one (`decks` of a scene).
 
 ```ts
-const flows = flowsOf(blueprint); // from satisfactory-blueprint-viewer/plan
+const flows = flowsOf(blueprint); // from satisfactory-engine/plan
 drawCopy(model, model.root, blueprint, {
   at: [32, 0, 0],
   style: (belt) => ({ mark: markFor(flows.get(belt.id) ?? 0), moving: true }),
@@ -95,7 +95,7 @@ A new building needs its `type`, `position` and `rotation`, and what is special 
 The game keeps the categories of the build menu in the save file (`.sav`), and not in the files of the blueprints. `readCategories` finds them, also in a large save, because it opens only the part of the file that has them.
 
 ```ts
-import { groupBlueprints, readCategories, readSaveInfo } from "satisfactory-blueprint-viewer/blueprint";
+import { groupBlueprints, readCategories, readSaveInfo } from "satisfactory-engine/blueprint";
 
 const { session, saved } = readSaveInfo(await save.slice(0, 1e6).arrayBuffer()); // the start of the file is enough
 const categories = readCategories(await save.arrayBuffer());
@@ -107,7 +107,7 @@ const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categori
 `pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). A lane that goes on to the next copy has one port, not two. `slab` is the thickness of the floor that a person builds below a blueprint without foundations. `min` and `max` are the corners with all of that floor, and `tight` has those of the buildings alone. `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside. A cap is the most of an item that some connections carry together, such as all that comes into a part of the factory. A mix says how several sources share one input, such as a quarter from one and the rest from the other. The last argument of `solve` has connections that carry only what the others can't bring, such as the inputs of a Priority Merger with a low priority. `stuck` of a stop names the items that stop it when they have no place to go: it does not grow for its byproduct if another stop can bring the rest.
 
 ```ts
-import { copiesOf, pieceOf, solve } from "satisfactory-blueprint-viewer/plan";
+import { copiesOf, pieceOf, solve } from "satisfactory-engine/plan";
 
 const stops = [
   { id: "plates", piece: pieceOf(plates) },
@@ -133,7 +133,7 @@ A goal with `most: true` makes as much as the limits of the other blueprints per
 `numbersOf` gives all that a page can show about one blueprint: what it needs and makes, its power, what each belt and pipe carries, and what is wrong.
 
 ```ts
-import { burning, numbersOf, rateText, withSettings } from "satisfactory-blueprint-viewer/plan";
+import { burning, numbersOf, rateText, withSettings } from "satisfactory-engine/plan";
 
 const { piece, flows, power, notes } = numbersOf(blueprint);
 piece.net; // { Desc_IronIngot: -30, Desc_IronPlate: 20 } in a minute
@@ -164,8 +164,8 @@ numbersOf(withSettings(blueprint, settings));
 `Stack` places the copies of a blueprint in rows, columns and floors. Rows go along x, the next row is along z, and the columns follow from the number of copies. `feeds` has the belts and the pipes that take the items to all rows and floors, and `branches` draws them. A belt goes along the rows, up at the end of them, and back along the rows of the next floor. Each lift has a place of its own, and belts part only on level ground, because a splitter fits there.
 
 ```ts
-import { branches } from "satisfactory-blueprint-viewer/model";
-import { Stack, markFor } from "satisfactory-blueprint-viewer/plan";
+import { branches } from "satisfactory-engine/model";
+import { Stack, markFor } from "satisfactory-engine/plan";
 
 const stack = new Stack(pieceOf(plates), { copies: 12, rows: 2, floors: 3 }); // stack.columns is 2
 for (let i = 0; i < 12; i++) stack.toWorld([0, 0, 0], stack.spot(i)); // where the corner of each copy goes
@@ -194,7 +194,7 @@ drawBlueprint(model, upgraded(blueprint, new Map(marks))); // the first copy
 `clashes` finds belts, lifts, splitters and pipes that stand in each other. The checks of the apps use it.
 
 ```ts
-import { clashes, linesIn } from "satisfactory-blueprint-viewer/plan";
+import { clashes, linesIn } from "satisfactory-engine/plan";
 
 clashes(linesIn(blueprint.buildings)); // [{ what: "lifts", at: [3, 2, 6] }]
 ```
@@ -204,7 +204,7 @@ clashes(linesIn(blueprint.buildings)); // [{ what: "lifts", at: [3, 2, 6] }]
 In `build`, add parts to `model.root`. Each function takes the group first, and then its options:
 
 ```ts
-import { MAT, box, machine, powerPole, type Model } from "satisfactory-blueprint-viewer/model";
+import { MAT, box, machine, powerPole, type Model } from "satisfactory-engine/model";
 
 function build({ root }: Model) {
   box(root, { size: [32, 1, 32], at: [16, 0.5, 16], material: MAT.slab, edges: true });
@@ -235,11 +235,11 @@ The names and the sizes in `src/blueprint/data` come from the documentation file
 
 What it does not do yet: the paint colors of a building do not show, and the directions of some buildings, such as corner ramps, are not checked against the game.
 
-## The viewer page
+## The demo app: Blueprint Viewer
 
-`viewer` is a page that opens blueprint files from the game, one or a whole folder, and shows them in 3D. With the save file, they are in the same groups as in the game. The files stay in the browser.
+`viewer` is the demo app of this library. It is a page that opens blueprint files from the game, one or a whole folder, and shows them in 3D. With the save file, they are in the same groups as in the game. The files stay in the browser.
 
-It is at https://nixpulvis.com/satisfactory-blueprint-viewer/. Each push to `master` runs the tests, and then puts the new version there (see `.github/workflows/deploy.yml`). Each pull request from a branch of this repository has a live preview at `/pr-preview/pr-<number>/` there, and a comment on the pull request has the link.
+It is at https://nixpulvis.com/satisfactory-engine/. Each push to `master` runs the tests, and then puts the new version there (see `.github/workflows/deploy.yml`). Each pull request from a branch of this repository has a live preview at `/pr-preview/pr-<number>/` there, and a comment on the pull request has the link.
 
 `npm run dev` starts it on your computer, and `npm run build:viewer` makes a folder `site` that any static host can serve.
 

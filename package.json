@@ -1,6 +1,6 @@
 {
-  "name": "satisfactory-blueprint-viewer",
-  "version": "0.54.0",
+  "name": "satisfactory-engine",
+  "version": "0.55.0",
   "description": "Reads Satisfactory blueprint files in the browser, draws machines, belts and buildings in 3D, and plans factories with blueprints.",
   "license": "MIT",
   "private": true,
@@ -11,7 +11,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nixpulvis/satisfactory-blueprint-viewer.git"
+    "url": "git+https://github.com/nixpulvis/satisfactory-engine.git"
   },
   "exports": {
     "./model": {

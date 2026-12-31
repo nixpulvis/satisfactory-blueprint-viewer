@@ -1,4 +1,4 @@
-# Publish each pull request to https://nixpulvis.com/satisfactory-blueprint-viewer/pr-preview/pr-<number>/
+# Publish each pull request to https://nixpulvis.com/satisfactory-engine/pr-preview/pr-<number>/
 # and remove it again when the pull request is closed.
 name: Preview
 
@@ -44,4 +44,4 @@ jobs:
           source-dir: site
           preview-branch: gh-pages
           umbrella-dir: pr-preview
-          pages-base-url: nixpulvis.com/satisfactory-blueprint-viewer
+          pages-base-url: nixpulvis.com/satisfactory-engine

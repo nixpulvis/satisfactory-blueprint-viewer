@@ -9,7 +9,7 @@
 // a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { canWrite, connectorsOf, readBlueprint, roundedSpline, writeBlueprint } from "satisfactory-blueprint-viewer/blueprint";
+import { canWrite, connectorsOf, readBlueprint, roundedSpline, writeBlueprint } from "satisfactory-engine/blueprint";
 
 const OUT = path.join(import.meta.dirname, "../viewer/public/blueprints/Demo"),
   original = new Uint8Array(fs.readFileSync(OUT + ".sbp")).buffer,
