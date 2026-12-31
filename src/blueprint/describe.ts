@@ -176,7 +176,7 @@ export function describeBuilding(
     const ends = b.wire.map((id) => buildings.find((o) => o.id === id)).map((o) => o && kindOf(o.type).name);
     if (ends[0] && ends[1]) fact("Joins", ends.join(" and "));
   }
-  if (!kind.guess && !b.mod) fact(shape.is === "wall" ? "Size (width × height)" : "Size (width × depth × height)", sizeOf(shape));
+  if (!kind.guess && !b.mod) fact(shape.is === "wall" ? "Size (width × height)" : "Size (width × length × height)", sizeOf(shape));
   if (text) fact("Unlocked by", text.unlock);
   if (b.paint) fact("Paint", PAINTS[b.paint] ?? words(b.paint));
   if (about.color) {

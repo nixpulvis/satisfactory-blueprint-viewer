@@ -122,7 +122,7 @@ test("only a designer limits the size", () => {
     error = e;
   }
   expect(error).toBeInstanceOf(FitError);
-  expect((error as FitError).message).toMatch(/^\d+ buildings do not fit in the Blueprint Designer Mk\.1: 32 × 32 × 32 m \(width × depth × height\)\.$/);
+  expect((error as FitError).message).toMatch(/^\d+ buildings do not fit in the Blueprint Designer Mk\.1: 32 × 32 × 32 m \(width × length × height\)\.$/);
   expect((error as FitError).outside).toEqual(wide.outside("Mk.1"));
   const high = new Factory({ parts: [{ id: "up", factory: rods, at: [0, 28, 0] }] });
   expect(high.outside("Mk.1").length).toBeGreaterThan(0);

@@ -63,7 +63,7 @@ describe("what a player builds, and its cost", () => {
   it("puts a beam from one place to another, with the length that it has", () => {
     const beam = new Beam([1, 2, 3], [4, 8, -3], { type: "Beam_Painted" }),
       [group] = beam.draw(new Model()).children;
-    expect(beam.length).toBe(9);
+    expect(beam.size).toEqual({ width: 1, length: expect.closeTo(9, 6), height: 1 });
     group.updateMatrixWorld(true);
     // The far end of the drawn beam is where the beam ends.
     expect(group.localToWorld(new Vector3(9, 0, 0)).toArray()).toEqual(near([4, 8, -3]));
@@ -77,7 +77,7 @@ describe("what a player builds, and its cost", () => {
   it("makes a sign of a size in the game", () => {
     const sign = new Sign({ size: "Large", at: [0, 4, 0], text: "Iron Rods" });
     expect(sign.type).toBe("StandaloneWidgetSign_Large");
-    expect(sign.size).toEqual({ width: 8, depth: 0.15, height: 4 });
+    expect(sign.size).toEqual({ width: 8, length: 0.15, height: 4 });
     expect(sign.cost).toEqual([["Desc_CopperSheet", 4], ["Desc_SteelPlateReinforced", 3], ["Desc_CrystalOscillator", 1]]); // prettier-ignore
     expect(Building.from({ ...sign })).toBeInstanceOf(Sign);
     expect(() => new Building("StandaloneWidgetSign_Large")).toThrow("new Sign");

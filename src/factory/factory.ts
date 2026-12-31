@@ -364,11 +364,11 @@ export class Factory {
 
   /** The buildings that stick out of a designer. Its middle is the middle of the factory's space, and its floor is at the height 0. */
   outside(designer: DesignerName | Vec3): Building[] {
-    const [width, depth, height] = sizeOf(designer).map((n) => n * TILE),
+    const [width, length, height] = sizeOf(designer).map((n) => n * TILE),
       sticksOut = (v: number, size: number) => Math.abs(v) > size / 2 + SLACK;
     return this.flat.buildings.filter((b) => {
       const [low, high] = heightsOf(b);
-      return low < -SLACK || high > height + SLACK || outlineOf(b).some(([x, , z]) => sticksOut(x, width) || sticksOut(z, depth));
+      return low < -SLACK || high > height + SLACK || outlineOf(b).some(([x, , z]) => sticksOut(x, width) || sticksOut(z, length));
     });
   }
   /**
@@ -379,9 +379,9 @@ export class Factory {
     if (designer === undefined) return (this.known.blueprint ??= this.blueprintOf(this.flat.buildings));
     const outside = this.outside(designer);
     if (outside.length) {
-      const [width, depth, height] = sizeOf(designer).map((n) => n * TILE);
+      const [width, length, height] = sizeOf(designer).map((n) => n * TILE);
       throw new FitError(
-        `${outside.length === 1 ? "1 building does" : `${outside.length} buildings do`} not fit in the ${typeof designer === "string" ? `Blueprint Designer ${designer}` : "designer"}: ${width} × ${depth} × ${height} m (width × depth × height).`,
+        `${outside.length === 1 ? "1 building does" : `${outside.length} buildings do`} not fit in the ${typeof designer === "string" ? `Blueprint Designer ${designer}` : "designer"}: ${width} × ${length} × ${height} m (width × length × height).`,
         outside,
       );
     }

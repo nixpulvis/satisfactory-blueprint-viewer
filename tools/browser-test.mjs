@@ -137,7 +137,7 @@ await Promise.all([
     const text = await part.innerText();
     check(
       "details: a click tells what a machine makes",
-      ["Smelter", "Smelts ore into ingots", "8.5 m", "(width × depth × height)", "Iron Ore", "30/min", "4 MW"].every((t) => text.includes(t)),
+      ["Smelter", "Smelts ore into ingots", "8.5 m", "(width × length × height)", "Iron Ore", "30/min", "4 MW"].every((t) => text.includes(t)),
     );
     await page.keyboard.press("Escape");
     check("details: Escape closes them", !(await part.isVisible()));

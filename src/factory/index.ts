@@ -24,7 +24,9 @@ export {
   type MarkedLineOptions,
   type MergerPriority,
   type Sides,
+  type PlaceOptions,
   type SignOptions,
+  type Size,
   type SplitterFilter,
   type SplitterOptions,
 } from "./building.js";

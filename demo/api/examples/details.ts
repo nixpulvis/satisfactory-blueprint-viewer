@@ -24,10 +24,10 @@ export default function (model: Model) {
     new Building("LargeFan", { at: [14, 2, 0], turns: -1 }),
     new Sign({ size: "Large", at: [24, 3, 0], turns: 2, text: "Iron Rods" }),
     new Building("PillarBase", { at: [36, 2, 0] }),
-    // A floor hole is in the middle of its floor, and length is how thick that is.
-    new Building("FoundationPassthrough_Lift", { at: [9, -0.5, 10], length: 1 }),
-    new Building("FoundationPassthrough_Pipe", { at: [14, -0.5, 10], length: 1 }),
-    new Building("FoundationPassthrough_Hypertube", { at: [19, -0.5, 10], length: 1 }),
+    // A floor hole is in the middle of its floor, and height is how thick that is.
+    new Building("FoundationPassthrough_Lift", { at: [9, -0.5, 10], height: 1 }),
+    new Building("FoundationPassthrough_Pipe", { at: [14, -0.5, 10], height: 1 }),
+    new Building("FoundationPassthrough_Hypertube", { at: [19, -0.5, 10], height: 1 }),
     new Building("Railing_01", { at: [27, 0, 10], turns: 1 }),
     new Beam([33, 0.5, 10], [40, 4, 10], { type: "Beam_Painted" }),
   ];

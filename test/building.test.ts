@@ -20,7 +20,7 @@ describe("Machine", () => {
     });
     expect(m.consumption).toBeCloseTo(15 * 2 ** 1.321929 * 4);
     expect([m.powerShards, m.somersloops, m.somersloopSlots]).toEqual([2, 2, 2]);
-    expect(m.size).toEqual({ width: 9, depth: 16, height: 11 });
+    expect(m.size).toEqual({ width: 9, length: 16, height: 11 });
   });
   it("has the places of its belts and pipes where it stands", () => {
     const at = (turns: number) => new Machine("OilRefinery", { at: [10, 1, 20], turns, recipe: "Recipe_Plastic" }).ports,
@@ -76,7 +76,11 @@ describe("Building", () => {
     expect(new Building("PowerPoleMk1").id).not.toBe(new Building("PowerPoleMk1").id);
     expect(new Building("PowerPoleMk1").size.height).toBeCloseTo(7);
     expect(new Building("PowerPoleMk1", { at: [1, 2, 3] }).tip).toEqual(near([1, 9, 3]));
-    expect(new Building("Ladder", { length: 8 }).size.height).toBeCloseTo(8);
+    // Only what a player can stretch takes a height.
+    expect(() => new Building("StorageContainerMk1", { height: 8 })).toThrow("takes no height");
+    // @ts-expect-error A machine has one size.
+    expect(() => new Machine("ConstructorMk1", { height: 5 })).toThrow("one size");
+    expect(new Building("Ladder", { height: 8 }).size.height).toBeCloseTo(8);
   });
   it("draws itself at its place", () => {
     const model = new Model(undefined as never),

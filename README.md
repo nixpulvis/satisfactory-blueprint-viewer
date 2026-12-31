@@ -99,7 +99,9 @@ beam.cost; // [["Desc_SteelPlate", 3]]: 1 Steel Beam for each 4 m, rounded up
 new Factory({ buildings: [beam, new Belt([[0, 1, 4], [8, 1, 4]])] }).cost; // prettier-ignore
 ```
 
-The cost counts the length, and the Power Shards and Somersloops in a machine. `itemName` gives the name of an item. The cost of a factory is what its file says, or the sum of its buildings if there is no file or something changed.
+`size` is the width, length and height before it is turned. Most buildings have one size. Only what a player can stretch, such as a ladder or a Personnel Elevator, takes a `height`: `new Building("Ladder", { height: 8 })`.
+
+The cost counts that height or the length of a line, and the Power Shards and Somersloops in a machine. `itemName` gives the name of an item. The cost of a factory is what its file says, or the sum of its buildings if there is no file or something changed.
 
 ## Show a blueprint file
 
@@ -307,7 +309,7 @@ function build(model: Model) {
 }
 ```
 
-What nobody builds has a function, such as `ruler`, `arrow` and `person`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
+What nobody builds has a function, such as `ruler`, `arrow` and `person`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size of a shape is a list: width (x), height (y) and length (z).
 
 The apps also draw lines that are only a plan: `model.pipes`, `model.flow` and `branches` take points, and `beltJoint` draws the body of a splitter with any `ports`. It does not check them. `portsAt` finds the ports from the belts, and `merges` says if it is a merger.
 

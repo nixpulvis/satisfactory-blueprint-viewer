@@ -247,7 +247,7 @@ function show(factory: Factory, isExample = false) {
   const mark = x === z && z === up ? [32, 40, 48].indexOf(x) + 1 : 0;
   $("designer").replaceChildren(
     ...(mark ? [el("span", `Blueprint Mk.${mark}`, { class: `dz dz${mark}` })] : []),
-    el("span", mark ? `${designer[0]} × ${designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × depth × height)`),
+    el("span", mark ? `${designer[0]} × ${designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × length × height)`),
   );
   viewer.show({
     // Each step of the example has more in it, so the camera starts again.

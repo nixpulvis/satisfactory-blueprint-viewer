@@ -35,7 +35,7 @@ describe("describeBuilding", () => {
     expect(about).toMatchObject({ name: "Constructor", group: "Machines", guess: false, count: 1 });
     expect(about.recipe).toEqual({ name: "Iron Plate", in: [{ item: "Iron Ingot", perMinute: 15, fluid: false }], out: [{ item: "Iron Plate", perMinute: 10, fluid: false }] });
     expect(about.facts).toContainEqual(["Clock speed", "50%"]);
-    expect(about.facts).toContainEqual(["Size (width × depth × height)", "8 × 10 × 8.5 m"]);
+    expect(about.facts).toContainEqual(["Size (width × length × height)", "8 × 10 × 8.5 m"]);
     expect(tell(make("ConveyorBeltMk1")).facts).toContainEqual(["Speed", "up to 60 items/min"]);
     expect(about.numbers).toContainEqual(["Power Consumption", "1.6 MW"]);
     expect(about.color).toBeUndefined();

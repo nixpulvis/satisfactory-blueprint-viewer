@@ -47,16 +47,29 @@ export interface BuildingPort {
   items: string[];
 }
 
-/** Where a building stands, and what is special about it. */
-export interface BuildingOptions extends Partial<Omit<BuildingData, "type" | "position" | "mod" | "recipe" | "clock" | "boost">> {
+/** Where something stands, and its paint. All that a player builds takes these. */
+export interface PlaceOptions extends Pick<BuildingData, "paint" | "ends"> {
   /** Without it, it gets one of its own. */
   id?: string;
   /** The middle of its bottom. The origin of a small part, such as a splitter, is its middle. */
   at?: Vec3;
   /** Quarter turns, as in the models. For another direction, there is `rotation`. */
   turns?: number;
+  rotation?: Quat;
 }
-export interface MachineOptions extends BuildingOptions {
+/** Its size in meters before it is turned. */
+export interface Size {
+  /** Along x. */
+  width: number;
+  /** Along z. */
+  length: number;
+  height: number;
+}
+export interface BuildingOptions extends PlaceOptions, Pick<BuildingData, "stops" | "reversed"> {
+  /** The height of a ladder, a Personnel Elevator, a Conveyor Pole or a pipe support, or of the floor that a floor hole goes through. All others have one size, and take none. */
+  height?: number;
+}
+export interface MachineOptions extends PlaceOptions {
   /** The key of the recipe in RECIPES. For a generator, it is what it burns. It must be one of `recipes`. */
   recipe?: string;
   /** The clock speed: 1 is 100%. It goes from 1% to 250%, as in the game. */
@@ -70,6 +83,12 @@ let made = 0;
 
 /** The values that are set. Thus a building does not have a list of names without a value. */
 const given = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+/** If a player chooses how high it is. */
+const isStretched = (type: string) => {
+  const { shape: s } = kindOf(type);
+  return s.is === "support" || s.is === "ladder" || s.is === "elevator" || (s.is === "hole" && !s.wall);
+};
 
 /** The name of the class for a type of building, if it is not only a Building. */
 const classOf = (b: Pick<BuildingData, "type" | "mod">): keyof typeof CLASSES | undefined =>
@@ -94,7 +113,6 @@ export class Building implements BuildingData {
   declare top?: Vec3;
   declare topTurn?: Quat;
   declare holes?: BuildingData["holes"];
-  declare length?: number;
   declare stops?: BuildingData["stops"];
   declare text?: string;
   declare wire?: BuildingData["wire"];
@@ -108,10 +126,19 @@ export class Building implements BuildingData {
   declare reversed?: boolean;
   declare ends?: BuildingData["ends"];
 
-  constructor(type: BuildingType | (string & {}), { id = `${type} ${++made}`, at = [0, 0, 0], turns = 0, rotation = quarter(turns), ...more }: BuildingOptions = {}) {
+  constructor(
+    type: BuildingType | (string & {}),
+    { id = `${type} ${++made}`, at = [0, 0, 0], turns = 0, rotation = quarter(turns), height, paint, ends, stops, reversed }: BuildingOptions = {},
+  ) {
     const own = classOf({ type });
     if (new.target === Building && own) throw new Error(`${kindOf(type).name} has a class of its own. Make it with new ${own}.`);
-    Object.assign(this, { id, type, position: at, rotation, scale: [1, 1, 1] }, given(more));
+    if (height !== undefined && !isStretched(type)) throw new Error(`${kindOf(type).name} has one size, and takes no height.`);
+    if (height !== undefined && !(height > 0)) throw new RangeError("A height must be more than 0 m.");
+    this.set({ id, type, position: at, rotation, scale: [1, 1, 1], length: height, paint, ends, stops, reversed });
+  }
+  /** Give it values of the file. */
+  protected set(values: Partial<BuildingData>) {
+    Object.assign(this, given(values));
   }
 
   /** The building with the values of a file, in the class for its type: a Machine, a Belt, a Splitter and so on. */
@@ -140,13 +167,13 @@ export class Building implements BuildingData {
   get layer(): Layer {
     return kindOf(this.type).layer;
   }
-  /** Its size before it is turned, in meters: width is along x, and depth is along z. */
-  get size(): { width: number; depth: number; height: number } {
+  /** Its size before it is turned, in meters. A line has the size of the space that it takes. */
+  get size(): Size {
     const { shape: s } = kindOf(this.type);
-    if (s.is === "machine" || s.is === "box" || s.is === "floor") return { width: s.w, depth: s.l, height: s.h };
+    if (s.is === "machine" || s.is === "box" || s.is === "floor") return { width: s.w, length: s.l, height: s.h };
     const { min, max } = this.box,
-      [width, height, depth] = max.sub(min).toArray();
-    return { width, depth, height };
+      [width, height, length] = max.sub(min).toArray();
+    return { width, length, height };
   }
   /** The middle of its top, or the place on a machine where its plate points to. A label looks good there. */
   get tip(): Vec3 {
@@ -157,7 +184,7 @@ export class Building implements BuildingData {
   }
   /** The space that its model takes, as the building sees it. */
   private get box(): THREE.Box3 {
-    const { type, path, top, length, line } = this,
+    const { type, path, top, length, line }: BuildingData = this,
       model = new Model(undefined as never);
     return new THREE.Box3().setFromObject(
       drawBuilding(model, model.root, { id: "", type, path, top, length, line, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
@@ -201,7 +228,7 @@ export class Machine extends Building {
     if (clock !== undefined && !(clock >= LEAST_CLOCK && clock <= MOST_CLOCK)) throw new RangeError(`The clock speed must be from ${LEAST_CLOCK * 100}% to ${MOST_CLOCK * 100}%.`);
     if (somersloops !== undefined && !(Number.isInteger(somersloops) && somersloops >= 0 && somersloops <= this.somersloopSlots))
       throw new RangeError(`${this.name} has room for ${this.somersloopSlots} Somersloops.`);
-    Object.assign(this, given({ recipe, clock, boost: somersloops === undefined ? undefined : boostOf(type, somersloops) }));
+    this.set({ recipe, clock, boost: somersloops === undefined ? undefined : boostOf(type, somersloops) });
   }
 
   /** What it can be set to: the keys in RECIPES, by name, with the alternate ones last. */
@@ -210,16 +237,16 @@ export class Machine extends Building {
   }
   /** What it takes and makes in a minute, at its clock speed and with its Somersloops. Without a recipe, both lists are empty. */
   get rates(): { in: [item: string, perMinute: number][]; out: [item: string, perMinute: number][] } {
-    const recipe = this.set;
+    const recipe = this.made;
     return recipe ? ratesOf(recipe, this.clock, this.boost) : { in: [], out: [] };
   }
   /** The power that it needs in MW, at its clock speed and with its Somersloops. Without a recipe, it needs none. */
   get consumption(): number {
-    return this.set ? powerOf(this.set, this.clock, this.boost) : 0;
+    return this.made ? powerOf(this.made, this.clock, this.boost) : 0;
   }
   /** The power that a generator makes in MW. */
   get production(): number {
-    return this.set ? generatorPower(this.type, this.clock) : 0;
+    return this.made ? generatorPower(this.type, this.clock) : 0;
   }
   /** The Power Shards that its clock speed needs. */
   get powerShards(): number {
@@ -234,16 +261,16 @@ export class Machine extends Building {
     return somersloopSlots(this.type);
   }
   /** Its recipe. A pump has no choice, thus a file does not say it. */
-  private get set() {
+  private get made() {
     return RECIPES[recipeOf(this) ?? ""];
   }
   protected override get items() {
-    return { needs: this.set?.in.map(([item]) => item) ?? [], makes: this.set?.out.map(([item]) => item) ?? [] };
+    return { needs: this.made?.in.map(([item]) => item) ?? [], makes: this.made?.out.map(([item]) => item) ?? [] };
   }
 }
 
 /** What is special about something that a player builds along a line. */
-export interface LineOptions extends Pick<BuildingOptions, "id" | "paint" | "ends"> {
+export interface LineOptions extends Pick<PlaceOptions, "id" | "paint" | "ends"> {
   /** The radius of the round corners in meters. In the game, the smallest one is 2 m. */
   radius?: number;
 }
@@ -270,7 +297,8 @@ abstract class Line extends Building {
       points.map((p) => p.map((v, i) => v - points[0][i]) as Vec3),
       radius,
     );
-    super(type, { ...options, at: points[0], spline, path: curve(spline) });
+    super(type, { ...options, at: points[0] });
+    this.set({ spline, path: curve(spline) });
   }
 }
 
@@ -291,7 +319,7 @@ export class Belt extends Line {
   }
 }
 
-export interface LiftOptions extends Pick<BuildingOptions, "id" | "at" | "turns" | "rotation" | "paint" | "holes" | "ends"> {
+export interface LiftOptions extends PlaceOptions, Pick<BuildingData, "holes"> {
   /** How far it brings the items up. Less than 0 is down. In the game, it is at least 4 m. */
   height: number;
   /** The quarter turns of its end, as its start sees it. Without them, both open to the same side. */
@@ -303,9 +331,10 @@ export interface LiftOptions extends Pick<BuildingOptions, "id" | "at" | "turns"
 export class Lift extends Building {
   declare top: Vec3;
 
-  constructor({ height, endTurns = 0, mark = 1, ends = openEnds(CONVEYOR, false), ...options }: LiftOptions) {
+  constructor({ height, endTurns = 0, mark = 1, ends = openEnds(CONVEYOR, false), holes, ...options }: LiftOptions) {
     checkMark("Conveyor Lift", mark, BELTS);
-    super(`ConveyorLiftMk${mark}`, { ...options, ends, top: [0, height, 0], ...(endTurns && { topTurn: quarter(endTurns) }) });
+    super(`ConveyorLiftMk${mark}`, { ...options, ends });
+    this.set({ holes, top: [0, height, 0], topTurn: endTurns ? quarter(endTurns) : undefined });
   }
   get mark(): number {
     return markOf(this);
@@ -354,7 +383,7 @@ const plugsOf = (b: Building): Vec3[] => {
  * other. It can also hang between two places, but such a line is only for a model: in a factory, it has to join buildings.
  */
 export class PowerLine extends Building {
-  constructor(from: Building | string | Vec3, to: Building | string | Vec3, { line, ...options }: Pick<BuildingOptions, "id" | "line"> = {}) {
+  constructor(from: Building | string | Vec3, to: Building | string | Vec3, { line, ...options }: Pick<BuildingData, "line"> & { id?: string } = {}) {
     const idOf = (end: Building | string | Vec3) => (end instanceof Building ? end.id : typeof end === "string" ? end : undefined),
       placesOf = (end: Building | string | Vec3) => (end instanceof Building ? plugsOf(end) : typeof end === "string" ? [] : [end]),
       ids = [idOf(from), idOf(to)],
@@ -362,7 +391,8 @@ export class PowerLine extends Building {
       [nearest] = placesOf(from)
         .flatMap((a) => placesOf(to).map((b): [Vec3, Vec3] => [a, b]))
         .sort((p, q) => far(p) - far(q));
-    super("PowerLine", { ...options, line: line ?? nearest, ...(ids.every((id) => id !== undefined) && { wire: ids as [string, string] }) });
+    super("PowerLine", options);
+    this.set({ line: line ?? nearest, wire: ids.every((id) => id !== undefined) ? (ids as [string, string]) : undefined });
   }
   /** The curve that it hangs in, if its two places are known. */
   get curve(): THREE.QuadraticBezierCurve3 | undefined {
@@ -370,7 +400,7 @@ export class PowerLine extends Building {
   }
 }
 
-export interface SignOptions extends Pick<BuildingOptions, "id" | "at" | "turns" | "rotation" | "paint"> {
+export interface SignOptions extends Omit<PlaceOptions, "ends"> {
   /** The size, as in its class in the game: Large is 8 × 4 m (width × height). */
   size?: SignSize;
   /** What it says in a model. A blueprint file does not get it yet. */
@@ -378,26 +408,31 @@ export interface SignOptions extends Pick<BuildingOptions, "id" | "at" | "turns"
 }
 /** A sign. Its place is its middle, and without a turn its front is toward +z. */
 export class Sign extends Building {
-  constructor({ size = "Medium", ...options }: SignOptions = {}) {
+  constructor({ size = "Medium", text, ...options }: SignOptions = {}) {
     super(`StandaloneWidgetSign_${size}`, options);
+    this.set({ text });
   }
 }
 
-export interface BeamOptions extends Pick<BuildingOptions, "id" | "paint"> {
+export interface BeamOptions extends Pick<PlaceOptions, "id" | "paint"> {
   /** Which beam it is, by its class in the game. */
   type?: "Beam" | "Beam_Painted" | "Beam_H" | "Beam_Concrete" | "Beam_Shelf" | "Beam_Cable" | "Beam_Cable_Cluster";
 }
 /** A beam from one place to another. */
 export class Beam extends Building {
-  declare length: number;
-
   constructor(from: Vec3, to: Vec3, { type = "Beam", ...options }: BeamOptions = {}) {
     const [x, y, z] = to.map((v, i) => v - from[i]),
       length = Math.hypot(x, y, z);
     if (!length) throw new Error("A beam needs two different places.");
     // A beam goes along its x. It turns around the vertical axis first, thus its sides stay upright.
     const { x: a, y: b, z: c, w } = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-z, x), Math.asin(y / length), "YZX"));
-    super(type, { ...options, at: from, rotation: [a, b, c, w], length });
+    super(type, { ...options, at: from, rotation: [a, b, c, w] });
+    this.set({ length });
+  }
+  /** Its length is from one end to the other. */
+  override get size(): Size {
+    const { width: length, length: width, height } = super.size;
+    return { width, length, height };
   }
 }
 
@@ -425,7 +460,7 @@ const rulesOf = (sides: Sides<SplitterFilter[]>): OutputRule[] =>
   );
 
 /** What a splitter or a merger takes. Its place is its middle, where the belts join. Without a turn, the items go along +x. */
-export type SplitterOptions = Pick<BuildingOptions, "id" | "at" | "turns" | "rotation" | "paint" | "ends">;
+export type SplitterOptions = PlaceOptions;
 
 /** A Conveyor Splitter: one input and three outputs. */
 export class Splitter extends Building {
@@ -437,13 +472,15 @@ export class Splitter extends Building {
 export class SmartSplitter extends Building {
   constructor({ center = "any", left, right, ...options }: SplitterOptions & Sides<SplitterFilter> = {}) {
     const list = (filter?: SplitterFilter) => filter && [filter];
-    super("ConveyorAttachmentSplitterSmart", { ...options, rules: rulesOf({ center: list(center), left: list(left), right: list(right) }) });
+    super("ConveyorAttachmentSplitterSmart", options);
+    this.set({ rules: rulesOf({ center: list(center), left: list(left), right: list(right) }) });
   }
 }
 /** A Programmable Splitter, where each output can have more than one setting. A new one lets all through its center, and nothing to its sides. */
 export class ProgrammableSplitter extends Building {
   constructor({ center = ["any"], left, right, ...options }: SplitterOptions & Sides<SplitterFilter[]> = {}) {
-    super("ConveyorAttachmentSplitterProgrammable", { ...options, rules: rulesOf({ center, left, right }) });
+    super("ConveyorAttachmentSplitterProgrammable", options);
+    this.set({ rules: rulesOf({ center, left, right }) });
   }
 }
 /** A Conveyor Merger: three inputs and one output. */
@@ -455,7 +492,8 @@ export class Merger extends Building {
 /** A Priority Merger, with a priority for each input. In a new one, all are low. */
 export class PriorityMerger extends Building {
   constructor({ center = "low", left = "low", right = "low", ...options }: SplitterOptions & Sides<MergerPriority> = {}) {
-    super("ConveyorAttachmentMergerPriority", { ...options, priorities: [center, right, left].map((priority) => PRIORITIES.indexOf(priority)) });
+    super("ConveyorAttachmentMergerPriority", options);
+    this.set({ priorities: [center, right, left].map((priority) => PRIORITIES.indexOf(priority)) });
   }
 }
 

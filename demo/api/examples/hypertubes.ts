@@ -13,9 +13,9 @@ export default function (model: Model) {
     new Building("PipeHyperStart", { at: [0, 2, 0] }),
     // One of its openings is toward the tube.
     new Building("HypertubeTJunction", { at: [24, 14, 18] }),
-    new Building("Elevator", { at: [22, 0, 4], length: 16 }),
+    new Building("Elevator", { at: [22, 0, 4], height: 16 }),
     new Building("ElevatorFloorStop", { at: [22, 8, 4] }),
-    new Building("Ladder", { at: [12, 0, 4], length: 8 }),
+    new Building("Ladder", { at: [12, 0, 4], height: 8 }),
   ];
   for (const building of buildings) {
     building.draw(model);
