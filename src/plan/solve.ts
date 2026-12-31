@@ -42,6 +42,11 @@ export interface Cap {
   /** Also what these stops take from outside the plan, or have left of the item. */
   rest?: { stop: string; item: string }[];
 }
+/** How several sources share what one input takes: each part brings the same share of it, also when the input takes more. */
+export interface Mix {
+  /** The connections of each part, by their ids, and its share: 0.25 is a quarter. All shares together are 1. */
+  parts: { links: string[]; share: number }[];
+}
 export interface Solution {
   /** How much of each blueprint works: 1.5 is one and a half copies. */
   runs: Record<string, number>;
@@ -120,11 +125,11 @@ export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: P
  * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
  * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
  * A connection to an AWESOME Sink carries only what is left when all others have their part. Thus a sink changes nothing else in the plan.
- * A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full. A stop with a limit can be
+ * A mix is always kept, also if the plan then makes less. A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full. A stop with a limit can be
  * such a stop too, if others make the same item without a limit. A cap works as a limit: the plan never passes it, and uses all of it if it can.
  */
-export function solve(stops: Stop[], links: Link[], caps: Cap[] = []): Solution {
-  const base = solveOnce(stops, links, caps),
+export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix[] = []): Solution {
+  const base = solveOnce(stops, links, caps, mixes),
     /** The goals with most whose size is free. */
     open = new Set(stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
     /** How many times its rate each goal is, and the stop that decides this. */
@@ -149,6 +154,7 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = []): Solution 
         }),
         links,
         caps,
+        mixes,
       );
   let now = base;
   // The stop that needs the largest size decides first. The goals that it does not reach are left for the others.
@@ -184,7 +190,7 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = []): Solution 
   }
   return { ...now, grown };
 }
-function solveOnce(stops: Stop[], links: Link[], caps: Cap[]): Solution {
+function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[]): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
     at = new Map(stops.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
@@ -228,6 +234,12 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[]): Solution {
         return [[at.get(stop)!, Math.abs(net)], ...good.flatMap((l, k): [number, number][] => ((net > 0 ? l.from : l.to) === stop && l.item === item ? [[S + k, -1]] : []))];
       }),
     );
+  for (const { parts } of mixes) {
+    const all = parts.flatMap((p) => p.links);
+    // Each part is exactly its share of all of them: not more, and not less.
+    for (const { links: ids, share } of parts)
+      for (const sign of [1, -1]) row(0, ...good.flatMap((l, k): [number, number][] => (all.includes(l.id) ? [[S + k, sign * (+ids.includes(l.id) - share)]] : [])));
+  }
   const one = (...at: number[]) => Array.from({ length: n }, (_, i) => +at.includes(i)),
     free = goals.map((s, g) => {
       if (!s.goal!.most) return false;
@@ -301,12 +313,14 @@ export interface Shortfall {
   by: { id: string; run: number }[];
 }
 /** Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list. */
-export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">, caps: Cap[] = []): Shortfall[] {
+export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">, caps: Cap[] = [], mixes: Mix[] = []): Shortfall[] {
   const short = stops.filter((s) => reached[s.id] < 0.999);
   if (!short.length || !(caps.length || stops.some((s) => s.limit !== undefined))) return [];
   const all = solve(
       stops.map((s) => ({ ...s, limit: undefined, goal: s.goal?.most ? undefined : s.goal })),
       links,
+      [],
+      mixes,
     ),
     passes = (run: number, limit: number) => run > limit * (1 + 1e-6) + 1e-9,
     tight = [

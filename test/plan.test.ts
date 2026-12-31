@@ -352,6 +352,35 @@ describe("solve", () => {
     expect(throughCap(cap[0], s)).toBeCloseTo(75);
   });
 
+  it("keeps the shares of several sources", () => {
+    // Biomass from wood and from leaves. Wood needs fewer machines.
+    const all = (leaves: object, goal: object) => [
+        { id: "wood", piece: { net: { Desc_Wood: -60, Desc_GenericBiomass: 300 } } },
+        { id: "leaves", piece: { net: { Desc_Leaves: -120, Desc_GenericBiomass: 60 } }, ...leaves },
+        { id: "fuel", piece: { net: { Desc_GenericBiomass: -120, Desc_Biofuel: 60 } }, goal: { item: "Desc_Biofuel", rate: 100, ...goal } },
+      ],
+      two = ["wood", "leaves"].map((from) => ({ id: from, from, to: "fuel", item: "Desc_GenericBiomass" })),
+      mix = (share: number) => [
+        {
+          parts: [
+            { links: ["wood"], share: 1 - share },
+            { links: ["leaves"], share },
+          ],
+        },
+      ],
+      flows = (share: number, leaves = {}, goal = {}) => {
+        const s = solve(all(leaves, goal), two, [], mix(share));
+        return [s.flows.wood, s.flows.leaves, s.runs.fuel * 60];
+      };
+    expect(solve(all({}, {}), two).flows.leaves).toBeCloseTo(0);
+    for (const share of [0, 0.25, 0.5, 1]) expect(flows(share)).toEqual([200 * (1 - share), 200 * share, 100].map((v) => expect.closeTo(v, 4)));
+    // The size of the plan can be free, and a limit then holds back all of it.
+    expect(flows(0.5, { limit: 2 }, { most: true })).toEqual([120, 120, 120].map((v) => expect.closeTo(v, 4)));
+    expect(flows(0.5, { limit: 1 })).toEqual([60, 60, 60].map((v) => expect.closeTo(v, 4)));
+    const low = all({ limit: 1 }, {});
+    expect(shortfalls(low, two, solve(low, two, [], mix(0.5)), [], mix(0.5))).toEqual([{ id: "fuel", by: [{ id: "leaves", run: expect.closeTo(100 / 60, 4) }] }]);
+  });
+
   it("is quick for a large plan", () => {
     const S = Array.from({ length: 80 }, (_, i) => ({ id: "s" + i, piece: { net: { ["i" + i]: -30, ["i" + (i + 1)]: 30 } }, ...(i === 79 && { goal: { item: "i80", rate: 5 } }) })),
       t = performance.now(),
