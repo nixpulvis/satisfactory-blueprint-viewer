@@ -155,9 +155,9 @@ describe("platesOf", () => {
   it("tells what each machine makes and needs, and what each belt carries", () => {
     expect(plates(screws()).map((p) => [p.id, p.lines, p.wrong])).toEqual([
       ["in", ["Iron Ingot 10/min"], false],
-      ["rod", ["Iron Rod 10/min", "2.7 MW"], true],
+      ["rod", ["Iron Rod 10/min"], true],
       ["between", ["Iron Rod 10/min"], false],
-      ["screw", ["Screw 40/min", "4 MW"], false],
+      ["screw", ["Screw 40/min"], false],
       ["out", ["Screw 40/min"], false],
     ]);
   });

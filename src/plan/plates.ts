@@ -1,11 +1,11 @@
-// The numbers of a blueprint as plates on its model: what each belt and pipe carries, and what each machine makes and needs.
+// The numbers of a blueprint as plates on its model: what each belt and pipe carries, and what each machine makes.
 import { kindOf, type Layer } from "../blueprint/catalog.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isLine, joints, keyOf } from "./joined.js";
 import type { Numbers } from "./numbers.js";
 import { place } from "./piece.js";
-import { itemName, number, perMinute, rateText } from "./recipes.js";
+import { itemName, perMinute, rateText } from "./recipes.js";
 
 export interface Plate {
   /** The building that it is about. For a line of belts, it is the one in the middle. */
@@ -35,7 +35,7 @@ function pointOn(path: Vec3[], length: number): Vec3 {
   return path[path.length - 1];
 }
 
-/** Belts that only pass on to each other have one plate together. A thing that carries, makes and needs nothing has none. */
+/** Belts that only pass on to each other have one plate together. A thing that carries and makes nothing has none, such as a light: the power is not on the plates. */
 export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Numbers, "flows" | "piece">): Plate[] {
   const byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),
@@ -91,8 +91,6 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
       lines = [
         // A fluid that comes out beside the product matters too.
         ...main.map(([item, rate]) => `${work.out.length ? "" : "Input: "}${itemName(item)} ${rateText(item, rate)}`),
-        ...(work.consumption ? [`${number(+work.consumption.toFixed(1))} MW`] : []),
-        ...(work.production ? [`Production: ${number(+work.production.toFixed(1))} MW`] : []),
       ];
     if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, rank: 0, wrong: piece.limits.has(b.id) });
   }
