@@ -10,7 +10,7 @@ A TypeScript library that shows Satisfactory in 3D in a browser, and does the ma
 | `satisfactory-engine/viewer.css` | The styles of the viewer.                                                                                                                              |
 | `satisfactory-engine/theme.css`  | The colors, the tags and the buttons that the pages of all apps share.                                                                                 |
 
-See it at work on its [demo page](https://nixpulvis.com/satisfactory-engine/), which is in this repository too, in `demo`.
+See it at work on its [demo page](https://nixpulvis.com/satisfactory-engine/), and see what each function does on the [API page](https://nixpulvis.com/satisfactory-engine/api.html). Both are in this repository too, in `demo`.
 
 There is no server part. A file that a person opens stays in the browser.
 
@@ -246,6 +246,12 @@ It is at https://nixpulvis.com/satisfactory-engine/. Each push to `master` runs 
 To serve your own blueprints, put the `.sbp` file, and the `.sbpcfg` file with the same name, in `demo/public/blueprints`. Folders are the groups in the list: `Category/Subcategory/NAME.sbp`. The page lists them (but not the two of the example), and `?blueprint=Category/Subcategory/NAME` opens one directly.
 
 `node tools/demo.mjs` makes the two blueprints of the example.
+
+## The API page
+
+`demo/api.html` shows what the library can do. Each example is a file in `demo/api/examples`. The page shows its code, and runs the same code to draw the model beside it. To add one, write such a file and add it to `demo/api/examples.ts`, with its title, its text and its controls.
+
+The list of all names at the end comes from the `.d.ts` files in `dist` and their comments, so a comment in the code is also the text on the page. Run `npm run build` after a change to them.
 
 ## Work on it
 

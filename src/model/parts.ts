@@ -114,6 +114,7 @@ export const blocksAt =
   (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, material: THREE.Material, edges = true) =>
     box(group, { size: [x1 - x0, y1 - y0, z1 - z0], at: [x + (x0 + x1) / 2, y + (y0 + y1) / 2, z + (z0 + z1) / 2], material, edges });
 
+/** A box from one corner to the other. */
 export function block(group: Group, { from, to, material }: { from: Vec3; to: Vec3; material: THREE.Material }) {
   blocksAt(group)(...from, ...to, material, material !== MAT.light && to[1] - from[1] > 0.15);
 }
@@ -239,6 +240,7 @@ export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: P
   });
 }
 
+/** A sign with a text on its front. The front is toward +x or +z. */
 export function sign(group: Group, { at: [x, y, z] = ORIGIN, width, height, text, facing = "x" }: Place & { width: number; height: number; text: string; facing?: "x" | "z" }) {
   const across = facing === "x",
     front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMaterial(text, width / height));
@@ -248,6 +250,7 @@ export function sign(group: Group, { at: [x, y, z] = ORIGIN, width, height, text
   box(group, { size: across ? [0.24, height + 0.2, width + 0.2] : [width + 0.2, height + 0.2, 0.24], at: [x, y, z], material: MAT.dark });
 }
 
+/** A railing between two places at the same height, along x or z. */
 export function railing(group: Group, { from: [x0, y, z0], to: [x1, , z1] }: { from: Vec3; to: Vec3 }) {
   const L = Math.hypot(x1 - x0, z1 - z0),
     n = Math.max(1, Math.round(L / 4)),
@@ -508,11 +511,13 @@ export function wireShape({ from, to, radius = 0.08 }: Wire): THREE.TubeGeometry
   if (curve.v0.distanceTo(curve.v2) < 0.01) return;
   return new THREE.TubeGeometry(curve, 12, radius, 5);
 }
+/** A power line that hangs between two places. */
 export function wire(group: Group, options: Wire) {
   const shape = wireShape(options);
   if (shape) group.add(new THREE.Mesh(shape, MAT.path));
 }
 
+/** A flat surface between four corners, with thin lines on its edges. */
 export function quad(group: Group, { corners, material }: { corners: [Vec3, Vec3, Vec3, Vec3]; material: THREE.Material }) {
   const [a, b, c, e] = corners;
   const q = new THREE.BufferGeometry();
@@ -524,6 +529,7 @@ export function quad(group: Group, { corners, material }: { corners: [Vec3, Vec3
   group.add(new THREE.LineSegments(l, LINE.frame));
 }
 
+/** A person, to show how large the rest is. */
 export function person(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   const o = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.3, 10), MAT.orange),
     h = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), MAT.dark);

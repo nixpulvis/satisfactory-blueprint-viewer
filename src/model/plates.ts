@@ -21,6 +21,22 @@ export interface Placing {
   hidden(l: Label): boolean;
 }
 
+/** When a model is drawn again with a change, its plates go on from where the same plates of the old model are. Gives the order of the new plates. */
+export function takeOver(from: Label[], to: Label[], order: Label[]): Label[] {
+  // More than one plate can have the same name. They come in the same order each time.
+  const waiting = new Map<string, Label[]>(),
+    next = new Map<Label, Label>();
+  for (const l of from) waiting.set(l.text, [...(waiting.get(l.text) ?? []), l]);
+  for (const l of to) {
+    const old = waiting.get(l.text)?.shift();
+    if (!old) continue;
+    const { X, Y, was, lead, spot } = old;
+    Object.assign(l, { X, Y, was, lead, spot });
+    next.set(old, l);
+  }
+  return order.flatMap((l) => next.get(l) ?? []);
+}
+
 /**
  * Put the plates on the screen. Machine plates go in straight rows above the machines. Lane plates go beside the end of their lane.
  * moving is true if the plates are not at their places yet, thus the next frame must call this again.
@@ -143,11 +159,15 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
       if (!other || (rank(l) - rank(other) || off(l) - off(other)) < 0) lead[l.text] = l;
     });
     const first = Object.values(lead).sort((a, b) => a.stamp!.n - b.stamp!.n),
-      rest = near.filter((l) => lead[l.text] !== l && wide(l) > l.w * 0.8).sort((a, b) => wide(b) * (b.was ? 1.2 : 1) - wide(a) * (a.was ? 1.2 : 1)),
+      rest = near.filter((l) => lead[l.text] !== l && wide(l) > l.w * (l.was ? 0.7 : 0.8)).sort((a, b) => wide(b) * (b.was ? 1.2 : 1) - wide(a) * (a.was ? 1.2 : 1)),
       most = Math.max(8, (W * H) / 22000);
     near.forEach((l) => (l.lead = lead[l.text] === l));
     let n = 0;
-    const free = (x: number, y: number, l: Label) => y >= 2 && y + l.h <= H - 2 && !used.some((u) => x < u[2] + G && x + l.w > u[0] - G && y < u[3] + G && y + l.h > u[1] - G);
+    // more is extra space around the plate.
+    const free = ([x, y]: [number, number], l: Label, more = 0) => {
+      const g = G + more;
+      return y >= 2 + more && y + l.h <= H - 2 - more && !used.some((u) => x < u[2] + g && x + l.w > u[0] - g && y < u[3] + g && y + l.h > u[1] - g);
+    };
     // The sort keeps the order of the plates with the same rank.
     const byRank = [...first, ...rest].sort((a, b) => rank(a) - rank(b));
     byRank.forEach((l) => {
@@ -157,9 +177,14 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
           Math.max(2, Math.min(W - 2 - l.w, l.x - l.w / 2 + s * (l.w / 2 + 8))),
           k < 0 ? l.y + 8 + (-k - 1) * (l.h + G) : l.y - 8 - l.h - k * (l.h + G),
         ],
-        spot = (l.lead ? [0, 1, -1, 2, -2].flatMap((k) => [0, 1, -1].map((s) => at(k, s))) : [at(0, 0)]).find(([x, y]) => free(x, y, l));
-      if (!spot) return;
-      const [x, y] = spot;
+        spots = l.lead ? [0, 1, -1, 2, -2].flatMap((k) => [0, 1, -1].map((s) => at(k, s))) : [at(0, 0)];
+      // A plate keeps its spot until a better one is clearly free, and a hidden plate comes back only then. If not, plates flicker while a person turns the model.
+      const clearly = l.spot === undefined ? 0 : 12;
+      let spot = spots.findIndex((s, i) => free(s, l, i === l.spot ? 0 : clearly));
+      if (spot < 0 && l.was) spot = spots.findIndex((s) => free(s, l));
+      l.spot = spot;
+      if (spot < 0) return;
+      const [x, y] = spots[spot];
       n++;
       l.tx = x;
       l.ty = y;
@@ -169,8 +194,10 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
     });
   }
   labels.forEach((l) => {
-    if (l.on !== l.was) l.e.style.visibility = l.on ? "visible" : "hidden";
+    const visibility = l.on ? "visible" : "hidden";
+    if (l.e.style.visibility !== visibility) l.e.style.visibility = visibility;
     if (!l.on) l.X = undefined;
+    if (!l.on && l.spot !== undefined) l.spot = -1;
     l.was = l.on;
   });
   // Glide to the new spot, and draw a line from each plate to the thing it names.

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Model, type Label } from "./model.js";
-import { place, type LineLayer } from "./plates.js";
+import { place, takeOver, type LineLayer } from "./plates.js";
 import { paint, startRenderer } from "./renderer.js";
 
 /** The camera that a new scene starts with: its two angles, its distance, and the point on the ground that it looks at. */
@@ -231,6 +231,12 @@ export function createViewer<S extends Scene = Scene>(
     onParts?.(n);
   };
 
+  let order: Label[] = [],
+    old: Label[] = [];
+  const clearOld = () => {
+    old.forEach((l) => l.e.remove());
+    old = [];
+  };
   const show = (s: S) => {
     onShow?.(s);
     const same = s.key === key,
@@ -242,12 +248,16 @@ export function createViewer<S extends Scene = Scene>(
     room = null;
     if (model) {
       S.remove(model.root);
+      // The old plates stay until the next picture, because the page would show no plates for a moment.
+      clearOld();
+      old = model.labels.splice(0);
       model.dispose();
     }
     model = new Model(box);
     S.add(model.root);
     s.build(model);
     model.finish();
+    order = same ? takeOver(old, model.labels, order) : [];
     const { decks } = s;
     goal = decks === "split" ? 16 : 0;
     if (still || !decks) gap = goal;
@@ -274,8 +284,8 @@ export function createViewer<S extends Scene = Scene>(
       down = at.map((p) => ((1 - p.y) / 2) * H);
     return [share(across, W), share(down, H)];
   };
-  let order: Label[] = [];
   const draw = () => {
+    clearOld();
     const w = box.clientWidth,
       h = box.clientHeight;
     if (w && (!whole || w !== W || h !== H)) {
@@ -349,7 +359,8 @@ export function createViewer<S extends Scene = Scene>(
   };
 
   const zoom = (f: number) => {
-      dist = Math.max(35, Math.min(Math.max(480, far * 1.3), dist * f));
+      // A small model can start nearer than 35 m.
+      dist = Math.max(Math.min(35, far / 2), Math.min(Math.max(480, far * 1.3), dist * f));
       dirty = true;
     },
     on: Record<string, () => void> = {

@@ -6,6 +6,7 @@ export type Vec3 = [x: number, y: number, z: number];
 export type Vec2 = [x: number, z: number];
 /** What a function adds its shapes to. */
 export type Group = THREE.Object3D;
+/** The place 0, 0, 0. */
 export const ORIGIN: Vec3 = [0, 0, 0];
 
 interface Shape {

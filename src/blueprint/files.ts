@@ -6,6 +6,7 @@ export interface Added {
   file: File;
 }
 
+/** The files that a person chose in a file input, one by one or as a whole folder. */
 export const fromInput = (list: FileList): Added[] => [...list].map((file) => ({ path: file.webkitRelativePath || file.name, file }));
 
 const isFile = (e: FileSystemEntry): e is FileSystemFileEntry => e.isFile;

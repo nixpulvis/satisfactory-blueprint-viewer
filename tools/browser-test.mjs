@@ -1,4 +1,4 @@
-// Opens the built page in a real browser: the demo page with real blueprint files.
+// Opens the built pages in a real browser: the demo page with real blueprint files, and the API page with all its examples.
 //
 //   npm run build:demo && node tools/browser-test.mjs
 import fs from "node:fs";
@@ -261,6 +261,83 @@ await Promise.all([
     });
     await page.waitForFunction(() => !document.querySelector("#error").hidden);
     await same("a dropped folder gives all its files", "bad, worse");
+  }),
+  visit("API", "api.html", {}, async (page) => {
+    // An example starts when a person scrolls to it.
+    for (const id of await page.locator(".card").evaluateAll((l) => l.map((e) => e.id))) {
+      await page.locator("#" + id).scrollIntoViewIfNeeded();
+      const flat = await page.locator(`#${id} .flat`).count();
+      // The viewer writes data-cam with the first picture.
+      await page.waitForSelector(flat ? `#${id} .result:not(:empty)` : `#${id} canvas[data-cam]`);
+      const result = await page.locator(`#${id} .result`).textContent();
+      check(`API: the example ${id} works`, !result.includes("did not work") && (flat || (await colors(page, `#${id} canvas`)) > 20));
+    }
+    const set = (q, value) => page.locator(q).evaluate((e, value) => ((e.value = value), e.dispatchEvent(new Event("input"))), value),
+      result = (id) => page.locator(`#${id} .result`),
+      until = (id, text) => page.waitForFunction(([id, text]) => document.querySelector(`#${id} .result`).textContent.includes(text), [id, text]);
+    await set("#marks input", 5);
+    await until("marks", "after: 5");
+    await set("#numbers input", 0.25);
+    await until("numbers", "too little");
+    await set("#clashes input", 6);
+    await until("clashes", "[]");
+    check("API: a control changes the example", true);
+    // Count the labels that the page shows after each frame, while a slider moves.
+    await page.locator("#recipes").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    const least = await page.evaluate(async () => {
+      const slider = document.querySelector("#recipes input[type=range]"),
+        counts = [];
+      for (let i = 0; i < 8; i++) {
+        slider.valueAsNumber += 0.1;
+        slider.dispatchEvent(new Event("input"));
+        for (let k = 0; k < 2; k++) {
+          await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+          counts.push([...document.querySelectorAll("#recipes .lb")].filter((e) => e.style.visibility === "visible").length);
+        }
+      }
+      return Math.min(...counts);
+    });
+    check("API: the labels stay while a slider moves", least === 3);
+    await page.locator("#pick").scrollIntoViewIfNeeded();
+    const before = await result("pick").textContent(),
+      q = await page.locator("#pick canvas").boundingBox();
+    for (let x = 0.1; x < 0.9 && before === (await result("pick").textContent()); x += 0.1) await page.mouse.click(q.x + x * q.width, q.y + q.height * 0.62);
+    check("API: a click tells what a building is", before !== (await result("pick").textContent()));
+
+    /** If a link of the contents brings its part to the top, also after the examples on the way have started. */
+    const jumps = async (id) => {
+      await page.locator(`#toc a[href="#${id}"]`).click();
+      await page.waitForTimeout(500);
+      return page.locator("#" + id).evaluate((e) => Math.abs(e.getBoundingClientRect().top) < 40);
+    };
+    for (const id of ["machines", "stack", "files", "reference"]) check(`API: the contents lead to ${id}`, await jumps(id));
+
+    // The list has what a person can import, and no more.
+    for (const module of ["model", "blueprint", "plan"]) {
+      const names = Object.keys(await import(`../dist/${module}/index.js`)),
+        listed = await page
+          .locator(`.name[id^="${module}."]`)
+          .evaluateAll((l) => l.filter((e) => !/^(interface|type)$/.test(e.querySelector(".kind").textContent)).map((e) => e.id.split(".")[1]));
+      check(`API: lists all names of ${module}`, names.sort().join() === listed.sort().join());
+    }
+    await page.fill("#search", "wiringSteps");
+    check("API: the search finds a name", (await page.locator(".name:visible").count()) === 1);
+    await page.fill("#search", "");
+    await page.locator("#stack .code a", { hasText: "pieceOf" }).first().click();
+    const name = page.locator("[id='plan.pieceOf']");
+    check("API: a name in the code leads to its types", (await name.locator(".code").innerText()).includes("function pieceOf(blueprint: Blueprint): Piece"));
+    check("API: the types lead back to the examples", (await name.locator("a", { hasText: "Rows and floors" }).count()) === 1);
+  }),
+  visit("API on a phone", "api.html", { width: 390, height: 844, hasTouch: true, isMobile: true, colorScheme: "dark" }, async (page) => {
+    await page.locator("#stack").scrollIntoViewIfNeeded();
+    await page.waitForSelector("#stack canvas[data-cam]");
+    check("API on a phone: fits the screen", await fits(page));
+    check("API on a phone: the contents are closed", !(await page.locator("#toc").isVisible()));
+    await page.locator("#contents summary").click();
+    await page.locator('#toc a[href="#pipes"]').click();
+    await page.waitForTimeout(500);
+    check("API on a phone: the contents lead to an example", await page.locator("#pipes").evaluate((e) => Math.abs(e.getBoundingClientRect().top) < 40));
   }),
   visit("example on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
     await shows(page, "Reinforced Iron Plates");

@@ -1,0 +1,57 @@
+import {
+  MAT,
+  arrow,
+  box,
+  fan,
+  floodlight,
+  floorHole,
+  liftHead,
+  pillarSupport,
+  pipelineJunction,
+  railing,
+  ring,
+  ruler,
+  sign,
+  streetLight,
+  type Model,
+} from "satisfactory-engine/model";
+
+export default function (model: Model) {
+  const { root } = model;
+  const label = (name: string, x: number, y: number, z = 0) =>
+    model.label(name, [x, y, z]);
+  box(root, { size: [64, 1, 24], at: [24, -0.5, 4], material: MAT.slab, edges: true });
+  streetLight(root, { at: [-4, 0, 0], direction: 1 });
+  label("streetLight", -4, 10, 5);
+  floodlight(root, { at: [6, 9, 0] });
+  label("floodlight", 6, 9.5, 2);
+  fan(root, { at: [14, 2, 0] });
+  label("fan", 14, 4);
+  sign(root, { at: [22, 3, 0], width: 6, height: 3, text: "Iron Rods", facing: "z" });
+  label("sign", 22, 4.6);
+  pillarSupport(root, {
+    at: [31, 0, 0],
+    height: 6,
+    bottomWidth: 4,
+    topWidth: 2,
+    material: MAT.concrete,
+  });
+  label("pillarSupport", 31, 6);
+  ruler(root, { at: [38, 0], heights: [0, 4, 8] });
+  label("ruler", 38, 8);
+  ring(root, { at: [46, 2, 0], axis: "z", material: MAT.orange });
+  label("ring", 46, 3.5);
+
+  arrow(root, { at: [0, 0, 10], direction: 0 });
+  label("arrow", 0, 0, 10);
+  floorHole(root, { at: [9, -0.5, 10], joins: "lift" });
+  floorHole(root, { at: [14, -0.5, 10], joins: "pipe" });
+  floorHole(root, { at: [19, -0.5, 10], joins: "hypertube" });
+  label("floorHole", 14, 0, 10);
+  liftHead(root, { at: [27, 1, 10], way: [0, 1], end: "bottom" });
+  label("liftHead", 27, 2, 10);
+  pipelineJunction(root, { at: [35, 1, 10] });
+  label("pipelineJunction", 35, 2, 10);
+  railing(root, { from: [42, 0, 10], to: [52, 0, 10] });
+  label("railing", 47, 1.2, 10);
+}
