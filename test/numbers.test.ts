@@ -25,19 +25,19 @@ describe("numbersOf", () => {
   it("slows a machine down if its product has no place to go", () => {
     const { piece, notes, power } = numbersOf(screws());
     expect(piece.net).toEqual({ Desc_IronIngot: expect.closeTo(-10), Desc_IronScrew: 40 });
-    expect(piece.limits.get("rod")).toEqual({ work: expect.closeTo(2 / 3), item: "Desc_IronRod", waits: false });
+    expect(piece.limits.get("rod")).toEqual({ efficiency: expect.closeTo(2 / 3), item: "Desc_IronRod", waits: false });
     expect(flow(screws())).toEqual({ in: 10, between: 10, out: 40 });
-    expect([power.needs, power.most]).toEqual([expect.closeTo(4 + (4 * 2) / 3), 8]);
+    expect([power.consumption, power.maxConsumption]).toEqual([expect.closeTo(4 + (4 * 2) / 3), 8]);
     expect(notes).toEqual(["1 machine makes more Iron Rod than the blueprint can use, so it stops at times."]);
   });
   it("slows a machine down if it gets too few parts", () => {
     const b = screws({ clock: 0.5 }, { clock: 1.5 }),
       { piece, notes } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_IronIngot: -7.5, Desc_IronScrew: expect.closeTo(30) });
-    expect(piece.limits.get("screw")).toEqual({ work: expect.closeTo(0.5), item: "Desc_IronRod", waits: true });
+    expect(piece.limits.get("screw")).toEqual({ efficiency: expect.closeTo(0.5), item: "Desc_IronRod", waits: true });
     expect(notes).toEqual(["1 machine gets too little Iron Rod, so it waits at times."]);
     const about = describeBuilding(b.buildings[3], b, numbersOf(b));
-    expect(about.numbers).toContainEqual(["Works", "50% of the time"]);
+    expect(about.numbers).toContainEqual(["Efficiency", "50%"]);
     expect(about.numbers).toContainEqual(["Waits for", "Iron Rod"]);
     expect(about.recipe!.out).toEqual([{ item: "Screw", perMinute: expect.closeTo(30), full: 60, fluid: false }]);
   });
@@ -80,9 +80,9 @@ describe("numbersOf", () => {
   });
   it("counts pumps and lights", () => {
     expect(numbersOf(blueprint(building("a", "PipelinePump"), building("b", "StreetLight"), building("c", "StreetLight", { mod: "Other" }))).power).toEqual({
-      needs: 5,
-      most: 5,
-      makes: 0,
+      consumption: 5,
+      maxConsumption: 5,
+      production: 0,
     });
   });
 });
@@ -92,7 +92,7 @@ describe("generators", () => {
     blueprint(building("g", "GeneratorCoal", { ends: [end("Input0"), end("FGPipeConnectionFactory", undefined, true)], ...more }));
   it("make power without a known fuel", () => {
     const { power, piece, notes } = numbersOf(generator({ clock: 2 }));
-    expect(power).toEqual({ needs: 0, most: 0, makes: 150 });
+    expect(power).toEqual({ consumption: 0, maxConsumption: 0, production: 150 });
     expect(piece.net).toEqual({});
     expect(notes.join()).toContain("no fuel");
   });
@@ -100,8 +100,8 @@ describe("generators", () => {
     const b = withSettings(generator(), new Map([["g", { recipe: burning("GeneratorCoal", "Desc_Coal"), clock: 2 }]])),
       { power, piece, notes } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_Coal: -30, Desc_Water: -90 });
-    expect(power.makes).toBe(150);
-    expect(power.needs).toBe(0);
+    expect(power.production).toBe(150);
+    expect(power.consumption).toBe(0);
     expect(notes).toEqual([]);
     expect(piece.ports.map((p) => [p.out, p.items])).toEqual([[false, ["Desc_Coal"]], [false, ["Desc_Water"]]]); // prettier-ignore
   });
@@ -115,7 +115,7 @@ describe("generators", () => {
 describe("withSettings", () => {
   it("changes the speed, the Somersloops and the recipe, and not the first blueprint", () => {
     const b = screws(),
-      c = withSettings(b, new Map([["screw", { clock: 2, sloops: 1 }], ["rod", { clock: 9, sloops: 5, recipe: "Recipe_IngotIron" }], ["in", { clock: 2 }]])); // prettier-ignore
+      c = withSettings(b, new Map([["screw", { clock: 2, somersloops: 1 }], ["rod", { clock: 9, somersloops: 5, recipe: "Recipe_IngotIron" }], ["in", { clock: 2 }]])); // prettier-ignore
     expect(c.buildings.find((o) => o.id === "screw")).toMatchObject({ clock: 2, boost: 2 });
     // A constructor has no such recipe, and the game has no such speed.
     expect(c.buildings.find((o) => o.id === "rod")).toMatchObject({ clock: 2.5, boost: 2, recipeClass: "Recipe_IronRod" });
@@ -123,7 +123,7 @@ describe("withSettings", () => {
     expect(b.buildings.every((o) => o.clock === undefined)).toBe(true);
   });
   it("needs four times the power for the double output", () => {
-    const [one, two] = [undefined, 1].map((sloops) => pieceOf(withSettings(blueprint(maker("m", "IronPlate")), new Map([["m", { sloops }]]))));
+    const [one, two] = [undefined, 1].map((somersloops) => pieceOf(withSettings(blueprint(maker("m", "IronPlate")), new Map([["m", { somersloops }]]))));
     expect(two.net).toEqual({ Desc_IronIngot: -30, Desc_IronPlate: 40 });
     expect(piecePower(two)).toBe(4 * piecePower(one));
   });

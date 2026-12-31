@@ -88,8 +88,8 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
       lines = [
         // A fluid that comes out beside the product matters too.
         ...main.map(([item, rate]) => `${work.out.length ? "" : "Input: "}${itemName(item)} ${rateText(item, rate)}`),
-        ...(work.needs ? [`${number(+work.needs.toFixed(1))} MW`] : []),
-        ...(work.makes ? [`Makes ${number(+work.makes.toFixed(1))} MW`] : []),
+        ...(work.consumption ? [`${number(+work.consumption.toFixed(1))} MW`] : []),
+        ...(work.production ? [`Production: ${number(+work.production.toFixed(1))} MW`] : []),
       ];
     if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, wrong: piece.limits.has(b.id) });
   }

@@ -4,7 +4,7 @@ import type { Blueprint, Building } from "../blueprint/read.js";
 import { pieceOf } from "./items.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
-import { BELTS, LEAST_CLOCK, MOST_CLOCK, PIPES, RECIPES, boostOf, isGenerator, isMachine, perMinute, sloopsIn } from "./recipes.js";
+import { BELTS, LEAST_CLOCK, MOST_CLOCK, PIPES, RECIPES, boostOf, isGenerator, isMachine, perMinute, somersloopSlots } from "./recipes.js";
 
 /** What goes through a belt, a lift or a pipe. */
 export interface Flow {
@@ -24,7 +24,7 @@ export interface Numbers {
   /** What comes in and goes out at each place of a splitter, a merger, a junction, a container or a sink, by its id. */
   branches: Map<string, Branch[]>;
   /** In MW: what it needs on average, the most that it needs at once, and what its generators make. */
-  power: { needs: number; most: number; makes: number };
+  power: { consumption: number; maxConsumption: number; production: number };
   /** What a person should know: the notes of the piece, and the belts and the pipes that are too slow. */
   notes: string[];
 }
@@ -54,7 +54,7 @@ export function numbersOf(blueprint: Blueprint): Numbers {
     piece,
     flows,
     branches: trace.branches,
-    power: { needs: piecePower(piece), most: mostPower(piece), makes: piece.makes },
+    power: { consumption: piecePower(piece), maxConsumption: mostPower(piece), production: piece.production },
     notes: [
       ...[...slow].map(([key, { count, rate }]) => {
         const text = perMinute(rate, key.endsWith("pipe"));
@@ -80,26 +80,26 @@ export interface Setting {
   /** The clock speed: 1 is 100%. It stays between 1% and 250%, as in the game. */
   clock?: number;
   /** The number of Somersloops. */
-  sloops?: number;
+  somersloops?: number;
 }
 
 export const canSet = (b: Building) => !b.mod && (isMachine(b.type) || isGenerator(b.type));
 /** The number of Somersloops in a machine. */
-export const sloopsOf = (b: Building) => Math.round(((b.boost ?? 1) - 1) * sloopsIn(b.type));
+export const somersloopsOf = (b: Building) => Math.round(((b.boost ?? 1) - 1) * somersloopSlots(b.type));
 
 /** The blueprint with other settings, by the id of the building. The first blueprint does not change. */
 export function withSettings(blueprint: Blueprint, settings: ReadonlyMap<string, Setting>): Blueprint {
   return {
     ...blueprint,
     buildings: blueprint.buildings.map((b) => {
-      const { recipe, clock, sloops } = settings.get(b.id) ?? {},
+      const { recipe, clock, somersloops } = settings.get(b.id) ?? {},
         own = recipe && Object.hasOwn(RECIPES, recipe) && RECIPES[recipe].machine === b.type ? recipe : undefined;
-      if (!canSet(b) || (!own && clock === undefined && sloops === undefined)) return b;
+      if (!canSet(b) || (!own && clock === undefined && somersloops === undefined)) return b;
       return {
         ...b,
         ...(own && { recipeClass: own, recipe: RECIPES[own].name }),
         ...(clock !== undefined && { clock: Math.min(MOST_CLOCK, Math.max(LEAST_CLOCK, clock)) }),
-        ...(sloops !== undefined && { boost: boostOf(b.type, Math.min(sloopsIn(b.type), Math.max(0, Math.round(sloops)))) }),
+        ...(somersloops !== undefined && { boost: boostOf(b.type, Math.min(somersloopSlots(b.type), Math.max(0, Math.round(somersloops)))) }),
       };
     }),
   };

@@ -67,8 +67,8 @@ await Promise.all([
       bare = () => page.locator("#view").evaluate((e) => e.classList.contains("bare"));
     check("example: starts with one blueprint", (await info()).includes("Input Iron Ingot 60/min Output Reinforced Iron Plate 5/min"));
     check("example: draws it, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await bare()));
-    check("example: feeds it", (await step("Feed it")).startsWith("Input Iron Ore 60/min Output Reinforced Iron Plate 5/min Power Needs 49.9 MW"));
-    check("example: adds a miner", (await step("Add a miner")).startsWith("Output Reinforced Iron Plate 5/min Power Needs 54.9 MW"));
+    check("example: feeds it", (await step("Feed it")).startsWith("Input Iron Ore 60/min Output Reinforced Iron Plate 5/min Power Consumption 49.9 MW"));
+    check("example: adds a miner", (await step("Add a miner")).startsWith("Output Reinforced Iron Plate 5/min Power Consumption 54.9 MW"));
     await page.locator("#info .open", { hasText: "Iron Ore" }).click();
     await page.fill("#set-clock", "50");
     await page.press("#set-clock", "Enter");
@@ -152,7 +152,7 @@ await Promise.all([
         const text = (await info.innerText()).replace(/\s+/g, " ");
         check(`numbers: ${what}`, texts.every((t) => text.includes(t))); // prettier-ignore
       };
-    await has("tells what a blueprint needs and makes, and its power", "Input Iron Ore 60/min", "Output Reinforced Iron Plate 5/min", "Power Needs 49.9 MW");
+    await has("tells what a blueprint needs and makes, and its power", "Input Iron Ore 60/min", "Output Reinforced Iron Plate 5/min", "Power Consumption 49.9 MW");
     await info.locator(".open", { hasText: "Iron Ingot" }).click();
     const part = page.locator("#part");
     check("numbers: a click on a recipe opens its machine", (await part.locator("h2").innerText()) === "Smelter");
@@ -162,17 +162,17 @@ await Promise.all([
     check("numbers: the field keeps the focus", await page.locator("#set-clock").evaluate((e) => e === document.activeElement));
     await part.locator("button", { hasText: "Use for all 2" }).click();
     await has("one setting goes to all that are alike", "Input Iron Ore 30/min", "2 × Smelter, 50%", "settings for 2 machines");
-    await page.selectOption("#set-sloops", "1");
+    await page.selectOption("#set-somersloops", "1");
     await part.locator("button", { hasText: "Use for all 2" }).click();
     await has("Somersloops give the double", "Input Iron Ore 30/min", "Output Reinforced Iron Plate 5/min", "50%, 1 Somersloop");
     await info.locator("button", { hasText: "Back to the file" }).click();
-    await has("goes back to the file", "Input Iron Ore 60/min", "Power Needs 49.9 MW");
+    await has("goes back to the file", "Input Iron Ore 60/min", "Power Consumption 49.9 MW");
     check("numbers: the note is gone", !(await info.innerText()).includes("your settings"));
     await page.keyboard.press("Escape");
     await page.locator("#view").scrollIntoViewIfNeeded();
     await pointAt(page, "Conveyor Belt");
     const splitter = await pointAt(page, "Conveyor Splitter");
-    check("numbers: a splitter tells what goes through each side", /In: [\d.]+\/min Iron.*Left: [\d.]+\/min Iron/s.test(await page.locator("#tip").innerText()));
+    check("numbers: a splitter tells what goes through each side", /Input: [\d.]+\/min Iron.*Left: [\d.]+\/min Iron/s.test(await page.locator("#tip").innerText()));
     await page.mouse.click(...splitter);
     await part.locator("li .open").last().click();
     check("numbers: a click on a branch opens what is there", ["Constructor", "Smelter"].includes(await part.locator("h2").innerText()));

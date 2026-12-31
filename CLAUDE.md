@@ -21,6 +21,7 @@ Three apps use it, so a change here can change all of them:
 - Models are simple and blocky. Do not style them more than the game does.
 - Sizes, places and directions come from the game's data or from saved blueprints. Mark what is a guess with `guess: true`.
 - Descriptions of items are the text of the game or the wiki, never our own.
+- Use the words of the game, on the page and in the code: Input, Output, Efficiency, Clock speed, Consumption, Production, Somersloop. If you don't know the word, look it up.
 - Write rates as 30/min or 30 m³/min, and say what the numbers of a size mean.
 - The guide's models must stay the same or get strictly better.
 - Belts part only on level ground, where a splitter fits. Two lifts never share a column. A lift has whole meters and is at least 4 m.

@@ -177,8 +177,8 @@ const FLUID_ROOM = 50000, // An inventory has room for 50 m³ of a fluid, and th
 /** What is in the slots for shards and Somersloops. The game takes the clock speed back if a machine does not have them. */
 function boosters({ clock = 1, boost = 1 }: Building, slots: number[]): [item: string, count: number][] {
   const shards = shardsFor(clock),
-    sloops = Math.round((boost - 1) * (slots[SLOOP_SLOT] ?? 0));
-  return slots.map((_, i) => (i < shards ? [SHARD, 1] : i === SLOOP_SLOT && sloops > 0 ? [SLOOP, sloops] : ["", 0]));
+    somersloops = Math.round((boost - 1) * (slots[SLOOP_SLOT] ?? 0));
+  return slots.map((_, i) => (i < shards ? [SHARD, 1] : i === SLOOP_SLOT && somersloops > 0 ? [SLOOP, somersloops] : ["", 0]));
 }
 
 function inventory(v: Values, b: Building, part: string, slots: number[]) {

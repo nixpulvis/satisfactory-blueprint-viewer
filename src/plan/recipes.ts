@@ -101,9 +101,9 @@ const SLOOPS: Record<string, number> = {
   HadronCollider: 4,
   QuantumEncoder: 4,
 };
-export const sloopsIn = (type: string) => (Object.hasOwn(SLOOPS, type) ? SLOOPS[type] : 0);
+export const somersloopSlots = (type: string) => (Object.hasOwn(SLOOPS, type) ? SLOOPS[type] : 0);
 /** How much more a machine makes with some Somersloops: 2 is the double, with all of its slots full. */
-export const boostOf = (type: string, sloops: number) => 1 + (sloopsIn(type) ? sloops / sloopsIn(type) : 0);
+export const boostOf = (type: string, somersloops: number) => 1 + (somersloopSlots(type) ? somersloops / somersloopSlots(type) : 0);
 
 /** The power of a machine at a clock speed, from its power at 100%. */
 export const powerAt = (mw: number, clock: number, exponent = EXPONENT) => mw * clock ** exponent;

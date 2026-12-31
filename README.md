@@ -138,7 +138,7 @@ import { burning, numbersOf, rateText, withSettings } from "satisfactory-engine/
 const { piece, flows, power, notes } = numbersOf(blueprint);
 piece.net; // { Desc_IronIngot: -30, Desc_IronPlate: 20 } in a minute
 flows.get(belt.id); // { perMinute: 30, items: ["Desc_IronIngot"], most: 60 }
-power; // { needs: 4, most: 4, makes: 0 } in MW
+power; // { consumption: 4, maxConsumption: 4, production: 0 } in MW
 notes; // ["1 machine gets too little Iron Rod, so it waits at times."]
 describeBuilding(belt, blueprint, numbersOf(blueprint)); // then it also tells what the belt carries
 ```
@@ -151,13 +151,13 @@ It uses the recipe, the clock speed and the Somersloops of each machine in the f
 
 ```ts
 const settings = new Map([
-  [smelter.id, { clock: 1.5, sloops: 1 }],
+  [smelter.id, { clock: 1.5, somersloops: 1 }],
   [generator.id, { recipe: burning("GeneratorCoal", "Desc_Coal") }],
 ]);
 numbersOf(withSettings(blueprint, settings));
 ```
 
-`ratesOf` gives what one recipe takes and makes in a minute, and `rateText` writes a rate, such as 30/min. `recipesOf` lists the recipes of a machine, and the fuels of a generator. `sloopsIn` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
+`ratesOf` gives what one recipe takes and makes in a minute, and `rateText` writes a rate, such as 30/min. `recipesOf` lists the recipes of a machine, and the fuels of a generator. `somersloopSlots` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
 
 ### Stack the copies
 

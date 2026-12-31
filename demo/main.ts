@@ -32,8 +32,8 @@ import {
   platesOf,
   rateText,
   recipesOf,
-  sloopsIn,
-  sloopsOf,
+  somersloopSlots,
+  somersloopsOf,
   withSettings,
   type Numbers,
   type Setting,
@@ -109,7 +109,7 @@ function hover(at: PointerAt | undefined) {
         // What it does, in a few short lines. Without that, what it is.
         does = [
           ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item}`).join(", ")}`) : []),
-          ...about.branches.map((o) => `${capital(o.side && sided(about) === o.out ? o.side : o.out ? "out" : "in")}: ${what(o)}`),
+          ...about.branches.map((o) => `${capital(o.side && sided(about) === o.out ? o.side : o.out ? "output" : "input")}: ${what(o)}`),
           ...about.numbers.map(([name, value]) => (name === "Carries" ? value : `${name}: ${value}`)),
         ],
         more = does.length ? does : [about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "")].filter(Boolean);
@@ -158,7 +158,7 @@ function details() {
   for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item, rateOf(r)])));
   for (const out of [false, true]) {
     const list = about.branches.filter((o) => o.out === out);
-    if (list.length) parts.push(el("h4", out ? "Goes out" : "Comes in"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
+    if (list.length) parts.push(el("h4", out ? "Output" : "Input"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
   }
   if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
   if (canSet(b)) parts.push(el("h3", "Settings"), ...controls(chosen, b));
@@ -204,12 +204,12 @@ function controls(file: Building, b: Building): Node[] {
   clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
   clock.onchange = () => (clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: clock.valueAsNumber / 100 }) : details());
   fields.push(field("Clock speed", clock, " %"));
-  const slots = sloopsIn(b.type);
+  const slots = somersloopSlots(b.type);
   if (slots)
     fields.push(
       field(
         "Somersloops",
-        choice("sloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(sloopsOf(b)), (n) => ({ sloops: +n })), // prettier-ignore
+        choice("somersloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(somersloopsOf(b)), (n) => ({ somersloops: +n })), // prettier-ignore
       ),
     );
   // The machines that do the same in the file.
@@ -217,7 +217,7 @@ function controls(file: Building, b: Building): Node[] {
     same = (o: Building) => o.recipeClass === b.recipeClass && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
   if (alike.length > 1 && !alike.every((o) => same(now(o)))) {
     const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${file.recipe}` : ""}`, { class: "close" });
-    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { sloops: sloopsOf(b) }) });
+    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { somersloops: somersloopsOf(b) }) });
     fields.push(el("p", [all]));
   }
   return fields;
@@ -351,8 +351,9 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
   part("Output", net.filter(([, v]) => v > 0)); // prettier-ignore
   part("Goes to the AWESOME Sink", Object.entries(piece.sunk));
   const watts: [string, string][] = [];
-  if (power.needs) watts.push(["Needs", megawatts(power.needs) + (power.most > power.needs * 1.001 ? `, up to ${megawatts(power.most)}` : "")]);
-  if (power.makes) watts.push(["Makes", megawatts(power.makes)]);
+  if (power.consumption) watts.push(["Consumption", megawatts(power.consumption)]);
+  if (power.maxConsumption > power.consumption * 1.001) watts.push(["Maximum Consumption", megawatts(power.maxConsumption)]);
+  if (power.production) watts.push(["Production", megawatts(power.production)]);
   if (watts.length) parts.push(el("h3", "Power"), rows(watts));
   for (const n of notes) parts.push(el("p", n, { class: "note" }));
   if (settings.size) {
@@ -384,13 +385,13 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
             const [m] = list,
               open = el("button", RECIPES[m.recipeClass ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
               clock = m.clock ?? 1,
-              sloops = sloopsOf(m);
+              somersloops = somersloopsOf(m);
             open.onclick = () => choose(original!.buildings.find((o) => o.id === m.id));
             return [
               open,
               `${count(list.length)} × ${kindOf(m.type).name}` +
                 (Math.abs(clock - 1) > 0.001 ? `, ${number(clock * 100)}%` : "") +
-                (sloops ? `, ${sloops} ${sloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
+                (somersloops ? `, ${somersloops} ${somersloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
             ];
           }),
       ),
