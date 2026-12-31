@@ -24,9 +24,15 @@ export default defineConfig({
   // Relative addresses, so that the page works in any folder of any static host.
   base: "./",
   plugins: [blueprints()],
+  resolve: {
+    // The file parser asks Node for web streams. The browser has its own.
+    alias: { "stream/web": path.join(import.meta.dirname, "stream-web.ts") },
+  },
   build: {
     outDir: "../site",
     emptyOutDir: true,
+    // The page needs all of its code at the start to draw the demo, thus it is one file. Three.js alone is about 600 kB.
+    chunkSizeWarningLimit: 1500,
     target: "es2023",
     // The page uses new CSS such as light-dark(). Keep it as it is written.
     cssTarget: "esnext",

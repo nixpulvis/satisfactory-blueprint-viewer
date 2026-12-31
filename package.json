@@ -67,5 +67,8 @@
   },
   "prettier": {
     "printWidth": 180
+  },
+  "allowScripts": {
+    "fsevents": false
   }
 }
