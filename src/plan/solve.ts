@@ -23,6 +23,11 @@ export interface Stop {
   goal?: Goal;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: string[];
+  /**
+   * Items that stop it when they have no place to go, because it makes something else too. If the goals permit, it makes no more of them than its
+   * connections take: a refinery does not grow for its byproduct if another stop can bring the rest of that.
+   */
+  stuck?: string[];
 }
 export interface Link {
   id: string;
@@ -251,6 +256,7 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], last: string[][] =
     fewest = Array<number>(n).fill(0),
     // A person who sets a limit wants that stop in use, thus it comes before others that bring the same to the same place.
     others = Array<number>(n).fill(0),
+    unused = Array<number>(n).fill(0),
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
   good.forEach((l, k) => stops[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
@@ -261,6 +267,11 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], last: string[][] =
     fewest[i] = -1;
     if (!goals.length && s.limit) first[i] = 1 / s.limit;
   });
+  for (const [i, { id, piece, stuck = [] }] of stops.entries())
+    for (const item of stuck) {
+      unused[i] -= Math.max(0, piece.net[item] ?? 0);
+      good.forEach((l, k) => l.from === id && l.item === item && (unused[S + k] += 1));
+    }
   if (goals.length > 1 && !free.every(Boolean)) shared[all] = 1;
   // Then the goals with most, in the same way.
   const after = free.some(Boolean) ? [one(all + 1), one(...goals.flatMap((_, g) => (free[g] ? [S + L + g] : [])))] : [],
@@ -269,7 +280,7 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], last: string[][] =
       good.forEach((l, k) => ids.includes(l.id) && (v[S + k] = -1));
       return v;
     }),
-    x = S ? maximize([shared, first, ...after, ...least, ...(others.some(Boolean) ? [others] : []), fewest, most], rows, limits) : [],
+    x = S ? maximize([shared, first, ...after, ...(unused.some(Boolean) ? [unused] : []), ...least, ...(others.some(Boolean) ? [others] : []), fewest, most], rows, limits) : [],
     out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {}, grown: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
   goals.forEach((s, g) => {

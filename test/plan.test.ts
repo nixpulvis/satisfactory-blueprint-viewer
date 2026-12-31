@@ -316,6 +316,19 @@ describe("solve", () => {
     expect(rip).toBeGreaterThanOrEqual(4 - 1e-6);
   });
 
+  it("does not grow a stop for its byproduct if that leaves its product over", () => {
+    const stop = (id: string, net: Record<string, number>, more: Partial<Stop> = {}): Stop => ({ id, piece: { net } as unknown as Piece, ...more }),
+      stops = (stuck?: string[]) => [
+        stop("refinery", { Desc_AluminumScrap: 60, Desc_Silica: 50 }, { stuck }),
+        stop("quartz", { Desc_Silica: 10 }),
+        stop("end", { Desc_AluminumScrap: -60, Desc_Silica: -100, Desc_AluminumIngot: 60 }, { goal: { item: "Desc_AluminumIngot", rate: 60 } }),
+      ],
+      links = [link("refinery", "end", "Desc_AluminumScrap"), link("refinery", "end", "Desc_Silica"), link("quartz", "end", "Desc_Silica")],
+      runs = (stuck?: string[]) => Object.values(solve(stops(stuck), links).runs).map((v) => +v.toFixed(4));
+    // Without this, fewer copies are better.
+    expect(runs()).toEqual([2, 0, 1]);
+    expect(runs(["Desc_AluminumScrap", "Desc_Silica"])).toEqual([1, 5, 1]);
+  });
   it("takes from the last connections only what the others can't bring", () => {
     const ore = { net: { Desc_OreIron: 60 } } as unknown as Piece,
       ends = (rate: number): Stop[] => [
