@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import * as THREE from "three";
 import { BlueprintError, chainPower, countBuildings, countRecipes, curve, drawBlueprint, kindOf, readBlueprint, type Building } from "../src/blueprint/index.js";
@@ -83,7 +83,11 @@ describe("readBlueprint", () => {
       const points = [...mSplineData.values];
       mSplineData.values = new Proxy(points, { get: (list, key) => (key === "length" ? 0x7fffffff : key === "forEach" ? points.forEach.bind(points) : Reflect.get(list, key)) });
     });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
     const { buildings } = readBlueprint("x", wrong);
+    // The parser keeps the wrong list as raw bytes, and tells it.
+    expect(warn).toHaveBeenCalledOnce();
     expect(buildings).toHaveLength(10);
     expect(buildings.filter((b) => b.path)).toHaveLength(3);
   });
