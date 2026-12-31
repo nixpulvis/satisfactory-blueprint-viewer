@@ -14,14 +14,21 @@ export default function (model: Model, { type }: { type: MachineType }) {
   machine.clock = 1.5;
   machine.draw(model);
 
-  const rates = new Map([...machine.rates.in, ...machine.rates.out]);
+  const { rates } = machine;
+  const shown = new Set<object>();
   model.label(machine.name, machine.tip);
-  for (const { at, way, out, pipe, item } of machine.ports) {
+  for (const { at, way, out, pipe, items } of machine.ports) {
     const end = at.map((v, i) => v + 4 * way[i]) as Vec3;
     const material = pipe ? pipeMaterial(1) : beltMaterial(1);
     bar(model.root, { from: at, to: end, width: 0.5, material });
+    // Each input takes any of its items. Here, each item gets an input of its own.
+    const next = (out ? rates.out : rates.in).find(
+      (rate) => items.includes(rate[0]) && !shown.has(rate),
+    );
+    if (next) shown.add(next);
+    const [item, perMinute] = next ?? [];
     model.label(item?.name ?? "Not used", end, {
-      sub: item?.rateText(rates.get(item)!),
+      sub: item?.rateText(perMinute!),
       lane: true,
       out,
     });
