@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
-import { BlueprintError, canWrite, iconOf, kindOf, lineThrough, usualPaint, type Blueprint, type BuildingData } from "../src/blueprint/index.js";
+import { BlueprintError, canWrite, iconOf, kindOf, usualPaint, type Blueprint, type BuildingData } from "../src/blueprint/index.js";
 import { curve, readBlueprint } from "../src/blueprint/read.js";
 import { roundedSpline, writeBlueprint } from "../src/blueprint/write.js";
-import { Factory } from "../src/factory/index.js";
+import { Belt, Factory } from "../src/factory/index.js";
 import { connectorsOf } from "../src/blueprint/connectors.js";
 import type { Vec3 } from "../src/model/index.js";
 
@@ -289,16 +289,16 @@ describe("roundedSpline", () => {
 });
 
 it("makes a belt from its corners, with the length of its curve", () => {
-  const belt = lineThrough("ConveyorBeltMk1", [[1, 1, 1], [9, 1, 1], [9, 1, 9]], { id: "belt" }); // prettier-ignore
+  const belt = new Belt([[1, 1, 1], [9, 1, 1], [9, 1, 9]]); // prettier-ignore
   expect(belt.position).toEqual([1, 1, 1]);
-  expect(belt.path!.at(-1)).toEqual([8, 0, 8]);
-  const length = belt.path!.reduce((sum, p, i, all) => sum + (i ? Math.hypot(...p.map((v, k) => v - all[i - 1][k])) : 0), 0);
+  expect(belt.path.at(-1)).toEqual([8, 0, 8]);
+  const length = belt.path.reduce((sum, p, i, all) => sum + (i ? Math.hypot(...p.map((v, k) => v - all[i - 1][k])) : 0), 0);
   expect(length).toBeCloseTo(12 + Math.PI, 1);
 });
 
 it("counts the round corners in the cost, also if the path has only the points of the curve", () => {
   const corners: Vec3[] = [[0, 1, 0], [6, 1, 0], [6, 1, 6], [12, 1, 6], [12, 1, 12]]; // prettier-ignore
-  const belt = lineThrough("ConveyorBeltMk1", corners, { id: "belt" }),
+  const belt = new Belt(corners),
     costOf = (b: BuildingData) => Factory.read("Belt", new Factory({ buildings: [b] }).write().sbp.buffer).cost;
   // 24 m of straight lines are 21.4 m with their three corners, but only 20.5 m if a corner counts as a straight line.
   expect(costOf({ ...belt, path: belt.spline!.map((p) => p.at) })).toEqual(costOf(belt));

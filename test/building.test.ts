@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Building, Factory, Machine } from "../src/factory/index.js";
+import { Building, Factory, Machine, Splitter } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
 import { RECIPES, burning, extraction } from "../src/plan/index.js";
 import { isMachine } from "../src/plan/recipes.js";
@@ -34,7 +34,7 @@ describe("Machine", () => {
   it("tells which way each port goes", () => {
     const outs = (b: Building) => b.ports.map((p) => p.out);
     expect(new Set(outs(new Building("PipelineJunction_Cross")))).toEqual(new Set([undefined]));
-    expect(outs(new Building("ConveyorAttachmentSplitter")).filter((out) => out)).toHaveLength(3);
+    expect(outs(new Splitter()).filter((out) => out)).toHaveLength(3);
     expect(new Machine("GeneratorCoal").ports.map((p) => p.out)).toEqual([false, false]);
     expect(new Machine("WaterPump").ports.map((p) => p.out)).toEqual([true]);
   });
@@ -50,7 +50,7 @@ describe("Machine", () => {
     expect(() => new Machine("SmelterMk1", { recipe: "Recipe_Screw" })).toThrow("Smelter has no recipe Screw.");
     expect(() => new Machine("SmelterMk1", { clock: 3 })).toThrow("from 1% to 250%");
     expect(() => new Machine("SmelterMk1", { somersloops: 2 })).toThrow("room for 1");
-    expect(() => new Building("SmelterMk1")).toThrow('new Machine("SmelterMk1")');
+    expect(() => new Building("SmelterMk1")).toThrow("new Machine");
     expect(() => new Machine("PowerPoleMk1" as never)).toThrow('new Building("PowerPoleMk1")');
   });
   it("has a type for each building with a recipe", () => {

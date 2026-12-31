@@ -12,7 +12,6 @@ import {
   pipeMaterial,
   type BeltPort,
   type Lift,
-  type LiftHead,
   type MaterialName,
   type Model,
   type Vec2,
@@ -20,6 +19,7 @@ import {
 } from "../model/index.js";
 import { machine } from "../model/machines.js";
 import * as parts from "../model/parts.js";
+import type { LiftHead } from "../model/parts.js";
 import * as THREE from "three";
 import { LADDER_STEP, LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
@@ -29,6 +29,8 @@ import type { Blueprint, BuildingData } from "./read.js";
 
 /** A lift of the game is open along its x, and the model draws one that is open along z. */
 export const LIFT_TURNS = 1;
+/** The model draws the top of a belt this far above its connectors. */
+export const BELT_TOP = 0.1;
 
 const V = (p: Vec3) => new THREE.Vector3(...p);
 /** Items move on the belts only in a model that has fewer belts than this, because the items of each belt are a part of their own. */
@@ -234,16 +236,16 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
       // The items on a belt are not a part of the group, because that group becomes one part.
       if (b.path && b.path.length > 1) {
         g.updateMatrix();
-        const path = b.path.map((p) => V(p).applyMatrix4(g.matrix).toArray() as Vec3);
+        const path = b.path.map(([x, y, z]) => new THREE.Vector3(x, y + BELT_TOP, z).applyMatrix4(g.matrix).toArray() as Vec3);
         model.belt(layer, path, { mark: s.mark, moving: moving.belts && !moving.idle.has(b.id) });
       }
       return;
     case "pipe":
     case "tube":
       if (b.path && b.path.length > 1) {
+        if (s.is === "tube") return parts.hypertube(g, { points: b.path });
         const path = new THREE.CatmullRomCurve3(b.path.map(V), false, "centripetal");
-        if (s.is === "tube") parts.hypertube(g, { points: b.path, path });
-        else g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(2, b.path.length * 2), 0.65, 12), pipeMaterial(s.mark)));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(2, b.path.length * 2), 0.65, 12), pipeMaterial(s.mark)));
       }
       return;
     case "hole": {
@@ -282,15 +284,17 @@ export interface Drawn<B extends BuildingData = BuildingData> {
   crossings(): { wire: B; building: B }[];
 }
 
-/** Draw one building in a group, without the power lines and what joins it. */
-export function drawBuilding(model: Model, group: THREE.Object3D, b: BuildingData): THREE.Group {
+/** Draw one building in a group, without what joins it. moving says if items move on it. */
+export function drawBuilding(model: Model, group: THREE.Object3D, b: BuildingData, { moving = true }: { moving?: boolean } = {}): THREE.Group {
   const all = new THREE.Group(),
     g = new THREE.Group();
   g.position.set(...b.position);
   g.quaternion.set(...b.rotation);
   g.scale.set(...b.scale);
   group.add(all.add(g));
-  shape(model, all, g, b, kindOf(b.type), { belts: true, idle: new Set() }, nearOf([b]));
+  shape(model, all, g, b, kindOf(b.type), { belts: moving, idle: new Set() }, nearOf([b]));
+  // The ends of a power line are places in the factory, as in the file.
+  if (b.line) parts.wire(all, { from: b.line[0], to: b.line[1] });
   if (b.mod)
     all.traverse((o) => {
       if (o instanceof THREE.Mesh) o.material = modMaterial(b.mod!);

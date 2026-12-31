@@ -1,16 +1,23 @@
-// A building of the game, with all that is known about it. A Machine is a building with a recipe and a clock speed.
+// All that a player builds in the game: each building with what is known about it. What needs more than a place has a class of its own, such as a Machine,
+// a Belt or a Smart Splitter, and all others are a Building.
 import * as THREE from "three";
 import { kindOf, type BuildingType, type Layer } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
 import { drawBuilding } from "../blueprint/draw.js";
-import { placed, type BuildingData, type Quat } from "../blueprint/read.js";
+import { jointsOf } from "../blueprint/power.js";
+import { curve, placed, type BuildingData, type OutputRule, type Quat } from "../blueprint/read.js";
+import { markOf } from "../blueprint/marks.js";
 import { textOf } from "../blueprint/texts.js";
+import { isItem, roundedSpline } from "../blueprint/write.js";
 import { machineTip } from "../model/machines.js";
 import { Model, type Vec3 } from "../model/index.js";
+import { wireCurve } from "../model/parts.js";
 import { isOutAt, recipeOf } from "../plan/joined.js";
 import {
+  BELTS,
   LEAST_CLOCK,
   MOST_CLOCK,
+  PIPES,
   RECIPES,
   boostOf,
   generatorPower,
@@ -64,8 +71,12 @@ let made = 0;
 /** The values that are set. Thus a building does not have a list of names without a value. */
 const given = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
+/** The name of the class for a type of building, if it is not only a Building. */
+const classOf = (b: Pick<BuildingData, "type" | "mod">): keyof typeof CLASSES | undefined =>
+  hasSettings(b) ? "Machine" : b.mod ? undefined : TYPES.find(([types]) => types.test(b.type))?.[1];
+
 /**
- * One building of the game, such as a power pole, a splitter or a wall. type is its class in the game, without Build_ and _C.
+ * One building of the game, such as a power pole, a container or a wall. type is its class in the game, without Build_ and _C.
  * Its values are those of the file (BuildingData), and the rest comes from what the game says about its type.
  */
 export class Building implements BuildingData {
@@ -96,14 +107,16 @@ export class Building implements BuildingData {
   declare ends?: BuildingData["ends"];
 
   constructor(type: BuildingType | (string & {}), { id = `${type} ${++made}`, at = [0, 0, 0], turns = 0, rotation = quarter(turns), ...more }: BuildingOptions = {}) {
-    if (new.target === Building && hasSettings({ type })) throw new Error(`${kindOf(type).name} has a recipe or a clock speed. Make it with new Machine("${type}").`);
+    const own = classOf({ type });
+    if (new.target === Building && own) throw new Error(`${kindOf(type).name} has a class of its own. Make it with new ${own}.`);
     Object.assign(this, { id, type, position: at, rotation, scale: [1, 1, 1] }, given(more));
   }
 
-  /** The building with the values of a file. It is a Machine if it can have a recipe. */
+  /** The building with the values of a file, in the class for its type: a Machine, a Belt, a Splitter and so on. */
   static from(data: BuildingData): Building {
     if (data instanceof Building) return data;
-    return Object.assign(Object.create(hasSettings(data) ? Machine.prototype : Building.prototype), data);
+    const own = classOf(data);
+    return Object.assign(Object.create((own ? CLASSES[own] : Building).prototype), data);
   }
 
   /** The name in the game. */
@@ -134,9 +147,11 @@ export class Building implements BuildingData {
   }
   /** The space that its model takes, as the building sees it. */
   private get box(): THREE.Box3 {
-    const { type, path, top, length } = this,
+    const { type, path, top, length, line } = this,
       model = new Model(undefined as never);
-    return new THREE.Box3().setFromObject(drawBuilding(model, model.root, { id: "", type, path, top, length, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }));
+    return new THREE.Box3().setFromObject(
+      drawBuilding(model, model.root, { id: "", type, path, top, length, line, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
+    );
   }
   /** The places where belts and pipes join it, measured in blueprints that the game saved. */
   get ports(): BuildingPort[] {
@@ -159,9 +174,9 @@ export class Building implements BuildingData {
     return { needs: [], makes: [] };
   }
 
-  /** Draw it in a model, or in one group of the model. It gives the new group. */
-  draw(model: Model, { group = model.root }: { group?: THREE.Object3D } = {}): THREE.Group {
-    return drawBuilding(model, group, this);
+  /** Draw it in a model, or in one group of the model. moving says if items move on a belt or a lift. It gives the new group. */
+  draw(model: Model, { group = model.root, moving }: { group?: THREE.Object3D; moving?: boolean } = {}): THREE.Group {
+    return drawBuilding(model, group, this, { moving });
   }
 }
 
@@ -216,3 +231,219 @@ export class Machine extends Building {
     return { needs: this.set?.in.map(([item]) => item) ?? [], makes: this.set?.out.map(([item]) => item) ?? [] };
   }
 }
+
+/** What is special about something that a player builds along a line. */
+export interface LineOptions extends Pick<BuildingOptions, "id" | "paint" | "ends"> {
+  /** The radius of the round corners in meters. In the game, the smallest one is 2 m. */
+  radius?: number;
+}
+export interface MarkedLineOptions extends LineOptions {
+  /** The Mk. of it. */
+  mark?: number;
+}
+
+/** The two ends of a belt, a lift or a pipe. Nothing joins them yet. */
+const openEnds = (name: string, pipe: boolean) => [0, 1].map((i) => ({ name: name + i, pipe }));
+const CONVEYOR = "ConveyorAny",
+  PIPELINE = "PipelineConnection";
+function checkMark(name: string, mark: number, speeds: number[]) {
+  if (!speeds[mark - 1]) throw new RangeError(`There is no ${name} Mk.${mark}. The marks are 1 to ${speeds.length}.`);
+}
+
+/** What a player builds along a line. It goes through the points, with a round corner at each point between its ends, and has the curve that the game would give it. */
+abstract class Line extends Building {
+  declare path: Vec3[];
+
+  constructor(type: BuildingType | (string & {}), points: Vec3[], { radius, ...options }: LineOptions = {}) {
+    if (points.length < 2) throw new Error(`${kindOf(type).name} needs two points or more.`);
+    const spline = roundedSpline(
+      points.map((p) => p.map((v, i) => v - points[0][i]) as Vec3),
+      radius,
+    );
+    super(type, { ...options, at: points[0], spline, path: curve(spline) });
+  }
+}
+
+/** A Conveyor Belt through a list of points, from where the items come in to where they go out. The points are where it joins, 1 m above its floor. */
+export class Belt extends Line {
+  constructor(points: Vec3[], { mark = 1, ends = openEnds(CONVEYOR, false), ...options }: MarkedLineOptions = {}) {
+    checkMark("Conveyor Belt", mark, BELTS);
+    if (points.some((p, i) => i && p[1] !== points[i - 1][1] && p[0] === points[i - 1][0] && p[2] === points[i - 1][2]))
+      throw new Error("A Conveyor Belt can't go straight up or down. Make that part with new Lift.");
+    super(`ConveyorBeltMk${mark}`, points, { ...options, ends });
+  }
+  get mark(): number {
+    return markOf(this);
+  }
+  /** The most items that it carries in a minute. */
+  get speed(): number {
+    return BELTS[this.mark - 1];
+  }
+}
+
+export interface LiftOptions extends Pick<BuildingOptions, "id" | "at" | "turns" | "rotation" | "paint" | "holes" | "ends"> {
+  /** How far it brings the items up. Less than 0 is down. In the game, it is at least 4 m. */
+  height: number;
+  /** The quarter turns of its end, as its start sees it. Without them, both open to the same side. */
+  endTurns?: number;
+  /** The Mk. of it. */
+  mark?: number;
+}
+/** A Conveyor Lift. at is the place where the items come in. Without a turn, it opens to +x. */
+export class Lift extends Building {
+  declare top: Vec3;
+
+  constructor({ height, endTurns = 0, mark = 1, ends = openEnds(CONVEYOR, false), ...options }: LiftOptions) {
+    checkMark("Conveyor Lift", mark, BELTS);
+    super(`ConveyorLiftMk${mark}`, { ...options, ends, top: [0, height, 0], ...(endTurns && { topTurn: quarter(endTurns) }) });
+  }
+  get mark(): number {
+    return markOf(this);
+  }
+  /** The most items that it carries in a minute. */
+  get speed(): number {
+    return BELTS[this.mark - 1];
+  }
+}
+
+/** A Pipeline through a list of points. To part it, or to turn it at a right angle, put a `PipelineJunction_Cross` between two of them. */
+export class Pipe extends Line {
+  constructor(points: Vec3[], { mark = 1, ends = openEnds(PIPELINE, true), ...options }: MarkedLineOptions = {}) {
+    checkMark("Pipeline", mark, PIPES);
+    super(mark > 1 ? `PipelineMK${mark}` : "Pipeline", points, { ...options, ends });
+  }
+  get mark(): number {
+    return markOf(this);
+  }
+  /** The most m³ that go through it in a minute. */
+  get speed(): number {
+    return PIPES[this.mark - 1];
+  }
+}
+
+/** A Hypertube through a list of points. Its entrances and branches are buildings of their own, such as `PipeHyperStart`. */
+export class Hypertube extends Line {
+  constructor(points: Vec3[], options: LineOptions = {}) {
+    super("PipeHyper", points, options);
+  }
+}
+/** A Railway through a list of points. */
+export class Railway extends Line {
+  constructor(points: Vec3[], options: LineOptions = {}) {
+    super("RailroadTrack", points, options);
+  }
+}
+
+/** The places where a power line can join a building. */
+const plugsOf = (b: Building): Vec3[] => {
+  const joints = jointsOf(b.type).map((p) => placed(b, p));
+  return joints.length ? joints : [b.tip];
+};
+/**
+ * A Power Line between two buildings, or between two buildings of a Factory by their ids. Of buildings, it takes the two connectors that are nearest to each
+ * other. It can also hang between two places, but such a line is only for a model: in a factory, it has to join buildings.
+ */
+export class PowerLine extends Building {
+  constructor(from: Building | string | Vec3, to: Building | string | Vec3, { line, ...options }: Pick<BuildingOptions, "id" | "line"> = {}) {
+    const idOf = (end: Building | string | Vec3) => (end instanceof Building ? end.id : typeof end === "string" ? end : undefined),
+      placesOf = (end: Building | string | Vec3) => (end instanceof Building ? plugsOf(end) : typeof end === "string" ? [] : [end]),
+      ids = [idOf(from), idOf(to)],
+      far = ([a, b]: [Vec3, Vec3]) => Math.hypot(...a.map((v, i) => v - b[i])),
+      [nearest] = placesOf(from)
+        .flatMap((a) => placesOf(to).map((b): [Vec3, Vec3] => [a, b]))
+        .sort((p, q) => far(p) - far(q));
+    super("PowerLine", { ...options, line: line ?? nearest, ...(ids.every((id) => id !== undefined) && { wire: ids as [string, string] }) });
+  }
+  /** The curve that it hangs in, if its two places are known. */
+  get curve(): THREE.QuadraticBezierCurve3 | undefined {
+    return this.line && wireCurve({ from: this.line[0], to: this.line[1] });
+  }
+}
+
+/** The three sides of a splitter where items go out, or of a merger where they come in, as a person sees them who looks the way that the items go. */
+export interface Sides<T> {
+  center?: T;
+  left?: T;
+  right?: T;
+}
+/** The setting of an output: one of the game, or an item, such as `Desc_IronPlate`. `undefined` is Any Undefined: all that no other output has a rule for. */
+export type SplitterFilter = "any" | "none" | "undefined" | "overflow" | (`Desc_${string}` & {}) | (`BP_${string}` & {});
+export type MergerPriority = "low" | "medium" | "high";
+const PRIORITIES: MergerPriority[] = ["low", "medium", "high"];
+/** The connections of the sides in the game, from Output1 to Output3 and from Input1 to Input3. */
+const SIDES = ["center", "right", "left"] as const;
+
+const rulesOf = (sides: Sides<SplitterFilter[]>): OutputRule[] =>
+  SIDES.flatMap((side, i) =>
+    (sides[side] ?? []).map((filter) => {
+      const output = `Output${i + 1}` as OutputRule["output"];
+      if (filter === "any" || filter === "none" || filter === "undefined" || filter === "overflow") return { output, rule: filter };
+      if (!isItem(filter)) throw new Error(`A splitter has no setting ${filter}. It takes any, none, undefined, overflow, or an item such as Desc_IronPlate.`);
+      return { output, rule: "item", item: filter };
+    }),
+  );
+
+/** What a splitter or a merger takes. Its place is its middle, where the belts join. Without a turn, the items go along +x. */
+export type SplitterOptions = Pick<BuildingOptions, "id" | "at" | "turns" | "rotation" | "paint" | "ends">;
+
+/** A Conveyor Splitter: one input and three outputs. */
+export class Splitter extends Building {
+  constructor(options: SplitterOptions = {}) {
+    super("ConveyorAttachmentSplitter", options);
+  }
+}
+/** A Smart Splitter, with one setting for each output. A new one lets all through its center, and nothing to its sides. */
+export class SmartSplitter extends Building {
+  constructor({ center = "any", left, right, ...options }: SplitterOptions & Sides<SplitterFilter> = {}) {
+    const list = (filter?: SplitterFilter) => filter && [filter];
+    super("ConveyorAttachmentSplitterSmart", { ...options, rules: rulesOf({ center: list(center), left: list(left), right: list(right) }) });
+  }
+}
+/** A Programmable Splitter, where each output can have more than one setting. A new one lets all through its center, and nothing to its sides. */
+export class ProgrammableSplitter extends Building {
+  constructor({ center = ["any"], left, right, ...options }: SplitterOptions & Sides<SplitterFilter[]> = {}) {
+    super("ConveyorAttachmentSplitterProgrammable", { ...options, rules: rulesOf({ center, left, right }) });
+  }
+}
+/** A Conveyor Merger: three inputs and one output. */
+export class Merger extends Building {
+  constructor(options: SplitterOptions = {}) {
+    super("ConveyorAttachmentMerger", options);
+  }
+}
+/** A Priority Merger, with a priority for each input. In a new one, all are low. */
+export class PriorityMerger extends Building {
+  constructor({ center = "low", left = "low", right = "low", ...options }: SplitterOptions & Sides<MergerPriority> = {}) {
+    super("ConveyorAttachmentMergerPriority", { ...options, priorities: [center, right, left].map((priority) => PRIORITIES.indexOf(priority)) });
+  }
+}
+
+/** The classes for one kind of building, by the names that a person writes. */
+const CLASSES = {
+  Machine,
+  Belt,
+  Lift,
+  Pipe,
+  Hypertube,
+  Railway,
+  PowerLine,
+  Splitter,
+  SmartSplitter,
+  ProgrammableSplitter,
+  Merger,
+  PriorityMerger,
+} satisfies Record<string, { prototype: Building }>;
+/** The types of these classes. A Machine is not here, because its settings tell it. */
+const TYPES: [types: RegExp, name: keyof typeof CLASSES][] = [
+  [/^ConveyorBeltMk\d$/, "Belt"],
+  [/^ConveyorLiftMk\d$/, "Lift"],
+  [/^Pipeline(MK\d)?(_NoIndicator)?$/, "Pipe"],
+  [/^PipeHyper$/, "Hypertube"],
+  [/^RailroadTrack$/, "Railway"],
+  [/^PowerLine$/, "PowerLine"],
+  [/^ConveyorAttachmentSplitter$/, "Splitter"],
+  [/^ConveyorAttachmentSplitterSmart$/, "SmartSplitter"],
+  [/^ConveyorAttachmentSplitterProgrammable$/, "ProgrammableSplitter"],
+  [/^ConveyorAttachmentMerger$/, "Merger"],
+  [/^ConveyorAttachmentMergerPriority$/, "PriorityMerger"],
+];

@@ -1,4 +1,5 @@
-import { MARK, beltLine, box, type Model, type Vec3 } from "satisfactory-engine/model";
+import { Belt, Pipe } from "satisfactory-engine/factory";
+import { MARK, box, type Model, type Vec3 } from "satisfactory-engine/model";
 import { clashes } from "satisfactory-engine/plan";
 
 export default function (model: Model, { height }: { height: number }) {
@@ -9,8 +10,8 @@ export default function (model: Model, { height }: { height: number }) {
   ];
   // prettier-ignore
   const pipe: Vec3[] = [[-12, 2, 6], [12, 2, 6]];
-  for (const belt of belts) beltLine(model, model.root, belt, { moving: true });
-  model.pipe(model.root, pipe);
+  for (const belt of belts) new Belt(belt).draw(model);
+  new Pipe(pipe).draw(model);
   const found = clashes({ belts, pipes: [pipe] });
   for (const { what, at } of found) {
     box(model.root, { size: [3, 3, 3], at, material: MARK.chosen });

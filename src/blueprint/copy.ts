@@ -1,13 +1,13 @@
 // Draws a blueprint as one of many copies in a model: at a place, with two floors that the viewer can move apart, and with belts that show
 // what they carry there. drawBlueprint is for a page that shows a single file, with its layers.
-import { LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
+import { BELT_TOP, LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
 import { kindOf } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socketAt, wiring } from "./power.js";
 import { placed, type Blueprint, type BuildingData } from "./read.js";
-import { liftHead, wire } from "../model/parts.js";
+import { liftHead, wire, type LiftHead } from "../model/parts.js";
 import * as THREE from "three";
-import { MATERIALS, box, merge, turned, type BeltStyle, type Group, type LiftHead, type Model, type Vec3 } from "../model/index.js";
+import { MATERIALS, box, merge, turned, type BeltStyle, type Group, type Model, type Vec3 } from "../model/index.js";
 
 export interface CopyOptions {
   /** The group that it goes in. Without one, it goes in the model itself. */
@@ -32,10 +32,8 @@ export interface DrawnCopy {
   upper: Group;
 }
 
-/** The model draws the top of a belt this far above its connectors. */
-const BELT_TOP = 0.1,
-  /** A floor that is this much higher than the lowest one is a floor of its own. */
-  APART = 6;
+/** A floor that is this much higher than the lowest one is a floor of its own. */
+const APART = 6;
 
 const floorOf = (b: BuildingData) => {
   const { shape: s } = kindOf(b.type);

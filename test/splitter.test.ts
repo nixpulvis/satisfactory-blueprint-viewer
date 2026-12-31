@@ -6,8 +6,8 @@ import { kindOf, type Blueprint, type BuildingData } from "../src/blueprint/inde
 import { readBlueprint } from "../src/blueprint/read.js";
 import { writeBlueprint } from "../src/blueprint/write.js";
 import { portsOf } from "../src/blueprint/draw.js";
-import * as THREE from "three";
-import { beltJoint, merger, portsAt, priorityMerger, programmableSplitter, smartSplitter, splitter, type Group, type Vec3 } from "../src/model/index.js";
+import { Building, Merger, PriorityMerger, ProgrammableSplitter, SmartSplitter, Splitter } from "../src/factory/index.js";
+import { portsAt, type Vec3 } from "../src/model/index.js";
 
 const ports = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => {
   const { shape } = kindOf(b.type);
@@ -45,37 +45,30 @@ describe("the ports of splitters and mergers", () => {
     expect(priorities({ priorities: [0, 2, 1] })).toEqual([0, 2, 1, undefined]);
   });
 
-  it("are the same in the functions for each building of the game", () => {
-    /** The corners of all that a function draws. */
-    const drawn = (draw: (group: Group) => void) => {
-        const group = new THREE.Group();
-        draw(group);
-        group.updateMatrixWorld(true);
-        const corners: string[] = [];
-        group.traverse((o) => {
-          const at = (o as THREE.Mesh).geometry?.getAttribute("position");
-          for (let i = 0; i < (at?.count ?? 0); i++) corners.push(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).toArray().map((v) => (Math.round(v * 1e3) / 1e3 || 0)).join()); // prettier-ignore
-        });
-        return corners.sort();
-      },
-      inFile = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => drawn((g) => beltJoint(g, { ports: ports(b) }));
-    expect(drawn(splitter)).toEqual(inFile({ type: "ConveyorAttachmentSplitter" }));
-    expect(drawn(merger)).toEqual(inFile({ type: "ConveyorAttachmentMerger" }));
-    expect(drawn(smartSplitter)).toEqual(inFile({ type: "ConveyorAttachmentSplitterSmart" }));
-    expect(drawn(priorityMerger)).toEqual(inFile({ type: "ConveyorAttachmentMergerPriority" }));
+  it("have the settings of each class, on the side that a person sees", () => {
+    expect(ports(new Splitter())).toEqual(ports({ type: "ConveyorAttachmentSplitter" }));
+    expect(ports(new Merger())).toEqual(ports({ type: "ConveyorAttachmentMerger" }));
+    // Without a setting, they are as the new ones of the game.
+    expect(ports(new SmartSplitter())).toEqual(ports({ type: "ConveyorAttachmentSplitterSmart" }));
+    expect(ports(new ProgrammableSplitter())).toEqual(ports({ type: "ConveyorAttachmentSplitterProgrammable" }));
+    expect(ports(new PriorityMerger())).toEqual(ports({ type: "ConveyorAttachmentMergerPriority" }));
     // Output2 and Input2 are on the right, and Output3 and Input3 on the left.
-    expect(drawn((g) => programmableSplitter(g, { center: ["item"], right: ["undefined"], left: ["item", "overflow"] }))).toEqual(
-      inFile({
-        type: "ConveyorAttachmentSplitterProgrammable",
-        rules: [
-          { output: "Output1", rule: "item" },
-          { output: "Output2", rule: "undefined" },
-          { output: "Output3", rule: "item" },
-          { output: "Output3", rule: "overflow" },
-        ],
-      }),
-    );
-    expect(drawn((g) => priorityMerger(g, { center: "high", right: "medium" }))).toEqual(inFile({ type: "ConveyorAttachmentMergerPriority", priorities: [2, 1, 0] }));
+    expect(new SmartSplitter({ left: "Desc_IronPlate", right: "overflow" }).rules).toEqual([
+      { output: "Output1", rule: "any" },
+      { output: "Output2", rule: "overflow" },
+      { output: "Output3", rule: "item", item: "Desc_IronPlate" },
+    ]);
+    expect(new ProgrammableSplitter({ center: ["Desc_Wire", "Desc_Cable"], left: ["overflow"] }).rules).toEqual([
+      { output: "Output1", rule: "item", item: "Desc_Wire" },
+      { output: "Output1", rule: "item", item: "Desc_Cable" },
+      { output: "Output3", rule: "overflow" },
+    ]);
+    expect(new PriorityMerger({ center: "high", right: "medium" }).priorities).toEqual([2, 1, 0]);
+  });
+
+  it("can't have a setting that the game does not have", () => {
+    expect(() => new SmartSplitter({ left: "Desc_Nothing" })).toThrow("no setting Desc_Nothing");
+    expect(() => new Building("ConveyorAttachmentSplitterSmart")).toThrow("new SmartSplitter");
   });
 
   it("come from the lines that meet there", () => {

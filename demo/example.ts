@@ -1,7 +1,7 @@
 // The factory that the page starts with: a blueprint, a second one that feeds it, and a miner that has no blueprint. The files of the two are in
 // public/blueprints, and tools/demo.mjs makes them. The items go along z, all places are in meters, and y is up.
-import { lineThrough, type BuildingData } from "../src/blueprint/index.js";
-import { Building, Factory, Machine } from "../src/factory/index.js";
+import type { BuildingData } from "../src/blueprint/index.js";
+import { Belt, Factory, Machine, PowerLine } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
 import { extraction } from "../src/plan/index.js";
 
@@ -20,8 +20,8 @@ const MINER_OUT: Vec3 = [0, 1, 8];
 
 const plus = (a: Vec3, b: Vec3) => a.map((v, i) => v + b[i]) as Vec3;
 /** A belt from one place to another. Where it meets the open belt of a part, the two join. from is the building where it starts, if that is not in a part. */
-const belt = (id: string, start: Vec3, end: Vec3, from?: [id: string, name: string]): BuildingData =>
-  lineThrough("ConveyorBeltMk1", [start, end], {
+const belt = (id: string, start: Vec3, end: Vec3, from?: [id: string, name: string]) =>
+  new Belt([start, end], {
     id,
     ends: [
       { name: "ConveyorAny0", pipe: false, ...(from && { to: from }) },
@@ -36,7 +36,7 @@ function openingOf({ name, analysis }: Factory, out: boolean): Vec3 {
 }
 /** The first power pole, by its id in the whole factory. In both files, that is the one at the belt that comes in. */
 const poleOf = ({ name, buildings }: Factory) => `${name}/${buildings.find((b) => b.type.startsWith("PowerPole"))!.id}`;
-const wire = (id: string, from: string, to: string) => new Building("PowerLine", { id, wire: [from, to] });
+const wire = (id: string, from: string, to: string) => new PowerLine(from, to, { id });
 
 /** The factory at a step of STEPS. A building has the same id at each step. */
 export function example(step: number, end: Factory, feed: Factory): Factory {

@@ -14,13 +14,14 @@ Three apps use it, so a change here can change all of them:
 - `src/model`: machines, belts, pipes, other parts, and the viewer (camera, mouse, touch). It knows nothing about files.
 - `src/blueprint`: reads `.sbp`, `.sbpcfg` and `.sav` files, and `write.ts` writes the first two. `catalog.ts` has the shape of each building, and `power.ts` has the places where wires join it.
 - `src/plan`: recipes, power, and how many copies a factory needs. `numbers.ts` has all numbers of one blueprint, and `balance.ts` finds the machines that wait or stop. `stack.ts` has the rows and floors with the lines that join them, `wiring.ts` says how to build those lines, and `clashes.ts` finds belts, lifts and pipes that stand in each other.
-- `src/factory`: the classes that put the rest together. `Machine` and `Building` are one building with all that is known about it (`BuildingData` is its plain data, as in the file). `Factory` has buildings and other factories, at any size. `Network` is what is connected to what, inside of a factory and between factories. `Analysis` has the results, and works each out one time. New features belong here first. The functions behind these classes are not exported.
+- `src/factory`: the classes that put the rest together. `Building` is one building with all that is known about it (`BuildingData` is its plain data, as in the file). What needs more than a place has a class of its own: `Machine`, `Belt`, `Lift`, `Pipe`, `PowerLine`, `Splitter` and others. `Factory` has buildings and other factories, at any size. `Network` is what is connected to what, inside of a factory and between factories. `Analysis` has the results, and works each out one time. New features belong here first. The functions behind these classes are not exported.
 - `tools`: scripts that make the data. Do not edit `descriptions.json`, `icons.json` and `saved.json` in `src/blueprint/data`, or `src/plan/data/recipes.json`, by hand.
 
 ## The rules that matter most
 
 - Code that more than one app needs belongs here, and not in the apps. The code is idiomatic TypeScript with clear names and named options.
 - Each concept has one name, and each thing has one way to do it. The word is Factory: a blueprint is only the file that the game saves. If a new function replaces an old one, remove the old one from the exports.
+- Anything that a player builds in the game is made with `new`. A class takes only what the game has, and throws an error for the rest.
 - Models are simple and blocky. Do not style them more than the game does.
 - Sizes, places and directions come from the game's data or from saved blueprints. Mark what is a guess with `guess: true`.
 - Descriptions of items are the text of the game or the wiki, never our own.

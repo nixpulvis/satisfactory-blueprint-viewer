@@ -76,6 +76,8 @@ const point = ([x, y, z]: Vec3) => ({ x: x * M, y: z * M, z: y * M }),
   owner = (path: string) => path.slice(0, path.lastIndexOf(".")),
   last = (path: string) => path.slice(path.lastIndexOf(".") + 1);
 
+/** If the game has an item with this class, such as Desc_IronPlate. */
+export const isItem = (item: string) => item in items;
 const itemPath = (item: string) => {
   if (!items[item]) throw new BlueprintError(`This page does not know where the game has the item ${nameOf(item)}.`);
   return full(items[item]);
@@ -240,26 +242,6 @@ export function roundedSpline(corners: Vec3[], radius = 2): SplinePoint[] {
   });
   straightTo(corners.at(-1)!);
   return spline;
-}
-
-/** What is special about a belt that is made from its corners. */
-export interface LineOptions {
-  id: string;
-  /** The radius of the round corners in meters. In the game, the smallest one is 2 m. */
-  radius?: number;
-  /** What it joins at its two ends. In a Factory, a belt also joins the parts whose open belts it meets. */
-  ends?: End[];
-}
-/**
- * A belt or a hypertube for a Factory, through a list of points, with a round corner at each point between its ends. It has the curve that the game works out
- * when a player builds it, and that a blueprint file saves. type is such as ConveyorBeltMk1.
- */
-export function lineThrough(type: string, corners: Vec3[], { id, radius, ends }: LineOptions): BuildingData {
-  const spline = roundedSpline(
-    corners.map((p) => minus(p, corners[0])),
-    radius,
-  );
-  return { id, type, position: corners[0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], spline, path: curve(spline), ...(ends && { ends }) };
 }
 
 /** The properties that say how a building is: its curve, its recipe, its paint. */

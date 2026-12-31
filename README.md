@@ -43,7 +43,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
 A `Machine` is one building with a recipe and a clock speed: a machine, a miner, a pump or a generator. It is made from its class in the game, without `Build_` and `_C`. The editor knows the names.
 
 ```ts
-import { Building, Factory, Machine } from "satisfactory-engine/factory";
+import { Building, Factory, Machine, PowerLine } from "satisfactory-engine/factory";
 
 const refinery = new Machine("OilRefinery", { at: [0, 1, 0], recipe: "Recipe_Plastic", clock: 1.5 });
 refinery.name; // "Refinery", and description has the text of the game
@@ -54,10 +54,38 @@ refinery.ports; // where each belt and pipe joins, its direction, and what goes 
 refinery.draw(model);
 
 const pole = new Building("PowerPoleMk1", { at: [8, 1, 0] });
-new Factory({ buildings: [refinery, pole, new Building("PowerLine", { wire: [refinery.id, pole.id] })] });
+new Factory({ buildings: [refinery, pole, new PowerLine(refinery, pole)] });
 ```
 
 A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, so `b instanceof Machine` finds the machines. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
+
+### Belts, pipes, splitters and lines
+
+Anything that you build in the game, you make with `new`. What needs more than a place has a class of its own:
+
+```ts
+import { Belt, Lift, Pipe, PriorityMerger, SmartSplitter, Splitter } from "satisfactory-engine/factory";
+
+// prettier-ignore
+new Belt([[0, 1, 0], [12, 1, 0], [12, 1, 10]], { mark: 3 }); // through these points, with round corners
+new Lift({ at: [12, 1, 10], height: 8, turns: 1, endTurns: 2 }); // its start opens to -z, and its end to +z
+// prettier-ignore
+new Pipe([[0, 1, 4], [10, 1, 4]], { mark: 2 }).speed; // 600 m³ in a minute
+new Splitter({ at: [0, 1, 20], turns: 1 });
+new SmartSplitter({ at: [6, 1, 20], left: "Desc_IronPlate", right: "overflow" }); // the center lets all through, as in a new one
+new PriorityMerger({ at: [12, 1, 20], center: "high" });
+```
+
+| Class                                                                           | What it takes                                                         |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Belt`, `Pipe`, `Hypertube`, `Railway`                                          | The points of its line, in the direction of the items                 |
+| `Lift`                                                                          | Where the items come in, and how high it brings them                  |
+| `PowerLine`                                                                     | Two buildings or their ids, or two places for a model without them    |
+| `Splitter`, `SmartSplitter`, `ProgrammableSplitter`, `Merger`, `PriorityMerger` | Its middle, where the belts join, and a setting for each of its sides |
+| `Machine`                                                                       | A recipe, a clock speed and Somersloops                               |
+| `Building`                                                                      | Only its place: poles, containers, walls, junctions and all others    |
+
+`at` is where a belt or a pipe joins, thus 1 m above the floor for a belt on the ground. Without a turn, items go along +x through a splitter. What the game does not have, such as a belt Mk.7 or a belt that goes straight up, throws an error.
 
 ## Show a blueprint file
 
@@ -128,7 +156,7 @@ const { sbp, sbpcfg } = factory.write({ original }); // the bytes of the .sbp fi
 
 `original` is the content of the `.sbp` file that the factory comes from. Each building that is still in it then keeps all that the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Its place, its recipe, its speed and its type (such as a faster belt) can change. Without `original`, all buildings are new.
 
-Make a new building as a [`Machine` or a `Building`](#machines-and-other-buildings). What is special about it are the same values as in a file: `spline` for a belt or a pipe, `top`, `topTurn` and `holes` for a lift, and `wire` for a power line. A Smart Splitter has `rules`, and a freight platform has `reversed` if trains go through it the other way. `ends` says what is joined, by the names of its `ports`. `lineThrough` makes a belt or a hypertube from its corners, with the curve that the game would give it. `iconOf(type)` has the number of the icon of an item or a building, such as `Desc_IronPlate` or `Build_StreetLight`, for `icon` of a factory. `canWrite(type)` tells if this package knows how the game saves a building.
+Make a new building as a [`Machine` or a `Building`](#machines-and-other-buildings). Belts, lifts, splitters and power lines have [classes of their own](#belts-pipes-splitters-and-lines). All others can have the same values as in a file: a freight platform has `reversed` if trains go through it the other way. `ends` says what is joined, by the names of its `ports`. `iconOf(type)` has the number of the icon of an item or a building, such as `Desc_IronPlate` or `Build_StreetLight`, for `icon` of a factory. `canWrite(type)` tells if this package knows how the game saves a building.
 
 `src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game, and in saves for what no blueprint there has. A railway, a signal, a switch and a platform are joined in `ends` too: `TrackConnection0` and `TrackConnection1` can each have more than one. The files are in the form of game version 1.1, which later versions read too. The tests compare them with files from the game, but no file that was made without an original has been opened in the game yet.
 
@@ -233,7 +261,7 @@ Then the fluid can go another way in some copies than in the blueprint alone. `p
 
 ```ts
 const { lanes } = plates.analysis;
-for (const { path, copies } of stack.joins(lanes)) beltLine(model, model.root, path, { mark: markFor(30 * copies), moving: true });
+for (const { path, copies } of stack.joins(lanes)) new Belt(path, { mark: markFor(30 * copies) }).draw(model);
 const marks = lanes.flatMap(({ port, lines }) => [...lines].map((id): [string, number] => [id, markFor(30 * stack.carries(port, 0))]));
 plates.withMarks(new Map(marks)).draw(model); // the first copy
 ```
@@ -265,11 +293,9 @@ function build(model: Model) {
 }
 ```
 
-What is not one building with a shape of its own has a function, such as `sign`, `railing`, `trainCar`, `wire` and `hypertube`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
+What nobody builds has a function, such as `ruler`, `arrow` and `person`. So does what a model needs in any size or with a text: `sign`, `railing` and `pillarSupport`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
 
-`splitter`, `smartSplitter`, `programmableSplitter`, `merger` and `priorityMerger` draw these buildings of the game, each with its own inputs and outputs. The settings are per side, for example `smartSplitter(group, { left: "item", right: "overflow" })`. What you leave out is as in a new building.
-
-Below them is `beltJoint`, which draws a body with any `ports` and does not check them. It is for code that finds the ports from belts: `portsAt` does that, and `merges` says if it is a merger.
+The apps also draw lines that are only a plan: `model.pipes`, `model.flow` and `branches` take points, and `beltJoint` draws the body of a splitter with any `ports`. It does not check them. `portsAt` finds the ports from the belts, and `merges` says if it is a merger.
 
 A small arrow is at each port. Orange goes in and white goes out, as in the game. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
 

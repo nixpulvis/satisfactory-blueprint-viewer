@@ -119,8 +119,9 @@ export function block(group: Group, { from, to, material }: { from: Vec3; to: Ve
   blocksAt(group)(...from, ...to, material, material !== MATERIALS.light && to[1] - from[1] > 0.15);
 }
 
-/** A hypertube along straight lines, or along a curve of its own. */
-export function hypertube(group: Group, { points, path = chain(points) }: { points: Vec3[]; path?: THREE.Curve<THREE.Vector3> }) {
+/** A hypertube along the points of its curve. */
+export function hypertube(group: Group, { points }: { points: Vec3[] }) {
+  const path = chain(points);
   const L = path.getLength();
   group.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.ceil(L * 1.5), 1, 14), MATERIALS.tube));
   const n = Math.max(2, Math.round(L / 3));

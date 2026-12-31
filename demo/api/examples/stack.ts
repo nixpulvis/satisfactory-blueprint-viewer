@@ -1,11 +1,5 @@
-import type { Factory } from "satisfactory-engine/factory";
-import {
-  MATERIALS,
-  beltLine,
-  box,
-  branches,
-  type Model,
-} from "satisfactory-engine/model";
+import { Belt, type Factory } from "satisfactory-engine/factory";
+import { MATERIALS, box, branches, type Model } from "satisfactory-engine/model";
 import { Stack, markFor, wiringSteps } from "satisfactory-engine/plan";
 
 /** Iron Ingots or Iron Rods per minute for one copy. */
@@ -34,7 +28,7 @@ export default function (
     path: [from, to],
     copies,
   } of stack.joins(lanes))
-    beltLine(model, root, [from, to], style(copies));
+    new Belt([from, to], style(copies)).draw(model);
   for (const { port, ...feed } of stack.feeds)
     branches(model, root, {
       ...feed,

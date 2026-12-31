@@ -34,6 +34,7 @@ export type PartName =
   | "waterExtractor"
   | "fan"
   | "hypertubeJunction"
+  | "trainCar"
   | "trainPlatform"
   | "trainSignal"
   | "streetLight"
@@ -277,6 +278,9 @@ const KNOWN = {
   HyperTubeJunction: { name: "Hypertube Junction", ...part("hypertubeJunction", "pipes") },
   HypertubeTJunction: { name: "Hypertube Branch", ...part("hypertubeJunction", "pipes", { openings: [[1, 0, 0], [-1, 0, 0], [-0.5, 0, 0.87]] }) }, // prettier-ignore
   RailroadTrack: { layer: "other", shape: { is: "rail" } },
+  // The cars of a train go along x. No blueprint can have them.
+  Locomotive: { name: "Electric Locomotive", ...part("trainCar", "other", { engine: true }) },
+  FreightWagon: { name: "Freight Car", ...part("trainCar", "other") },
 } satisfies Record<string, Partial<Kind>>;
 /** The buildings whose shape this library knows by their own name, by their class without Build_ and _C. */
 export type BuildingType = keyof typeof KNOWN;

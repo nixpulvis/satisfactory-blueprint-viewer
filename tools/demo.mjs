@@ -9,45 +9,45 @@
 // thus a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { canWrite, lineThrough } from "satisfactory-engine/blueprint";
-import { Building, Factory, Machine } from "satisfactory-engine/factory";
+import { canWrite } from "satisfactory-engine/blueprint";
+import { Belt, Building, Factory, Hypertube, Lift, Machine, Merger, PowerLine, Splitter } from "satisfactory-engine/factory";
 
 const OUT = path.join(import.meta.dirname, "../demo/public/blueprints");
 /** The buildings of the blueprint that this script makes now. */
 let buildings = [];
 
 /** Put a building at a place. turns are quarter turns around the vertical axis. */
-function build(type, at, more = {}, { turns = 0 } = {}) {
-  const b = new (more.recipe ? Machine : Building)(type, { id: `${type} ${buildings.length}`, at, turns, ...more });
+const build = (type, at, more = {}, { turns = 0 } = {}) => add(new Building(type, { id: newId(type), at, turns, ...more }));
+function add(b) {
   buildings.push(b);
   return b;
 }
-const machine = (type, recipe, at, clock = 1, turns = 0) => build(type, at, { recipe: "Recipe_" + recipe, clock }, { turns });
-/** A belt or a tube along straight lines, with round corners. */
-function line(type, points, radius) {
-  const b = lineThrough(type, points, { id: `${type} ${buildings.length}`, radius });
-  buildings.push(b);
-  return b;
-}
-const belt = (...points) => line("ConveyorBeltMk1", points);
+const newId = (type) => `${type} ${buildings.length}`;
+const machine = (type, recipe, at, clock = 1, turns = 0) => add(new Machine(type, { id: newId(type), at, turns, recipe: "Recipe_" + recipe, clock }));
+// joinAll adds the ends of the belts and the lifts.
+const belt = (...points) => add(new Belt(points, { id: newId("ConveyorBeltMk1"), ends: [] }));
 /** A lift that is open to -z at both ends. It stops in the middle of the upper floor, at a floor hole, and a second lift goes on from there. */
 function lift(x, z, from, to) {
   const middle = HIGH - 0.5,
     hole = build("FoundationPassthrough_Lift", [x, middle, z], { length: 1 }),
-    above = build("ConveyorLiftMk1", [x, middle, z], { top: [0, to - middle, 0], holes: [hole.id] }, { turns: 1 });
-  build(
-    "ConveyorLiftMk1",
-    [x, from, z],
-    { top: [0, middle - from, 0], holes: [undefined, hole.id], ends: [{ name: "ConveyorAny1", pipe: false, to: [above.id, "ConveyorAny0"] }] },
-    { turns: 1 },
+    above = add(new Lift({ id: newId("ConveyorLiftMk1"), at: [x, middle, z], height: to - middle, turns: 1, holes: [hole.id], ends: [] }));
+  add(
+    new Lift({
+      id: newId("ConveyorLiftMk1"),
+      at: [x, from, z],
+      height: middle - from,
+      turns: 1,
+      holes: [undefined, hole.id],
+      ends: [{ name: "ConveyorAny1", pipe: false, to: [above.id, "ConveyorAny0"] }],
+    }),
   );
 }
 // The items go through them along +z, or along -z with way = -1.
-const splitter = (x, y, z, way = 1) => build("ConveyorAttachmentSplitter", [x, y, z], {}, { turns: -way });
-const merger = (x, y, z, way = 1) => build("ConveyorAttachmentMerger", [x, y, z], {}, { turns: -way });
+const splitter = (x, y, z, way = 1) => add(new Splitter({ id: newId("ConveyorAttachmentSplitter"), at: [x, y, z], turns: -way }));
+const merger = (x, y, z, way = 1) => add(new Merger({ id: newId("ConveyorAttachmentMerger"), at: [x, y, z], turns: -way }));
 
 /** A power line between two places on two buildings. */
-const wire = ([from, start], [to, end]) => build("PowerLine", [0, 0, 0], { wire: [from.id, to.id], line: [start, end] });
+const wire = ([from, start], [to, end]) => add(new PowerLine(from, to, { id: newId("PowerLine"), line: [start, end] }));
 const joins = (o, x, y, z) => [o, [x, y, z]];
 
 // The top of the lower floor is at 1 m, and the top of the upper one is at 13 m.
@@ -152,16 +152,13 @@ function plates() {
 
   // A hypertube along the side, up to the upper floor.
   build("PipeHyperStart", [22, 2.5, -15]);
-  line(
-    "PipeHyper",
-    [
-      [22, 2.5, -15],
-      [22, 2.5, -9.5],
-      [22, 15, -9.5],
-      [22, 15, 1],
-    ],
-    3,
-  );
+  const tube = [
+    [22, 2.5, -15],
+    [22, 2.5, -9.5],
+    [22, 15, -9.5],
+    [22, 15, 1],
+  ];
+  add(new Hypertube(tube, { id: newId("PipeHyper"), radius: 3 }));
 
   // Railings at the open side of the upper floor and windows at the back.
   for (let x = -22; x <= 22; x += 4) build("Railing_01", [x, HIGH, -8], {}, { turns: 1 });

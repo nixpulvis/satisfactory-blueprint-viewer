@@ -1,4 +1,4 @@
-import { Machine } from "satisfactory-engine/factory";
+import { Belt, Machine } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
 import { itemName, number, rateText } from "satisfactory-engine/plan";
 
@@ -11,19 +11,9 @@ export default function (
   const side = (list: [item: string, perMinute: number][], z: number, out: boolean) =>
     list.forEach(([item, rate], i) => {
       const x = (i - (list.length - 1) / 2) * 5;
-      model.belt(
-        model.root,
-        out
-          ? [
-              [x, 1, z],
-              [x, 1, z + 10],
-            ]
-          : [
-              [x, 1, z - 10],
-              [x, 1, z],
-            ],
-        { moving: true },
-      );
+      const [from, to] = out ? [z, z + 10] : [z - 10, z];
+      // prettier-ignore
+      new Belt([[x, 1, from], [x, 1, to]]).draw(model);
       model.label(itemName(item), [x, 1, z + (out ? 9 : -9)], {
         sub: rateText(item, rate),
         lane: true,

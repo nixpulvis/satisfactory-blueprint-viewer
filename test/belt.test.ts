@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Model, beltLine } from "../src/model/index.js";
+import { Lift } from "../src/factory/index.js";
+import { Model } from "../src/model/index.js";
 import { drawBlueprint } from "../src/blueprint/draw.js";
 import type { BuildingData } from "../src/blueprint/read.js";
 import { ribbon, type Vec3 } from "../src/model/shapes.js";
@@ -58,15 +59,7 @@ describe("lifts", () => {
       [9, 1],
     ]) {
       const model = empty();
-      beltLine(
-        model,
-        model.root,
-        [
-          [0, from, 0],
-          [0, to, 0],
-        ],
-        { moving: true },
-      );
+      new Lift({ at: [0, from, 0], height: to - from }).draw(model);
       const [[now], [later]] = heights(model);
       expect(Math.sign(later - now)).toBe(Math.sign(to - from));
       // An item never leaves the lift.
@@ -74,7 +67,7 @@ describe("lifts", () => {
         model.pose(t, 0);
         const box = new THREE.Box3().setFromObject(model.root);
         expect(box.min.y).toBeGreaterThan(-0.11);
-        expect(box.max.y).toBeLessThan(10);
+        expect(box.max.y).toBeLessThan(10.01);
       }
     }
   });

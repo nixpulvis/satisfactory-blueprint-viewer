@@ -128,7 +128,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "shapes-and-buildings",
     name: "Buildings and shapes",
-    text: "The parts that you can put in a model.",
+    text: "What you build in the game, you make with new. The other parts of a model are functions.",
     examples: [
       plain({ id: "shapes", az: FRONT, title: "Basic shapes", text: "All other parts are made of these. Sizes are in meters, and y is up.", draw: shapes }),
       plain({ id: "materials", az: FRONT, title: "Colors", text: "The colors of machines, belts, pipes, other parts and mods.", draw: materials }),
@@ -150,11 +150,11 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         },
         draw: (model, { type }) => machines(model, { type: type as MachineType }),
       }),
-      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "A power line joins two buildings by their ids. Its ends are where the game has them.", draw: power }),
+      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "A PowerLine joins two buildings, at the connectors that they have in the game.", draw: power }),
       plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
       plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
       plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "model.rider sends a person through the tube.", draw: hypertubes }),
-      plain({ id: "details", az: FRONT, title: "Lights, signs and small parts", text: "What else can stand on a floor.", draw: details }),
+      plain({ id: "details", az: FRONT, title: "Lights, signs and small parts", text: "What else can stand on a floor, and what explains a model.", draw: details }),
       drawn({
         id: "repeat",
         title: "Many copies",
@@ -172,14 +172,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "belt",
         title: "Belts and lifts",
-        text: "beltLine draws a belt through a list of points. Where it goes straight up or down, it becomes a lift.",
+        text: "A Belt goes through a list of points, and a Lift goes straight up or down. The items go from the first point to the last one.",
         controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
         draw: belt,
       }),
       drawn({
         id: "pipes",
         title: "Pipes",
-        text: "The arrows show the way of the fluid. Each corner gets a pipeline junction, and so does each place where pipes meet.",
+        text: "A Pipe goes through a list of points. Where pipes meet, put a junction between them.",
         controls: { mark: range("Mk.", 1, 1, 2) },
         draw: pipes,
       }),
@@ -187,7 +187,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         id: "splitters",
         az: 0.3,
         title: "Splitters and mergers",
-        text: "There is one function for each building of the game. An orange arrow is an input, and a white one is an output. The signs behind them are the settings.",
+        text: "There is one class for each building of the game, with only the settings that it has there. An orange arrow is an input, and a white one is an output. The signs behind them are the settings.",
         controls: { turns: range("Quarter turns", 0, 0, 3) },
         draw: splitters,
       }),

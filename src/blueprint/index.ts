@@ -4,6 +4,6 @@ export { LAYERS, kindOf, type BuildingType, type Kind, type Layer, type PortName
 export { type About, type Rate } from "./describe.js";
 export { type Drawn } from "./draw.js";
 export { type CopyOptions, type DrawnCopy } from "./copy.js";
-export { canWrite, iconOf, lineThrough, usualPaint, type BlueprintFiles, type LineOptions } from "./write.js";
+export { canWrite, iconOf, usualPaint, type BlueprintFiles } from "./write.js";
 export { markOf, withMark } from "./marks.js";
 export { fromDrop, fromInput, type Added } from "./files.js";
