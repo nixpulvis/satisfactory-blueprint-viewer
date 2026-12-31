@@ -3,7 +3,7 @@ import { describeBuilding, type About } from "../blueprint/describe.js";
 import type { Building } from "../blueprint/read.js";
 import { clashes, linesIn, type Clash } from "../plan/clashes.js";
 import { pieceOf } from "../plan/items.js";
-import { lanesOf, type Lane } from "../plan/lanes.js";
+import { flowsOf, lanesOf, type Lane } from "../plan/lanes.js";
 import { mostSpeed, numbersOf, type Numbers } from "../plan/numbers.js";
 import type { MachineGroup, Piece, Port } from "../plan/piece.js";
 import { platesOf, type Plate } from "../plan/plates.js";
@@ -62,6 +62,14 @@ export class Analysis {
   get flows(): Numbers["flows"] {
     return this.numbers.flows;
   }
+  /**
+   * How much goes through each belt, lift and pipe in a minute, by its id. In a pipe, a number below 0 goes against its path. itemAt tells which item
+   * comes in at an opening. The file does not say that for a machine with more than one belt, thus flows can be without the belts of such a machine.
+   */
+  ratesWith(itemAt: (port: Port) => string | undefined = () => undefined): Map<string, number> {
+    const items = new Map(this.ports.map((port) => [port.id, itemAt(port)]));
+    return this.once(`rates ${JSON.stringify([...items.values()])}`, () => flowsOf(this.blueprint, (port) => items.get(port.id)));
+  }
   /** What comes in and goes out at each place of a splitter, a merger, a junction, a container or a sink, by its id. */
   get branches(): Numbers["branches"] {
     return this.numbers.branches;
@@ -81,6 +89,10 @@ export class Analysis {
   /** The belts and the pipes that go straight through the factory, one for each opening. */
   get lanes(): Lane[] {
     return this.once("lanes", () => lanesOf(this.blueprint, this.ports));
+  }
+  /** The lanes of other openings than those that the analysis finds, such as with names of your own. Their end is what counts. */
+  lanesAt(ports: Port[]): Lane[] {
+    return lanesOf(this.blueprint, ports);
   }
   /** Where a pipe can go through the factory to the next row or floor, by the id of its opening. */
   get through(): Map<string, Through> {

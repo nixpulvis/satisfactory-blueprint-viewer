@@ -383,7 +383,7 @@ export interface Shortfall {
 }
 /**
  * Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list.
- * @deprecated Use `shortfalls` of the solution of a `Network`.
+ * @deprecated Use `shortfalls` of a `Network`, or of its solution.
  */
 export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solution, "reached">, caps: Cap[] = [], mixes: Mix[] = []): Shortfall[] {
   const short = stops.filter((s) => reached[s.id] < 0.999);
@@ -418,8 +418,7 @@ export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solut
 
 /**
  * The copies to build for a run, and the speed of each. clock is the highest speed that they may have: with 2 for 200%, half as many are enough.
- * have is how many copies there are: all of them work, and share the run.
- * @deprecated Use `copies` of the solution of a `Network`.
+ * have is how many copies there are: all of them work, and share the run. The solution of a Network has this for each of its nodes (copies).
  */
 export function copiesOf(run: number, { clock = 1, have }: { clock?: number; have?: number } = {}) {
   const whole = (n: number) => Math.max(0, Math.ceil(n - 1e-6)),

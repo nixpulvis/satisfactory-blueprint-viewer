@@ -81,13 +81,22 @@ export class Network<N extends NetworkNode = NetworkNode> {
     return (this.known = groups);
   }
 
-  /** How much of each node the goals need. The net of a node is what one copy of it does. */
-  solve({ stops = {}, caps = [], mixes = [], last }: SolveOptions = {}): NetworkSolution {
+  /** The nodes as the solver takes them. */
+  private stops({ stops = {} }: SolveOptions): Stop[] {
     for (const id of Object.keys(stops)) if (!this.nodes.has(id)) throw new Error(`There is a goal or a limit for ${id}, but no node with this id.`);
-    const all = [...this.nodes.values()].map(({ id, net, ports }): Stop => ({ ...stops[id], id, piece: { net, ...(ports && { ports }) } })),
-      links = [...this.links],
-      solution = solve(all, links, caps, mixes, last);
-    return new NetworkSolution(solution, () => shortfalls(all, links, solution, caps, mixes));
+    return [...this.nodes.values()].map(({ id, net, ports }) => ({ ...stops[id], id, piece: { net, ...(ports && { ports }) } }));
+  }
+  /** How much of each node the goals need. The net of a node is what one copy of it does. */
+  solve(options: SolveOptions = {}): NetworkSolution {
+    const solution = solve(this.stops(options), [...this.links], options.caps, options.mixes, options.last);
+    return new NetworkSolution(solution, () => this.shortfalls(options, solution));
+  }
+  /**
+   * The goals that the limits hold back, and which limits do it. reached says how much of each goal there is. A solution has its own shortfalls.
+   * This one is for an app that solves in more than one step, and puts the results together.
+   */
+  shortfalls(options: SolveOptions, solution: Pick<Solution, "reached">): Shortfall[] {
+    return shortfalls(this.stops(options), [...this.links], solution, options.caps, options.mixes);
   }
 }
 

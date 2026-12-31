@@ -103,6 +103,7 @@ const round = (v: number) => Math.round(v * 1e3) / 1e3 || 0;
  * list if that is not enough, such as in a loop.
  *
  * itemAt tells what comes in at a port. It is only needed for a machine with more than one belt, because the file does not say which item is on which.
+ * @deprecated Use `ratesWith` of the `analysis` of a `Factory`.
  */
 export const flowsOf = (blueprint: Blueprint, itemAt: (port: Port) => string | undefined = () => undefined, piece = readPiece(blueprint)): Map<string, number> =>
   traceOf(blueprint, itemAt, piece).flows;

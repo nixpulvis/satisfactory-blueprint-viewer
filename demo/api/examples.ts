@@ -349,7 +349,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "lanes",
         title: "Lanes to the next copy",
-        text: "lanes has the belts that go straight through a blueprint, so that copies side by side join. turnLanes lets the items come in at the other end.",
+        text: "lanes has the belts that go straight through a blueprint, so that copies side by side join. withTurnedLanes lets the items come in at the other end.",
         files: ["Iron Rods"],
         controls: { turned: check("Turn the input") },
         draw: (model, values, files) => lanes(model, files.blueprint("Iron Rods"), values),

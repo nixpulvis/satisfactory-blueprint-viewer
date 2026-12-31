@@ -1,15 +1,16 @@
 import { drawCopy, type Blueprint } from "satisfactory-engine/blueprint";
 import { Factory } from "satisfactory-engine/factory";
 import { branches, type Model } from "satisfactory-engine/model";
-import { Stack, flowsOf, pipeRuns } from "satisfactory-engine/plan";
+import { Stack, pipeRuns } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,
   blueprint: Blueprint,
   { floors, inside }: { floors: number; inside: boolean },
 ) {
-  const { piece, lanes, through: ways } = Factory.fromBlueprint(blueprint).analysis,
-    flows = flowsOf(blueprint),
+  const { analysis } = Factory.fromBlueprint(blueprint),
+    { piece, lanes, through: ways } = analysis,
+    flows = analysis.ratesWith(),
     ports = piece.ports.map((port) => ({
       ...port,
       through: inside ? ways.get(port.id) : undefined,

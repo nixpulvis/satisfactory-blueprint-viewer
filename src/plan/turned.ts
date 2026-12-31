@@ -35,7 +35,10 @@ function turned(b: Building): Building {
   const end = b.path!.at(-1)!;
   return { ...b, position: placed(b, end), path: b.path!.map((p) => p.map((v, i) => v - end[i]) as Vec3).reverse(), spline: undefined };
 }
-/** The blueprint with these lanes the other way round. All ids stay the same. */
+/**
+ * The blueprint with these lanes the other way round. All ids stay the same.
+ * @deprecated Use `withTurnedLanes` of a `Factory`.
+ */
 export function turnLanes(blueprint: Blueprint, lanes: Pick<Lane, "lines" | "joints">[]): Blueprint {
   const own = new Set(lanes.flatMap(({ lines, joints }) => [...lines, ...joints])),
     nameAt = (id: string, name: string) => (own.has(id) ? OTHER[name] : name);

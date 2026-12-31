@@ -6,10 +6,11 @@ import { BlueprintError, placed, readBlueprint, type Blueprint, type Building, t
 import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
 import type { Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
-import { placeOf } from "../plan/lanes.js";
+import { placeOf, type Lane } from "../plan/lanes.js";
 import { withSettings, type Setting } from "../plan/numbers.js";
 import { outlineOf } from "../plan/piece.js";
 import { isFluid } from "../plan/recipes.js";
+import { turnLanes } from "../plan/turned.js";
 import { Analysis } from "./analysis.js";
 import { Network, POWER, type NetworkNode } from "./network.js";
 
@@ -186,9 +187,14 @@ export class Factory {
   withSettings(settings: ReadonlyMap<string, Setting>): Factory {
     return this.change(settings, (blueprint, own) => withSettings(blueprint, own));
   }
-  /** The factory with faster belts, lifts and pipes: the least mark of each one, by its id in flat. One that is faster stays. */
-  withMarks(marks: ReadonlyMap<string, number>): Factory {
-    return this.change(marks, (blueprint, own) => upgraded(blueprint, own));
+  /** The factory with faster belts, lifts and pipes: the least mark of each one, by its id in flat. One that is faster stays, unless the marks are exact. */
+  withMarks(marks: ReadonlyMap<string, number>, options: { exact?: boolean } = {}): Factory {
+    return this.change(marks, (blueprint, own) => upgraded(blueprint, own, options));
+  }
+  /** The factory with some of the lanes of its analysis the other way round, so that their items come in at the other end. All ids stay the same. */
+  withTurnedLanes(lanes: Iterable<Pick<Lane, "lines" | "joints">>): Factory {
+    const all = new Map([...lanes].flatMap(({ lines, joints }) => [...lines, ...joints].map((id) => [id, true] as const)));
+    return this.change(all, (blueprint, own) => turnLanes(blueprint, [{ lines: new Set(own.keys()), joints: new Set() }]));
   }
   /** Change the own buildings, and those of the parts with the ids that they have there. */
   private change<T>(all: ReadonlyMap<string, T>, change: (blueprint: Blueprint, own: Map<string, T>) => Blueprint): Factory {

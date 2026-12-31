@@ -54,7 +54,7 @@ drawCopy(model, model.root, blueprint, {
 });
 ```
 
-`flowsOf` finds how much goes through each belt, lift and pipe in a minute, from the recipes and the clock speeds. `routesOf` tells which machine brings which item to which, through all belts, splitters and pipes between them. `lanesOf` finds the belts and the pipes that go straight through a blueprint, and the place (`next`) where such a lane goes on to the next copy. `turnLanes` gives the blueprint with the lane of an input the other way round, so that a row takes these items at its other end (`back` of a `Stack`). A port with `turns` can do that.
+`flowsOf` finds how much goes through each belt, lift and pipe in a minute, from the recipes and the clock speeds. `routesOf` tells which machine brings which item to which, through all belts, splitters and pipes between them. `lanesOf` finds the belts and the pipes that go straight through a blueprint, and the place (`next`) where such a lane goes on to the next copy. `withTurnedLanes` of a `Factory` gives it with the lane of an input the other way round, so that a row takes these items at its other end (`back` of a `Stack`). A port with `turns` can do that.
 
 ### Tell what a building is
 
@@ -105,7 +105,7 @@ const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categori
 
 ## Put a factory together
 
-A `Factory` holds buildings and other factories, and it can have any size. It never changes: `add`, `with`, `withSettings` and `withMarks` give a new one.
+A `Factory` holds buildings and other factories, and it can have any size. It never changes: `add`, `with`, `withSettings`, `withMarks` and `withTurnedLanes` give a new one.
 
 ```ts
 import { Factory } from "satisfactory-engine/factory";

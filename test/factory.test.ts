@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test } from "vitest";
 import { readBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
 import { DESIGNERS, Factory, FitError, Network, POWER } from "../src/factory/index.js";
-import { clashes, copiesOf, lanesOf, linesIn, mostSpeed, numbersOf, pieceOf, platesOf, routesOf, shortfalls, solve, withSettings } from "../src/plan/index.js";
+import { clashes, copiesOf, flowsOf, lanesOf, linesIn, mostSpeed, numbersOf, pieceOf, platesOf, routesOf, shortfalls, solve, turnLanes, withSettings } from "../src/plan/index.js";
 
 const bytes = (file: string) => {
     const { buffer, byteOffset, byteLength } = fs.readFileSync(path.join(import.meta.dirname, "..", file));
@@ -34,6 +34,11 @@ test.each(FILES)("%s: a factory gives the same as the functions", (file) => {
   expect([analysis.flows, analysis.branches, analysis.power, analysis.notes]).toEqual([numbers.flows, numbers.branches, numbers.power, numbers.notes]);
   expect(analysis.routes).toEqual(routesOf(blueprint));
   expect(analysis.lanes).toEqual(lanesOf(blueprint, piece.ports));
+  expect(analysis.lanesAt(piece.ports.slice(0, 1))).toEqual(lanesOf(blueprint, piece.ports.slice(0, 1)));
+  const itemAt = ({ items }: { items: string[] }) => items[0];
+  expect([analysis.ratesWith(), analysis.ratesWith(itemAt)]).toEqual([flowsOf(blueprint), flowsOf(blueprint, itemAt)]);
+  const turning = analysis.lanes.filter(({ port }) => port.turns);
+  expect(factory.withTurnedLanes(turning).buildings).toEqual(turning.length ? turnLanes(blueprint, turning).buildings : blueprint.buildings);
   expect(analysis.plates).toEqual(platesOf(blueprint, numbers));
   expect(analysis.clashes).toEqual(clashes(linesIn(blueprint.buildings)));
   expect(analysis.mostSpeed).toBe(mostSpeed(blueprint));
@@ -124,6 +129,10 @@ test("settings and marks change a building in a part", () => {
   const belt = rods.buildings.find((b) => b.type === "ConveyorBeltMk1")!.id,
     marked = two.withMarks(new Map([[`row0/${belt}`, 3]]));
   expect(marked.flat.buildings.filter((b) => b.type === "ConveyorBeltMk3").map((b) => b.id)).toEqual([`row0/${belt}`]);
+  // Only an exact mark makes a belt slower.
+  const type = (factory: Factory) => factory.flat.buildings.find((b) => b.id === `row0/${belt}`)!.type,
+    slower = new Map([[`row0/${belt}`, 2]]);
+  expect([type(marked.withMarks(slower)), type(marked.withMarks(slower, { exact: true }))]).toEqual(["ConveyorBeltMk3", "ConveyorBeltMk2"]);
 });
 
 test("the network of the machines and the network of the parts are the same kind of thing", () => {
@@ -179,6 +188,8 @@ test("a network solves as the functions do", () => {
   expect({ ...solution }).toMatchObject(expected);
   expect(solution.shortfalls).toEqual(shortfalls(old, links, expected));
   expect(solution.shortfalls.length).toBeGreaterThan(0);
+  expect(network.shortfalls({ stops: goals }, solution)).toEqual(solution.shortfalls);
+  expect(network.shortfalls({ stops: goals }, { reached: Object.fromEntries(old.map(({ id }) => [id, 1])) })).toEqual([]);
   expect(solution.copies(rod.name)).toEqual(copiesOf(expected.runs[rod.name]));
   expect(() => network.solve({ stops: { Steel: {} } })).toThrow(/Steel/);
   expect(() => new Network({ nodes: [], links })).toThrow(/no node/);
