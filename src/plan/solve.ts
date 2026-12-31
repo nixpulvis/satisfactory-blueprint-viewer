@@ -42,7 +42,7 @@ export interface Cap {
   id: string;
   /** In a minute. */
   rate: number;
-  /** The connections, by their ids. */
+  /** The connections, by their ids. One that is here twice counts twice, as its items go through the cap two times. */
   links: string[];
   /** Also what these stops take from outside the plan, or have left of the item. */
   rest?: { stop: string; item: string }[];
@@ -236,7 +236,7 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last
   for (const { rate, links: ids, rest = [] } of caps)
     row(
       rate,
-      ...good.flatMap((l, k): [number, number][] => (ids.includes(l.id) ? [[S + k, 1]] : [])),
+      ...good.flatMap((l, k): [number, number][] => (ids.includes(l.id) ? [[S + k, ids.filter((id) => id === l.id).length]] : [])),
       ...rest.flatMap(({ stop, item }): [number, number][] => {
         const net = stops[at.get(stop) ?? -1]?.piece.net[item] ?? 0;
         if (!net) return [];
