@@ -364,9 +364,14 @@ export class Stack<P extends Opening = Port> {
           line = lines.get(port.id)!,
           below = all.slice(0, i).map((o) => o.port.at[k]).filter((o) => Math.abs(o - at) > 0.1), // prettier-ignore
           aside = [0, 1, 2, 3, 4, 5].map((n) => n * BESIDE * way).find((d) => ![...taken, ...below].some((o) => Math.abs(o - at - d) < BESIDE - 0.1)) ?? 0,
-          first = aside && !line.raise && beside(at, [way]),
-          next = first && beside(at, [way], Math.abs(first) + LIFT);
-        if (first && next) line.lifts = [first, next];
+          /** The openings one above the other here. If one has a line that starts at a higher floor, that comes straight in, and no lift stands in front of it. */
+          near = all.filter(({ port: o }) => Math.abs(o.at[k] - at) < BESIDE - 0.1),
+          crossing = near.length > 1 && near.some(({ port: o }) => this.blocks(o).some((b) => b.floor > 0)),
+          crossed = crossing && near.some(({ port: o }) => o !== port && this.blocks(o).some((b) => b.floor > 0)),
+          first = (crossed || (aside && !line.raise)) && beside(at, [way]),
+          // With one way up, one place is enough.
+          next = first && crossing && !this.blocks(port).some((b) => b.floors > 2) ? first : first && beside(at, [way], Math.abs(first) + LIFT);
+        if (first && next && (!aside || !line.raise)) line.lifts = [first, next];
         else line.aside = aside;
         taken.push(...[0, ...line.lifts].map((d) => at + line.aside + d));
       }
