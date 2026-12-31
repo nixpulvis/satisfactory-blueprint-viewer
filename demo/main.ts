@@ -127,7 +127,7 @@ function details() {
     if (list.length) parts.push(el("h4", out ? "Output" : "Input"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
   }
   if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
-  if (b instanceof Machine) parts.push(el("h3", "Settings"), ...controls(chosen, b));
+  if (chosen instanceof Machine && b instanceof Machine) parts.push(el("h3", "Settings"), ...controls(chosen, b));
   parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", count(about.count)]]));
   if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.guess) parts.push(el("p", about.color ? "Its size and shape in the model are a guess." : "Its shape or its direction in the model is a guess.", { class: "note" }));
@@ -145,7 +145,7 @@ function wayOf({ out, side, to }: Branch) {
 }
 
 /** The recipe, the clock speed and the Somersloops of a machine. The numbers follow, and the file stays as it is. */
-function controls(file: Building, b: Machine): Node[] {
+function controls(file: Machine, b: Machine): Node[] {
   const field = (name: string, input: HTMLElement, after = "") => el("label", [el("span", name), el("span", [input, after])], { class: "field" }),
     choice = (name: string, options: [value: string, text: string][], value: string, set: (value: string) => Setting) => {
       const e = el("select", options.map(([v, t]) => el("option", t, { value: v }))) as HTMLSelectElement; // prettier-ignore
@@ -179,9 +179,9 @@ function controls(file: Building, b: Machine): Node[] {
       ),
     );
   // The machines that do the same in the file.
-  const alike = original!.flat.buildings.filter((o) => o.type === file.type && o.recipe === file.recipe && o instanceof Machine),
-    same = (o: Building) => o.recipe === b.recipe && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
-  if (alike.length > 1 && !alike.every((o) => same(now(o)))) {
+  const alike = original!.flat.machines.filter((o) => o.type === file.type && o.recipe === file.recipe),
+    same = (o: Machine) => o.recipe === b.recipe && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
+  if (alike.length > 1 && !alike.every((o) => same(now(o) as Machine))) {
     const all = el(
       "button",
       `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${RECIPES[file.recipe]?.name ?? file.recipe}` : ""}`,
@@ -340,8 +340,7 @@ function works({ analysis: { piece, power, notes }, flat }: Factory): Node[] {
   }
   // The machines that do the same are one row. A click opens the first one.
   const groups = new Map<string, Machine[]>();
-  for (const m of flat.buildings) {
-    if (!(m instanceof Machine)) continue;
+  for (const m of flat.machines) {
     const key = [m.type, m.recipe, m.clock ?? 1, m.boost ?? 1].join();
     groups.set(key, [...(groups.get(key) ?? []), m]);
   }

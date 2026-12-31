@@ -57,7 +57,7 @@ const pole = new Building("PowerPoleMk1", { at: [8, 1, 0] });
 new Factory({ buildings: [refinery, pole, new PowerLine(refinery, pole)] });
 ```
 
-A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, so `b instanceof Machine` finds the machines. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
+A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
 
 ### Belts, pipes, splitters and lines
 
@@ -89,7 +89,7 @@ new PriorityMerger({ at: [12, 1, 20], center: "high" });
 
 `at` is where a belt or a pipe joins, thus 1 m above the floor for a belt on the ground. Without a turn, items go along +x through a splitter. What the game does not have, such as a belt Mk.7 or a belt that goes straight up, throws an error.
 
-`Building` is the base class of all of these. So each one has a `name`, `description`, `size`, `ports` and `cost`, and can be drawn alone:
+`Building` is the base class of all of these. So each one has a `name`, `description`, `size`, `cost` and `consumption` (its power in MW), knows where belts and pipes (`ports`) and Power Lines (`powerConnectors`) join it, and can be drawn alone:
 
 ```ts
 import { Beam } from "satisfactory-engine/factory";

@@ -24,13 +24,13 @@ import {
   isFluid,
   isGenerator,
   isMachine,
-  powerOf,
   ratesOf,
   recipesOf,
   shardsFor,
   somersloopSlots,
   type MachineType,
 } from "../plan/recipes.js";
+import { consumptionOf } from "../plan/works.js";
 
 /** A place where a belt or a pipe joins a building. */
 export interface BuildingPort {
@@ -108,21 +108,8 @@ export class Building implements BuildingData {
   declare position: Vec3;
   declare rotation: Quat;
   declare scale: Vec3;
-  declare path?: Vec3[];
-  declare spline?: BuildingData["spline"];
-  declare top?: Vec3;
-  declare topTurn?: Quat;
-  declare holes?: BuildingData["holes"];
   declare stops?: BuildingData["stops"];
-  declare text?: string;
-  declare wire?: BuildingData["wire"];
-  declare line?: BuildingData["line"];
   declare paint?: string;
-  declare recipe?: string;
-  declare clock?: number;
-  declare boost?: number;
-  declare rules?: BuildingData["rules"];
-  declare priorities?: number[];
   declare reversed?: boolean;
   declare ends?: BuildingData["ends"];
 
@@ -164,6 +151,19 @@ export class Building implements BuildingData {
     const cost = this.mod ? undefined : costOf(this);
     return cost && sortedCost(cost);
   }
+  /** The power that it needs in MW while it works, as the game says it. A machine without a recipe needs none, and one with a recipe that changes its power has the average. */
+  get consumption(): number {
+    return consumptionOf(this);
+  }
+  /** The places where a Power Line can join it. It is empty if it has none, or if nobody measured them. */
+  get powerConnectors(): Vec3[] {
+    return jointsOf(this.type).map((p) => placed(this, p));
+  }
+  /** If its shape or its size is a guess, because this library does not know it well. */
+  get isGuess(): boolean {
+    return !!kindOf(this.type).guess;
+  }
+  /** The kind of thing that it is. A page can hide one layer of a model. */
   get layer(): Layer {
     return kindOf(this.type).layer;
   }
@@ -220,6 +220,12 @@ export class Building implements BuildingData {
 /** A machine, a miner, a pump or a generator: a building with a recipe and a clock speed. */
 export class Machine extends Building {
   declare type: MachineType;
+  /** The key of its recipe in RECIPES. */
+  declare recipe?: string;
+  /** The clock speed: 1 is 100%. */
+  declare clock?: number;
+  /** How much more it makes with its Somersloops: 2 is the double. */
+  declare boost?: number;
 
   constructor(type: MachineType, { recipe, clock, somersloops, ...options }: MachineOptions = {}) {
     super(type, options);
@@ -239,10 +245,6 @@ export class Machine extends Building {
   get rates(): { in: [item: string, perMinute: number][]; out: [item: string, perMinute: number][] } {
     const recipe = this.made;
     return recipe ? ratesOf(recipe, this.clock, this.boost) : { in: [], out: [] };
-  }
-  /** The power that it needs in MW, at its clock speed and with its Somersloops. Without a recipe, it needs none. */
-  get consumption(): number {
-    return this.made ? powerOf(this.made, this.clock, this.boost) : 0;
   }
   /** The power that a generator makes in MW. */
   get production(): number {
@@ -288,8 +290,11 @@ function checkMark(name: string, mark: number, speeds: number[]) {
 }
 
 /** What a player builds along a line. It goes through the points, with a round corner at each point between its ends, and has the curve that the game would give it. */
-abstract class Line extends Building {
+export abstract class Line extends Building {
+  /** The points of the curve, relative to its start. */
   declare path: Vec3[];
+  /** The same with only the points that the game saves. */
+  declare spline?: BuildingData["spline"];
 
   constructor(type: BuildingType | (string & {}), points: Vec3[], { radius, ...options }: LineOptions = {}) {
     if (points.length < 2) throw new Error(`${kindOf(type).name} needs two points or more.`);
@@ -329,7 +334,12 @@ export interface LiftOptions extends PlaceOptions, Pick<BuildingData, "holes"> {
 }
 /** A Conveyor Lift. at is the place where the items come in. Without a turn, it opens to +x. */
 export class Lift extends Building {
+  /** Its end, relative to its start. */
   declare top: Vec3;
+  /** How its end is turned. */
+  declare topTurn?: Quat;
+  /** The ids of the floor holes that it goes through. */
+  declare holes?: BuildingData["holes"];
 
   constructor({ height, endTurns = 0, mark = 1, ends = openEnds(CONVEYOR, false), holes, ...options }: LiftOptions) {
     checkMark("Conveyor Lift", mark, BELTS);
@@ -373,16 +383,18 @@ export class Railway extends Line {
   }
 }
 
-/** The places where a power line can join a building. */
-const plugsOf = (b: Building): Vec3[] => {
-  const joints = jointsOf(b.type).map((p) => placed(b, p));
-  return joints.length ? joints : [b.tip];
-};
+/** Where a power line can join a building. If nobody measured that, it is its top. */
+const plugsOf = (b: Building): Vec3[] => (b.powerConnectors.length ? b.powerConnectors : [b.tip]);
 /**
  * A Power Line between two buildings, or between two buildings of a Factory by their ids. Of buildings, it takes the two connectors that are nearest to each
  * other. It can also hang between two places, but such a line is only for a model: in a factory, it has to join buildings.
  */
 export class PowerLine extends Building {
+  /** The ids of the two buildings that it joins. */
+  declare wire?: BuildingData["wire"];
+  /** Its two ends. */
+  declare line?: BuildingData["line"];
+
   constructor(from: Building | string | Vec3, to: Building | string | Vec3, { line, ...options }: Pick<BuildingData, "line"> & { id?: string } = {}) {
     const idOf = (end: Building | string | Vec3) => (end instanceof Building ? end.id : typeof end === "string" ? end : undefined),
       placesOf = (end: Building | string | Vec3) => (end instanceof Building ? plugsOf(end) : typeof end === "string" ? [] : [end]),
@@ -408,6 +420,8 @@ export interface SignOptions extends Omit<PlaceOptions, "ends"> {
 }
 /** A sign. Its place is its middle, and without a turn its front is toward +z. */
 export class Sign extends Building {
+  declare text?: string;
+
   constructor({ size = "Medium", text, ...options }: SignOptions = {}) {
     super(`StandaloneWidgetSign_${size}`, options);
     this.set({ text });
@@ -470,6 +484,9 @@ export class Splitter extends Building {
 }
 /** A Smart Splitter, with one setting for each output. A new one lets all through its center, and nothing to its sides. */
 export class SmartSplitter extends Building {
+  /** Its settings, as in the file. Without them, it has those of a new one. */
+  declare rules?: OutputRule[];
+
   constructor({ center = "any", left, right, ...options }: SplitterOptions & Sides<SplitterFilter> = {}) {
     const list = (filter?: SplitterFilter) => filter && [filter];
     super("ConveyorAttachmentSplitterSmart", options);
@@ -478,6 +495,9 @@ export class SmartSplitter extends Building {
 }
 /** A Programmable Splitter, where each output can have more than one setting. A new one lets all through its center, and nothing to its sides. */
 export class ProgrammableSplitter extends Building {
+  /** Its settings, as in the file. Without them, it has those of a new one. */
+  declare rules?: OutputRule[];
+
   constructor({ center = ["any"], left, right, ...options }: SplitterOptions & Sides<SplitterFilter[]> = {}) {
     super("ConveyorAttachmentSplitterProgrammable", options);
     this.set({ rules: rulesOf({ center, left, right }) });
@@ -491,6 +511,9 @@ export class Merger extends Building {
 }
 /** A Priority Merger, with a priority for each input. In a new one, all are low. */
 export class PriorityMerger extends Building {
+  /** The priorities from Input1 to Input3, as in the file: 0 is low, 1 is medium and 2 is high. */
+  declare priorities?: number[];
+
   constructor({ center = "low", left = "low", right = "low", ...options }: SplitterOptions & Sides<MergerPriority> = {}) {
     super("ConveyorAttachmentMergerPriority", options);
     this.set({ priorities: [center, right, left].map((priority) => PRIORITIES.indexOf(priority)) });
@@ -520,7 +543,7 @@ const TYPES: [types: RegExp, name: keyof typeof CLASSES][] = [
   [/^ConveyorLiftMk\d$/, "Lift"],
   [/^Pipeline(MK\d)?(_NoIndicator)?$/, "Pipe"],
   [/^PipeHyper$/, "Hypertube"],
-  [/^RailroadTrack$/, "Railway"],
+  [/^RailroadTrack(Integrated)?$/, "Railway"],
   [/^PowerLine$/, "PowerLine"],
   [/^ConveyorAttachmentSplitter$/, "Splitter"],
   [/^ConveyorAttachmentSplitterSmart$/, "SmartSplitter"],

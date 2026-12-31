@@ -15,7 +15,7 @@ import { outlineOf } from "../plan/piece.js";
 import { isFluid } from "../plan/recipes.js";
 import { turnLanes } from "../plan/turned.js";
 import { Analysis } from "./analysis.js";
-import { Building } from "./building.js";
+import { Building, Machine, PowerLine } from "./building.js";
 import { Network, POWER, type NetworkNode } from "./network.js";
 
 /** The sizes of the Blueprint Designers in foundations of 8 m: along x, along z, and up. */
@@ -130,7 +130,7 @@ function joinParts(buildings: BuildingData[], partOf: (id: string) => string | u
 }
 
 /** The highest and the lowest point of a building. */
-function heightsOf(b: Building): [low: number, high: number] {
+function heightsOf(b: BuildingData): [low: number, high: number] {
   const { shape: s } = kindOf(b.type),
     y = b.position[1],
     h = "h" in s ? s.h : 0,
@@ -157,6 +157,7 @@ export class Factory {
   readonly parts: readonly FactoryPart[];
   readonly designer?: Vec3;
   private readonly known: {
+    machines?: Machine[];
     all?: BuildingData[];
     cost?: Cost;
     flat?: Factory;
@@ -185,6 +186,10 @@ export class Factory {
     return new Factory(readBlueprint(name, sbp, sbpcfg));
   }
 
+  /** Its own machines: the buildings that have a recipe and a clock speed. */
+  get machines(): readonly Machine[] {
+    return (this.known.machines ??= this.buildings.filter((b) => b instanceof Machine));
+  }
   /** The same factory with something else in it, such as other buildings. */
   with(changes: FactoryOptions): Factory {
     return new Factory({ ...this.options, buildings: this.buildings, ...(changes.buildings && { cost: undefined }), ...changes });
@@ -319,7 +324,7 @@ export class Factory {
   private powerNetwork(): Network<FactoryNode> {
     const { works } = this.analysis,
       lines = this.flat.buildings.flatMap((b): [id: string, from: string, to: string][] => [
-        ...(b.wire ? [[b.id, ...b.wire] as [string, string, string]] : []),
+        ...(b instanceof PowerLine && b.wire ? [[b.id, ...b.wire] as [string, string, string]] : []),
         // The game joins the floors of an elevator inside of it.
         ...(b.stops ?? []).map((stop): [string, string, string] => [`${b.id} ${stop.id}`, b.id, stop.id]),
       ]),

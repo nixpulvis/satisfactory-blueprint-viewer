@@ -2,8 +2,8 @@
 import type { BuildingData } from "../blueprint/read.js";
 import { textOf } from "../blueprint/texts.js";
 import type { Limit } from "./balance.js";
-import { isSink, isWorker, recipeOf } from "./joined.js";
-import { RECIPES, SINK_POWER, generatorPower, isGenerator, isMachine, powerAt, powerOf, ratesOf } from "./recipes.js";
+import { isWorker, recipeOf } from "./joined.js";
+import { RECIPES, generatorPower, isGenerator, isMachine, powerAt, powerOf, ratesOf } from "./recipes.js";
 
 export interface Work {
   /** What it takes and makes in a minute: the keys of the items. A machine that waits moves less than at its full speed. */
@@ -16,6 +16,13 @@ export interface Work {
   production: number;
 }
 
+/** The power that a building needs while it works, in MW. A machine without a recipe needs none. For lamps, stations and all others, it is what the game says about them. */
+export function consumptionOf(b: BuildingData): number {
+  const recipe = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined;
+  if (recipe) return powerOf(recipe, b.clock, b.boost);
+  return isMachine(b.type) || isGenerator(b.type) ? 0 : powerAt(textOf(b)?.needs ?? 0, b.clock ?? 1);
+}
+
 /** Each building that takes, makes or needs something, by its id. */
 export function worksOf(buildings: BuildingData[], limits: ReadonlyMap<string, Limit>): Map<string, Work> {
   const works = new Map<string, Work>();
@@ -24,13 +31,7 @@ export function worksOf(buildings: BuildingData[], limits: ReadonlyMap<string, L
       { clock = 1, boost = 1 } = b,
       efficiency = limits.get(b.id)?.efficiency ?? 1,
       production = generatorPower(b.type, clock) * efficiency,
-      consumption = isSink(b)
-        ? SINK_POWER
-        : recipe
-          ? efficiency * powerOf(recipe, clock, boost)
-          : isMachine(b.type) || isGenerator(b.type)
-            ? 0
-            : powerAt(textOf(b)?.needs ?? 0, clock);
+      consumption = consumptionOf(b) * (recipe ? efficiency : 1);
     if (recipe || consumption || production)
       works.set(b.id, { ...(recipe ? ratesOf(recipe, clock * efficiency, boost) : { in: [], out: [] }), efficiency, consumption, production });
   }

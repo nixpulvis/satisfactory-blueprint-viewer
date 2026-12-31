@@ -3,7 +3,7 @@ import type { Model } from "satisfactory-engine/model";
 
 export default function (model: Model, factory: Factory, { clock }: { clock: number }) {
   // The constructor for the Iron Rods gets another clock speed.
-  const rods = factory.buildings.find((b) => b.recipe === "Recipe_IronRod")!;
+  const rods = factory.machines.find((b) => b.recipe === "Recipe_IronRod")!;
   const changed = factory.withSettings(new Map([[rods.id, { clock }]]));
   changed.draw(model);
 

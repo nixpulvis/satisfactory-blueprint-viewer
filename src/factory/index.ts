@@ -5,6 +5,7 @@ export {
   Building,
   Hypertube,
   Lift,
+  Line,
   Machine,
   Merger,
   Pipe,

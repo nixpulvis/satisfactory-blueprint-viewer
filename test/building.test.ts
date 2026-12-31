@@ -89,3 +89,26 @@ describe("Building", () => {
     expect(group.children[0].position.toArray()).toEqual([5, 0, 0]);
   });
 });
+
+describe("what all buildings have", () => {
+  it("knows the power that it needs, also if it is no machine", () => {
+    expect(new Building("StreetLight").consumption).toBe(1);
+    expect(new Building("TrainStation").consumption).toBe(50);
+    expect(new Building("ResourceSink").consumption).toBe(30);
+    expect(new Building("PowerPoleMk1").consumption).toBe(0);
+    expect(new Machine("ConstructorMk1").consumption).toBe(0);
+    expect(new Machine("ConstructorMk1", { recipe: "Recipe_IronPlate" }).consumption).toBe(4);
+  });
+
+  it("knows where a Power Line joins it, as it is turned", () => {
+    const [plain] = new Building("ResourceSink").powerConnectors,
+      [turned] = new Building("ResourceSink", { at: [10, 0, 0], turns: 2 }).powerConnectors;
+    expect(turned).toEqual([expect.closeTo(10 - plain[0], 6), plain[1], expect.closeTo(-plain[2], 6)]);
+    expect(new Building("Railing_01").powerConnectors).toEqual([]);
+  });
+
+  it("says if its shape is a guess", () => {
+    expect(new Building("ConveyorWallHole").isGuess).toBe(true);
+    expect(new Machine("ConstructorMk1").isGuess).toBe(false);
+  });
+});

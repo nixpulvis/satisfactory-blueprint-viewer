@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { Beam, Belt, Building, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Railway, Sign, SmartSplitter, Splitter } from "../src/factory/index.js";
+import { Beam, Belt, Building, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Line, Railway, Sign, SmartSplitter, Splitter } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
 
 const near = (v: number[]) => v.map((n) => expect.closeTo(n, 6));
@@ -72,6 +73,14 @@ describe("what a player builds, and its cost", () => {
     // One Steel Beam for each 4 m.
     expect(beam.cost).toEqual([["Desc_SteelPlate", 3]]);
     expect(() => new Beam([1, 2, 3], [1, 2, 3])).toThrow("two different places");
+  });
+
+  it("has the class for each line and each machine of a file, thus nothing that is only there gets lost", () => {
+    const file = new Uint8Array(readFileSync(new URL("fixtures/container-and-belts.sbp", import.meta.url))),
+      factory = Factory.read("Test", file.buffer);
+    expect(factory.buildings.filter((b) => "path" in b).every((b) => b instanceof Line)).toBe(true);
+    expect(factory.buildings.filter((b) => b instanceof Line)).toHaveLength(4);
+    expect(factory.with({ buildings: [new Machine("SmelterMk1"), new Building("Ladder")] }).machines).toHaveLength(1);
   });
 
   it("makes a sign of a size in the game", () => {

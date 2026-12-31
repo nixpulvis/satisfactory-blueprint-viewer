@@ -47,8 +47,11 @@ export default function (model: Model) {
   arrow(root, { at: [0, 0, 10], direction: 0 });
   label("arrow", 0, 0, 10);
 
-  /** Such as "2 Iron Rod". */
-  const costText = ({ cost = [] }: Building) =>
-    cost.map(([item, count]) => `${count} ${itemName(item)}`).join(", ");
-  return Object.fromEntries(buildings.map((b) => [b.name, costText(b)]));
+  // Each building knows its cost, and the power that it needs in MW.
+  return Object.fromEntries(
+    buildings.map(({ name, cost = [], consumption }) => [
+      name,
+      { cost: cost.map(([item, n]) => `${n} ${itemName(item)}`).join(", "), consumption },
+    ]),
+  );
 }

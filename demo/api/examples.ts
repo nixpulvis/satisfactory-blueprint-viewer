@@ -158,7 +158,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         id: "details",
         az: FRONT,
         title: "Lights, signs, beams and railings",
-        text: "All that you build is a Building. It knows its name, size and cost. The last parts are functions, because nobody builds them: they explain a model.",
+        text: "All that you build is a Building. It knows its name, size, cost and power. The last parts are functions, because nobody builds them: they explain a model.",
         draw: details,
       }),
       drawn({

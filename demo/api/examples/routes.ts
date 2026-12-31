@@ -1,9 +1,9 @@
-import { Machine, type Factory } from "satisfactory-engine/factory";
+import type { Factory } from "satisfactory-engine/factory";
 import { MATERIALS, bar, type Model, type Vec3 } from "satisfactory-engine/model";
 import { itemName } from "satisfactory-engine/plan";
 
 export default function (model: Model, factory: Factory) {
-  const machines = factory.buildings.filter((b) => b instanceof Machine);
+  const machines = factory.machines;
   factory.with({ buildings: machines }).draw(model);
   const above = (id: string): Vec3 => {
     const [x, y, z] = factory.buildings.find((b) => b.id === id)!.position;
