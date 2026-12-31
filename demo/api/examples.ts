@@ -1,0 +1,326 @@
+// The examples of the API page. Each file in the folder examples is the code that the page shows, and the same code draws the model beside it.
+import type { Blueprint, Layer } from "../../src/blueprint/index.js";
+import type { Decks, Model } from "../../src/model/index.js";
+import { LAYERS } from "../../src/blueprint/index.js";
+import { RECIPES } from "../../src/plan/index.js";
+import belt from "./examples/belt.js";
+import categories from "./examples/categories.js";
+import chain from "./examples/chain.js";
+import clashes from "./examples/clashes.js";
+import connectors from "./examples/connectors.js";
+import curve from "./examples/curve.js";
+import decks from "./examples/decks.js";
+import details from "./examples/details.js";
+import hypertubes from "./examples/hypertubes.js";
+import idle from "./examples/idle.js";
+import lanes from "./examples/lanes.js";
+import machines from "./examples/machines.js";
+import marks from "./examples/marks.js";
+import materials from "./examples/materials.js";
+import numbers from "./examples/numbers.js";
+import pick from "./examples/pick.js";
+import piece from "./examples/piece.js";
+import pipes from "./examples/pipes.js";
+import power from "./examples/power.js";
+import read from "./examples/read.js";
+import recipes from "./examples/recipes.js";
+import repeat from "./examples/repeat.js";
+import routes from "./examples/routes.js";
+import shapes from "./examples/shapes.js";
+import share from "./examples/share.js";
+import sink from "./examples/sink.js";
+import solve from "./examples/solve.js";
+import speeds from "./examples/speeds.js";
+import splitters from "./examples/splitters.js";
+import stack from "./examples/stack.js";
+import storage from "./examples/storage.js";
+import through from "./examples/through.js";
+import trains from "./examples/trains.js";
+import viewer from "./examples/viewer.js";
+import write from "./examples/write.js";
+
+/** What a person can change. The key of a control is the name of the value in the code. */
+export type Control =
+  | { is: "range"; label: string; value: number; min: number; max: number; step?: number; text?(value: number): string }
+  | { is: "choice"; label: string; value: string; options: Record<string, string> }
+  | { is: "check"; label: string; value: boolean };
+/** The values of the controls, as the code takes them. */
+type Values<C> = { [K in keyof C]: C[K] extends { is: "range" } ? number : C[K] extends { is: "check" } ? boolean : string };
+
+/** The files that the examples use. */
+export type FileName = "Iron Ingots" | "Reinforced Iron Plates" | "Iron Rods" | "Modular Frames" | "Plastic" | "My Factory";
+export interface Files {
+  bytes(name: FileName): ArrayBuffer;
+  blueprint(name: FileName): Blueprint;
+}
+interface Base {
+  /** The name of its file, and its address on the page. */
+  id: string;
+  title: string;
+  text: string;
+  files?: FileName[];
+  /** The angle of the camera at the start. Without it, the camera is at a corner of the model. */
+  az?: number;
+}
+/** An example draws a model, makes a viewer of its own, or only gives a result. What it returns shows below the code. */
+export type Example = Base & { controls: Record<string, Control> } & (
+    | { draw(model: Model, values: never, files: Files): unknown }
+    /** It can return a function, which the page calls with the values of the controls. */
+    | { mount(element: HTMLElement, files: Files, tell: (result: unknown) => void): void | ((values: never) => unknown) }
+    | { give(files: Files): unknown }
+  );
+/** An example whose code gets exactly the values of its controls. */
+const drawn = <C extends Record<string, Control>>(o: Base & { controls: C; draw(model: Model, values: Values<C>, files: Files): unknown }) => o as Example;
+const plain = (o: Base & { draw(model: Model, values: unknown, files: Files): unknown }): Example => ({ controls: {}, ...o });
+
+/** For parts in a row along x: nearly from the front, or from behind. */
+const FRONT = -2.85,
+  BACK = 0.7;
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+const range = (label: string, value: number, min: number, max: number, more: { step?: number; text?(value: number): string } = {}) =>
+  ({ is: "range", label, value, min, max, ...more }) as const;
+const choice = (label: string, value: string, options: Record<string, string>) => ({ is: "choice", label, value, options }) as const;
+const check = (label: string, value = false) => ({ is: "check", label, value }) as const;
+const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, RECIPES[key].name]));
+
+export const MODULES: { name: "model" | "blueprint" | "plan"; text: string; examples: Example[] }[] = [
+  {
+    name: "model",
+    text: "Draws machines, belts, pipes and other parts, and has the viewer.",
+    examples: [
+      {
+        id: "viewer",
+        title: "Show a model",
+        text: "createViewer makes a view that a person can turn, move and zoom. In build, you add parts to an empty model.",
+        controls: {},
+        mount: viewer,
+      },
+      plain({ id: "machines", az: FRONT, title: "Machines", text: "Each kind of machine has one shape, which takes the size that you give it.", draw: machines }),
+      plain({ id: "shapes", az: FRONT, title: "Basic shapes", text: "All other parts are made of these. Sizes are in meters, and y is up.", draw: shapes }),
+      plain({ id: "materials", az: FRONT, title: "Colors", text: "The colors of machines, belts, pipes, other parts and mods.", draw: materials }),
+      drawn({
+        id: "belt",
+        title: "Belts and lifts",
+        text: "beltLine draws a belt through a list of points. Where it goes straight up or down, it becomes a lift.",
+        controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
+        draw: belt,
+      }),
+      drawn({
+        id: "pipes",
+        title: "Pipes",
+        text: "The arrows show the way of the fluid. Each corner gets a pipeline junction, and so does each place where pipes meet.",
+        controls: { mark: range("Mk.", 1, 1, 2) },
+        draw: pipes,
+      }),
+      plain({
+        id: "splitters",
+        az: FRONT,
+        title: "Splitters and mergers",
+        text: "An orange arrow is an input, and a white one is an output. A Smart Splitter and a Priority Merger also show their settings.",
+        draw: splitters,
+      }),
+      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "Generators, a miner, a water extractor and the parts that bring power.", draw: power }),
+      plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
+      plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
+      plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "model.rider sends a person through the tube.", draw: hypertubes }),
+      plain({ id: "details", az: FRONT, title: "Lights, signs and small parts", text: "What else can stand on a floor.", draw: details }),
+      drawn({
+        id: "repeat",
+        title: "Many copies",
+        text: "merge joins all parts with the same material, and repeat draws one shape at many places. Hundreds of copies are then as fast to draw as one.",
+        controls: { count: range("Copies", 100, 1, 400) },
+        draw: repeat,
+      }),
+    ],
+  },
+  {
+    name: "blueprint",
+    text: "Reads and writes the blueprint files of the game, and draws them.",
+    examples: [
+      drawn({
+        id: "read",
+        title: "Read and draw a file",
+        text: "readBlueprint reads a file of the game, and drawBlueprint draws it. Each layer is a group that you can hide.",
+        files: ["Reinforced Iron Plates"],
+        controls: { layer: choice("Layer", "all", { all: "All", ...LAYERS }) },
+        draw: (model, { layer }, files) => read(model, files.bytes("Reinforced Iron Plates"), { layer: layer as Layer | "all" }),
+      }),
+      {
+        id: "pick",
+        title: "Tell what a building is",
+        text: "Click a building. drawn.pick finds what is below the mouse, and describeBuilding tells what the game says about it and what it does.",
+        files: ["Iron Rods"],
+        controls: {},
+        mount: (element, files, tell) => pick(element, files.blueprint("Iron Rods"), tell),
+      },
+      drawn({
+        id: "write",
+        title: "Make a blueprint in code",
+        text: "writeBlueprint makes the two files that the game reads. Here, readBlueprint reads them again and draws them.",
+        controls: { copies: range("Smelters", 3, 1, 4) },
+        draw: write,
+      }),
+      {
+        id: "decks",
+        title: "Look between two floors",
+        text: "drawCopy puts a blueprint in a larger model. If it has an upper floor, the viewer can move the floors apart.",
+        files: ["Reinforced Iron Plates"],
+        controls: { decks: choice("Floors", "split", { split: "Apart", built: "As built", low: "Lower", up: "Upper" }) },
+        mount: (element, files) => decks(element, files.blueprint("Reinforced Iron Plates")) as (values: { decks: Decks }) => unknown,
+      },
+      drawn({
+        id: "connectors",
+        title: "Where belts and pipes join",
+        text: "connectorsOf has the place and the direction of each input and output, measured in blueprints from the game.",
+        controls: {
+          type: choice("Building", "ManufacturerMk1", {
+            ManufacturerMk1: "Manufacturer",
+            Blender: "Blender",
+            OilRefinery: "Refinery",
+            AssemblerMk1: "Assembler",
+            GeneratorCoal: "Coal-Powered Generator",
+            ConveyorAttachmentSplitter: "Conveyor Splitter",
+          }),
+        },
+        draw: connectors,
+      }),
+      drawn({
+        id: "curve",
+        title: "Belts with round corners",
+        text: "roundedSpline makes the points that the game saves for a belt, and curve gives the line through them. The posts show the points.",
+        controls: { radius: range("Radius", 2, 2, 10, { text: (v) => `${v} m` }) },
+        draw: curve,
+      }),
+      drawn({
+        id: "marks",
+        title: "Faster belts",
+        text: "upgraded gives the blueprint with faster belts, lifts or pipes. The first blueprint stays as it is.",
+        files: ["Iron Rods"],
+        controls: { mark: range("Mk.", 3, 1, 6) },
+        draw: (model, values, files) => marks(model, files.blueprint("Iron Rods"), values),
+      }),
+      drawn({
+        id: "chain",
+        title: "Power without poles",
+        text: "chainPower lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",
+        files: ["Iron Rods"],
+        controls: { chained: check("Without poles", true) },
+        draw: (model, values, files) => chain(model, files.blueprint("Iron Rods"), values),
+      }),
+      drawn({
+        id: "idle",
+        az: BACK,
+        title: "Belts that carry nothing",
+        text: "A Refinery that makes only a fluid needs no belt behind it. idleBelts finds such belts, and the model marks them.",
+        files: ["Plastic"],
+        controls: { recipe: choice("Recipe", "Recipe_ResidualFuel", recipeNames("Recipe_ResidualFuel", "Recipe_Plastic")) },
+        draw: (model, values, files) => idle(model, files.blueprint("Plastic"), values),
+      }),
+      {
+        id: "categories",
+        title: "Groups of the build menu",
+        text: "The game keeps the categories of the blueprints in the save file. readCategories finds them, and groupBlueprints sorts your files into them.",
+        files: ["My Factory"],
+        controls: {},
+        give: (files) => categories(files.bytes("My Factory")),
+      },
+    ],
+  },
+  {
+    name: "plan",
+    text: "Does the math of a factory: rates, power, belts, and how many copies you need.",
+    examples: [
+      drawn({
+        id: "recipes",
+        title: "Recipes, power and speed",
+        text: "What one machine takes and makes in a minute, at a clock speed and with Somersloops.",
+        controls: {
+          recipe: choice("Recipe", "Recipe_IronPlateReinforced", recipeNames("Recipe_IronPlateReinforced", "Recipe_ModularFrame", "Recipe_Rotor", "Recipe_Motor")),
+          clock: range("Clock speed", 1, 0.01, 2.5, { step: 0.01, text: percent }),
+          somersloops: range("Somersloops", 0, 0, 2),
+        },
+        draw: recipes,
+      }),
+      drawn({
+        id: "speeds",
+        title: "Which belt is fast enough",
+        text: "markFor gives the lowest mark that carries a rate, on a belt or in a pipe.",
+        controls: { rate: range("Rate", 100, 10, 1300, { step: 10, text: (v) => `${v} per minute` }) },
+        draw: speeds,
+      }),
+      plain({
+        id: "piece",
+        title: "What goes in and out",
+        text: "pieceOf follows the belts and the pipes of a blueprint. It finds the free ends, and what the blueprint needs and makes.",
+        files: ["Iron Rods"],
+        draw: (model, _, files) => piece(model, files.blueprint("Iron Rods")),
+      }),
+      drawn({
+        id: "numbers",
+        title: "What each belt carries",
+        text: "numbersOf works out all belts, machines and the power. Give the rods a slower constructor, and see which machines then wait.",
+        files: ["Reinforced Iron Plates"],
+        controls: { clock: range("Clock speed of the rods", 1, 0.1, 2.5, { step: 0.05, text: percent }) },
+        draw: (model, values, files) => numbers(model, files.blueprint("Reinforced Iron Plates"), values),
+      }),
+      plain({
+        id: "routes",
+        title: "Which machine feeds which",
+        text: "routesOf follows each item from one machine to the next, through all belts and splitters between them.",
+        files: ["Reinforced Iron Plates"],
+        draw: (model, _, files) => routes(model, files.blueprint("Reinforced Iron Plates")),
+      }),
+      drawn({
+        id: "lanes",
+        title: "Lanes to the next copy",
+        text: "lanesOf finds the belts that go straight through a blueprint, so that copies side by side join. turnLanes lets the items come in at the other end.",
+        files: ["Iron Rods"],
+        controls: { turned: check("Turn the input") },
+        draw: (model, values, files) => lanes(model, files.blueprint("Iron Rods"), values),
+      }),
+      drawn({
+        id: "stack",
+        title: "Rows and floors",
+        text: "Stack places the copies, and finds the belts that join them. wiringSteps says how to build those belts.",
+        files: ["Iron Rods"],
+        controls: { copies: range("Copies", 8, 1, 16), rows: range("Rows", 2, 1, 4), floors: range("Floors", 2, 1, 3) },
+        draw: (model, values, files) => stack(model, files.blueprint("Iron Rods"), values),
+      }),
+      drawn({
+        id: "through",
+        title: "Pipes through the floors",
+        text: "throughOf finds where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
+        files: ["Plastic"],
+        controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the blueprints", true) },
+        draw: (model, values, files) => through(model, files.blueprint("Plastic"), values),
+      }),
+      drawn({
+        id: "solve",
+        title: "A whole factory",
+        text: "solve finds how much of each blueprint a goal needs, and copiesOf how many copies that is. If a limit holds the goal back, shortfalls says which one.",
+        files: ["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"],
+        controls: {
+          rate: range("Modular Frames", 6, 2, 12, { text: (v) => `${v}/min` }),
+          limit: range("Most copies of Iron Ingots", 0, 0, 4, { text: (v) => (v ? String(v) : "No limit") }),
+        },
+        draw: (model, values, files) =>
+          solve(model, (["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"] as const).map(files.blueprint), values), // prettier-ignore
+      }),
+      drawn({
+        id: "clashes",
+        title: "What nobody can build",
+        text: "clashes finds belts, lifts, splitters and pipes that stand in each other. Move the upper belt until all is right.",
+        controls: { height: range("Height of the belt", 3, 2, 8, { step: 0.5, text: (v) => `${v} m` }) },
+        draw: clashes,
+      }),
+      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "sinkPoints gives the points for one item.", draw: sink }),
+      {
+        id: "share",
+        title: "A plan in a link",
+        text: "linkTo makes a link to Composer that has a whole plan in it, and planIn reads it.",
+        controls: {},
+        give: () => share(),
+      },
+    ],
+  },
+];

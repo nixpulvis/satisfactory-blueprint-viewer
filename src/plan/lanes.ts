@@ -32,6 +32,7 @@ function placeOf(b: Building, name: string): Vec3 {
   return place(connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0], b);
 }
 
+/** The belts and the pipes that go straight through a blueprint, one lane for each opening. */
 export function lanesOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Lane[] {
   const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     /** What an end joins. A file can say it at one of the two only. */

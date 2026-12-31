@@ -349,7 +349,8 @@ export function createViewer<S extends Scene = Scene>(
   };
 
   const zoom = (f: number) => {
-      dist = Math.max(35, Math.min(Math.max(480, far * 1.3), dist * f));
+      // A small model can start nearer than 35 m.
+      dist = Math.max(Math.min(35, far / 2), Math.min(Math.max(480, far * 1.3), dist * f));
       dirty = true;
     },
     on: Record<string, () => void> = {

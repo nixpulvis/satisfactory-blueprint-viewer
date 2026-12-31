@@ -1,5 +1,29 @@
 /* The colors and the text styles come from theme.css, which the guide uses too. Vite finds it from this file, also in development. */
 @import "../src/theme.css";
+.pages {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid light-dark(#8d909b, #6d707c);
+  border-radius: 6px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pages a:hover {
+  border-color: var(--or);
+}
+.pages [aria-current] {
+  background: var(--or);
+  border-color: var(--or);
+  color: var(--dk);
+}
 .lead {
   margin-top: 10px;
   font-size: 18px;

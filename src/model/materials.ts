@@ -21,6 +21,7 @@ export const MACHINE_COLORS: Record<MachineKind, number> = {
   refinery: 0xeeeef1,
   blender: 0xa8c256,
 };
+/** The material of each kind of machine, in its color. */
 export const machineMaterial = Object.fromEntries(Object.entries(MACHINE_COLORS).map(([k, c]) => [k, flat(c)])) as Record<MachineKind, THREE.MeshLambertMaterial>;
 
 /** A color as the text that a page uses, such as #c04a30. */
@@ -85,6 +86,7 @@ export function modColor(mod: string): number {
   for (const c of mod) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   return new THREE.Color().setHSL((165 + (n % 170)) / 360, 0.8, 0.62).getHex();
 }
+/** The material of the buildings of a mod, in the color of `modColor`. */
 export const modMaterial = (mod: string) => (mods[mod] ??= flat(modColor(mod)));
 
 /** What lies over a building that a person points at or chose. */

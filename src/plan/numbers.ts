@@ -29,6 +29,7 @@ export interface Numbers {
   notes: string[];
 }
 
+/** All that a page can show about one blueprint: what goes in and out, what each line carries, the power, and what is wrong. */
 export function numbersOf(blueprint: Blueprint): Numbers {
   const piece = pieceOf(blueprint),
     itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]])),
@@ -83,6 +84,7 @@ export interface Setting {
   somersloops?: number;
 }
 
+/** If a person can set the recipe and the clock speed of a building. */
 export const canSet = (b: Building) => !b.mod && (isMachine(b.type) || isGenerator(b.type));
 /** The number of Somersloops in a machine. */
 export const somersloopsOf = (b: Building) => Math.round(((b.boost ?? 1) - 1) * somersloopSlots(b.type));

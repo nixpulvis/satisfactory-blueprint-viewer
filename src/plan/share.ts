@@ -30,6 +30,7 @@ export async function linkTo(page: string, { name, text }: SharedPlan): Promise<
   for (const c of packed) s += String.fromCharCode(c);
   return page.split("#")[0] + START + btoa(s).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
+/** If the part of an address after the # has a plan in it. */
 export const hasPlan = (hash: string) => hash.startsWith("#plan");
 /** The plan in the part of an address after the #. It fails if a part of the link is gone. */
 export async function planIn(hash: string): Promise<SharedPlan> {

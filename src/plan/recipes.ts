@@ -24,6 +24,7 @@ const EXPONENT = 1.321929;
 
 /** What a miner takes from a node. */
 export const ORES = ["OreIron", "OreCopper", "Stone", "Coal", "OreGold", "RawQuartz", "Sulfur", "OreBauxite", "OreUranium", "SAM"].map((i) => "Desc_" + i);
+/** How much more or less than a normal node each purity gives. */
 export const PURITIES = { impure: 0.5, normal: 1, pure: 2 };
 export type Purity = keyof typeof PURITIES;
 // What each machine takes from a normal node in a minute, its power, and its items. The data of the recipes does not have these.
@@ -66,12 +67,15 @@ for (const [machine, { water, fuels }] of Object.entries(DATA.generators))
 export const RECIPES = DATA.recipes;
 /** The name of an item, from its class without _C, such as Desc_IronPlate. */
 export const itemName = (item: string) => DATA.items[item]?.[0] ?? item.replace(/^(Desc|BP)_/, "");
+/** If an item is a fluid or a gas, so that it needs a pipe. */
 export const isFluid = (item: string) => !!DATA.items[item]?.[1];
 /** The points for one of an item in an AWESOME Sink. It is 0 if the sink does not take it: a fluid, or a few items such as Uranium Waste. */
 export const sinkPoints = (item: string) => (isFluid(item) ? 0 : (DATA.items[item]?.[2] ?? 0));
 /** The power of an AWESOME Sink in MW, while it works. */
 export const SINK_POWER = 30;
+/** If a type of building has recipes. */
 export const isMachine = (type: string) => Object.hasOwn(DATA.machines, type);
+/** If a type of building makes power from a fuel. */
 export const isGenerator = (type: string) => Object.hasOwn(DATA.generators, type);
 /** The power that a generator makes in MW. It grows evenly with the clock speed, and so does what it burns. */
 export const generatorPower = (type: string, clock = 1) => (isGenerator(type) ? DATA.generators[type].mw * clock : 0);
@@ -85,6 +89,7 @@ export function recipesOf(type: string): string[] {
 
 /** The highest clock speed, with three Power Shards. The lowest one is 1%. */
 export const MOST_CLOCK = 2.5;
+/** The lowest clock speed, 1%. */
 export const LEAST_CLOCK = 0.01;
 /** The Power Shards that a clock speed needs. */
 export const shardsFor = (clock: number) => Math.min(3, Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-6)));
@@ -101,6 +106,7 @@ const SLOOPS: Record<string, number> = {
   HadronCollider: 4,
   QuantumEncoder: 4,
 };
+/** The number of Somersloops that fit in a type of machine. */
 export const somersloopSlots = (type: string) => (Object.hasOwn(SLOOPS, type) ? SLOOPS[type] : 0);
 /** How much more a machine makes with some Somersloops: 2 is the double, with all of its slots full. */
 export const boostOf = (type: string, somersloops: number) => 1 + (somersloopSlots(type) ? somersloops / somersloopSlots(type) : 0);
@@ -135,4 +141,5 @@ export const number = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v) : +v.t
 export const unit = (item: string) => (isFluid(item) ? " m³/min" : "/min");
 /** A rate as text, such as 30/min or 30 m³/min. */
 export const perMinute = (rate: number, fluid: boolean) => number(rate) + (fluid ? " m³/min" : "/min");
+/** The rate of an item as text, with the unit that fits it. */
 export const rateText = (item: string, rate: number) => perMinute(rate, isFluid(item));
