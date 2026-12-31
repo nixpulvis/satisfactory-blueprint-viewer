@@ -1,5 +1,6 @@
 export { Analysis, type Grid } from "./analysis.js";
 export {
+  Beam,
   Belt,
   Building,
   Hypertube,
@@ -11,8 +12,10 @@ export {
   PriorityMerger,
   ProgrammableSplitter,
   Railway,
+  Sign,
   SmartSplitter,
   Splitter,
+  type BeamOptions,
   type BuildingOptions,
   type BuildingPort,
   type LiftOptions,
@@ -21,6 +24,7 @@ export {
   type MarkedLineOptions,
   type MergerPriority,
   type Sides,
+  type SignOptions,
   type SplitterFilter,
   type SplitterOptions,
 } from "./building.js";

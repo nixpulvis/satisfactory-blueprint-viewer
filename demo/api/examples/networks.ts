@@ -1,5 +1,5 @@
 import type { Factory } from "satisfactory-engine/factory";
-import { MATERIALS, beam, type Model, type Vec3 } from "satisfactory-engine/model";
+import { MATERIALS, bar, type Model, type Vec3 } from "satisfactory-engine/model";
 
 export default function (
   model: Model,
@@ -16,7 +16,7 @@ export default function (
     return [x, y + 11, z];
   };
   for (const { from, to } of network.links)
-    beam(model.root, {
+    bar(model.root, {
       from: above(from),
       to: above(to),
       width: 0.6,

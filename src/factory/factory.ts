@@ -6,7 +6,7 @@ import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "../bluep
 import { countBuildings, countRecipes, drawBlueprint, type Drawn } from "../blueprint/draw.js";
 import { upgraded } from "../blueprint/marks.js";
 import { BlueprintError, placed, readBlueprint, type Blueprint, type BuildingData, type Quat } from "../blueprint/read.js";
-import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
+import { costOf, hung, sumCosts, writeBlueprint, type BlueprintFiles, type Cost } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
@@ -51,8 +51,8 @@ export interface FactoryOptions {
   parts?: readonly FactoryPart[];
   /** The designer that its blueprint is from. A new factory has none. */
   designer?: Vec3;
-  /** What its own buildings cost, without the parts. */
-  cost?: Blueprint["cost"];
+  /** What its own buildings cost as its file says, without the parts. Without it, the factory adds up what they cost. */
+  cost?: Cost;
   gameBuild?: number;
 }
 export interface ToBlueprint {
@@ -156,8 +156,16 @@ export class Factory {
   readonly buildings: readonly Building[];
   readonly parts: readonly FactoryPart[];
   readonly designer?: Vec3;
-  private readonly known: { flat?: Factory; blueprint?: Blueprint; analysis?: Analysis; belts?: Network<FactoryNode>; pipes?: Network<FactoryNode>; power?: Network<FactoryNode> } =
-    {};
+  private readonly known: {
+    all?: BuildingData[];
+    cost?: Cost;
+    flat?: Factory;
+    blueprint?: Blueprint;
+    analysis?: Analysis;
+    belts?: Network<FactoryNode>;
+    pipes?: Network<FactoryNode>;
+    power?: Network<FactoryNode>;
+  } = {};
 
   constructor(private readonly options: FactoryOptions = {}) {
     const { name = "", description = "", color, icon, buildings = [], parts = [], designer } = options;
@@ -179,7 +187,7 @@ export class Factory {
 
   /** The same factory with something else in it, such as other buildings. */
   with(changes: FactoryOptions): Factory {
-    return new Factory({ ...this.options, buildings: this.buildings, ...changes });
+    return new Factory({ ...this.options, buildings: this.buildings, ...(changes.buildings && { cost: undefined }), ...changes });
   }
   /** The factory with one more part. */
   add(part: FactoryPart): Factory {
@@ -221,22 +229,35 @@ export class Factory {
   get flat(): Factory {
     if (!this.parts.length) return this;
     return (this.known.flat ??= this.with({
-      buildings: joinParts([...this.buildings, ...this.parts.flatMap((part) => part.factory.flat.buildings.map((b) => moved(b, part)))], (id) => this.partOf(id)?.id),
+      buildings: this.all,
       parts: [],
       designer: undefined,
       cost: this.cost,
       gameBuild: this.gameBuild,
     }));
   }
+  /** All buildings of flat. */
+  private get all(): readonly BuildingData[] {
+    if (!this.parts.length) return this.buildings;
+    return (this.known.all ??= joinParts(
+      [...this.buildings, ...this.parts.flatMap((part) => part.factory.flat.buildings.map((b) => moved(b, part)))],
+      (id) => this.partOf(id)?.id,
+    ));
+  }
   /** The part that has a building of flat. */
   private partOf(id: string): FactoryPart | undefined {
     return this.parts.find((part) => id.startsWith(part.id + "/"));
   }
-  /** What it costs to build: the name of each item and how many. It is what the files say, thus it does not know of later changes. */
-  get cost(): Blueprint["cost"] {
-    const sum = new Map<string, number>();
-    for (const [item, n] of [...(this.options.cost ?? []), ...this.parts.flatMap((p) => p.factory.cost)]) sum.set(item, (sum.get(item) ?? 0) + n);
-    return [...sum].sort((a, b) => b[1] - a[1]);
+  /**
+   * What it costs to build: the class of each item, such as Desc_IronPlate, and how many. It is the cost in the file if nothing changed since then, and the sum
+   * of its buildings otherwise. That sum does not have what this library does not know, such as a building of a mod.
+   */
+  get cost(): Cost {
+    return (this.known.cost ??= sumCosts([this.options.cost ?? this.ownCost, ...this.parts.map((p) => p.factory.cost)]));
+  }
+  private get ownCost(): Cost {
+    const byId = new Map(this.all.map((b) => [b.id, b]));
+    return sumCosts(this.buildings.map((b) => (b.mod ? [] : (costOf(hung(b, (id) => byId.get(id))) ?? []))));
   }
   /** The newest build number of the game that saved a part of it. */
   get gameBuild(): number {

@@ -21,7 +21,7 @@ Three apps use it, so a change here can change all of them:
 
 - Code that more than one app needs belongs here, and not in the apps. The code is idiomatic TypeScript with clear names and named options.
 - Each concept has one name, and each thing has one way to do it. The word is Factory: a blueprint is only the file that the game saves. If a new function replaces an old one, remove the old one from the exports.
-- Anything that a player builds in the game is made with `new`. A class takes only what the game has, and throws an error for the rest.
+- Anything that a player builds in the game is made with `new`. `Building` is the base class. A class takes only what the game has, and throws an error for the rest.
 - Models are simple and blocky. Do not style them more than the game does.
 - Sizes, places and directions come from the game's data or from saved blueprints. Mark what is a guess with `guess: true`.
 - Descriptions of items are the text of the game or the wiki, never our own.

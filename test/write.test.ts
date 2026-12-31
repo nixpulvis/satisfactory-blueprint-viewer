@@ -65,10 +65,10 @@ describe("writeBlueprint", () => {
       beam = (length: number) => costOf("Beam_Painted", { length })[0][1];
     // 9 m and 12.08 m are from the saves of a player.
     expect([1, 4, 5, 8, 9, 12.08, 15, 23].map(beam)).toEqual([1, 1, 2, 2, 3, 3, 4, 6]);
-    expect(costOf("Elevator", { length: 18 })).toEqual(expect.arrayContaining([["Steel Beam", 5], ["Silica", 5]])); // prettier-ignore
-    expect(costOf("Ladder", { length: 16 })).toEqual([["Iron Rod", 16]]);
+    expect(costOf("Elevator", { length: 18 })).toEqual(expect.arrayContaining([["Desc_SteelPlate", 5], ["Desc_Silica", 5]])); // prettier-ignore
+    expect(costOf("Ladder", { length: 16 })).toEqual([["Desc_IronRod", 16]]);
     // prettier-ignore
-    expect(costOf("PipeHyper", { path: [[0, 0, 0], [16, 0, 0]] })).toEqual([["Copper Sheet", 4], ["Steel Pipe", 4]]);
+    expect(costOf("PipeHyper", { path: [[0, 0, 0], [16, 0, 0]] })).toEqual([["Desc_CopperSheet", 4], ["Desc_SteelPipe", 4]]);
   });
 
   it("knows what each building costs, because a part without a cost is free", () => {
@@ -205,7 +205,7 @@ describe("writeBlueprint", () => {
     expect(lift.topTurn!.map(Math.abs)).toEqual([0, 1, 0, 0]);
     expect(wire.wire).toEqual([pole.id, machine.id]);
     // Two shards for 160%, and one Somersloop.
-    expect(now.cost).toEqual(expect.arrayContaining([["Power Shard", 2], ["Somersloop", 1]])); // prettier-ignore
+    expect(now.cost).toEqual(expect.arrayContaining([["Desc_CrystalShard", 2], ["Desc_WAT1", 1]])); // prettier-ignore
     expect(now).toMatchObject({ description: "A test.", color: "#6db0ff", designer: [4, 4, 4] });
   });
 

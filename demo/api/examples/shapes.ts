@@ -1,6 +1,6 @@
 import {
   MATERIALS,
-  beam,
+  bar,
   box,
   cylinder,
   drum,
@@ -39,7 +39,7 @@ export default function (model: Model) {
     sides: 8,
     material: MATERIALS.generator,
   });
-  beam(place("beam", 3, 0), {
+  bar(place("bar", 3, 0), {
     from: [-2, 0, -2],
     to: [2, 4, 2],
     width: 0.6,

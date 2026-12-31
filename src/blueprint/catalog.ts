@@ -72,6 +72,8 @@ export type Shape =
       back?: boolean;
       /** It is a splitter or a merger, with arrows at its inputs and outputs. */
       ports?: PortName[];
+      /** A sign shows its text, if it has one. */
+      sign?: boolean;
     }
   /** A floor, 8 m or 4 m wide. */
   | { is: "floor"; w: number; l: number; h: number; glass?: boolean }
@@ -97,7 +99,7 @@ export type Shape =
   /** A railing along z. */
   | { is: "railing"; l: number }
   /** A big or a small pillar support: a block that is w wide at its bottom and top wide at its top. The origin is its middle. */
-  | { is: "taper"; w: number; top: number; h: number }
+  | { is: "taper"; w: number; top: number; h: number; color: MaterialName }
   /** A catwalk of 4 m × 4 m, with a railing on the sides in rails. A ramp starts at its origin and goes up along x. */
   | { is: "catwalk"; rails: Side[]; rise?: number }
   | { is: "belt"; mark: number }
@@ -286,7 +288,7 @@ const KNOWN = {
 export type BuildingType = keyof typeof KNOWN;
 
 // The width and the height of the signs.
-const SIGNS: Record<string, [number, number]> = {
+const SIGNS = {
   Square_Tiny: [0.5, 0.5],
   Square_Small: [1, 1],
   Square: [2, 2],
@@ -297,7 +299,9 @@ const SIGNS: Record<string, [number, number]> = {
   Medium: [2, 1],
   Large: [8, 4],
   Huge: [16, 8],
-};
+} satisfies Record<string, [width: number, height: number]>;
+/** The size of a sign, as in its class in the game. */
+export type SignSize = keyof typeof SIGNS;
 
 // The sides of the catwalks that have a railing, from how they join each other in a save.
 const CATWALKS: Record<string, Side[]> = {
@@ -361,8 +365,10 @@ export function kindOf(type: string): Kind {
   if (has(/Wall/)) return is("walls", { is: "wall", w: row.w ?? (size ? +size[1] : 8), h: h ?? 4, window: has(/Window/) });
   if (has(/^(Pillar|PillarBase|PillarTop)/)) {
     const [w, l, up] = row.size ?? [4, 4, 4];
-    if (has(/^PillarBase/)) return is("floors", { is: "taper", w, top: w / 2, h: up });
-    return is("floors", { is: "box", w, l, h: up, color: "concrete", mid: true });
+    // Only the concrete ones look like concrete. The supports are from the set of the metal ones.
+    const color = has(/Concrete/) ? "concrete" : "slate";
+    if (has(/^PillarBase/)) return is("floors", { is: "taper", w, top: w / 2, h: up, color });
+    return is("floors", { is: "box", w, l, h: up, color, mid: true });
   }
   if (CATWALKS[type]) return is("floors", { is: "catwalk", rails: CATWALKS[type] });
   if (type === "CatwalkRamp") return is("floors", { is: "catwalk", rails: ["-z", "+z"], rise: 2 });
@@ -372,9 +378,9 @@ export function kindOf(type: string): Kind {
   if (has(/^Beam_Connector/)) return is("floors", { is: "box", w: 1.1, l: 1.1, h: 1.1, color: "dark", mid: true });
   if (has(/^Beam/)) return is("floors", { is: "beam", w: row.w ?? (has(/Cable/) ? 0.3 : 1) }, !row.w);
   if (has(/^StandaloneWidgetSign/)) {
-    const [w, up] = SIGNS[type.replace("StandaloneWidgetSign_", "")] ?? [2, 1];
+    const [w, up] = (SIGNS as Record<string, [number, number]>)[type.replace("StandaloneWidgetSign_", "")] ?? [2, 1];
     // The front is at +z.
-    return is("other", { is: "box", w, l: 0.15, h: up, color: "orange", mid: true });
+    return is("other", { is: "box", w, l: 0.15, h: up, color: "orange", mid: true, sign: true });
   }
   // Something else, such as a building of a mod: a small box at its place.
   return { ...is("other", { is: "box", w: 2, l: 2, h: 2, color: "alien" }, true), unknown: true };

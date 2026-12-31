@@ -154,7 +154,13 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
       plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
       plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "model.rider sends a person through the tube.", draw: hypertubes }),
-      plain({ id: "details", az: FRONT, title: "Lights, signs and small parts", text: "What else can stand on a floor, and what explains a model.", draw: details }),
+      plain({
+        id: "details",
+        az: FRONT,
+        title: "Lights, signs, beams and railings",
+        text: "All that you build is a Building. It knows its name, size and cost. The last parts are functions, because nobody builds them: they explain a model.",
+        draw: details,
+      }),
       drawn({
         id: "repeat",
         title: "Many copies",

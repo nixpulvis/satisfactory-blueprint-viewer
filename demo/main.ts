@@ -381,8 +381,7 @@ function info(factory: Factory) {
     el("h3", `Buildings, ${count(flat.buildings.length)}`),
     rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
   );
-  // No file says what the belts and the miner of the example cost.
-  if (cost.length && !(inExample && factory.name !== END)) parts.push(el("h3", "Items to build it"), rows(cost.map(([n, c]): [string, string] => [n, count(c)])));
+  if (cost.length) parts.push(el("h3", "Items to build it"), rows(cost.map(([item, n]): [string, string] => [itemName(item), count(n)])));
   const mods = [...new Set(kinds.flatMap((k) => k.mod ?? []))];
   if (mods.length) parts.push(el("p", `The colored squares are from ${mods.length > 1 ? "mods" : "a mod"}: ${mods.join(", ")}.`, { class: "note" }));
   if (guesses.length) parts.push(el("p", `The shape or the direction of these is a guess: ${guesses.map((k) => k.name).join(", ")}.`, { class: "note" }));

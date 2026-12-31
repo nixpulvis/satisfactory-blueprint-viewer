@@ -83,9 +83,23 @@ new PriorityMerger({ at: [12, 1, 20], center: "high" });
 | `PowerLine`                                                                     | Two buildings or their ids, or two places for a model without them    |
 | `Splitter`, `SmartSplitter`, `ProgrammableSplitter`, `Merger`, `PriorityMerger` | Its middle, where the belts join, and a setting for each of its sides |
 | `Machine`                                                                       | A recipe, a clock speed and Somersloops                               |
-| `Building`                                                                      | Only its place: poles, containers, walls, junctions and all others    |
+| `Beam`                                                                          | The two places that it goes between                                   |
+| `Sign`                                                                          | Its size in the game, and a text that only a model shows              |
+| `Building`                                                                      | Only its place: poles, walls, railings, pillars and all others        |
 
 `at` is where a belt or a pipe joins, thus 1 m above the floor for a belt on the ground. Without a turn, items go along +x through a splitter. What the game does not have, such as a belt Mk.7 or a belt that goes straight up, throws an error.
+
+`Building` is the base class of all of these. So each one has a `name`, `description`, `size`, `ports` and `cost`, and can be drawn alone:
+
+```ts
+import { Beam } from "satisfactory-engine/factory";
+
+const beam = new Beam([0, 0.5, 0], [9, 0.5, 0]);
+beam.cost; // [["Desc_SteelPlate", 3]]: 1 Steel Beam for each 4 m, rounded up
+new Factory({ buildings: [beam, new Belt([[0, 1, 4], [8, 1, 4]])] }).cost; // prettier-ignore
+```
+
+The cost counts the length, and the Power Shards and Somersloops in a machine. `itemName` gives the name of an item. The cost of a factory is what its file says, or the sum of its buildings if there is no file or something changed.
 
 ## Show a blueprint file
 
@@ -293,7 +307,7 @@ function build(model: Model) {
 }
 ```
 
-What nobody builds has a function, such as `ruler`, `arrow` and `person`. So does what a model needs in any size or with a text: `sign`, `railing` and `pillarSupport`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
+What nobody builds has a function, such as `ruler`, `arrow` and `person`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
 
 The apps also draw lines that are only a plan: `model.pipes`, `model.flow` and `branches` take points, and `beltJoint` draws the body of a splitter with any `ports`. It does not check them. `portsAt` finds the ports from the belts, and `merges` says if it is a merger.
 

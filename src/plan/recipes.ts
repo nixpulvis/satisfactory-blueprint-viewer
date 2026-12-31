@@ -65,8 +65,10 @@ for (const [machine, { water, fuels }] of Object.entries(DATA.generators))
 
 /** All recipes for machines, what the miners and the pumps do, and what the generators burn. The key is the class without _C, such as Recipe_IronPlate_C without its end. */
 export const RECIPES = DATA.recipes;
+/** The names of items that no recipe has, but that a building can cost. */
+const NOT_MADE: Record<string, string> = { Desc_WAT1: "Somersloop", Desc_WAT2: "Mercer Sphere" };
 /** The name of an item, from its class without _C, such as Desc_IronPlate. */
-export const itemName = (item: string) => DATA.items[item]?.[0] ?? item.replace(/^(Desc|BP)_/, "");
+export const itemName = (item: string) => DATA.items[item]?.[0] ?? NOT_MADE[item] ?? item.replace(/^(Desc|BP)_/, "");
 /** If an item is a fluid or a gas, so that it needs a pipe. */
 export const isFluid = (item: string) => !!DATA.items[item]?.[1];
 /** The points for one of an item in an AWESOME Sink. It is 0 if the sink does not take it: a fluid, or a few items such as Uranium Waste. */

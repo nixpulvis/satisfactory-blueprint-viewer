@@ -183,6 +183,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
       return machine(g, { kind: s.kind, at: ORIGIN, width: s.w, length: s.l, height: s.h });
     case "box":
       if (s.ports) return beltJoint(g, { at: [0, -s.h / 2, 0], ports: portsOf(b, s.ports) });
+      if (s.sign && b.text) return parts.sign(g, { width: s.w, height: s.h, text: b.text });
       return box(g, { size: [s.w, s.h, s.l], at: [s.back ? s.w / 2 : 0, s.mid ? 0 : s.h / 2, 0], material: MATERIALS[s.color], edges: true });
     case "blocks":
       for (const [x0, y0, z0, x1, y1, z1, m] of s.list) parts.blocksAt(g)(x0, y0, z0, x1, y1, z1, MATERIALS[m]);
@@ -190,7 +191,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
     case "railing":
       return parts.railing(g, { from: [0, 0, -s.l / 2], to: [0, 0, s.l / 2] });
     case "taper":
-      return parts.pillarSupport(g, { at: [0, -s.h / 2, 0], height: s.h, bottomWidth: s.w, topWidth: s.top, material: MATERIALS.concrete });
+      return parts.pillarSupport(g, { at: [0, -s.h / 2, 0], height: s.h, bottomWidth: s.w, topWidth: s.top, material: MATERIALS[s.color] });
     case "catwalk":
       return catwalk(g, s);
     case "floor":
@@ -214,8 +215,10 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
     case "elevator":
       return parts.elevatorShaft(g, { height: b.length ?? 24 });
     case "beam": {
-      const l = b.length ?? 4;
-      return box(g, { size: [l, s.w, s.w], at: [l / 2, 0, 0], material: painted(b, "iron"), edges: true });
+      const l = b.length ?? 4,
+        // The color of the parts that a player did not paint: Painted Beams are orange, and metal ones look like metal pillars.
+        usual = b.type === "Beam_Concrete" ? "concrete" : b.type === "Beam_Painted" && !b.paint ? "orange" : "slate";
+      return box(g, { size: [l, s.w, s.w], at: [l / 2, 0, 0], material: painted(b, usual), edges: true });
     }
     case "lift": {
       // The start of a lift can be its top.

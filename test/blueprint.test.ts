@@ -27,9 +27,9 @@ describe("readBlueprint", () => {
       ["Conveyor Pole", 2],
     ]);
     expect(b.cost).toEqual([
-      ["Iron Plate", 49],
-      ["Iron Rod", 18],
-      ["Concrete", 8],
+      ["Desc_IronPlate", 49],
+      ["Desc_IronRod", 18],
+      ["Desc_Cement", 8],
     ]);
     expect(b.description).toBe("u-1-1-single-container-2");
     expect(b.designer).toEqual([6, 6, 6]);

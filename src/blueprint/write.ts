@@ -316,7 +316,7 @@ function wireOf(b: BuildingData, byId: Map<string, BuildingData>, idOf: Map<stri
       if (!other) throw new BlueprintError("A power line goes to a building that is not in the blueprint.");
       const names = Object.entries(savedOf(other).parts ?? {}).flatMap(([name, p]) => (isPowerPart(p) ? [name] : []));
       if (!names.length) throw new BlueprintError(`A power line can't join ${nameOf(other.type)}.`);
-      return { part: toObject(`${idOf.get(id)}.${names[0]}`), at: b.line?.[i] ?? placed(other, jointsOf(other.type)[0] ?? [0, 0, 0]) };
+      return { part: toObject(`${idOf.get(id)}.${names[0]}`), at: b.line?.[i] ?? plugOf(other) };
     }),
     [from, to] = sides;
   return { from: from.part, to: to.part, line: [from.at, to.at] };
@@ -349,17 +349,27 @@ function units(b: BuildingData) {
   return path === undefined ? 1 : Math.max(1, Math.round(path / PIECE(b.type)));
 }
 
-/** What the blueprint costs. The game shows it in the menu. */
-function costOf(buildings: BuildingData[], savedOf: (b: BuildingData) => Saved) {
-  const cost = new Map<string, number>(),
-    add = (item: string, n: number) => cost.set(item, (cost.get(item) ?? 0) + n);
-  for (const b of buildings) {
-    const { cost: list = [], parts } = savedOf(b);
-    for (const [item, n] of list) add(item, n * units(b));
-    for (const [item, n] of boosters(b, parts?.InventoryPotential?.slots ?? [])) if (n) add(item, n);
-  }
-  return [...cost].map(([item, n]): [ObjectReference, number] => [toClass(itemPath(item)), n]);
+/** What buildings cost: the class of each item, such as Desc_IronPlate, and how many. */
+export type Cost = [item: string, count: number][];
+/** Add up costs, with the most of an item first. */
+export function sumCosts(costs: Cost[]): Cost {
+  const sum = new Map<string, number>();
+  for (const [item, n] of costs.flat()) sum.set(item, (sum.get(item) ?? 0) + n);
+  return [...sum].sort((a, b) => b[1] - a[1]);
 }
+/** What one building costs, with what is in its slots. It is undefined if nobody measured this type. */
+export function costOf(b: BuildingData, saved: Saved | undefined = buildings[b.type]): Cost | undefined {
+  if (!saved) return;
+  const { cost = [], parts } = saved;
+  return sumCosts([cost.map(([item, n]) => [item, n * units(b)]), boosters(b, parts?.InventoryPotential?.slots ?? []).filter(([, n]) => n)]);
+}
+/** A power line with its two ends, which its cost needs. Without them, it joins the first connector of each building. */
+export function hung(b: BuildingData, find: (id: string) => BuildingData | undefined): BuildingData {
+  if (!b.wire || b.line) return b;
+  const [from, to] = b.wire.map(find);
+  return from && to ? { ...b, line: [plugOf(from), plugOf(to)] } : b;
+}
+const plugOf = (b: BuildingData) => placed(b, jointsOf(b.type)[0] ?? [0, 0, 0]);
 
 /** All objects of a file that the game saved, by their names, and its header. */
 function open(file: ArrayBuffer) {
@@ -652,7 +662,9 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
   // The cost of a file that did not change is in its header.
   const same = source && all.every((b) => before.has(b.id) && !replaced(b) && !reset(b)) && source.objects.filter((o) => o instanceof SaveEntity).length === all.length;
   if (!same) {
-    header.itemCosts = costOf(all, savedOf);
+    const known = (id: string) => byId.get(id),
+      cost = sumCosts(all.map((b) => costOf(hung(b, known), savedOf(b))!));
+    header.itemCosts = cost.map(([item, n]) => [toClass(itemPath(item)), n]);
     header.recipeReferences = [...new Set(objects.flatMap((o) => pathOf(o, "mBuiltWithRecipe") ?? []))].map(toClass);
   }
 

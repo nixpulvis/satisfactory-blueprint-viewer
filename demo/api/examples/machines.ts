@@ -1,5 +1,5 @@
 import { Machine } from "satisfactory-engine/factory";
-import { MATERIALS, beam, type Model, type Vec3 } from "satisfactory-engine/model";
+import { MATERIALS, bar, type Model, type Vec3 } from "satisfactory-engine/model";
 import { itemName, rateText, type MachineType } from "satisfactory-engine/plan";
 
 export default function (model: Model, { type }: { type: MachineType }) {
@@ -12,7 +12,7 @@ export default function (model: Model, { type }: { type: MachineType }) {
   for (const { at, way, out, pipe, items } of machine.ports) {
     const end = at.map((v, i) => v + 4 * way[i]) as Vec3;
     const material = pipe ? MATERIALS.extractor : MATERIALS.orange;
-    beam(model.root, { from: at, to: end, width: 0.5, material });
+    bar(model.root, { from: at, to: end, width: 0.5, material });
     const [item] = items;
     const name =
       items.length > 1 ? "One of the inputs" : item ? itemName(item) : "Not used";

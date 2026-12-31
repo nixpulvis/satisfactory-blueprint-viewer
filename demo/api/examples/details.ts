@@ -1,4 +1,4 @@
-import { Building } from "satisfactory-engine/factory";
+import { Beam, Building, Sign } from "satisfactory-engine/factory";
 import {
   MATERIALS,
   arrow,
@@ -6,9 +6,9 @@ import {
   person,
   ring,
   ruler,
-  sign,
   type Model,
 } from "satisfactory-engine/model";
+import { itemName } from "satisfactory-engine/plan";
 
 export default function (model: Model) {
   const { root } = model;
@@ -22,13 +22,14 @@ export default function (model: Model) {
     new Building("StreetLight", { at: [-4, 0, 0] }),
     new Building("FloodlightWall", { at: [6, 9, 0], turns: -1 }),
     new Building("LargeFan", { at: [14, 2, 0], turns: -1 }),
-    new Building("StandaloneWidgetSign_Large", { at: [24, 3, 0], turns: 1 }),
+    new Sign({ size: "Large", at: [24, 3, 0], turns: 2, text: "Iron Rods" }),
     new Building("PillarBase", { at: [36, 2, 0] }),
     // A floor hole is in the middle of its floor, and length is how thick that is.
     new Building("FoundationPassthrough_Lift", { at: [9, -0.5, 10], length: 1 }),
     new Building("FoundationPassthrough_Pipe", { at: [14, -0.5, 10], length: 1 }),
     new Building("FoundationPassthrough_Hypertube", { at: [19, -0.5, 10], length: 1 }),
     new Building("Railing_01", { at: [27, 0, 10], turns: 1 }),
+    new Beam([33, 0.5, 10], [40, 4, 10], { type: "Beam_Painted" }),
   ];
   for (const building of buildings) {
     building.draw(model);
@@ -37,8 +38,6 @@ export default function (model: Model) {
   // What nobody builds: these explain a model.
   const label = (name: string, x: number, y: number, z = 0) =>
     model.label(name, [x, y, z]);
-  sign(root, { at: [36, 2, 10], width: 6, height: 3, text: "Iron Rods", facing: "z" });
-  label("sign", 36, 3.6, 10);
   ruler(root, { at: [46, 0], heights: [0, 4, 8] });
   label("ruler", 46, 8);
   person(root, { at: [50, 0, 0] });
@@ -47,4 +46,9 @@ export default function (model: Model) {
   label("ring", 46, 3.5, 10);
   arrow(root, { at: [0, 0, 10], direction: 0 });
   label("arrow", 0, 0, 10);
+
+  /** Such as "2 Iron Rod". */
+  const costText = ({ cost = [] }: Building) =>
+    cost.map(([item, count]) => `${count} ${itemName(item)}`).join(", ");
+  return Object.fromEntries(buildings.map((b) => [b.name, costText(b)]));
 }

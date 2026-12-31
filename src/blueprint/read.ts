@@ -37,6 +37,8 @@ export interface BuildingData {
   length?: number;
   /** The floor stops of a Personnel Elevator. Each one is a building of its own. The game joins their power inside of the elevator. */
   stops?: ElevatorStop[];
+  /** The text on a sign in a model. A file has it in a form that this library does not read or write yet. */
+  text?: string;
   /** The two buildings that a power line joins. */
   wire?: [from: string, to: string];
   /** The two ends of a wire. */
@@ -104,7 +106,7 @@ export interface Blueprint {
   icon?: number;
   /** The size of the blueprint designer in foundations: along x, along z, and up. */
   designer: Vec3;
-  /** What it costs to build: the name of each item and how many. */
+  /** What it costs to build: the class of each item, such as Desc_IronPlate, and how many. */
   cost: [item: string, count: number][];
   buildings: BuildingData[];
   /** The build number of the game that saved it. */
@@ -339,7 +341,7 @@ export function readBlueprint(name: string, main: ArrayBuffer, config?: ArrayBuf
     color: about?.color && hex(about.color),
     icon: about?.iconID,
     designer: [x, y, z],
-    cost: header.itemCosts.map(([item, n]): [string, number] => [nameOf(className(item.pathName)), n]).sort((a, b) => b[1] - a[1]),
+    cost: header.itemCosts.map(([item, n]): [string, number] => [className(item.pathName), n]).sort((a, b) => b[1] - a[1]),
     buildings: addEnds(objects.filter(isBuilding).map(building), objects),
     gameBuild: header.buildVersion,
   };

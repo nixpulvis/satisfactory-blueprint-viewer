@@ -1,5 +1,6 @@
+import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { Belt, Building, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Railway, SmartSplitter, Splitter } from "../src/factory/index.js";
+import { Beam, Belt, Building, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Railway, Sign, SmartSplitter, Splitter } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
 
 const near = (v: number[]) => v.map((n) => expect.closeTo(n, 6));
@@ -56,4 +57,60 @@ it("gives each building of a file its class, and draws it as the new one", () =>
   const read = new Factory({ buildings: made.map((b) => ({ ...b })) }).buildings;
   expect(read.map((b) => b.constructor)).toEqual(made.map((b) => b.constructor));
   expect(read).toEqual(made);
+});
+
+describe("what a player builds, and its cost", () => {
+  it("puts a beam from one place to another, with the length that it has", () => {
+    const beam = new Beam([1, 2, 3], [4, 8, -3], { type: "Beam_Painted" }),
+      [group] = beam.draw(new Model()).children;
+    expect(beam.length).toBe(9);
+    group.updateMatrixWorld(true);
+    // The far end of the drawn beam is where the beam ends.
+    expect(group.localToWorld(new Vector3(9, 0, 0)).toArray()).toEqual(near([4, 8, -3]));
+    // Its sides stay upright.
+    expect(new Vector3(0, 0, 1).applyQuaternion(group.quaternion).y).toBeCloseTo(0, 6);
+    // One Steel Beam for each 4 m.
+    expect(beam.cost).toEqual([["Desc_SteelPlate", 3]]);
+    expect(() => new Beam([1, 2, 3], [1, 2, 3])).toThrow("two different places");
+  });
+
+  it("makes a sign of a size in the game", () => {
+    const sign = new Sign({ size: "Large", at: [0, 4, 0], text: "Iron Rods" });
+    expect(sign.type).toBe("StandaloneWidgetSign_Large");
+    expect(sign.size).toEqual({ width: 8, depth: 0.15, height: 4 });
+    expect(sign.cost).toEqual([["Desc_CopperSheet", 4], ["Desc_SteelPlateReinforced", 3], ["Desc_CrystalOscillator", 1]]); // prettier-ignore
+    expect(Building.from({ ...sign })).toBeInstanceOf(Sign);
+    expect(() => new Building("StandaloneWidgetSign_Large")).toThrow("new Sign");
+  });
+
+  it("knows the cost of each building, with what is in its slots", () => {
+    expect(new Building("Railing_01").cost).toEqual([["Desc_IronRod", 2]]);
+    const plain = new Map(new Machine("ConstructorMk1").cost),
+      fast = new Map(new Machine("ConstructorMk1", { clock: 2.5, somersloops: 1 }).cost);
+    expect([...fast].filter(([item]) => !plain.has(item))).toEqual([["Desc_CrystalShard", 3], ["Desc_WAT1", 1]]); // prettier-ignore
+    expect(new Building("ThingOfAMod").cost).toBeUndefined();
+  });
+
+  it("adds up the cost of a factory, the same as its file says", () => {
+    const pole = new Building("PowerPoleMk1", { at: [0, 0, 0] }),
+      far = new Building("PowerPoleMk1", { at: [30, 0, 0] }),
+      // The plain data of a line has no ends: the cost needs the places of the two poles.
+      { line: _, ...wire } = { ...new PowerLine(pole, far) },
+      row = new Factory({ buildings: [pole, far, wire, new Belt([[0, 1, 8], [8, 1, 8]])] }), // prettier-ignore
+      read = Factory.read("Row", row.write().sbp.buffer);
+    expect(new Map(row.cost).get("Desc_Cable")).toBe(2);
+    expect(row.cost).toEqual(read.cost);
+    // With one more railing, the cost in the file is not true any more.
+    const more = read.with({ buildings: [...read.buildings, new Building("Railing_01")] });
+    expect(new Map(more.cost).get("Desc_IronRod")).toBe((new Map(read.cost).get("Desc_IronRod") ?? 0) + 2);
+    // Two copies cost two times as much.
+    const two = new Factory({
+      parts: [
+        { id: "a", factory: row },
+        { id: "b", factory: row, at: [0, 0, 40] },
+      ],
+    });
+    expect(two.cost).toEqual(row.cost.map(([item, n]) => [item, 2 * n]));
+    expect(two.flat.cost).toEqual(two.cost);
+  });
 });

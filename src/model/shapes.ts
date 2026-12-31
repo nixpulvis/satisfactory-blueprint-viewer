@@ -41,7 +41,7 @@ export interface Drum extends Shape {
   /** The number of its flat sides. */
   sides?: number;
 }
-export interface Beam extends Shape {
+export interface Bar extends Shape {
   from: Vec3;
   to: Vec3;
   width: number;
@@ -96,8 +96,8 @@ export function drum(group: Group, { radius, bottom, top, at: [x, z], material, 
   withEdges(group, q, o, 30);
 }
 
-/** A square beam between two points. */
-export function beam(group: Group, { from, to, width, material }: Beam) {
+/** A square bar between two points. */
+export function bar(group: Group, { from, to, width, material }: Bar) {
   const A = new THREE.Vector3(...from),
     E = new THREE.Vector3(...to),
     q = new THREE.BoxGeometry(width, width, A.distanceTo(E)),

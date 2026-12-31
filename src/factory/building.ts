@@ -1,14 +1,14 @@
 // All that a player builds in the game: each building with what is known about it. What needs more than a place has a class of its own, such as a Machine,
 // a Belt or a Smart Splitter, and all others are a Building.
 import * as THREE from "three";
-import { kindOf, type BuildingType, type Layer } from "../blueprint/catalog.js";
+import { kindOf, type BuildingType, type Layer, type SignSize } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
 import { drawBuilding } from "../blueprint/draw.js";
 import { jointsOf } from "../blueprint/power.js";
 import { curve, placed, type BuildingData, type OutputRule, type Quat } from "../blueprint/read.js";
 import { markOf } from "../blueprint/marks.js";
 import { textOf } from "../blueprint/texts.js";
-import { isItem, roundedSpline } from "../blueprint/write.js";
+import { costOf, isItem, roundedSpline, type Cost } from "../blueprint/write.js";
 import { machineTip } from "../model/machines.js";
 import { Model, type Vec3 } from "../model/index.js";
 import { wireCurve } from "../model/parts.js";
@@ -76,7 +76,8 @@ const classOf = (b: Pick<BuildingData, "type" | "mod">): keyof typeof CLASSES | 
   hasSettings(b) ? "Machine" : b.mod ? undefined : TYPES.find(([types]) => types.test(b.type))?.[1];
 
 /**
- * One building of the game, such as a power pole, a container or a wall. type is its class in the game, without Build_ and _C.
+ * Anything that a player builds in the game. The other classes, such as Machine and Belt, extend it, and what needs no class of its own is a Building itself:
+ * a power pole, a container, a wall or a railing. type is its class in the game, without Build_ and _C.
  * Its values are those of the file (BuildingData), and the rest comes from what the game says about its type.
  */
 export class Building implements BuildingData {
@@ -95,6 +96,7 @@ export class Building implements BuildingData {
   declare holes?: BuildingData["holes"];
   declare length?: number;
   declare stops?: BuildingData["stops"];
+  declare text?: string;
   declare wire?: BuildingData["wire"];
   declare line?: BuildingData["line"];
   declare paint?: string;
@@ -126,6 +128,13 @@ export class Building implements BuildingData {
   /** The text of the game about it. A building of a mod has none. */
   get description(): string | undefined {
     return textOf(this)?.text;
+  }
+  /**
+   * What it costs to build: the class of each item, such as Desc_IronPlate, and how many. It counts the length of what has one, and the Power Shards and
+   * Somersloops in a machine. It is undefined if this library does not know it, as for a building of a mod.
+   */
+  get cost(): Cost | undefined {
+    return this.mod ? undefined : costOf(this);
   }
   get layer(): Layer {
     return kindOf(this.type).layer;
@@ -360,6 +369,37 @@ export class PowerLine extends Building {
   }
 }
 
+export interface SignOptions extends Pick<BuildingOptions, "id" | "at" | "turns" | "rotation" | "paint"> {
+  /** The size, as in its class in the game: Large is 8 × 4 m (width × height). */
+  size?: SignSize;
+  /** What it says in a model. A blueprint file does not get it yet. */
+  text?: string;
+}
+/** A sign. Its place is its middle, and without a turn its front is toward +z. */
+export class Sign extends Building {
+  constructor({ size = "Medium", ...options }: SignOptions = {}) {
+    super(`StandaloneWidgetSign_${size}`, options);
+  }
+}
+
+export interface BeamOptions extends Pick<BuildingOptions, "id" | "paint"> {
+  /** Which beam it is, by its class in the game. */
+  type?: "Beam" | "Beam_Painted" | "Beam_H" | "Beam_Concrete" | "Beam_Shelf" | "Beam_Cable" | "Beam_Cable_Cluster";
+}
+/** A beam from one place to another. */
+export class Beam extends Building {
+  declare length: number;
+
+  constructor(from: Vec3, to: Vec3, { type = "Beam", ...options }: BeamOptions = {}) {
+    const [x, y, z] = to.map((v, i) => v - from[i]),
+      length = Math.hypot(x, y, z);
+    if (!length) throw new Error("A beam needs two different places.");
+    // A beam goes along its x. It turns around the vertical axis first, thus its sides stay upright.
+    const { x: a, y: b, z: c, w } = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-z, x), Math.asin(y / length), "YZX"));
+    super(type, { ...options, at: from, rotation: [a, b, c, w], length });
+  }
+}
+
 /** The three sides of a splitter where items go out, or of a merger where they come in, as a person sees them who looks the way that the items go. */
 export interface Sides<T> {
   center?: T;
@@ -432,6 +472,8 @@ const CLASSES = {
   ProgrammableSplitter,
   Merger,
   PriorityMerger,
+  Sign,
+  Beam,
 } satisfies Record<string, { prototype: Building }>;
 /** The types of these classes. A Machine is not here, because its settings tell it. */
 const TYPES: [types: RegExp, name: keyof typeof CLASSES][] = [
@@ -446,4 +488,6 @@ const TYPES: [types: RegExp, name: keyof typeof CLASSES][] = [
   [/^ConveyorAttachmentSplitterProgrammable$/, "ProgrammableSplitter"],
   [/^ConveyorAttachmentMerger$/, "Merger"],
   [/^ConveyorAttachmentMergerPriority$/, "PriorityMerger"],
+  [/^StandaloneWidgetSign_/, "Sign"],
+  [/^Beam(_Painted|_H|_Concrete|_Shelf|_Cable|_Cable_Cluster)?$/, "Beam"],
 ];

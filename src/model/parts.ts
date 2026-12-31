@@ -2,7 +2,7 @@
 // Each function adds one part to a group. The sizes are in meters, and y is up.
 import * as THREE from "three";
 import { LINE, MATERIALS, beltMaterial, signMaterial } from "./materials.js";
-import { ORIGIN, beam, box, cylinder, chain, drum, extrude, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
+import { ORIGIN, bar, box, cylinder, chain, drum, extrude, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
 
 type Place = Pick<Turned, "at">;
 /** A direction on the ground: 0 is +x, 1 is +z, 2 is -x and 3 is -z. */
@@ -241,14 +241,12 @@ export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: P
   });
 }
 
-/** A sign with a text on its front. The front is toward +x or +z. */
-export function sign(group: Group, { at: [x, y, z] = ORIGIN, width, height, text, facing = "x" }: Place & { width: number; height: number; text: string; facing?: "x" | "z" }) {
-  const across = facing === "x",
-    front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMaterial(text, width / height));
-  if (across) front.rotation.y = Math.PI / 2;
-  front.position.set(x + (across ? 0.13 : 0), y, z + (across ? 0 : 0.13));
+/** A sign with a text on its front, which is toward +z. */
+export function sign(group: Group, { width, height, text }: { width: number; height: number; text: string }) {
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMaterial(text, width / height));
+  front.position.z = 0.13;
   group.add(front);
-  box(group, { size: across ? [0.24, height + 0.2, width + 0.2] : [width + 0.2, height + 0.2, 0.24], at: [x, y, z], material: MATERIALS.dark });
+  box(group, { size: [width + 0.2, height + 0.2, 0.24], at: ORIGIN, material: MATERIALS.dark });
 }
 
 /** A railing between two places at the same height, along x or z. */
@@ -497,9 +495,9 @@ export function streetLight(group: Group, { at: [x, y, z] = ORIGIN, direction = 
       [0, -1],
     ][direction],
     at = (k: number, up: number): Vec3 => [x + a * k, y + up, z + b * k];
-  beam(group, { from: at(0, 0), to: at(0, 7.9), width: 0.4, material: MATERIALS.post });
-  beam(group, { from: at(0, 7.8), to: at(-1.6, 9.4), width: 0.4, material: MATERIALS.post });
-  beam(group, { from: at(-1.6, 9.4), to: at(6, 10.3), width: 0.35, material: MATERIALS.post });
+  bar(group, { from: at(0, 0), to: at(0, 7.9), width: 0.4, material: MATERIALS.post });
+  bar(group, { from: at(0, 7.8), to: at(-1.6, 9.4), width: 0.4, material: MATERIALS.post });
+  bar(group, { from: at(-1.6, 9.4), to: at(6, 10.3), width: 0.35, material: MATERIALS.post });
   // The insulator where the power lines join it.
   cylinder(group, { radius: 0.3, height: 0.7, at: at(-1.85, 9.3), material: MATERIALS.dark });
   box(group, { size: [a ? 1.3 : 0.7, 0.35, a ? 0.7 : 1.3], at: at(6.4, 10.2), material: MATERIALS.light });
