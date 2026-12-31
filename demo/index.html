@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Satisfactory blueprint viewer</title>
-<meta name="description" content="Open a Satisfactory blueprint file and look at it in 3D. The file stays on your computer.">
+<title>Satisfactory Engine</title>
+<meta name="description" content="Connect Satisfactory blueprints and machines in 3D, and see what each belt carries. Or open your own blueprints. They stay on your computer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="./fonts.css">
 <link rel="stylesheet" href="./page.css">
@@ -11,8 +11,8 @@
 </head>
 <body>
 <main class="band"><div class="in">
-<h1>Blueprint viewer</h1>
-<p class="lead">See your Satisfactory blueprints in 3D. Your files stay on your device.</p>
+<h1>Satisfactory Engine</h1>
+<p class="lead">Draws Satisfactory blueprints in 3D, connects them, and works out what they need and make. Your files stay on your device.</p>
 <div class="drop" id="drop">
 <div class="pick">
 <label class="choose"><input type="file" id="file" accept=".sbp,.sbpcfg,.sav" multiple><span>Open blueprints</span></label>
@@ -32,6 +32,7 @@
 <div class="title"><h2 id="name"></h2><div class="designer" id="designer"></div>
 <div class="row" id="layers" role="group" aria-label="Layers"></div>
 </div>
+<div class="steps" id="steps" hidden><div class="row" role="group" aria-label="Steps"></div><p aria-live="polite"></p></div>
 <div class="stage">
 <div class="model">
 <div id="view"><div class="tip" id="tip" hidden></div></div>

@@ -51,7 +51,7 @@ describe("clashes", () => {
     expect(what({ pipes: [pipe], belts: [belt.map(([x, y, z]): Vec3 => [x, y - 2.5, z])] })).toEqual(["belt and pipe"]);
   });
   it("finds nothing in the demo of the viewer", () => {
-    const { buildings } = readBlueprint("Demo", new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "../viewer/public/blueprints/Demo.sbp"))).buffer),
+    const { buildings } = readBlueprint("Demo", new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "../demo/public/blueprints/Reinforced Iron Plates.sbp"))).buffer),
       lines = linesIn(buildings);
     expect(lines.belts.length).toBeGreaterThan(5);
     expect(clashes(lines)).toEqual([]);

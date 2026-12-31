@@ -2,7 +2,22 @@
 import { MAT, cssColor, modColor } from "../model/index.js";
 import type { Numbers } from "../plan/numbers.js";
 import { recipeOf } from "../plan/joined.js";
-import { BELTS, PIPES, RECIPES, generatorPower, isFluid, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, ratesOf, shardsFor, sloopsIn } from "../plan/recipes.js";
+import {
+  BELTS,
+  PIPES,
+  RECIPES,
+  generatorPower,
+  isFluid,
+  isGenerator,
+  itemName,
+  markFor,
+  perMinute,
+  powerAt,
+  powerOf,
+  ratesOf,
+  shardsFor,
+  somersloopSlots,
+} from "../plan/recipes.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
 import { words } from "./names.js";
 import type { Blueprint, Building } from "./read.js";
@@ -31,7 +46,7 @@ export interface About {
   /** What comes in and goes out at each place of a splitter, a merger, a junction, a container or a sink. */
   branches: {
     out: boolean;
-    side?: "left" | "middle" | "right";
+    side?: "left" | "center" | "right";
     /** The items or the fluid. It can be empty. */
     items: string;
     /** The rate as text, if it is known. */
@@ -98,17 +113,17 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   if (recipe) {
     const rates = made && ratesOf(made, clock, b.boost),
       list = (rates: [string, number][] = []) =>
-        rates.map(([item, rate]): Rate => ({ item: itemName(item), perMinute: rate * (limit?.work ?? 1), ...(limit && { full: rate }), fluid: isFluid(item) }));
+        rates.map(([item, rate]): Rate => ({ item: itemName(item), perMinute: rate * (limit?.efficiency ?? 1), ...(limit && { full: rate }), fluid: isFluid(item) }));
     about.recipe = { name: recipe, in: list(rates?.in), out: list(rates?.out) };
   }
   if (recipe || Math.abs(clock - 1) > 0.0001) fact("Clock speed", `${number(clock * 100, 2)}%`);
   if (limit) {
-    does("Works", `${number(limit.work * 100)}% of the time`);
+    does("Efficiency", `${number(limit.efficiency * 100)}%`);
     does(limit.waits ? "Waits for" : "Has no place for more", itemName(limit.item));
   }
   if (known && shardsFor(clock)) fact("Power Shards", String(shardsFor(clock)));
   if (b.boost && b.boost > 1) {
-    fact("Somersloops", sloopsIn(b.type) ? `${number((b.boost - 1) * sloopsIn(b.type))} of ${sloopsIn(b.type)}` : undefined);
+    fact("Somersloops", somersloopSlots(b.type) ? `${number((b.boost - 1) * somersloopSlots(b.type))} of ${somersloopSlots(b.type)}` : undefined);
     fact("Output with Somersloops", `× ${number(b.boost, 2)}`);
   }
   if (flow) {
@@ -133,7 +148,7 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   }
   for (const [end, side] of [
     ["Output3", "left"],
-    ["Output1", "middle"],
+    ["Output1", "center"],
     ["Output2", "right"],
   ]) {
     const rules = (b.rules ?? []).filter((r) => r.output === end).map((r) => (r.item ? itemName(r.item) : RULE_NAMES[r.rule]));
@@ -141,11 +156,11 @@ export function describeBuilding(b: Building, { buildings }: Pick<Blueprint, "bu
   }
   if (known) {
     if (made && made.machine === b.type && !isGenerator(b.type))
-      does("Power required", `${number(powerOf(made, clock, b.boost) * (limit?.work ?? 1))} MW${made.mw || limit ? " on average" : ""}`);
-    else if (text?.needs) does("Power required", `${number(powerAt(text.needs, clock))} MW`);
-    if (isGenerator(b.type)) does("Power produced", `${number(generatorPower(b.type, clock) * (limit?.work ?? 1))} MW${limit ? " on average" : ""}`);
+      does("Power Consumption", `${number(powerOf(made, clock, b.boost) * (limit?.efficiency ?? 1))} MW${made.mw || limit ? " on average" : ""}`);
+    else if (text?.needs) does("Power Consumption", `${number(powerAt(text.needs, clock))} MW`);
+    if (isGenerator(b.type)) does("Power Production", `${number(generatorPower(b.type, clock) * (limit?.efficiency ?? 1))} MW${limit ? " on average" : ""}`);
     if (shape.is === "belt" || shape.is === "lift") fact("Speed", BELTS[shape.mark - 1] ? `up to ${number(BELTS[shape.mark - 1])} items/min` : undefined);
-    if (shape.is === "pipe") fact("Flow", `up to ${PIPES[shape.mark - 1]} m³/min`);
+    if (shape.is === "pipe") fact("Capacity", `up to ${PIPES[shape.mark - 1]} m³/min`);
   }
   if (shape.is === "lift") fact("Height", b.top && metres(Math.abs(b.top[1])));
   else if (shape.is === "wire") fact("Length", b.line && metres(Math.hypot(...b.line[0].map((v, k) => v - b.line![1][k]))));

@@ -1,11 +1,11 @@
-// The numbers of a blueprint as plates on its model: what each belt and pipe carries, and what each machine makes and needs.
+// The numbers of a blueprint as plates on its model: what each belt and pipe carries, and what each machine makes.
 import { kindOf, type Layer } from "../blueprint/catalog.js";
 import type { Blueprint, Building } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isLine, joints, keyOf } from "./joined.js";
 import type { Numbers } from "./numbers.js";
 import { place } from "./piece.js";
-import { itemName, number, perMinute, rateText } from "./recipes.js";
+import { itemName, perMinute, rateText } from "./recipes.js";
 
 export interface Plate {
   /** The building that it is about. For a line of belts, it is the one in the middle. */
@@ -16,6 +16,8 @@ export interface Plate {
   at: Vec3;
   /** How long or wide the thing is, in meters. */
   size: number;
+  /** Which plates get their places first: 0 is a building, and 1 is a belt or a pipe. */
+  rank: number;
   /** A belt is too slow, or a machine waits or stops at times. */
   wrong: boolean;
 }
@@ -33,7 +35,7 @@ function pointOn(path: Vec3[], length: number): Vec3 {
   return path[path.length - 1];
 }
 
-/** Belts that only pass on to each other have one plate together. A thing that carries, makes and needs nothing has none. */
+/** Belts that only pass on to each other have one plate together. A thing that carries and makes nothing has none, such as a light: the power is not on the plates. */
 export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Numbers, "flows" | "piece">): Plate[] {
   const byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),
@@ -78,6 +80,7 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
         lines: flow.items.length > 1 ? [rate, ...flow.items.map(itemName)] : [item ? `${itemName(item)} ${rate}` : rate],
         at: pointOn(path, run.length > 1 ? Math.min(left, lengthOf(path)) : lengthOf(path) / 2),
         size,
+        rank: 1,
         wrong: run.some((r) => Math.abs(flows.get(r.id)?.perMinute ?? 0) > (flows.get(r.id)?.most ?? Infinity) * (1 + 1e-4)),
       });
     }
@@ -87,11 +90,9 @@ export function platesOf({ buildings }: Blueprint, { flows, piece }: Pick<Number
       main = work.out.length ? work.out : work.in,
       lines = [
         // A fluid that comes out beside the product matters too.
-        ...main.map(([item, rate]) => `${work.out.length ? "" : "Takes "}${itemName(item)} ${rateText(item, rate)}`),
-        ...(work.needs ? [`${number(+work.needs.toFixed(1))} MW`] : []),
-        ...(work.makes ? [`Makes ${number(+work.makes.toFixed(1))} MW`] : []),
+        ...main.map(([item, rate]) => `${work.out.length ? "" : "Input: "}${itemName(item)} ${rateText(item, rate)}`),
       ];
-    if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, wrong: piece.limits.has(b.id) });
+    if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, rank: 0, wrong: piece.limits.has(b.id) });
   }
   return plates;
 }

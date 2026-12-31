@@ -10,10 +10,10 @@ export interface Work {
   in: [item: string, perMinute: number][];
   out: [item: string, perMinute: number][];
   /** The part of the time that it works, from 0 to 1. */
-  time: number;
-  /** In MW, on average: what it needs, and what a generator makes. */
-  needs: number;
-  makes: number;
+  efficiency: number;
+  /** The power in MW, on average: what it needs, and what a generator makes. */
+  consumption: number;
+  production: number;
 }
 
 /** Each building that takes, makes or needs something, by its id. */
@@ -22,10 +22,17 @@ export function worksOf(buildings: Building[], limits: ReadonlyMap<string, Limit
   for (const b of buildings) {
     const recipe = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined,
       { clock = 1, boost = 1 } = b,
-      time = limits.get(b.id)?.work ?? 1,
-      makes = generatorPower(b.type, clock) * time,
-      needs = isSink(b) ? SINK_POWER : recipe ? time * powerOf(recipe, clock, boost) : isMachine(b.type) || isGenerator(b.type) ? 0 : powerAt(textOf(b)?.needs ?? 0, clock);
-    if (recipe || needs || makes) works.set(b.id, { ...(recipe ? ratesOf(recipe, clock * time, boost) : { in: [], out: [] }), time, needs, makes });
+      efficiency = limits.get(b.id)?.efficiency ?? 1,
+      production = generatorPower(b.type, clock) * efficiency,
+      consumption = isSink(b)
+        ? SINK_POWER
+        : recipe
+          ? efficiency * powerOf(recipe, clock, boost)
+          : isMachine(b.type) || isGenerator(b.type)
+            ? 0
+            : powerAt(textOf(b)?.needs ?? 0, clock);
+    if (recipe || consumption || production)
+      works.set(b.id, { ...(recipe ? ratesOf(recipe, clock * efficiency, boost) : { in: [], out: [] }), efficiency, consumption, production });
   }
   return works;
 }

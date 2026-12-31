@@ -4,8 +4,8 @@ import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./join
 import { RECIPES, isFluid, isGenerator, ratesOf, sinkPoints } from "./recipes.js";
 
 export interface Limit {
-  /** The part of the time that the machine works, from 0 to 1. */
-  work: number;
+  /** The part of the time that the machine works, from 0 to 1. The game shows it in percent. */
+  efficiency: number;
   /** The item that it waits for, or the one that has no place to go. */
   item: string;
   waits: boolean;
@@ -123,21 +123,21 @@ export function balanceOf(buildings: Building[], isPort: (b: Building, e: End) =
   }
 
   const limits = new Map<string, Limit>(),
-    work = (s: Side) => limits.get(s.id)?.work ?? 1,
-    total = (list: Side[]) => list.reduce((sum, s) => sum + s.rate * work(s), 0),
+    efficiency = (s: Side) => limits.get(s.id)?.efficiency ?? 1,
+    total = (list: Side[]) => list.reduce((sum, s) => sum + s.rate * efficiency(s), 0),
     /** Slow down the fastest of these machines, until all of them together move only this much. */
     slow = (list: Side[], to: number, item: string, waits: boolean) => {
-      const order = [...list].sort((a, b) => work(a) - work(b));
+      const order = [...list].sort((a, b) => efficiency(a) - efficiency(b));
       let left = to,
         rate = order.reduce((sum, s) => sum + s.rate, 0),
         level = 0;
       for (const s of order) {
         level = left / rate;
-        if (level <= work(s)) break;
-        left -= s.rate * work(s);
+        if (level <= efficiency(s)) break;
+        left -= s.rate * efficiency(s);
         rate -= s.rate;
       }
-      for (const s of list) if (work(s) > level) limits.set(s.id, { work: level < 1e-4 ? 0 : level, item, waits });
+      for (const s of list) if (efficiency(s) > level) limits.set(s.id, { efficiency: level < 1e-4 ? 0 : level, item, waits });
     };
   for (let round = 0, more = true; more && round < ROUNDS; round++) {
     more = false;

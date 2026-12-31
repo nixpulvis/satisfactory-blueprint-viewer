@@ -114,13 +114,13 @@ export interface Branch {
   /** The items that can be there. */
   items: string[];
   /** Where it is on a splitter or a merger, as a person sees it who looks the way that the belt goes. */
-  side?: "left" | "middle" | "right";
+  side?: "left" | "center" | "right";
   /** The id of the building where the belts or the pipes come from or lead to. Without it, they leave the blueprint. */
   to?: string;
 }
 
-const SIDES: Record<string, Branch["side"]> = { Output1: "middle", Output2: "right", Output3: "left", Input1: "middle", Input2: "right", Input3: "left" };
-const ORDER = ["left", "middle", "right"];
+const SIDES: Record<string, Branch["side"]> = { Output1: "center", Output2: "right", Output3: "left", Input1: "center", Input2: "right", Input3: "left" };
+const ORDER = ["left", "center", "right"];
 
 /** The flows of the lines (flowsOf), and the branches of all that is not a line or a machine, such as splitters, containers and sinks, by the id of the building. */
 export function traceOf(blueprint: Blueprint, itemAt: (port: Port) => string | undefined, { ports, limits }: Pick<Piece, "ports" | "limits">) {
@@ -142,7 +142,7 @@ export function traceOf(blueprint: Blueprint, itemAt: (port: Port) => string | u
   for (const m of buildings) {
     const r = isWorker(m) ? RECIPES[recipeOf(m) ?? ""] : undefined;
     if (!r) continue;
-    const rates = ratesOf(r, (m.clock ?? 1) * (limits.get(m.id)?.work ?? 1), m.boost);
+    const rates = ratesOf(r, (m.clock ?? 1) * (limits.get(m.id)?.efficiency ?? 1), m.boost);
     for (const out of [false, true])
       for (const pipe of [false, true]) {
         const ends = (m.ends ?? []).filter((e) => e.pipe === pipe && isOut(m, e) === out && joined.has(keyOf(m.id, e.name))),

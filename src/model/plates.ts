@@ -137,8 +137,10 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
       high = camera.view?.enabled ? camera.view.fullHeight : H,
       wide = (l: Label) => (l.stamp!.size * high) / (2 * m * Math.hypot(l.p[0] - eye.x, l.p[1] - eye.y, l.p[2] - eye.z)),
       off = (l: Label) => Math.hypot(l.x - W / 2, l.y - H / 2) - (l.lead ? 80 : 0);
+    const rank = (l: Label) => l.stamp!.rank ?? 0;
     near.forEach((l) => {
-      if (!lead[l.text] || off(l) < off(lead[l.text])) lead[l.text] = l;
+      const other = lead[l.text];
+      if (!other || (rank(l) - rank(other) || off(l) - off(other)) < 0) lead[l.text] = l;
     });
     const first = Object.values(lead).sort((a, b) => a.stamp!.n - b.stamp!.n),
       rest = near.filter((l) => lead[l.text] !== l && wide(l) > l.w * 0.8).sort((a, b) => wide(b) * (b.was ? 1.2 : 1) - wide(a) * (a.was ? 1.2 : 1)),
@@ -146,7 +148,9 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
     near.forEach((l) => (l.lead = lead[l.text] === l));
     let n = 0;
     const free = (x: number, y: number, l: Label) => y >= 2 && y + l.h <= H - 2 && !used.some((u) => x < u[2] + G && x + l.w > u[0] - G && y < u[3] + G && y + l.h > u[1] - G);
-    [...first, ...rest].forEach((l) => {
+    // The sort keeps the order of the plates with the same rank.
+    const byRank = [...first, ...rest].sort((a, b) => rank(a) - rank(b));
+    byRank.forEach((l) => {
       if (n >= most) return;
       // The first plate of a name can also go a little higher, lower or to the side.
       const at = (k: number, s: number): [number, number] => [

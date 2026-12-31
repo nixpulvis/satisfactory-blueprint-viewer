@@ -364,8 +364,11 @@ export class Stack<P extends Opening = Port> {
           line = lines.get(port.id)!,
           below = all.slice(0, i).map((o) => o.port.at[k]).filter((o) => Math.abs(o - at) > 0.1), // prettier-ignore
           aside = [0, 1, 2, 3, 4, 5].map((n) => n * BESIDE * way).find((d) => ![...taken, ...below].some((o) => Math.abs(o - at - d) < BESIDE - 0.1)) ?? 0,
-          /** The openings one above the other here. If one has a line that starts at a higher floor, that comes straight in, and no lift stands in front of it. */
-          near = all.filter(({ port: o }) => Math.abs(o.at[k] - at) < BESIDE - 0.1),
+          /**
+           * The openings for belts one above the other here. If one has a line that starts at a higher floor, that comes straight in, and no lift stands in
+           * front of it. Pipes have no lifts, so they do not count.
+           */
+          near = port.pipe ? [] : all.filter(({ port: o }) => !o.pipe && Math.abs(o.at[k] - at) < BESIDE - 0.1),
           crossing = near.length > 1 && near.some(({ port: o }) => this.blocks(o).some((b) => b.floor > 0)),
           crossed = crossing && near.some(({ port: o }) => o !== port && this.blocks(o).some((b) => b.floor > 0)),
           first = (crossed || (aside && !line.raise)) && beside(at, [way]),

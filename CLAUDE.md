@@ -1,10 +1,10 @@
-# Satisfactory blueprint viewer (the library)
+# Satisfactory engine (the library)
 
 A TypeScript library that reads Satisfactory blueprint files, draws them in 3D and plans factories with them. The README has the functions and the commands.
 
 Three apps use it, so a change here can change all of them:
 
-- `viewer`: the standalone viewer page, in this repository. It has no link to the guide, on purpose.
+- `demo`: the page Satisfactory Engine, in this repository. It shows a blueprint, feeds it from a second one and adds a miner, and it opens the files of a person. It has no link to the guide, on purpose.
 - [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide): the guide.
 - [satisfactory-composer](https://github.com/nixpulvis/satisfactory-composer): the tool that plans factories.
 
@@ -21,6 +21,7 @@ Three apps use it, so a change here can change all of them:
 - Models are simple and blocky. Do not style them more than the game does.
 - Sizes, places and directions come from the game's data or from saved blueprints. Mark what is a guess with `guess: true`.
 - Descriptions of items are the text of the game or the wiki, never our own.
+- Use the words of the game, on the page and in the code: Input, Output, Efficiency, Clock speed, Consumption, Production, Somersloop. If you don't know the word, look it up.
 - Write rates as 30/min or 30 m³/min, and say what the numbers of a size mean.
 - The guide's models must stay the same or get strictly better.
 - Belts part only on level ground, where a splitter fits. Two lifts never share a column. A lift has whole meters and is at least 4 m.
@@ -29,10 +30,10 @@ Three apps use it, so a change here can change all of them:
 
 ## Test and release
 
-- `npm test` runs the tests, builds, opens the package in plain Node, and opens the viewer page in Chromium. Also run `npx prettier --check src test viewer`, as GitHub does.
+- `npm test` runs the tests, builds, opens the package in plain Node, and opens the demo page in Chromium. Also run `npx prettier --check src test demo`, as GitHub does.
 - If you change a shape, look at a picture of it too.
 - Change `version` in `package.json`, commit, and push to `master`. Commits have no co-author or attribution lines.
-- The viewer page goes live by itself at https://nixpulvis.com/satisfactory-blueprint-viewer/ after a push to `master`. Each pull request has a live preview, with the link in a comment.
+- The demo page goes live by itself at https://nixpulvis.com/satisfactory-engine/ after a push to `master`. Each pull request has a live preview, with the link in a comment.
 - The apps name the full hash of one commit here. In each app, run `npm run update-library` (see its README) and `npm test`, and then push. Each app goes live by itself after that.
 
-Known limits and ideas are in the [issues](https://github.com/nixpulvis/satisfactory-blueprint-viewer/issues). Older ones about the viewer page are in the issues of the guide.
+Known limits and ideas are in the [issues](https://github.com/nixpulvis/satisfactory-engine/issues). Older ones about the demo page are in the issues of the guide.

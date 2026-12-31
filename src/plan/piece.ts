@@ -39,7 +39,7 @@ export interface MachineGroup {
   clock: number;
   boost: number;
   /** The part of the time that they work. It is below 1 if they wait for parts, or if their product has no place to go. */
-  work: number;
+  efficiency: number;
 }
 
 export interface Piece {
@@ -56,7 +56,7 @@ export interface Piece {
   /** What each building takes, makes and needs, by its id. */
   works: Map<string, Work>;
   /** The power that its generators make, in MW. */
-  makes: number;
+  production: number;
   /** The power of all that is not a machine or a sink, such as pumps and lights, in MW. */
   other: number;
   /** The corners of the space that it takes. */
@@ -164,18 +164,18 @@ export function readPiece(blueprint: Blueprint): Piece {
   let idle = 0,
     unknown = 0,
     generators = 0,
-    makes = 0,
+    production = 0,
     other = 0;
   for (const b of buildings) {
     const recipe = recipeOf(b),
       r = recipe ? RECIPES[recipe] : undefined,
       own = works.get(b.id);
     if (isGenerator(b.type)) {
-      makes += own?.makes ?? 0;
+      production += own?.production ?? 0;
       if (!r) generators++;
     }
     if (!isWorker(b)) {
-      if (!isSink(b) && !isMachine(b.type)) other += own?.needs ?? 0;
+      if (!isSink(b) && !isMachine(b.type)) other += own?.consumption ?? 0;
       continue;
     }
     if (!r) {
@@ -184,9 +184,9 @@ export function readPiece(blueprint: Blueprint): Piece {
     }
     const clock = b.clock ?? 1,
       boost = b.boost ?? 1,
-      work = limits.get(b.id)?.work ?? 1,
-      id = [recipe, clock, boost, work.toFixed(4)].join(),
-      g = groups.get(id) ?? { recipe: recipe!, count: 0, clock, boost, work };
+      efficiency = limits.get(b.id)?.efficiency ?? 1,
+      id = [recipe, clock, boost, efficiency.toFixed(4)].join(),
+      g = groups.get(id) ?? { recipe: recipe!, count: 0, clock, boost, efficiency };
     g.count++;
     groups.set(id, g);
     for (const [i, v] of own!.in) net[i] = (net[i] ?? 0) - v;
@@ -363,14 +363,14 @@ export function readPiece(blueprint: Blueprint): Piece {
         { b, e, at } = portSide(one, out);
       if (items.length) add(b, e, { out, pipe: true, at, items, most: PIPES.at(-1)! });
     }
-  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, makes, other, min, max, tight, slab, notes };
+  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, production, other, min, max, tight, slab, notes };
 }
 
 /** The power that a piece needs in MW, without what its generators make. run is how fast it works: 1 is the speed of the blueprint. */
 export const piecePower = ({ machines, sinks, other }: Pick<Piece, "machines" | "sinks" | "other">, run = 1) =>
-  machines.reduce((sum, g) => sum + g.count * g.work * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), run ? sinks * SINK_POWER + other : 0);
+  machines.reduce((sum, g) => sum + g.count * g.efficiency * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), run ? sinks * SINK_POWER + other : 0);
 /** The most power that it needs at once, when no machine waits. */
-export const mostPower = (piece: Pick<Piece, "machines" | "sinks" | "other">) => piecePower({ ...piece, machines: piece.machines.map((g) => ({ ...g, work: 1 })) });
+export const mostPower = (piece: Pick<Piece, "machines" | "sinks" | "other">) => piecePower({ ...piece, machines: piece.machines.map((g) => ({ ...g, efficiency: 1 })) });
 /** The Power Shards that all its machines need. run is how fast it works: 1 is the speed of the blueprint. The extractors of a well need none, because its pressurizer has them. */
 export const pieceShards = ({ machines }: Pick<Piece, "machines">, run = 1) =>
   machines.reduce((sum, g) => sum + (RECIPES[g.recipe].machine === "FrackingExtractor" ? 0 : g.count * shardsFor(g.clock * run)), 0);

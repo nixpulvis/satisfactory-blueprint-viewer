@@ -1,4 +1,5 @@
-// The blueprint viewer page. It reads the files in the browser, draws them, and lists what is in them.
+// The demo page of the engine. It starts with an example that connects two blueprints and a machine. It also reads the files of a person in the
+// browser, draws them, and lists what is in them.
 import "../src/model/viewer.css";
 import {
   BlueprintError,
@@ -31,8 +32,8 @@ import {
   platesOf,
   rateText,
   recipesOf,
-  sloopsIn,
-  sloopsOf,
+  somersloopSlots,
+  somersloopsOf,
   withSettings,
   type Numbers,
   type Setting,
@@ -40,6 +41,7 @@ import {
 import { MAT, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type Item, type Session } from "./collection.js";
+import { END, FEED, STEPS, example } from "./example.js";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 /** An element with a text or other elements in it. The texts of a file never become markup. */
@@ -64,6 +66,8 @@ let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | unde
 /** The blueprint of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
 let original: Blueprint | undefined, shown: Blueprint | undefined, numbers: Numbers | undefined;
 const settings = new Map<string, Setting>();
+/** If the example shows, and not a file. */
+let inExample = false;
 /** A building of the model as it is now. */
 const now = (b: Building) => shown!.buildings.find((o) => o.id === b.id)!;
 
@@ -84,7 +88,7 @@ function title(name: string): (string | Node)[] {
 const rateOf = ({ perMinute: rate, full, fluid }: Rate) => (full === undefined ? "" : `${number(rate)} of `) + perMinute(full ?? rate, fluid);
 /** What goes in and out of a machine, without a side that is empty. */
 const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
-  ([[isGenerator(b.type) ? "Burns" : "Takes", needs], ["Makes", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
+  ([["Input", needs], ["Output", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
 
 type Branch = About["branches"][number];
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -105,7 +109,7 @@ function hover(at: PointerAt | undefined) {
         // What it does, in a few short lines. Without that, what it is.
         does = [
           ...(about.recipe ? sides(b, about.recipe).map(([name, list]) => `${name} ${list.map((r) => `${rateOf(r)} ${r.item}`).join(", ")}`) : []),
-          ...about.branches.map((o) => `${capital(o.side && sided(about) === o.out ? o.side : o.out ? "out" : "in")}: ${what(o)}`),
+          ...about.branches.map((o) => `${capital(o.side && sided(about) === o.out ? o.side : o.out ? "output" : "input")}: ${what(o)}`),
           ...about.numbers.map(([name, value]) => (name === "Carries" ? value : `${name}: ${value}`)),
         ],
         more = does.length ? does : [about.recipe?.name ?? (about.mod ? `From the mod ${about.mod}` : about.color ? "Not known to this viewer" : "")].filter(Boolean);
@@ -154,7 +158,7 @@ function details() {
   for (const [name, list] of about.recipe ? sides(b, about.recipe) : []) parts.push(el("h4", name), rows(list.map((r): [string, string] => [r.item, rateOf(r)])));
   for (const out of [false, true]) {
     const list = about.branches.filter((o) => o.out === out);
-    if (list.length) parts.push(el("h4", out ? "Goes out" : "Comes in"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
+    if (list.length) parts.push(el("h4", out ? "Output" : "Input"), rows(list.map((o): [Node, string] => [wayOf(o), what(o)]))); // prettier-ignore
   }
   if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
   if (canSet(b)) parts.push(el("h3", "Settings"), ...controls(chosen, b));
@@ -200,12 +204,12 @@ function controls(file: Building, b: Building): Node[] {
   clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
   clock.onchange = () => (clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: clock.valueAsNumber / 100 }) : details());
   fields.push(field("Clock speed", clock, " %"));
-  const slots = sloopsIn(b.type);
+  const slots = somersloopSlots(b.type);
   if (slots)
     fields.push(
       field(
         "Somersloops",
-        choice("sloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(sloopsOf(b)), (n) => ({ sloops: +n })), // prettier-ignore
+        choice("somersloops", Array.from({ length: slots + 1 }, (_, i) => [String(i), `${i} of ${slots}`]), String(somersloopsOf(b)), (n) => ({ somersloops: +n })), // prettier-ignore
       ),
     );
   // The machines that do the same in the file.
@@ -213,7 +217,7 @@ function controls(file: Building, b: Building): Node[] {
     same = (o: Building) => o.recipeClass === b.recipeClass && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
   if (alike.length > 1 && !alike.every((o) => same(now(o)))) {
     const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${file.recipe}` : ""}`, { class: "close" });
-    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { sloops: sloopsOf(b) }) });
+    all.onclick = () => change(alike, { ...(own && { recipe: own }), clock: b.clock ?? 1, ...(slots && { somersloops: somersloopsOf(b) }) });
     fields.push(el("p", [all]));
   }
   return fields;
@@ -238,7 +242,28 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && chosen) choose(undefined);
 });
 
-function show(b: Blueprint) {
+/** Show the example at one of its steps. The settings stay, because it is the same factory. */
+function showStep(step: number, end: Blueprint, feed: Blueprint) {
+  const kept = inExample ? [...settings] : [];
+  show(example(step, end, feed), true);
+  for (const [id, setting] of kept) settings.set(id, setting);
+  if (kept.length) update();
+  $("steps")
+    .querySelectorAll("button")
+    .forEach((e, i) => e.setAttribute("aria-pressed", String(i === step)));
+  $("steps").querySelector("p")!.textContent = STEPS[step].text;
+}
+/** The numbers on the model are on in the example, and off at first in a file. A small screen has no room for them. */
+const showNumbers = (on: boolean) => {
+  if ($("view").classList.contains("bare") === on) $("controls").querySelector<HTMLElement>("[data-a=labels]")!.click();
+};
+
+function show(b: Blueprint, isExample = false) {
+  const changes = isExample !== inExample;
+  inExample = isExample;
+  $("steps").hidden = !isExample;
+  // The whole factory is not one blueprint, so it has no designer.
+  $("designer").hidden = isExample && b.name !== END;
   choose(undefined);
   pointed = undefined;
   tip.hidden = true;
@@ -255,7 +280,8 @@ function show(b: Blueprint) {
     el("span", mark ? `${b.designer[0]} × ${b.designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × depth × height)`),
   );
   viewer.show({
-    key: b.name,
+    // Each step of the example has more in it, so the camera starts again.
+    key: isExample ? `${b.name}, ${b.buildings.length}` : b.name,
     label: `3D model of the blueprint ${b.name}, ${b.buildings.length} buildings`,
     build(m) {
       drawn = drawBlueprint((model = m), b);
@@ -274,6 +300,7 @@ function show(b: Blueprint) {
     },
     height: () => (drawn!.size.isEmpty() ? 0 : (drawn!.size.min.y + drawn!.size.max.y) / 2),
   });
+  if (changes) showNumbers(isExample && !matchMedia("(max-width: 900px)").matches);
   layers();
   info(b);
   $("info").parentElement!.scrollTop = 0;
@@ -283,13 +310,13 @@ function show(b: Blueprint) {
 function plates() {
   if (!model || !shown || !numbers) return;
   model.clearLabels();
-  for (const { layer, lines, at, size, wrong } of platesOf(shown, numbers))
+  for (const { layer, lines, at, size, rank, wrong } of platesOf(shown, numbers))
     if (drawn!.layers[layer]?.visible)
       model.label(lines[0], at, {
         ...(lines.length > 1 && { sub: lines.slice(1).join("\n") }),
         ...(wrong && { color: "#e0452f" }),
-        stamp: { size, n: 1 },
-        dark: layer === "belts" || layer === "pipes",
+        stamp: { size, n: 1, rank },
+        dark: rank > 0,
       });
   viewer.refresh();
 }
@@ -320,12 +347,13 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
       if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [itemName(i), rateText(i, v)])));
     },
     net = Object.entries(piece.net);
-  part("Needs", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
-  part("Makes", net.filter(([, v]) => v > 0)); // prettier-ignore
+  part("Input", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
+  part("Output", net.filter(([, v]) => v > 0)); // prettier-ignore
   part("Goes to the AWESOME Sink", Object.entries(piece.sunk));
   const watts: [string, string][] = [];
-  if (power.needs) watts.push(["Needs", megawatts(power.needs) + (power.most > power.needs * 1.001 ? `, up to ${megawatts(power.most)}` : "")]);
-  if (power.makes) watts.push(["Makes", megawatts(power.makes)]);
+  if (power.consumption) watts.push(["Consumption", megawatts(power.consumption)]);
+  if (power.maxConsumption > power.consumption * 1.001) watts.push(["Maximum Consumption", megawatts(power.maxConsumption)]);
+  if (power.production) watts.push(["Production", megawatts(power.production)]);
   if (watts.length) parts.push(el("h3", "Power"), rows(watts));
   for (const n of notes) parts.push(el("p", n, { class: "note" }));
   if (settings.size) {
@@ -357,13 +385,13 @@ function works(b: Blueprint, { piece, power, notes }: Numbers): Node[] {
             const [m] = list,
               open = el("button", RECIPES[m.recipeClass ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
               clock = m.clock ?? 1,
-              sloops = sloopsOf(m);
+              somersloops = somersloopsOf(m);
             open.onclick = () => choose(original!.buildings.find((o) => o.id === m.id));
             return [
               open,
               `${count(list.length)} × ${kindOf(m.type).name}` +
                 (Math.abs(clock - 1) > 0.001 ? `, ${number(clock * 100)}%` : "") +
-                (sloops ? `, ${sloops} ${sloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
+                (somersloops ? `, ${somersloops} ${somersloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
             ];
           }),
       ),
@@ -539,31 +567,51 @@ addEventListener("drop", (e) => {
   fromDrop(e.dataTransfer!).then(open);
 });
 
-// The page starts with this blueprint, so that a person sees at once what the viewer does. tools/demo.mjs makes it.
-const DEMO = "Demo";
-
 // The blueprints that the site has itself (public/blueprints). Their folders are the groups: Category/Subcategory/NAME.sbp.
 const links = new Map<string, HTMLElement>();
-async function fromSite(path: string) {
-  const b = blueprints.find((b) => b.name === path),
-    turn = ++latest;
-  if (!b) return fail(`This site has no blueprint with the name ${path}.`);
+/** The two files of a blueprint on this site. */
+async function filesOf(path: string): Promise<[main: ArrayBuffer, config?: ArrayBuffer]> {
   const get = async (end: string) => {
     const r = await fetch(`./blueprints/${path.split("/").map(encodeURIComponent).join("/")}.${end}`);
     if (!r.ok) throw new Error(String(r.status));
     return r.arrayBuffer();
   };
+  return Promise.all([get("sbp"), blueprints.find((b) => b.name === path)?.config ? get("sbpcfg") : undefined]);
+}
+async function fromSite(path: string) {
+  const turn = ++latest;
+  if (!blueprints.some((b) => b.name === path)) return fail(`This site has no blueprint with the name ${path}.`);
   try {
-    const [main, config] = await Promise.all([get("sbp"), b.config ? get("sbpcfg") : undefined]);
+    const files = await filesOf(path);
     // The person can open a file of their own before this one is here.
-    if (turn !== latest || !load(path.split("/").at(-1)!, main, config)) return;
+    if (turn !== latest || !load(path.split("/").at(-1)!, ...files)) return;
     const link = links.get(path);
     if (link) mark(link);
   } catch {
     if (turn === latest) fail(`${path} did not load.`);
   }
 }
-const listed = blueprints.filter((b) => b.name !== DEMO);
+/** The page starts with this, so that a person sees at once what the engine does. */
+async function startExample() {
+  const turn = ++latest;
+  try {
+    const [end, feed] = await Promise.all([END, FEED].map(async (name) => readBlueprint(name, ...(await filesOf(name)))));
+    if (turn !== latest) return;
+    $("steps")
+      .querySelector(".row")!
+      .append(
+        ...STEPS.map(({ name }, i) => {
+          const button = el("button", `${i + 1}. ${name}`);
+          button.onclick = () => showStep(i, end, feed);
+          return button;
+        }),
+      );
+    showStep(0, end, feed);
+  } catch {
+    if (turn === latest) fail("The example did not load.");
+  }
+}
+const listed = blueprints.filter((b) => b.name !== END && b.name !== FEED);
 if (listed.length) {
   const list: Parameters<typeof groups<{ name: string; path: string }>>[0] = [];
   for (const { name: path } of listed) {
@@ -588,4 +636,5 @@ if (listed.length) {
   );
 }
 const wanted = new URLSearchParams(location.search).get("blueprint");
-if (wanted || blueprints.some((b) => b.name === DEMO)) fromSite(wanted || DEMO);
+if (wanted) fromSite(wanted);
+else startExample();

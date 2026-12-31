@@ -1,6 +1,6 @@
-// Opens the built page in a real browser: the viewer page with real blueprint files.
+// Opens the built page in a real browser: the demo page with real blueprint files.
 //
-//   npm run build:viewer && node tools/browser-test.mjs
+//   npm run build:demo && node tools/browser-test.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { folder, launch, open } from "./browser.mjs";
@@ -57,16 +57,43 @@ const choose = async (page, ...names) => {
 };
 
 await Promise.all([
-  visit("viewer", "", {}, async (page) => {
-    await shows(page, "Demo");
+  visit("example", "", {}, async (page) => {
+    await shows(page, "Reinforced Iron Plates");
+    const info = async () => (await page.locator("#info").innerText()).replace(/\s+/g, " "),
+      step = async (name) => {
+        await page.locator("#steps button", { hasText: name }).click();
+        return info();
+      },
+      bare = () => page.locator("#view").evaluate((e) => e.classList.contains("bare"));
+    check("example: starts with one blueprint", (await info()).includes("Input Iron Ingot 60/min Output Reinforced Iron Plate 5/min"));
+    check("example: draws it, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await bare()));
+    check("example: feeds it", (await step("Feed it")).startsWith("Input Iron Ore 60/min Output Reinforced Iron Plate 5/min Power Consumption 49.9 MW"));
+    check("example: adds a miner", (await step("Add a miner")).startsWith("Output Reinforced Iron Plate 5/min Power Consumption 54.9 MW"));
     await page.waitForTimeout(300);
-    check("viewer: starts with the demo", (await colors(page, "#view canvas")) > 20 && (await page.locator("#info").innerText()).includes("Reinforced Iron Plate"));
-    check("viewer: the demo has something on each layer", (await page.locator("#layers button").count()) === 7);
+    const plates = await page.locator(".lb:not(.part)").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText));
+    check(
+      `example: each kind of machine has its plate before the belts: ${plates.join(", ")}`,
+      ["Iron Ore 60/min", "Iron Ingot 30/min", "Iron Plate 15/min", "Iron Rod 15/min", "Screw 30/min", "Reinforced Iron Plate 5/min"].every((t) => plates.includes(t)),
+    );
+    await page.locator("#info .open", { hasText: "Iron Ore" }).click();
+    await page.fill("#set-clock", "50");
+    await page.press("#set-clock", "Enter");
+    check("example: with a slower miner, the machines after it wait", (await info()).includes("too little Iron Ore"));
+    await step("Feed it");
+    check("example: a setting stays for the next steps", (await step("Add a miner")).includes("too little Iron Ore"));
+    await choose(page, "two-foundations-1-2.sbp");
+    check("example: a file takes its place", !(await page.locator("#steps").isVisible()) && (await bare()));
+  }),
+  visit("viewer", "?blueprint=Reinforced%20Iron%20Plates", {}, async (page) => {
+    await shows(page, "Reinforced Iron Plates");
+    await page.waitForTimeout(300);
+    check("viewer: opens a blueprint of the site", (await colors(page, "#view canvas")) > 20 && (await page.locator("#info").innerText()).includes("Reinforced Iron Plate"));
+    check("viewer: the blueprint has something on each layer", (await page.locator("#layers button").count()) === 7);
     check(
       "viewer: tells the mark of the designer",
       (await page.locator("#designer .dz3").innerText()) === "Blueprint Mk.3" && (await page.locator("#designer").innerText()).includes("6 × 6 foundations"),
     );
-    check("viewer: the demo is not in a list", !(await page.locator("#served").isVisible()) && !(await page.locator("#list").isVisible()));
+    check("viewer: the blueprints of the example are not in a list", !(await page.locator("#served").isVisible()) && !(await page.locator("#list").isVisible()));
     await choose(page, "container-and-belts.sbp", "container-and-belts.sbpcfg");
     check("viewer: draws the blueprint", (await colors(page, "#view canvas")) > 20);
     const text = await page.locator("#info").innerText();
@@ -91,8 +118,8 @@ await Promise.all([
     await page.waitForFunction(() => !document.querySelector("#error").hidden);
     check("viewer: explains a bad file", (await page.locator("#error").innerText()).includes("not a blueprint file"));
   }),
-  visit("details", "", {}, async (page) => {
-    await shows(page, "Demo");
+  visit("details", "?blueprint=Iron%20Ingots", {}, async (page) => {
+    await shows(page, "Iron Ingots");
     await page.locator("#view").scrollIntoViewIfNeeded();
     const part = page.locator("#part"),
       tip = page.locator("#tip");
@@ -124,46 +151,51 @@ await Promise.all([
     check("details: tells which mod a building is from", (await part.innerText()).includes("FicsitWiremod") && (await part.locator(".swatch").count()) === 1);
   }),
   visit("numbers", "", {}, async (page) => {
-    await shows(page, "Demo");
+    await shows(page, "Reinforced Iron Plates");
+    await page.locator("#steps button", { hasText: "Feed it" }).click();
     const info = page.locator("#info"),
       has = async (what, ...texts) => {
         const text = (await info.innerText()).replace(/\s+/g, " ");
         check(`numbers: ${what}`, texts.every((t) => text.includes(t))); // prettier-ignore
       };
-    await has("tells what a blueprint needs and makes, and its power", "Needs Iron Ore 60/min", "Makes Reinforced Iron Plate 5/min", "Power Needs 49.9 MW");
+    await has("tells what a blueprint needs and makes, and its power", "Input Iron Ore 60/min", "Output Reinforced Iron Plate 5/min", "Power Consumption 49.9 MW");
     await info.locator(".open", { hasText: "Iron Ingot" }).click();
     const part = page.locator("#part");
     check("numbers: a click on a recipe opens its machine", (await part.locator("h2").innerText()) === "Smelter");
     await page.fill("#set-clock", "50");
     await page.press("#set-clock", "Enter");
-    await has("a slower smelter leaves the others without ingots", "Needs Iron Ore 45/min", "too little Iron Ingot", "settings for 1 machine");
+    await has("a slower smelter leaves the others without ingots", "Input Iron Ore 45/min", "too little Iron Ingot", "settings for 1 machine");
     check("numbers: the field keeps the focus", await page.locator("#set-clock").evaluate((e) => e === document.activeElement));
     await part.locator("button", { hasText: "Use for all 2" }).click();
-    await has("one setting goes to all that are alike", "Needs Iron Ore 30/min", "2 × Smelter, 50%", "settings for 2 machines");
-    await page.selectOption("#set-sloops", "1");
+    await has("one setting goes to all that are alike", "Input Iron Ore 30/min", "2 × Smelter, 50%", "settings for 2 machines");
+    await page.selectOption("#set-somersloops", "1");
     await part.locator("button", { hasText: "Use for all 2" }).click();
-    await has("Somersloops give the double", "Needs Iron Ore 30/min", "Makes Reinforced Iron Plate 5/min", "50%, 1 Somersloop");
+    await has("Somersloops give the double", "Input Iron Ore 30/min", "Output Reinforced Iron Plate 5/min", "50%, 1 Somersloop");
     await info.locator("button", { hasText: "Back to the file" }).click();
-    await has("goes back to the file", "Needs Iron Ore 60/min", "Power Needs 49.9 MW");
+    await has("goes back to the file", "Input Iron Ore 60/min", "Power Consumption 49.9 MW");
     check("numbers: the note is gone", !(await info.innerText()).includes("your settings"));
     await page.keyboard.press("Escape");
     await page.locator("#view").scrollIntoViewIfNeeded();
     await pointAt(page, "Conveyor Belt");
     const splitter = await pointAt(page, "Conveyor Splitter");
-    check("numbers: a splitter tells what goes through each side", /In: [\d.]+\/min Iron.*Left: [\d.]+\/min Iron/s.test(await page.locator("#tip").innerText()));
+    check("numbers: a splitter tells what goes through each side", /Input: [\d.]+\/min Iron.*Left: [\d.]+\/min Iron/s.test(await page.locator("#tip").innerText()));
     await page.mouse.click(...splitter);
     await part.locator("li .open").last().click();
     check("numbers: a click on a branch opens what is there", ["Constructor", "Smelter"].includes(await part.locator("h2").innerText()));
     await page.keyboard.press("Escape");
-    check("numbers: they are not on the model at first", await page.locator("#view").evaluate((e) => e.classList.contains("bare")));
     const plates = async () =>
       (await page.locator(".lb").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText))).join(", ").replace(/\n/g, " ");
+    await page.click("[data-a=labels]");
+    check("numbers: a button hides them", await page.locator("#view").evaluate((e) => e.classList.contains("bare")));
     await page.click("[data-a=labels]");
     await page.waitForTimeout(200);
     const all = await plates();
     check(
       "numbers: a button shows them on the model",
-      all.includes("Reinforced Iron Plate 5/min 15 MW") && all.includes("Iron Ore 30/min") && !(await page.locator("#view").evaluate((e) => e.classList.contains("bare"))),
+      all.includes("Reinforced Iron Plate 5/min") &&
+        !all.includes("MW") &&
+        all.includes("Iron Ore 30/min") &&
+        !(await page.locator("#view").evaluate((e) => e.classList.contains("bare"))),
     );
     await page.locator("#layers button", { hasText: "Belts" }).click();
     await page.waitForTimeout(200);
@@ -172,8 +204,8 @@ await Promise.all([
     await page.click("[data-a=labels]");
     check("numbers: a belt tells what it carries", /[\d.]+\/min [A-Z]/.test(await page.locator("#tip").innerText()));
   }),
-  visit("details on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
-    await shows(page, "Demo");
+  visit("details on a phone", "?blueprint=Reinforced%20Iron%20Plates", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
+    await shows(page, "Reinforced Iron Plates");
     await page.locator("#view canvas").scrollIntoViewIfNeeded();
     const q = await page.locator("#view canvas").boundingBox();
     await page.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2);
@@ -229,6 +261,10 @@ await Promise.all([
     });
     await page.waitForFunction(() => !document.querySelector("#error").hidden);
     await same("a dropped folder gives all its files", "bad, worse");
+  }),
+  visit("example on a phone", "", { width: 390, height: 844, hasTouch: true, isMobile: true }, async (page) => {
+    await shows(page, "Reinforced Iron Plates");
+    check("example on a phone: fits the screen", await fits(page));
   }),
   visit("viewer on a phone", "", { width: 390, height: 844, colorScheme: "dark" }, async (page) => {
     await choose(page, "mod-circuitry.sbp");

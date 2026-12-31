@@ -87,8 +87,11 @@ export interface Label {
   /** A plate beside the end of a lane. out is true if the lane goes out. */
   lane: boolean;
   out: boolean;
-  /** The plate of a whole blueprint: its size on the ground, and how many the model has with this name. */
-  stamp?: { size: number; n: number };
+  /**
+   * The plate of a whole blueprint or of a building: its size on the ground, and how many the model has with this name. The plates with a lower rank
+   * get their places before all the others. Without a rank, it is 0.
+   */
+  stamp?: { size: number; n: number; rank?: number };
   /** A plate for a height. The viewer shows these in place of the others when a person asks for them. */
   tall: boolean;
   // The state of the viewer.

@@ -322,7 +322,7 @@ it("finds a place that is relative to a building", () => {
 });
 
 it("has a demo with power for each machine and lamp, and no power line goes through a building", () => {
-  const b = fs.readFileSync(path.join(import.meta.dirname, "../viewer/public/blueprints/Demo.sbp")),
+  const b = fs.readFileSync(path.join(import.meta.dirname, "../demo/public/blueprints/Reinforced Iron Plates.sbp")),
     blueprint = readBlueprint("Demo", new Uint8Array(b).buffer),
     model = {
       root: new THREE.Group(),
@@ -342,7 +342,7 @@ it("has a demo with power for each machine and lamp, and no power line goes thro
 });
 
 it("has a demo where each lift is open to the belt that it joins", () => {
-  const b = fs.readFileSync(path.join(import.meta.dirname, "../viewer/public/blueprints/Demo.sbp")),
+  const b = fs.readFileSync(path.join(import.meta.dirname, "../demo/public/blueprints/Reinforced Iron Plates.sbp")),
     { buildings } = readBlueprint("Demo", b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer),
     place = (q: Building, p: readonly number[]) => new THREE.Vector3(...p).applyQuaternion(new THREE.Quaternion(...q.rotation)).add(new THREE.Vector3(...q.position)),
     // Each end of each belt, and the point next to it.
