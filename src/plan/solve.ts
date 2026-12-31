@@ -23,6 +23,11 @@ export interface Stop {
   goal?: Goal;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: string[];
+  /**
+   * Items that stop it when they have no place to go, because it makes something else too. If the goals permit, it makes no more of them than its
+   * connections take: a refinery does not grow for its byproduct if another stop can bring the rest of that.
+   */
+  stuck?: string[];
 }
 export interface Link {
   id: string;
@@ -125,10 +130,13 @@ export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: P
  * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
  * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
  * A connection to an AWESOME Sink carries only what is left when all others have their part. Thus a sink changes nothing else in the plan.
- * A mix is always kept, also if the plan then makes less. A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full. A stop with a limit can be
+ * A mix is always kept, also if the plan then makes less.
+ * A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full. A stop with a limit can be
  * such a stop too, if others make the same item without a limit. A cap works as a limit: the plan never passes it, and uses all of it if it can.
+ * last has lists of connections, by their ids, that carry only what the others can't bring, such as the inputs of a Priority Merger with a low
+ * priority. The first list carries the least. The size of the goals does not depend on it.
  */
-export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix[] = []): Solution {
+export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix[] = [], last: string[][] = []): Solution {
   const base = solveOnce(stops, links, caps, mixes),
     /** The goals with most whose size is free. */
     open = new Set(stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
@@ -146,7 +154,7 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix
           used: (s: Solution) => throughCap(c, s),
         })),
     ],
-    sized = (twice: string[] = []) =>
+    sized = (twice: string[] = [], last?: string[][]) =>
       solveOnce(
         stops.map((s) => {
           const by = (sizes.get(s.id) ?? 1) * (twice.includes(s.id) ? 2 : 1);
@@ -155,6 +163,7 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix
         links,
         caps,
         mixes,
+        last,
       );
   let now = base;
   // The stop that needs the largest size decides first. The goals that it does not reach are left for the others.
@@ -188,9 +197,9 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix
     }
     if (Math.abs(best.by - 1) > 1e-6) now = sized();
   }
-  return { ...now, grown };
+  return { ...(last.length ? sized([], last) : now), grown };
 }
-function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[]): Solution {
+function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last: string[][] = []): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
     at = new Map(stops.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
@@ -260,6 +269,7 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[]): Sol
     fewest = Array<number>(n).fill(0),
     // A person who sets a limit wants that stop in use, thus it comes before others that bring the same to the same place.
     others = Array<number>(n).fill(0),
+    unused = Array<number>(n).fill(0),
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
   good.forEach((l, k) => stops[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
@@ -270,10 +280,20 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[]): Sol
     fewest[i] = -1;
     if (!goals.length && s.limit) first[i] = 1 / s.limit;
   });
+  for (const [i, { id, piece, stuck = [] }] of stops.entries())
+    for (const item of stuck) {
+      unused[i] -= Math.max(0, piece.net[item] ?? 0);
+      good.forEach((l, k) => l.from === id && l.item === item && (unused[S + k] += 1));
+    }
   if (goals.length > 1 && !free.every(Boolean)) shared[all] = 1;
   // Then the goals with most, in the same way.
   const after = free.some(Boolean) ? [one(all + 1), one(...goals.flatMap((_, g) => (free[g] ? [S + L + g] : [])))] : [],
-    x = S ? maximize([shared, first, ...after, ...(others.some(Boolean) ? [others] : []), fewest, most], rows, limits) : [],
+    least = last.map((ids) => {
+      const v = Array<number>(n).fill(0);
+      good.forEach((l, k) => ids.includes(l.id) && (v[S + k] = -1));
+      return v;
+    }),
+    x = S ? maximize([shared, first, ...after, ...(unused.some(Boolean) ? [unused] : []), ...least, ...(others.some(Boolean) ? [others] : []), fewest, most], rows, limits) : [],
     out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {}, grown: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
   goals.forEach((s, g) => {

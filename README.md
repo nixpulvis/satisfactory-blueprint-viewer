@@ -104,7 +104,7 @@ const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categori
 
 ## Plan with blueprints
 
-`pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). A lane that goes on to the next copy has one port, not two. `slab` is the thickness of the floor that a person builds below a blueprint without foundations. `min` and `max` are the corners with all of that floor, and `tight` has those of the buildings alone. `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside. A cap is the most of an item that some connections carry together, such as all that comes into a part of the factory. A mix says how several sources share one input, such as a quarter from one and the rest from the other.
+`pieceOf` follows the belts and the pipes of a blueprint. It gives the free ends (`ports`), and what the blueprint needs and makes (`net`). A lane that goes on to the next copy has one port, not two. `slab` is the thickness of the floor that a person builds below a blueprint without foundations. `min` and `max` are the corners with all of that floor, and `tight` has those of the buildings alone. `solve` takes such pieces with the connections between them, and gives the copies, the flows and what must come from outside. A cap is the most of an item that some connections carry together, such as all that comes into a part of the factory. A mix says how several sources share one input, such as a quarter from one and the rest from the other. The last argument of `solve` has connections that carry only what the others can't bring, such as the inputs of a Priority Merger with a low priority. `stuck` of a stop names the items that stop it when they have no place to go: it does not grow for its byproduct if another stop can bring the rest.
 
 ```ts
 import { copiesOf, pieceOf, solve } from "satisfactory-blueprint-viewer/plan";
@@ -215,7 +215,7 @@ function build({ root }: Model) {
 
 The buildings that are not machines are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size is width (x), height (y) and length (z).
 
-`splitter` draws a splitter or a merger with a small arrow at each port. Orange goes in and white goes out, as in the game. `portsAt` finds the ports from the belts that meet there. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
+`splitter` draws a splitter or a merger with a small arrow at each port. Orange goes in and white goes out, as in the game. `portsAt` finds the ports from the belts that meet there, and `merges` says if it is a merger. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
 
 | Sign                           | Setting                      |
 | ------------------------------ | ---------------------------- |

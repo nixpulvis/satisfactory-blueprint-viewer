@@ -42,6 +42,18 @@ describe("Stack", () => {
     expect([canHaveRows(piece), canHaveRows(side)]).toEqual([true, false]);
     expect(new Stack(side, { copies: 4, rows: 2, floors: 2 })).toMatchObject({ rows: 1, floors: 2, columns: 2 });
   });
+  it("has no lift in front of an opening on a higher floor", () => {
+    const ports = [opening("low", false, [0, 2, 2]), opening("high", false, [0, 6, 2])];
+    for (const max of [
+      [8, 14.5, 32],
+      [8, 10, 13],
+    ] as Vec3[])
+      for (const most of [{ low: 13 }, { high: 13 }]) {
+        const { feeds } = new Stack({ ...piece, max, ports }, { copies: 15, floors: 3, most });
+        expect(feeds).toHaveLength(3);
+        expect(clashes({ belts: feeds.flatMap((f) => f.parts.map((p) => p.path)), splitters: feeds.flatMap((f) => f.joints) })).toEqual([]);
+      }
+  });
   it.each([0, 1, 2, 3])("takes everything to all rows, outside of the blueprints, after %i quarter turns", (turns) => {
     for (const [copies, rows, floors] of [
       [9, 3, 1],
