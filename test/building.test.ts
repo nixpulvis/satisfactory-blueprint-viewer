@@ -31,6 +31,13 @@ describe("Machine", () => {
     expect(turned.at).toEqual(near([20 - oil.at[0], oil.at[1], 40 - oil.at[2]]));
     expect(turned.way).toEqual(near([-oil.way[0], 0, -oil.way[2]]));
   });
+  it("tells which way each port goes", () => {
+    const outs = (b: Building) => b.ports.map((p) => p.out);
+    expect(new Set(outs(new Building("PipelineJunction_Cross")))).toEqual(new Set([undefined]));
+    expect(outs(new Building("ConveyorAttachmentSplitter")).filter((out) => out)).toHaveLength(3);
+    expect(new Machine("GeneratorCoal").ports.map((p) => p.out)).toEqual([false, false]);
+    expect(new Machine("WaterPump").ports.map((p) => p.out)).toEqual([true]);
+  });
   it("can be a miner, a pump or a generator", () => {
     const miner = new Machine("MinerMk1", { recipe: extraction("MinerMk1", "Desc_OreIron") });
     expect(miner.rates.out).toEqual([["Desc_OreIron", 60]]);

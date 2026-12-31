@@ -142,8 +142,8 @@ export class Building implements BuildingData {
   get ports(): BuildingPort[] {
     const { needs, makes } = this.items;
     return connectorsOf(this.type).map(({ name, pipe, at, way }) => {
-      // The names of the others, such as Connection0, do not tell it.
-      const out = /in|out/i.test(name) || isOutAt(this, name) ? isOutAt(this, name) : undefined;
+      // The names of the others, such as Connection0 of a junction, do not tell it. A machine always knows: its other openings take something.
+      const out = this instanceof Machine || /input|output|^ConveyorAny/i.test(name) ? isOutAt(this, name) : undefined;
       return {
         name,
         ...(out !== undefined && { out }),
