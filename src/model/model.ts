@@ -131,8 +131,9 @@ export interface LabelStyle {
 }
 
 /**
- * A 3D model, which holds the parts, the plates and everything that moves. The viewer passes an empty model to your page, and your page draws in it.
- * A model can have two floors. In that case, the lower and the upper parts go in separate groups (`floor`), and the viewer can move the floors apart.
+ * A 3D model, which holds the parts, the plates and everything that moves. The viewer passes an empty model to the `draw` method of what it shows.
+ * A model can have two floors. In that case, the lower and the upper parts go in separate groups (`lowerFloors` and `upperFloors`), and the viewer
+ * can move the floors apart.
  */
 export class Model {
   readonly root = new THREE.Group();
@@ -306,6 +307,7 @@ export class Model {
     this.note("box", f);
   }
 
+  /** A plate with a text that points to a place. `sub` is a second line in smaller letters. */
   label(text: string, p: Vec3, { sub, floor = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
     const e = document.createElement("div");
     // White is a factory, orange is what goes in or out, and dark is all the rest.
@@ -339,6 +341,7 @@ export class Model {
     this.stamps.forEach(({ name, group, at, size }) => this.label(name, group.localToWorld(new THREE.Vector3(...at)).toArray() as Vec3, { stamp: { size, n: n[name] } }));
   }
 
+  /** Free the memory of the graphics card. The viewer calls this when it shows something else. */
   dispose() {
     this.root.traverse((o) => {
       const { geometry, isInstancedMesh, dispose } = o as THREE.InstancedMesh;

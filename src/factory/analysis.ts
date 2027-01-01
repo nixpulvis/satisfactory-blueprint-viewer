@@ -4,7 +4,6 @@ import { idleBelts } from "./idle.js";
 import type { BuildingData } from "./building-data.js";
 import { Item, ItemMap } from "../items/item.js";
 import { pieceOf } from "../production/openings.js";
-import type { Branch as BranchIds } from "../production/lanes.js";
 import { mostSpeed, numbersOf, type Flow, type Numbers } from "../production/numbers.js";
 import { mostPower, piecePower, pieceShards, type Piece } from "../production/piece.js";
 import type { ProblemKind } from "../production/problems.js";
@@ -40,7 +39,17 @@ export interface BuildingAnalysis {
   problems: Problem[];
 }
 /** The flow at one place where a belt or a pipe joins a building. */
-export interface Branch extends Omit<BranchIds, "to"> {
+export interface Branch {
+  /** The name of the end, as in the file. */
+  end: string;
+  out: boolean;
+  /** Items or m³ in a minute. It is not there if the machines do not tell. */
+  perMinute?: number;
+  pipe: boolean;
+  /** The items that can be there. */
+  items: Item[];
+  /** Where it is on a splitter or a merger, as a person sees it who looks the way that the belt goes. */
+  side?: "left" | "center" | "right";
   /** The building where the belts or the pipes come from or lead to. Without it, they leave the factory. */
   to?: Building;
 }

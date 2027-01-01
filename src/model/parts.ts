@@ -172,7 +172,7 @@ export function floorHole(group: Group, { at = ORIGIN, joins, thickness = 1 }: P
 }
 
 /** A Hypertube Regulator. `axis` is the axis of the tube. */
-export function hypertubeRegulator(group: Group, { at: [x, y, z] = ORIGIN, axis }: Place & { axis: "x" | "y" }) {
+export function hypertubeRegulator(group: Group, { at: [x, y, z] = ORIGIN, axis }: { at?: Vec3; axis: "x" | "y" }) {
   const h = new THREE.Group(),
     c = (r: number, a: number, b: number, m: THREE.Material) => {
       const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, b - a, 24), m);
@@ -221,7 +221,7 @@ export function hypertubeJunction(group: Group, { at: [x, y, z] = ORIGIN, openin
 }
 
 /** A ring around a tube. `axis` is the axis of the tube: `"x"`, `"z"`, or `"y"` for a tube that goes up. */
-export function ring(group: Group, { at: [x, y, z] = ORIGIN, axis = "x", material }: Place & { axis?: "x" | "y" | "z"; material: THREE.Material }) {
+export function ring(group: Group, { at: [x, y, z] = ORIGIN, axis = "x", material }: { at?: Vec3; axis?: "x" | "y" | "z"; material: THREE.Material }) {
   const o = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.28, 8, 24), material);
   if (axis === "y") o.rotation.x = Math.PI / 2;
   else o.rotation.y = axis === "z" ? 0 : Math.PI / 2;
@@ -230,7 +230,7 @@ export function ring(group: Group, { at: [x, y, z] = ORIGIN, axis = "x", materia
 }
 
 /** A Straight Arrow, a pattern in the middle of one foundation. `at` is on the top of the foundation, and `direction` is where the arrow points. */
-export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: Place & { direction?: Direction } = {}) {
+export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: { at?: Vec3; direction?: Direction } = {}) {
   const h = groupAt(group, { at: [x, y + 0.03, z], turns: -direction });
   box(h, { size: [3.4, 0.04, 0.8], at: [-0.6, 0, 0], material: MATERIALS.primary });
   [-1, 1].forEach((k) => {
@@ -561,7 +561,7 @@ export function quad(group: Group, { corners, material }: { corners: [Vec3, Vec3
 }
 
 /** A person, to show the scale of a model. */
-export function person(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
+export function person(group: Group, { at: [x, y, z] = ORIGIN }: { at?: Vec3 } = {}) {
   const o = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.3, 10), MATERIALS.primary),
     h = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), MATERIALS.dark);
   o.position.set(x, y + 0.65, z);

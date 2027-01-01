@@ -410,9 +410,9 @@ export class Factory {
   }
 
   /** Draw it in a model, with a group for each layer. The result finds the building that a person points at. */
-  draw(model: Model): Drawn<Building> {
+  draw(model: Model): Drawn {
     // What it finds is what it got, and those are the buildings of this factory.
-    return drawFactory(model, this.whole) as Drawn<Building>;
+    return drawFactory(model, this.whole) as Drawn;
   }
   /** Draw it as one of many copies, such as in a row. If it has an upper floor, the viewer can move that away from the lower one. */
   drawCopy(model: Model, { group = model.root, ...options }: CopyOptions = {}): DrawnCopy {

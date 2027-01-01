@@ -33,12 +33,17 @@ function declarations(file: string): Map<string, Found> {
     const [, kind, name] = DECLARED.exec(lines[i]) ?? [];
     if (name) {
       const code = [lines[i]];
-      for (let open = depth(lines[i]); (open > 0 || !/[;}]$/.test(lines[i])) && i + 1 < lines.length;) {
+      // A type with more than one form goes on after a bracket closes, up to its semicolon.
+      const last = kind === "type" ? /;$/ : /[;}]$/;
+      for (let open = depth(lines[i]); (open > 0 || !last.test(lines[i])) && i + 1 < lines.length;) {
         code.push(lines[++i]);
         open += depth(lines[i]);
       }
-      // Without what is private, and its comments.
-      const own = code.join("\n").replace(/^( {4}\/\*\*(?:(?!\*\/)[\s\S])*\*\/\n)? {4}private .*\n/gm, ""),
+      // Without what is private or protected, with its comments, and without the paths of the files inside the package.
+      const own = code
+          .join("\n")
+          .replace(/^( {4}\/\*\*(?:(?!\*\/)[\s\S])*\*\/\n)? {4}(private|protected) (?:[^\n{]*\{\n(?: {8}.*\n)* {4}\}.*|.*)\n/gm, "")
+          .replace(/import\("[^"]+"\)\./g, ""),
         before = found.get(name);
       // A function can have more than one declaration.
       found.set(name, {

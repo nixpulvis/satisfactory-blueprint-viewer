@@ -14,6 +14,7 @@ import { wiringOf, wiringSteps } from "./wiring.js";
 export type Opening = Pick<FactoryPort, "id" | "out" | "pipe" | "at">;
 /** The information that a `Stack` needs about a factory. A `Factory` provides all of it. */
 export interface Stackable<P extends Opening = FactoryPort> {
+  name?: string;
   ports: P[];
   /** The corners of the space that one copy takes. */
   space: { min: Vec3; max: Vec3 };
@@ -41,7 +42,7 @@ export interface StackOptions {
   floorHeight?: number;
   /** How many copies one belt or one pipe can serve, by the id of the opening. With more copies, the stack has more lines, each for some of the rows and floors. */
   most?: Record<string, number>;
-  /** The ways of its pipes through the factory (through of an Analysis), by the id of the opening. With these, the copies join inside, and not in front of the stack. */
+  /** The ways of its pipes through the factory (`through` of a `Layout`), by the id of the opening. With these, the copies join inside, and not in front of the stack. */
   through?: ReadonlyMap<string, Through>;
 }
 /** An opening of a stack, in world coordinates. `out` is the direction away from the factory. */
@@ -225,7 +226,7 @@ export class Stack<P extends Opening = FactoryPort> {
     return sideOf(this.one, port, this.isBack(port)).far ? column + 1 : this.count(line) - column;
   }
   /**
-   * The belts and the pipes between the copies of each row, from the lanes of the factory (lanes of an Analysis, or lanesAt with the openings of an app). A lane that
+   * The belts and the pipes between the copies of each row, from the lanes of the factory (`lanes` of a `Layout`, or `lanesAt` with the openings of an app). A lane that
    * does not go straight through the factory has none.
    */
   joins(lanes: (Pick<Lane, "at" | "next"> & { port: P })[]): Join<P>[] {
@@ -439,7 +440,7 @@ export class Stack<P extends Opening = FactoryPort> {
   }
 
   /**
-   * Where the pipe of a copy joins the other rows and floors inside the factories, for pipeRuns of an Analysis. For an output, read it the other way: the
+   * Where the pipe of a copy joins the other rows and floors inside the factories, for `pipeRuns` of a `Layout`. For an output, read it the other way: the
    * items go out where copies is below 0. What it does not name goes on to the next copies of the row. Only the copy at the opening of its
    * row has any.
    */
@@ -567,6 +568,11 @@ export class Stack<P extends Opening = FactoryPort> {
   /** The steps to build all lines in front of the stack in the game. Without such lines, there are none. */
   get wiringSteps(): string[] {
     return wiringSteps(this.feeds, this);
+  }
+
+  /** The name of its factory. */
+  get name(): string {
+    return this.factory.name ?? "";
   }
 
   /**

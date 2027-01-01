@@ -44,7 +44,7 @@ const megawatts = (n: number) => `${number(n)} MW`;
 // The viewer empties its box if the browser has no 3D graphics.
 const tip = $("tip");
 const viewer = new Viewer($("view"), { controls: $("panel"), wheel: "always", onHover: hover, onClick: click });
-let model: Model | undefined, drawn: Drawn<Building> | undefined, pointed: Building | undefined, chosen: Building | undefined;
+let model: Model | undefined, drawn: Drawn | undefined, pointed: Building | undefined, chosen: Building | undefined;
 /** The factory of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
 let original: Factory | undefined, shown: Factory | undefined;
 const settings = new Map<string, Setting>();

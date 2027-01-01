@@ -19,7 +19,7 @@ export interface CopyOptions {
   style?(line: BuildingData): BeltStyle;
   /** If the fluid in a pipe goes against its path. The arrows on the pipes show the way. */
   against?(pipe: BuildingData): boolean;
-  /** The parts of a pipe, each in the direction of its fluid (pipeRuns of an Analysis). Without them, the pipe has one part, as against says. */
+  /** The parts of a pipe, each in the direction of its fluid (`pipeRuns` of a `Layout`). Without them, the pipe has one part, as against says. */
   runs?(pipe: BuildingData): { path: Vec3[]; moving: boolean }[] | undefined;
   /** The name of a building for the legend. The belts and the pipes have theirs from the model. */
   nameOf?(building: BuildingData): string | undefined;

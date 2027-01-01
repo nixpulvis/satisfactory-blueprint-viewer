@@ -59,4 +59,10 @@ describe("the groups of blueprints", () => {
   it("work without a category", () => {
     expect(names(["B", "A"], [])).toEqual([["Undefined", [["Undefined", ["A", "B"]]]]]);
   });
+  it("work without a save", () => {
+    const blueprints = ["B 10", "A", "B 9"].map((name) => ({ name }));
+    expect(Save.ungrouped(blueprints)).toEqual([
+      { name: "Undefined", none: true, subcategories: [{ name: "Undefined", blueprints: [{ name: "A" }, { name: "B 9" }, { name: "B 10" }] }] },
+    ]);
+  });
 });

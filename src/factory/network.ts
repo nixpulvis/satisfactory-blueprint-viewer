@@ -2,6 +2,7 @@
 import { Item } from "../items/item.js";
 import type { FactoryPort } from "../production/piece.js";
 import * as solver from "../production/solve.js";
+import type { Mix, Shortfall } from "../production/solve.js";
 import type { Building } from "./building.js";
 import type { Factory } from "./factory.js";
 
@@ -46,7 +47,22 @@ export interface Output {
   most?: boolean;
 }
 /** The requirements for one node, such as its output and its limit. */
-export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "least" | "size" | "full"> {
+export interface NodeOptions {
+  /** The most copies. Without it, the network takes as many as it needs. */
+  limit?: number;
+  /**
+   * How much it does in any case, if the limits and the other outputs permit it. What nobody needs of that is left over, and no other node makes more to
+   * use it.
+   */
+  least?: number;
+  /** Without a limit: the outputs with a free size behind it grow until it does this much. It can do more. */
+  size?: number;
+  /**
+   * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the outputs with `most` behind it back, they get
+   * the size where all copies of it are at that speed: at least one, and as many whole copies as are the nearest to what one copy of the ends needs.
+   */
+  full?: number;
+  /** What must be left of an item after the connections took their part. */
   output?: Output;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: Item[];
@@ -57,8 +73,15 @@ export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "least" |
   stuck?: Item[];
 }
 /** The maximum amount of an item that a set of connections carries together, such as all connections into one part of a factory. */
-export interface Cap extends Pick<solver.Cap, "id" | "rate" | "least" | "links"> {
-  /** Also what these nodes take from outside the plan, or have left of the item. */
+export interface Cap {
+  id: string;
+  /** In a minute. It is Infinity if there is only a `least`. */
+  rate: number;
+  /** What goes through in any case, as `least` of a node. */
+  least?: number;
+  /** The connections, by their ids. One that is here twice counts twice, as its items go through the cap two times. */
+  links: string[];
+  /** Also what these nodes take from outside the network, or have left of the item. */
   rest?: { node: string; item: Item }[];
 }
 /** The requirements that `Network.solve` must meet. */
@@ -70,10 +93,6 @@ export interface SolveOptions {
   /** Lists of connections, by their ids, that carry only what the others can't bring. The first list carries the least. */
   last?: string[][];
 }
-/** How several sources share what one input takes: each part brings the same share of it, also when the input takes more. */
-export type Mix = solver.Mix;
-/** An output that a network does not reach, because some nodes need more copies than their limits permit. */
-export type Shortfall = solver.Shortfall;
 
 // The solver works with the keys of the items.
 const keyed = <T extends { item: Item }>(o: T) => ({ ...o, item: o.item.key }),

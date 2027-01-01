@@ -23,14 +23,14 @@ export interface Camera {
 /** How to show the two floors of a model: moved apart, as they are, or only one of them. */
 export type Floors = "split" | "built" | "lower" | "upper";
 
-/** What a `Viewer` can show: a `Factory`, or any object with a name and a `draw` method. */
+/** What a `Viewer` can show: a `Factory`, a `Stack`, a building, or any object of your own with a name and a `draw` method. */
 export interface Drawable {
   name: string;
   /**
-   * Draw it in an empty model. What this returns is for the viewer: the size that the camera must fit, and the functions that find and mark a
-   * building. `factory.draw` returns all of them. Without a size, the viewer measures the model.
+   * Draw it in an empty model. The viewer uses what `factory.draw` returns: the size that the camera must fit, and the functions that find and mark a
+   * building. Your own method can return some of these, or nothing. Without a size, the viewer measures the model.
    */
-  draw(model: Model): Partial<Pick<Drawn<Building>, "size" | "pick" | "mark">> | void;
+  draw(model: Model): Partial<Pick<Drawn, "size" | "pick" | "mark">> | THREE.Object3D | void;
 }
 
 /** How `viewer.show` shows a model. Everything in it is optional. */
@@ -57,7 +57,7 @@ export interface ShowOptions {
 
 /** What `new Viewer` takes: the buttons of the page, and what to call when a person does something. */
 export interface ViewerOptions {
-  /** An element with buttons that control the view. Each has data-a: top, reset, in, out, labels or heights. The button for the labels can have its two texts in data-show and data-hide. */
+  /** An element with buttons that control the view. Each has data-a: top, reset, labels or heights. The button for the labels can have its two texts in data-show and data-hide. */
   controls?: HTMLElement;
   /** The parts that a person can see now, and how many of each. */
   onParts?(parts: Map<string, number>): void;
@@ -84,7 +84,7 @@ export interface ViewerOptions {
    * It slides back when the view gets its old size again. Without this, the picture always follows the size of the view.
    */
   frame?(): string;
-  /** Texts for when the model can't show. */
+  /** The text for a browser that has no 3D graphics. */
   noGraphics?: string;
 }
 
@@ -177,7 +177,7 @@ function startView(
   let model: Model | null = null,
     scene: ShowOptions = {},
     key: string | undefined,
-    drawn: ReturnType<Drawable["draw"]>,
+    drawn: Partial<Pick<Drawn, "size" | "pick" | "mark">> | undefined,
     // The space that the model takes, before the viewer moves its floors apart.
     size = new THREE.Box3(),
     gap = 16,
@@ -319,8 +319,12 @@ function startView(
     }
     model = new Model(box);
     S.add(model.root);
-    drawn = what.draw(model);
-    size = drawn?.size ?? new THREE.Box3().setFromObject(model.root);
+    const made = what.draw(model),
+      { dist, cx, cy, cz } = options.camera ?? {};
+    // A building returns its group, which says nothing to the viewer.
+    drawn = made instanceof THREE.Object3D ? undefined : (made ?? undefined);
+    // Only a camera that leaves something out needs the size, and to measure a large model takes a while.
+    size = drawn?.size ?? ([dist, cx, cy, cz].includes(undefined) ? new THREE.Box3().setFromObject(model.root) : new THREE.Box3());
     model.finish();
     order = same ? takeOver(old, model.labels, order) : [];
     goal = floors === "split" ? 16 : 0;
@@ -435,12 +439,6 @@ function startView(
         el = 1.55;
         az = Math.PI;
         dirty = true;
-      },
-      in() {
-        zoom(0.85);
-      },
-      out() {
-        zoom(1.18);
       },
       reset,
       // The plates stay in the page and only become clear, because their place is still calculated.

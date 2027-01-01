@@ -1,6 +1,6 @@
 // All the blueprints that a person added, in the groups of the game. A blueprint file does not say which group it is in: the save
 // file of the session does (see categories.ts in the library).
-import { Save, SaveError, type Added, type Group } from "../src/blueprint/index.js";
+import { Save, SaveError, type Added, type Category } from "../src/blueprint/index.js";
 
 export interface OpenedFile {
   name: string;
@@ -13,7 +13,7 @@ export interface Session {
   /** If the groups come from a save. */
   grouped: boolean;
   count: number;
-  groups: Group<OpenedFile>[];
+  groups: Category<OpenedFile>[];
 }
 interface SavedFile {
   file: File;
@@ -36,11 +36,6 @@ async function start(file: File): Promise<SavedFile> {
     return { file, save: Save.read(await file.arrayBuffer()) };
   }
 }
-/** One group with all blueprints, for a folder without a save. */
-const ungrouped = (blueprints: OpenedFile[]): Group<OpenedFile>[] => {
-  const sorted = [...blueprints].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  return [{ name: "Undefined", none: true, subcategories: [{ name: "Undefined", blueprints: sorted }] }];
-};
 
 /** Add files. The result has the problems, for the person. */
 export async function add(files: Added[]): Promise<string[]> {
@@ -88,7 +83,7 @@ export async function sessions(): Promise<{ list: Session[]; problems: string[] 
         complete.set(found, undefined);
       }
     const save = found && complete.get(found);
-    list.push({ name, grouped: !!save?.categories.length, count: blueprints.length, saved: found?.save.saved ?? 0, groups: save?.group(blueprints) ?? ungrouped(blueprints) });
+    list.push({ name, grouped: !!save?.categories.length, count: blueprints.length, saved: found?.save.saved ?? 0, groups: save?.group(blueprints) ?? Save.ungrouped(blueprints) });
   }
   return { list: list.sort((a, b) => b.saved - a.saved || a.name.localeCompare(b.name)), problems };
 }

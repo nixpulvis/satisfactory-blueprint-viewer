@@ -26,6 +26,7 @@ import { LADDER_STEP, LAYERS, kindOf, type Kind, type Layer, type PartName, type
 import { idleBelts } from "./idle.js";
 import { socket, wiring } from "./power.js";
 import { placed, type FactoryData, type BuildingData } from "./building-data.js";
+import type { Building } from "./building.js";
 import { rulesAt } from "../production/joined.js";
 
 /** A lift of the game is open along its x, and the model draws one that is open along z. */
@@ -278,7 +279,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
 }
 
 /** What `factory.draw(model)` returns: the drawn factory, with what a page needs to hide its layers, and to find and mark its buildings. */
-export interface Drawn<B extends BuildingData = BuildingData> {
+export interface Drawn<B extends BuildingData = Building> {
   /** The group of each layer that has a building. A page can hide one with `visible`. */
   layers: Partial<Record<Layer, THREE.Object3D>>;
   /** The space that the buildings take. */
@@ -310,7 +311,7 @@ export function drawBuilding(model: Model, group: THREE.Object3D, b: BuildingDat
 const IN_CONNECTOR = 0.6;
 
 /** Draw a factory in a model. */
-export function drawFactory(model: Model, { buildings }: FactoryData): Drawn {
+export function drawFactory(model: Model, { buildings }: FactoryData): Drawn<BuildingData> {
   const layers: Drawn["layers"] = {},
     still: Partial<Record<Layer, THREE.Object3D>> = {},
     layer = (name: Layer) => {
@@ -401,7 +402,7 @@ export function drawFactory(model: Model, { buildings }: FactoryData): Drawn {
     model.root.add(g);
   };
 
-  const crossings: Drawn["crossings"] = () =>
+  const crossings: Drawn<BuildingData>["crossings"] = () =>
     [...power.ends].flatMap(([wire, ends]) => {
       const [from, to] = ends.map((p) => p.toArray()),
         points = parts.wireCurve({ from, to }).getPoints(40),

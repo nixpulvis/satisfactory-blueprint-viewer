@@ -399,7 +399,7 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
   return out;
 }
 
-/** An output that the plan does not reach, because some nodes need more copies than their limits permit. */
+/** An output that a network does not reach, because some nodes need more copies than their limits permit. */
 export interface Shortfall {
   /** The node with the output. */
   id: string;

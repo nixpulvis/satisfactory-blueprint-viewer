@@ -104,7 +104,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "viewer",
         title: "Show a model",
-        text: "A `Viewer` shows a model that a person can turn, move and zoom. `show` draws the factory and sets the camera so that all of it fits. To show something else, pass an object with a `name` and a `draw` method, which gets an empty model to draw in.",
+        text: "A `Viewer` shows a model that a person can turn, move and zoom. `show` draws a `Factory`, a `Stack` or a single building, and sets the camera so that all of it fits. To show something else, pass an object with a `name` and a `draw` method, which gets an empty model to draw in.",
         controls: {},
         mount: viewer,
       },

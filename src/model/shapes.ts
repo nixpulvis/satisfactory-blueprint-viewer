@@ -11,9 +11,6 @@ export type Group = THREE.Object3D;
 /** The place 0, 0, 0. */
 export const ORIGIN: Vec3 = [0, 0, 0];
 
-interface Shape {
-  material: THREE.Material;
-}
 /** A place, and a turn around the vertical axis. */
 export interface Turned {
   /** The origin, if there is none. */
@@ -22,7 +19,8 @@ export interface Turned {
   turns?: number;
 }
 /** What `box` takes. */
-export interface Box extends Shape {
+export interface Box {
+  material: THREE.Material;
   size: [width: number, height: number, length: number];
   /** Its middle. */
   at: Vec3;
@@ -30,14 +28,16 @@ export interface Box extends Shape {
   edges?: boolean;
 }
 /** What `cylinder` takes. */
-export interface Cylinder extends Shape {
+export interface Cylinder {
+  material: THREE.Material;
   radius: number;
   height: number;
   /** Its middle. */
   at: Vec3;
 }
 /** What `drum` takes: an upright cylinder from one height to another. */
-export interface Drum extends Shape {
+export interface Drum {
+  material: THREE.Material;
   radius: number;
   bottom: number;
   top: number;
@@ -47,13 +47,15 @@ export interface Drum extends Shape {
   sides?: number;
 }
 /** What `bar` takes: a straight piece from one place to another. */
-export interface Bar extends Shape {
+export interface Bar {
+  material: THREE.Material;
   from: Vec3;
   to: Vec3;
   width: number;
 }
 /** What `ramp` takes. */
-export interface Ramp extends Shape {
+export interface Ramp {
+  material: THREE.Material;
   /** The corner at which it starts. */
   at: Vec3;
   length: number;
@@ -63,7 +65,8 @@ export interface Ramp extends Shape {
   down?: boolean;
 }
 /** What `ribbon` takes: a flat band along some points. */
-export interface Ribbon extends Shape {
+export interface Ribbon {
+  material: THREE.Material;
   /** The points on its top. */
   points: Vec3[];
   width?: number;
@@ -127,7 +130,10 @@ export function ramp(group: Group, { at, length, height, width, material, down =
 }
 
 /** Extend a flat shape in x and y along the z axis by a width. The middle of the width is at 0. */
-export function extrude(group: Group, { corners, width, material, edges = false }: Shape & { corners: [x: number, y: number][]; width: number; edges?: boolean }) {
+export function extrude(
+  group: Group,
+  { corners, width, material, edges = false }: { corners: [x: number, y: number][]; width: number; material: THREE.Material; edges?: boolean },
+) {
   const q = new THREE.ExtrudeGeometry(new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y))), { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2),
     o = new THREE.Mesh(q, material);
   group.add(o);

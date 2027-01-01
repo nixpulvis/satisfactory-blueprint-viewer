@@ -3,23 +3,21 @@
 import { SatisfactorySaveHeader, SaveReader } from "./parser.js";
 import { inflate } from "pako";
 
-/** A subcategory of the build menu, with its blueprints. */
-export interface Subcategory {
+/** A subcategory of the build menu, with its blueprints in the order of the game. A save has their names, and `group` puts your own blueprints there. */
+export interface Subcategory<T = string> {
   name: string;
-  /** The names of the blueprints, in the order of the game. */
-  blueprints: string[];
+  blueprints: T[];
 }
 /** A category of the build menu. */
-export interface Category {
+export interface Category<T = string> {
   name: string;
   /** The category of the game for each blueprint that the player did not put in one. */
   none: boolean;
-  subcategories: Subcategory[];
+  subcategories: Subcategory<T>[];
 }
-/** A category of a save, with the blueprints that belong to it. */
-export interface Group<T> extends Omit<Category, "subcategories"> {
-  subcategories: { name: string; blueprints: T[] }[];
-}
+
+/** In the order of their names, with numbers by their value. */
+const byName = <T extends { name: string }>(blueprints: Iterable<T>) => [...blueprints].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
 /** The error for a file that is not a save, or that this version cannot read. You can show the message to the person. */
 export class SaveError extends Error {}
@@ -207,11 +205,15 @@ export class Save {
       throw new SaveError("The groups of the blueprints in this save can't be read.", { cause });
     }
   }
+  /** Blueprints without a save: all of them in the category Undefined, in the order of their names, which is where the game puts them. */
+  static ungrouped<T extends { name: string }>(blueprints: T[]): Category<T>[] {
+    return [{ name: "Undefined", none: true, subcategories: [{ name: "Undefined", blueprints: byName(blueprints) }] }];
+  }
   /**
    * Put blueprints in the categories of the save, by their names. A category without one of them is not in the result. A blueprint that the save does not know
    * goes at the end, in the same place where the game puts it.
    */
-  group<T extends { name: string }>(blueprints: T[]): Group<T>[] {
+  group<T extends { name: string }>(blueprints: T[]): Category<T>[] {
     const rest = new Map(blueprints.map((b) => [b.name, b])),
       groups = this.categories.map((c) => ({
         name: c.name,
@@ -228,7 +230,7 @@ export class Save {
       let none = groups.find((c) => c.none);
       if (!none) groups.push((none = { name: "Undefined", none: true, subcategories: [] }));
       if (!none.subcategories.length) none.subcategories.push({ name: none.name, blueprints: [] });
-      none.subcategories[0].blueprints.push(...[...rest.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })));
+      none.subcategories[0].blueprints.push(...byName(rest.values()));
     }
     return groups.map((c) => ({ ...c, subcategories: c.subcategories.filter((s) => s.blueprints.length) })).filter((c) => c.subcategories.length);
   }

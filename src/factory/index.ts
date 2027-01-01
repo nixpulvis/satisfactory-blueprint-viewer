@@ -45,19 +45,8 @@ export { type About, type Rate } from "./describe.js";
 export { type Drawn } from "./draw.js";
 export { Factory, FitError, type DesignerName, type FactoryOptions, type FactoryPart, type WriteOptions } from "./factory.js";
 export { Layout } from "./layout.js";
-export {
-  Network,
-  NetworkSolution,
-  type Cap,
-  type Output,
-  type Link,
-  type Mix,
-  type NetworkNode,
-  type NetworkOptions,
-  type NodeOptions,
-  type Shortfall,
-  type SolveOptions,
-} from "./network.js";
+export { Network, NetworkSolution, type Cap, type Output, type Link, type NetworkNode, type NetworkOptions, type NodeOptions, type SolveOptions } from "./network.js";
+export { type Mix, type Shortfall } from "../production/solve.js";
 export { Plan, PlanError, type PlaceInPlan, type PlanData, type PlanFile, type PlanLink, type PlanOptions, type PlanPlace } from "./plan.js";
 export { Item, ItemMap } from "../items/item.js";
 export { Phase } from "../items/phases.js";
