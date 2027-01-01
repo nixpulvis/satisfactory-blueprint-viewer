@@ -397,6 +397,11 @@ describe("solve", () => {
     expect(low.reached.rip).toBeCloseTo(1 / 4);
     expect(shortfalls(fixed, links, low, cap(need / 4))).toEqual([{ id: "rip", by: [{ id: "cap", run: expect.closeTo(need, 4) }] }]);
     expect(shortfalls(fixed, links, solve(fixed, links, cap(need)), cap(need))).toEqual([]);
+    // What goes through it two times counts twice.
+    const twice = [{ id: "cap", rate: free, links: [plates.id, plates.id] }],
+      half = solve(all, links, twice);
+    expect(half.flows[plates.id]).toBeCloseTo(free / 2, 4);
+    expect(throughCap(twice[0], half)).toBeCloseTo(free, 4);
   });
 
   it("keeps to what a stop takes from outside", () => {
