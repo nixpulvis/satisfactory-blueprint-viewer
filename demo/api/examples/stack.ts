@@ -1,10 +1,10 @@
 import { Belt, type Factory } from "satisfactory-engine/factory";
 import { MATERIALS, box, branches, type Model } from "satisfactory-engine/model";
-import { Stack, markFor, wiringSteps } from "satisfactory-engine/plan";
+import { Stack, wiringSteps } from "satisfactory-engine/plan";
 
 /** Iron Ingots or Iron Rods per minute for one copy. */
 const RATE = 45;
-const style = (copies: number) => ({ mark: markFor(RATE * copies), moving: true });
+const style = (copies: number) => ({ mark: Belt.markFor(RATE * copies), moving: true });
 
 export default function (
   model: Model,

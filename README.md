@@ -150,7 +150,7 @@ export async function open(file: File) {
 const { flows } = factory.analysis;
 factory.drawCopy(model, {
   at: [32, 0, 0],
-  style: (belt) => ({ mark: markFor(flows.get(belt.id)?.perMinute ?? 0), moving: true }),
+  style: (belt) => ({ mark: Belt.markFor(flows.get(belt.id)?.perMinute ?? 0), moving: true }),
   against: (pipe) => (flows.get(pipe.id)?.perMinute ?? 0) < 0,
 });
 ```
@@ -274,11 +274,11 @@ An `Item` knows its `name`, its `unit`, its `sinkPoints`, and if it `isFluid`. `
 
 ```ts
 import { branches } from "satisfactory-engine/model";
-import { Stack, markFor } from "satisfactory-engine/plan";
+import { Stack } from "satisfactory-engine/plan";
 
 const stack = new Stack(plates.analysis.piece, { copies: 12, rows: 2, floors: 3 }); // stack.columns is 2
 for (let i = 0; i < 12; i++) stack.toWorld([0, 0, 0], stack.spot(i)); // where the corner of each copy goes
-for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (share) => ({ mark: markFor(240 * share), moving: true }) });
+for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (share) => ({ mark: Belt.markFor(240 * share), moving: true }) });
 ```
 
 `gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, give `most` the number of copies that one can serve, for each opening. Then the stack has as many belts as it needs there, each for some of the rows and floors, and `gates(port)` has all of them. A pipe does not have to go around the blueprints. `through` of the analysis has where each pipe can go straight on to the next row and up to the next floor. Give a port its entry there as `through`, and the stack joins the copies there.
@@ -289,9 +289,9 @@ Then the fluid can go another way in some copies than in the blueprint alone. `p
 
 ```ts
 const { lanes } = plates.analysis;
-for (const { path, copies } of stack.joins(lanes)) new Belt(path, { mark: markFor(30 * copies) }).draw(model);
+for (const { path, copies } of stack.joins(lanes)) new Belt(path, { mark: Belt.markFor(30 * copies) }).draw(model);
 const laneOf = (id: string) => lanes.find(({ lines }) => lines.has(id));
-plates.withMarks(({ id }) => laneOf(id) && markFor(30 * stack.carries(laneOf(id)!.port, 0))).draw(model); // the first copy
+plates.withMarks(({ id }) => laneOf(id) && Belt.markFor(30 * stack.carries(laneOf(id)!.port, 0))).draw(model); // the first copy
 ```
 
 `canHaveRows` says if a blueprint has an opening at the side of the next row.

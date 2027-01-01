@@ -26,6 +26,7 @@ import {
   isGenerator,
   isMachine,
   recipesOf,
+  markFor,
   shardsFor,
   somersloopSlots,
   type MachineType,
@@ -440,6 +441,13 @@ function lineOf(args: LineArguments, pipe: boolean) {
  * it joins, 1 m above its floor.
  */
 export class Belt extends Line {
+  /** The most items that each mark carries in a minute, from Mk.1. */
+  static readonly speeds: readonly number[] = BELTS;
+  /** The lowest mark that carries this much in a minute, or 0 if none does. */
+  static markFor(perMinute: number): number {
+    return markFor(perMinute);
+  }
+
   constructor(from: Building | BuildingPort, to: Building | BuildingPort, options?: MarkedLineOptions);
   constructor(points: Vec3[], options?: MarkedLineOptions);
   constructor(...args: LineArguments) {
@@ -474,6 +482,13 @@ export interface LiftOptions extends PlaceOptions, Pick<BuildingData, "holes"> {
 }
 /** A Conveyor Lift. at is the place where the items come in. Without a turn, it opens to +x. */
 export class Lift extends Building {
+  /** The most items that each mark carries in a minute, from Mk.1. */
+  static readonly speeds: readonly number[] = BELTS;
+  /** The lowest mark that carries this much in a minute, or 0 if none does. */
+  static markFor(perMinute: number): number {
+    return markFor(perMinute);
+  }
+
   /** Its end, relative to its start. */
   declare top: Vec3;
   /** How its end is turned. */
@@ -507,6 +522,13 @@ export class Lift extends Building {
  * turn it at a right angle, put a `PipelineJunction_Cross` between two of them.
  */
 export class Pipe extends Line {
+  /** The most m³ that each mark carries in a minute, from Mk.1. */
+  static readonly speeds: readonly number[] = PIPES;
+  /** The lowest mark that carries this much in a minute, or 0 if none does. */
+  static markFor(perMinute: number): number {
+    return markFor(perMinute, true);
+  }
+
   constructor(from: Building | BuildingPort, to: Building | BuildingPort, options?: MarkedLineOptions);
   constructor(points: Vec3[], options?: MarkedLineOptions);
   constructor(...args: LineArguments) {

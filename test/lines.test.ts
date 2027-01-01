@@ -20,6 +20,11 @@ describe("what a player builds along a line", () => {
     ]);
     expect(lift.top).toEqual([0, -4, 0]);
   });
+  it("knows the lowest mark that carries a rate", () => {
+    expect([60, 61, 1200, 1201].map((rate) => Belt.markFor(rate))).toEqual([1, 2, 6, 0]);
+    expect([Lift.markFor(300), Pipe.markFor(300), Pipe.markFor(301), Pipe.markFor(601)]).toEqual([4, 1, 2, 0]);
+    expect([Belt.speeds.length, Pipe.speeds]).toEqual([6, [300, 600]]);
+  });
   it("can't be what the game does not have", () => {
     expect(() => new Belt([[0, 1, 0], [8, 1, 0]], { mark: 7 })).toThrow("no Conveyor Belt Mk.7"); // prettier-ignore
     expect(() => new Pipe([[0, 1, 0], [8, 1, 0]], { mark: 3 })).toThrow("no Pipeline Mk.3"); // prettier-ignore

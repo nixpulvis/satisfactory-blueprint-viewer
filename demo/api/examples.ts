@@ -228,7 +228,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "speeds",
         title: "Which belt is fast enough",
-        text: "`markFor` gives the lowest mark that carries a rate, on a belt or in a pipe.",
+        text: "`Belt.markFor` and `Pipe.markFor` give the lowest mark that carries a rate, and `speeds` has what each mark carries.",
         controls: { rate: range("Rate", 100, 10, 1300, { step: 10, text: (v) => `${v} per minute` }) },
         draw: speeds,
       }),

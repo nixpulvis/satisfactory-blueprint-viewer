@@ -1,11 +1,9 @@
 export { clashes, linesIn, type Clash, type Lines } from "./clashes.js";
 export {
-  BELTS,
   LEAST_CLOCK,
   MOST_CLOCK,
   ORES,
   PRESSURIZE,
-  PIPES,
   PURITIES,
   RECIPES,
   boostOf,
@@ -14,7 +12,6 @@ export {
   generatorPower,
   isGenerator,
   machinePower,
-  markFor,
   number,
   powerAt,
   powerOf,

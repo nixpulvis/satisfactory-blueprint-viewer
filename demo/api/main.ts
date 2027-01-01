@@ -50,7 +50,7 @@ const linkOf = (name: string) => {
 const prose = (text: string, link = linkOf) =>
   text.split("`").map((part, i) => {
     if (i % 2 === 0) return part;
-    const href = link(part);
+    const href = link(part.split(".")[0]);
     return el("code", href ? [el("a", part, { href })] : part);
   });
 /** What an example imports from the library. */

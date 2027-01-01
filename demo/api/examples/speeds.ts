@@ -1,10 +1,10 @@
 import { Belt, Pipe } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { BELTS, PIPES, markFor, number } from "satisfactory-engine/plan";
+import { number } from "satisfactory-engine/plan";
 
 export default function (model: Model, { rate }: { rate: number }) {
-  const belt = markFor(rate), // 0 if no belt is fast enough
-    pipe = markFor(rate, true);
+  const belt = Belt.markFor(rate), // 0 if no belt is fast enough
+    pipe = Pipe.markFor(rate);
   // prettier-ignore
   if (belt) new Belt([[0, 1, 0], [30, 1, 0]], { mark: belt }).draw(model);
   // prettier-ignore
@@ -15,5 +15,5 @@ export default function (model: Model, { rate }: { rate: number }) {
   model.label(pipe ? `Pipe Mk.${pipe}` : "No pipe", [15, 1.7, 6], {
     sub: `${number(rate)} m³/min`,
   });
-  return { BELTS, PIPES };
+  return { belts: Belt.speeds, pipes: Pipe.speeds };
 }
