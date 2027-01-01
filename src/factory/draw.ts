@@ -277,6 +277,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
   }
 }
 
+/** What `factory.draw(model)` returns: the drawn factory, with what a page needs to hide its layers, and to find and mark its buildings. */
 export interface Drawn<B extends BuildingData = BuildingData> {
   /** The group of each layer that has a building. A page can hide one with `visible`. */
   layers: Partial<Record<Layer, THREE.Object3D>>;

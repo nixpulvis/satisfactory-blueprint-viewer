@@ -63,6 +63,7 @@ export const MATERIALS = {
   platform: flat(0x7d84ad),
   steel: flat(0xc9ccd8),
 };
+/** The name of a material in `MATERIALS`. */
 export type MaterialName = keyof typeof MATERIALS;
 
 const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61, 0x4cff3a, 0x3fe6f5].map((c) => flat(c));

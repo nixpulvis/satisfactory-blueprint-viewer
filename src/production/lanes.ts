@@ -8,6 +8,7 @@ import { endAt, readPiece, type Piece, type FactoryPort } from "./piece.js";
 import { Item } from "../items/item.js";
 import { isFluid, ratesOf } from "../items/recipes.js";
 
+/** The belts or the pipes that go straight through a factory from one of its openings. */
 export interface Lane {
   port: FactoryPort;
   /** The exact place of its opening. A port that is a splitter without a belt has only its middle. */

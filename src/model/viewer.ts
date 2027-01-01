@@ -15,6 +15,7 @@ export interface Camera {
 /** How to show the two floors of a model: moved apart, as they are, or only one of them. */
 export type Floors = "split" | "built" | "lower" | "upper";
 
+/** What a `Viewer` shows: the model, and the camera to start with. */
 export interface Scene {
   /** The same key is the same model with a different setting: the camera then stays where the person put it. */
   key: string;
@@ -42,6 +43,7 @@ export interface Scene {
   sun?: [number, number, number];
 }
 
+/** What `new Viewer` takes: the buttons of the page, and what to call when a person does something. */
 export interface ViewerOptions<S extends Scene = Scene> {
   /** An element with buttons that control the view. Each has data-a: top, reset, in, out, labels or heights. The button for the labels can have its two texts in data-show and data-hide. */
   controls?: HTMLElement;

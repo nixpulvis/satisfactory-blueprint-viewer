@@ -5,7 +5,7 @@ A TypeScript library that reads Satisfactory blueprint files, draws them in 3D a
 Three apps use it, so a change here can change all of them:
 
 - `demo`: the page Satisfactory Engine, in this repository. It shows a blueprint, feeds it from a second one and adds a miner, and it opens the files of a person. It has no link to the guide, on purpose.
-  `demo/api.html` is its API page: live examples with their code, and a list of all exports. Give each new export a comment, because the list shows it, and add an example (`demo/api/examples`) if it does something that a person can see.
+  `demo/api.html` is its API page: live examples with their code, and a list of all exports. Give each new export a comment, because the list shows it (without one, the build fails), and add an example (`demo/api/examples`) if it does something that a person can see.
 - [satisfactory-guide](https://github.com/nixpulvis/satisfactory-guide): the guide.
 - [satisfactory-composer](https://github.com/nixpulvis/satisfactory-composer): the tool that plans factories.
 

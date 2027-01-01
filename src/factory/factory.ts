@@ -44,6 +44,7 @@ export interface FactoryPart {
   /** Quarter turns, as in the models. */
   turns?: number;
 }
+/** What `new Factory` takes. */
 export interface FactoryOptions {
   name?: string;
   description?: string;
@@ -60,6 +61,7 @@ export interface FactoryOptions {
   cost?: Cost;
   gameBuild?: number;
 }
+/** How `factory.writeBlueprint` writes the files. */
 export interface WriteOptions {
   /** Check that it fits in this designer. Without it, the factory can have any size. */
   designer?: DesignerName | Vec3;

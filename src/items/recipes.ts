@@ -32,6 +32,7 @@ export const isRecipe = (key: string) => IN_GAME.has(key);
 export const ORES = ["OreIron", "OreCopper", "Stone", "Coal", "OreGold", "RawQuartz", "Sulfur", "OreBauxite", "OreUranium", "SAM"].map((i) => "Desc_" + i);
 /** How much more or less than a normal node each purity gives. */
 export const PURITIES = { impure: 0.5, normal: 1, pure: 2 };
+/** The purity of a resource node. */
 export type Purity = keyof typeof PURITIES;
 // What each machine takes from a normal node in a minute, its power, and its items. The data of the recipes does not have these.
 const EXTRACTORS: Record<string, [rate: number, mw: number, items: string[]]> = {

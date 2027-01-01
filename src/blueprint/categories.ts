@@ -3,11 +3,13 @@
 import { SatisfactorySaveHeader, SaveReader } from "./parser.js";
 import { inflate } from "pako";
 
+/** A subcategory of the build menu, with its blueprints. */
 export interface Subcategory {
   name: string;
   /** The names of the blueprints, in the order of the game. */
   blueprints: string[];
 }
+/** A category of the build menu. */
 export interface Category {
   name: string;
   /** The category of the game for each blueprint that the player did not put in one. */

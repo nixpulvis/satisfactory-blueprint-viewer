@@ -19,6 +19,7 @@ export const LAYERS = {
   walls: "Walls and roofs",
   other: "Other",
 } as const;
+/** A group of buildings that a page can show or hide, by its key in `LAYERS`. */
 export type Layer = keyof typeof LAYERS;
 
 /** The parts of the library that are a complete building. */
@@ -112,8 +113,10 @@ export type Shape =
 /** The names of the belt connections of splitters and mergers in the game. */
 export type PortName = `${"Input" | "Output"}${1 | 2 | 3}`;
 
+/** A side of a catwalk, such as one with a rail. */
 export type Side = "-x" | "+x" | "-z" | "+z";
 
+/** What the catalog knows about a type of building. */
 export interface Kind {
   name: string;
   layer: Layer;

@@ -10,6 +10,7 @@ export interface Lines {
   /** Where pipes meet. Without these, they can meet where one ends. */
   junctions?: Vec3[];
 }
+/** A place where two things stand in each other, and what they are. */
 export interface Clash {
   what: "lifts" | "lift at a splitter" | "splitters" | "belt through a lift" | "belts" | "pipes" | "belt and pipe";
   at: Vec3;

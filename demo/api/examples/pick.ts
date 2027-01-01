@@ -6,6 +6,7 @@ export default function (
   factory: Factory,
   tell: (about: object) => void,
 ) {
+  // What `factory.draw` returns. The viewer calls it in `build`, below.
   let drawn: Drawn;
   const viewer = new Viewer(element, {
     onHover(at) {

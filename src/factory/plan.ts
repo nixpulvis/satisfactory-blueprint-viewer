@@ -50,10 +50,12 @@ export interface PlanData {
   /** The blueprints that are not part of the app. */
   files?: PlanFile[];
 }
+/** What `new Plan` takes. */
 export interface PlanOptions<Data extends PlanData> {
   name?: string;
   data?: Data;
 }
+/** Where `plan.add` puts a factory, and how much of it to build. */
 export interface PlaceInPlan extends Pick<PlanPlace, "output" | "limit" | "clock"> {
   at?: Vec3;
   turns?: number;

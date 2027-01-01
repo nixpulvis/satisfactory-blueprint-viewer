@@ -9,6 +9,7 @@ import { liftHead, wire, type LiftHead } from "../model/parts.js";
 import * as THREE from "three";
 import { MATERIALS, box, merge, groupAt, type BeltStyle, type Group, type Model, type Vec3 } from "../model/index.js";
 
+/** How `factory.drawCopy` draws a copy. */
 export interface CopyOptions {
   /** The group that it goes in. Without one, it goes in the model itself. */
   group?: Group;

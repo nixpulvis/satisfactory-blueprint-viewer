@@ -27,6 +27,7 @@ function trackOf(path: Vec3[]): Track {
   return { path, far, length, n: Math.max(1, Math.min(60, Math.round(length / 3))) };
 }
 
+/** How to draw a belt. */
 export interface BeltStyle {
   /** The mark of the belt, 1 to 6. It sets the color. */
   mark?: number;
@@ -34,6 +35,7 @@ export interface BeltStyle {
   moving?: boolean;
 }
 
+/** How to draw a pipe. */
 export interface PipeStyle {
   /** The mark of the pipe, 1 or 2. It sets the color. A function says it for each pipe of a list. */
   mark?: number | ((pipe: number) => number);
@@ -115,6 +117,7 @@ export interface Label {
   spot?: number;
 }
 
+/** How to draw a label. */
 export interface LabelStyle {
   sub?: string;
   floor?: number;

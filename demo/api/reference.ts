@@ -72,6 +72,10 @@ function entries(index: string): Found[] {
   return list;
 }
 
-/** All that a person can import from the package. dist is its folder with the built files. */
-export const referenceOf = (dist: string): Entry[] =>
-  (["factory", "model", "blueprint"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry })));
+/** All that a person can import from the package. dist is its folder with the built files. It fails if an export has no comment. */
+export function referenceOf(dist: string): Entry[] {
+  const all = (["factory", "model", "blueprint"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry }))),
+    bare = all.filter(({ text }) => !text).map(({ name }) => name);
+  if (bare.length) throw new Error(`These exports need a comment: ${bare.join(", ")}`);
+  return all;
+}

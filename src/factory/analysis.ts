@@ -69,6 +69,7 @@ export interface Power {
   production: number;
 }
 /** A group of machines with the same recipe, settings and efficiency. */
+/** Machines of a factory that have the same settings and do the same. */
 export interface MachineGroup {
   /** One of them. It has the recipe, the fuel or the item, the clock speed and the Somersloops of all. */
   machine: Machine;

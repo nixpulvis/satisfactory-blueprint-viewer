@@ -20,6 +20,7 @@ export interface Rate {
   full?: number;
 }
 
+/** What a page can say about one building: its name, its text in the game, and what it does in the factory. */
 export interface About {
   name: string;
   /** The name of its layer, such as Machines. */

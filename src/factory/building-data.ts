@@ -2,6 +2,7 @@
 import type { SplitterRule, Vec3 } from "../model/index.js";
 import type { Purity } from "../items/recipes.js";
 
+/** A rotation, as a quaternion. */
 export type Quat = [x: number, y: number, z: number, w: number];
 
 /** One building of a factory, as plain data. Sizes are in meters. The y axis points up, and x and z span the ground. */
@@ -89,6 +90,7 @@ export interface SplinePoint {
   leave: Vec3;
 }
 
+/** One connection of a building for a belt, a lift or a pipe. */
 export interface End {
   /** The name in the game. Items go through a belt or a lift from ConveyorAny0 to ConveyorAny1. Others have Input or Output in the name. */
   name: string;

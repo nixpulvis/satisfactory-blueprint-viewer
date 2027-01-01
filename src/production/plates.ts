@@ -8,6 +8,7 @@ import { isLine, isPipe, joints, keyOf } from "./joined.js";
 import { isTooSlow, type Numbers } from "./numbers.js";
 import { perMinute } from "../items/recipes.js";
 
+/** The label of one building or one line of belts, with its numbers. */
 export interface Plate {
   /** The building that it is about. For a line of belts, it is the one in the middle. */
   id: string;

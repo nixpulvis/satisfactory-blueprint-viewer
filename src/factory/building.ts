@@ -87,12 +87,16 @@ export interface Size {
   length: number;
   height: number;
 }
+/** What `new Building` takes. */
 export interface BuildingOptions extends PlaceOptions, Pick<BuildingData, "stops" | "reversed"> {
   /** The height of a ladder, a Personnel Elevator, a Conveyor Pole or a pipe support, or of the floor that a floor hole goes through. All others have one size, and take none. */
   height?: number;
 }
+/** What `new Machine` takes. */
 export interface MachineOptions extends PlaceOptions, Pick<Setting, "recipe" | "clock" | "somersloops"> {}
+/** What `new Generator` takes. */
 export interface GeneratorOptions extends PlaceOptions, Pick<Setting, "fuel" | "clock"> {}
+/** What `new Extractor` takes. */
 export interface ExtractorOptions extends PlaceOptions, Pick<Setting, "item" | "purity" | "clock"> {}
 
 /** A cost with its items. */
@@ -439,6 +443,7 @@ export interface LineOptions extends Pick<PlaceOptions, "id" | "paint" | "ends">
   /** The radius of the round corners in meters. In the game, the smallest one is 2 m. */
   radius?: number;
 }
+/** What `new Belt` and `new Pipe` take. */
 export interface MarkedLineOptions extends LineOptions {
   /** The Mk. of it. */
   mark?: number;
@@ -622,6 +627,7 @@ export class Belt extends Line {
   }
 }
 
+/** What `new Lift` takes. */
 export interface LiftOptions extends PlaceOptions, Pick<BuildingData, "holes"> {
   /** How far it brings the items up. Less than 0 is down. In the game, it is at least 4 m. */
   height: number;
@@ -758,6 +764,7 @@ export class PowerLine extends Building {
   }
 }
 
+/** What `new Sign` takes. */
 export interface SignOptions extends Omit<PlaceOptions, "ends"> {
   /** The size, as in its class in the game: Large is 8 × 4 m (width × height). */
   size?: SignSize;
@@ -774,6 +781,7 @@ export class Sign extends Building {
   }
 }
 
+/** What `new Beam` takes. */
 export interface BeamOptions extends Pick<PlaceOptions, "id" | "paint"> {
   /** Which beam it is, by its class in the game. */
   type?: "Beam" | "Beam_Painted" | "Beam_H" | "Beam_Concrete" | "Beam_Shelf" | "Beam_Cable" | "Beam_Cable_Cluster";
@@ -804,6 +812,7 @@ export interface Sides<T> {
 }
 /** The setting of a splitter output: a setting of the game, or an `Item` to let through. `undefined` is Any Undefined: all items without a rule on another output. */
 export type SplitterFilter = "any" | "none" | "undefined" | "overflow" | Item;
+/** The priority of an input of a Priority Merger. */
 export type MergerPriority = "low" | "medium" | "high";
 const PRIORITIES: MergerPriority[] = ["low", "medium", "high"];
 /** The connections of the sides in the game, from Output1 to Output3 and from Input1 to Input3. */

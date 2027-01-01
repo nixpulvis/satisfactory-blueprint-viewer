@@ -1,5 +1,6 @@
 // The files that a person adds: single files, or folders with all that is in them.
 
+/** A file that a person added, with its path. */
 export interface Added {
   /** The folders and the name, such as blueprints/My Factory/Smelter.sbp. */
   path: string;

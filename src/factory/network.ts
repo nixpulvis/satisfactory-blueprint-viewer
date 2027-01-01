@@ -6,6 +6,7 @@ import type { Building } from "./building.js";
 import type { Factory } from "./factory.js";
 
 /** A connection that brings an item from one node to another. */
+/** A connection that brings an item from one node of a network to another. */
 export interface Link {
   id: string;
   from: string;
@@ -25,6 +26,7 @@ export interface NetworkNode {
   building?: Building;
   factory?: Factory;
 }
+/** What `new Network` takes. */
 export interface NetworkOptions {
   /** A factory with an id is enough: it knows its net. */
   nodes: Iterable<NetworkNode | { id: string; factory: Factory }>;
@@ -68,7 +70,9 @@ export interface SolveOptions {
   /** Lists of connections, by their ids, that carry only what the others can't bring. The first list carries the least. */
   last?: string[][];
 }
+/** How several sources share what one input takes: each part brings the same share of it, also when the input takes more. */
 export type Mix = solver.Mix;
+/** An output that a network does not reach, because some nodes need more copies than their limits permit. */
 export type Shortfall = solver.Shortfall;
 
 // The solver works with the keys of the items.

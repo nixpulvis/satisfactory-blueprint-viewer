@@ -111,7 +111,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "pick",
         title: "Identify a building",
-        text: "Click a building to see its details. `drawn.pick` finds the building under the mouse. `factory.analysis.describe` returns the game's description of the building and what it does in this factory.",
+        text: "Click a building to see its details. `factory.draw` returns what it drew, and its `pick` finds the building under the mouse. `factory.analysis.describe` returns the game's description of the building and what it does in this factory.",
         files: ["Iron Rods"],
         controls: {},
         mount: (element, files, tell) => pick(element, files.factory("Iron Rods"), tell),

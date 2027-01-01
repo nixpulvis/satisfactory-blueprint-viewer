@@ -259,6 +259,7 @@ const NEW_HEADER = { headerVersion: 2, saveVersion: 52, buildVersion: 463028 },
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   rgb = (hex: string) => [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255));
 
+/** The two files of a blueprint, as the game saves them. */
 export interface BlueprintFiles {
   /** The content of the .sbp file: the buildings. */
   sbp: Uint8Array<ArrayBuffer>;

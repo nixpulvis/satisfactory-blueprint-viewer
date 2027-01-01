@@ -2,7 +2,9 @@
 import * as THREE from "three";
 import { LINE } from "./materials.js";
 
+/** A place, a size or a direction, in meters. y is up. */
 export type Vec3 = [x: number, y: number, z: number];
+/** A place on the ground, in meters. */
 export type Vec2 = [x: number, z: number];
 /** The group that a drawing function adds its shapes to. */
 export type Group = THREE.Object3D;
@@ -19,6 +21,7 @@ export interface Turned {
   /** Quarter turns. */
   turns?: number;
 }
+/** What `box` takes. */
 export interface Box extends Shape {
   size: [width: number, height: number, length: number];
   /** Its middle. */
@@ -26,12 +29,14 @@ export interface Box extends Shape {
   /** Draw dark lines on its edges. */
   edges?: boolean;
 }
+/** What `cylinder` takes. */
 export interface Cylinder extends Shape {
   radius: number;
   height: number;
   /** Its middle. */
   at: Vec3;
 }
+/** What `drum` takes: an upright cylinder from one height to another. */
 export interface Drum extends Shape {
   radius: number;
   bottom: number;
@@ -41,11 +46,13 @@ export interface Drum extends Shape {
   /** The number of its flat sides. */
   sides?: number;
 }
+/** What `bar` takes: a straight piece from one place to another. */
 export interface Bar extends Shape {
   from: Vec3;
   to: Vec3;
   width: number;
 }
+/** What `ramp` takes. */
 export interface Ramp extends Shape {
   /** The corner at which it starts. */
   at: Vec3;
@@ -55,6 +62,7 @@ export interface Ramp extends Shape {
   /** It goes down along x, and not up. */
   down?: boolean;
 }
+/** What `ribbon` takes: a flat band along some points. */
 export interface Ribbon extends Shape {
   /** The points on its top. */
   points: Vec3[];

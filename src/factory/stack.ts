@@ -25,6 +25,7 @@ export interface Stackable<P extends Opening = FactoryPort> {
 /** The place of a copy in a stack. Columns follow the x axis of the factory, and rows follow the z axis. */
 export type Spot = [column: number, row: number, floor: number];
 
+/** What `new Stack` takes. */
 export interface StackOptions {
   copies: number;
   /** The most rows and floors. A stack has fewer if there are not enough copies. The columns follow from the copies. */
