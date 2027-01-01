@@ -224,8 +224,6 @@ pre:focus-visible {
 .result {
   padding-top: 4px;
   min-height: 0;
-}
-.flat .result {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

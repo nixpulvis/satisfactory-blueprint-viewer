@@ -69,8 +69,12 @@ A recipe of another machine, a clock speed that the game does not have, or too m
 Anything that you build in the game, you make with `new`. What needs more than a place has a class of its own:
 
 ```ts
-import { Belt, Lift, Pipe, PriorityMerger, SmartSplitter, Splitter } from "satisfactory-engine/factory";
+import { Belt, Lift, Machine, Pipe, PriorityMerger, SmartSplitter, Splitter } from "satisfactory-engine/factory";
 
+const smelter = new Machine("SmelterMk1");
+const constructor = new Machine("ConstructorMk1", { at: [12, 0, 24] });
+new Belt(smelter, constructor, { mark: 2 }); // finds its way from the output to the input
+new Belt(smelter, constructor.ports[1]); // the same, to an input that you choose
 // prettier-ignore
 new Belt([[0, 1, 0], [12, 1, 0], [12, 1, 10]], { mark: 3 }); // through these points, with round corners
 new Lift({ at: [12, 1, 10], height: 8, turns: 1, endTurns: 2 }); // its start opens to -z, and its end to +z
@@ -83,7 +87,8 @@ new PriorityMerger({ at: [12, 1, 20], center: "high" });
 
 | Class                                                                           | What it takes                                                         |
 | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `Belt`, `Pipe`, `Hypertube`, `Railway`                                          | The points of its line, in the direction of the items                 |
+| `Belt`, `Pipe`                                                                  | The two buildings that it joins or their `ports`, or its points       |
+| `Hypertube`, `Railway`                                                          | The points of its line                                                |
 | `Lift`                                                                          | Where the items come in, and how high it brings them                  |
 | `PowerLine`                                                                     | Two buildings or their ids, or two places for a model without them    |
 | `Splitter`, `SmartSplitter`, `ProgrammableSplitter`, `Merger`, `PriorityMerger` | Its middle, where the belts join, and a setting for each of its sides |
@@ -91,6 +96,8 @@ new PriorityMerger({ at: [12, 1, 20], center: "high" });
 | `Beam`                                                                          | The two places that it goes between                                   |
 | `Sign`                                                                          | Its size in the game, and a text that only a model shows              |
 | `Building`                                                                      | Only its place: poles, walls, railings, pillars and all others        |
+
+A `Belt` or a `Pipe` between two buildings leaves and arrives straight, turns by 90° where it can, and goes around both buildings. It does not look at other buildings: `clashes` finds what stands in each other. Of all openings, it takes the two with the shortest way, and it does not know which ones are in use. A way that is too long, too steep or too narrow throws an error. Lifts, splitters, junctions and other lines have `ports` too, thus they join in the same way.
 
 `at` is where a belt or a pipe joins, thus 1 m above the floor for a belt on the ground. Without a turn, items go along +x through a splitter. What the game does not have, such as a belt Mk.7 or a belt that goes straight up, throws an error.
 

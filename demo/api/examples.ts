@@ -14,6 +14,7 @@ import details from "./examples/details.js";
 import groups from "./examples/groups.js";
 import hypertubes from "./examples/hypertubes.js";
 import idle from "./examples/idle.js";
+import join from "./examples/join.js";
 import lanes from "./examples/lanes.js";
 import machines from "./examples/machines.js";
 import marks from "./examples/marks.js";
@@ -192,16 +193,27 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
     text: "Draw belts, lifts and pipes, choose their mark, and join them.",
     examples: [
       drawn({
+        id: "join",
+        title: "Join two machines",
+        text: "A `Belt` between two machines finds its own way, with turns of 90° as in the game. A way that the game does not have, such as one that is too steep, throws an error. Give one of the `ports` of a machine to choose the input or the output.",
+        controls: {
+          x: range("To the side", 12, -24, 24, { text: (v) => `${v} m` }),
+          y: range("Up", 0, 0, 8, { text: (v) => `${v} m` }),
+          turns: range("Quarter turns", 0, 0, 3),
+        },
+        draw: join,
+      }),
+      drawn({
         id: "belt",
         title: "Belts and lifts",
-        text: "A `Belt` goes through a list of points, and a `Lift` goes straight up or down. The items go from the first point to the last one.",
+        text: "A `Belt` can also go through a list of points. A `Lift` goes straight up or down. The items go from the first point to the last one.",
         controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
         draw: belt,
       }),
       drawn({
         id: "pipes",
         title: "Pipes",
-        text: "A `Pipe` goes through a list of points. Where pipes meet, put a junction between them.",
+        text: "A `Pipe` finds its way between two buildings too, and it can go straight up. Where pipes meet, put a junction between them.",
         controls: { mark: range("Mk.", 1, 1, 2) },
         draw: pipes,
       }),

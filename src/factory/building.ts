@@ -12,7 +12,9 @@ import { costOf, isItem, roundedSpline, sortedCost, type Cost } from "../bluepri
 import { machineTip } from "../model/machines.js";
 import { Model, type Vec3 } from "../model/index.js";
 import { wireCurve } from "../model/parts.js";
+import { LONGEST, wayBetween, type Footprint, type Way } from "../plan/between.js";
 import { isOutAt, recipeOf } from "../plan/joined.js";
+import { outlineOf } from "../plan/piece.js";
 import {
   BELTS,
   LEAST_CLOCK,
@@ -34,6 +36,8 @@ import type { Setting } from "../plan/numbers.js";
 
 /** A place where a belt or a pipe joins a building. */
 export interface BuildingPort {
+  /** The building that has it. */
+  building: Building;
   /** The name in the game, as in `ends`. */
   name: string;
   /** If things come out of it. A pipe of a junction or a buffer can go both ways, and then it is not set. */
@@ -77,6 +81,12 @@ const hasSettings = ({ type, mod }: Pick<BuildingData, "type" | "mod">) => !mod 
 const quarter = (turns: number): Quat => [0, Math.sin((turns * Math.PI) / 4), 0, Math.cos((turns * Math.PI) / 4)];
 let made = 0;
 
+/** The openings of a new building, as a file has them. Nothing joins them yet. */
+const freeEnds = (type: string) => {
+  const ends = connectorsOf(type).map(({ name, pipe }) => ({ name, pipe }));
+  return ends.length ? ends : undefined;
+};
+
 /** The values that are set. Thus a building does not have a list of names without a value. */
 const given = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
@@ -111,7 +121,7 @@ export class Building implements BuildingData {
 
   constructor(
     type: BuildingType | (string & {}),
-    { id = `${type} ${++made}`, at = [0, 0, 0], turns = 0, rotation = quarter(turns), height, paint, ends, stops, reversed }: BuildingOptions = {},
+    { id = `${type} ${++made}`, at = [0, 0, 0], turns = 0, rotation = quarter(turns), height, paint, ends = freeEnds(type), stops, reversed }: BuildingOptions = {},
   ) {
     const own = classOf({ type });
     if (new.target === Building && own) throw new Error(`${kindOf(type).name} has a class of its own. Make it with new ${own}.`);
@@ -196,6 +206,7 @@ export class Building implements BuildingData {
       // The names of the others, such as Connection0 of a junction, do not tell it. A machine always knows: its other openings take something.
       const out = this instanceof Machine || /input|output|^ConveyorAny/i.test(name) ? isOutAt(this, name) : undefined;
       return {
+        building: this,
         name,
         ...(out !== undefined && { out }),
         pipe,
@@ -328,6 +339,61 @@ export function checkMark(name: string, mark: number, speeds: number[]) {
   if (!speeds[mark - 1]) throw new RangeError(`There is no ${name} Mk.${mark}. The marks are 1 to ${speeds.length}.`);
 }
 
+/** The openings where a new line can start or end. */
+function openingsOf(end: Building | BuildingPort, pipe: boolean, start: boolean): BuildingPort[] {
+  const one = !(end instanceof Building),
+    { name } = one ? end.building : end,
+    line = pipe ? "Pipeline" : "Conveyor Belt",
+    all = one ? [end] : end.ports,
+    open = all.filter((p) => p.pipe === pipe && p.out !== !start);
+  if (open.length) return open;
+  if (one) throw new Error(`A ${line} can't ${start ? "start" : "end"} at ${end.name} of the ${name}.`);
+  throw new Error(
+    all.length ? `The ${name} has no ${start ? "output" : "input"} for a ${line}.` : `This library does not know where a ${line} joins the ${name}. Give the points of the line.`,
+  );
+}
+function footprintOf(b: Building): Footprint {
+  const corners = outlineOf(b),
+    side = (of: (...n: number[]) => number): [number, number] => [of(...corners.map((p) => p[0])), of(...corners.map((p) => p[2]))];
+  return { min: side(Math.min), max: side(Math.max) };
+}
+/** The points and the ends of a belt or a pipe between two buildings. Of all their openings, it takes the two with the shortest way. */
+function between(from: Building | BuildingPort, to: Building | BuildingPort, pipe: boolean, radius?: number) {
+  const buildings = [from, to].map((end) => (end instanceof Building ? end : end.building)),
+    names = buildings.map((b) => b.name).join(" to the "),
+    line = pipe ? "Pipeline" : "Conveyor Belt",
+    around = buildings.filter((b) => !(b instanceof Line)).map(footprintOf);
+  const problems = new Set<string>();
+  let best: (Way & { ports: [BuildingPort, BuildingPort] }) | undefined;
+  for (const start of openingsOf(from, pipe, true))
+    for (const end of openingsOf(to, pipe, false)) {
+      const way = wayBetween(start, end, { pipe, radius, around });
+      if (typeof way === "string") problems.add(way);
+      else if (!best || way.price < best.price) best = { ...way, ports: [start, end] };
+    }
+  if (!best) {
+    if (problems.has("too steep")) throw new Error(`The way from the ${names} is too steep for a ${line}. Move them apart${pipe ? "" : ", or put a Lift between them"}.`);
+    if (problems.has("too long")) throw new Error(`The way from the ${names} is too long for a ${line}. It has ${LONGEST} m at most, so build it in parts.`);
+    throw new Error(`There is no room for a ${line} from the ${names}. Move them apart.`);
+  }
+  return {
+    points: best.points,
+    ends: openEnds(pipe ? PIPELINE : CONVEYOR, pipe).map((end, i) => ({ ...end, to: [best.ports[i].building.id, best.ports[i].name] as [string, string] })),
+  };
+}
+/** The openings of a belt, a lift or a pipe, which are its two ends. */
+const lineEnds = (building: Building, pipe: boolean, places: { at: Vec3; way: Vec3 }[]): BuildingPort[] =>
+  places.map(({ at, way }, i) => ({
+    building,
+    name: (pipe ? PIPELINE : CONVEYOR) + i,
+    ...(!pipe && { out: i === 1 }),
+    pipe,
+    at: placed(building, at),
+    way: placed({ position: [0, 0, 0], rotation: building.rotation }, way),
+    items: [],
+  }));
+const unit = (v: Vec3, by = 1) => v.map((n) => (n * by) / Math.hypot(...v)) as Vec3;
+
 /** What a player builds along a line. It goes through the points, with a round corner at each point between its ends, and has the curve that the game would give it. */
 export abstract class Line extends Building {
   /** The points of the curve, relative to its start. */
@@ -344,15 +410,50 @@ export abstract class Line extends Building {
     super(type, { ...options, at: points[0] });
     this.set({ spline, path: curve(spline) });
   }
+  /** Its two ends, each with the direction in which the line would go on. */
+  protected get tips() {
+    const { path, spline } = this,
+      from = spline?.[0].leave ?? unit(path[1].map((n, i) => n - path[0][i]) as Vec3),
+      to = spline?.at(-1)!.arrive ?? unit(path.at(-1)!.map((n, i) => n - path.at(-2)![i]) as Vec3);
+    return [
+      { at: path[0], way: unit(from, -1) },
+      { at: path.at(-1)!, way: unit(to) },
+    ];
+  }
 }
 
-/** A Conveyor Belt through a list of points, from where the items come in to where they go out. The points are where it joins, 1 m above its floor. */
+/** What the constructor of a belt or a pipe got: two ends, or the points. */
+type LineArguments = [from: Building | BuildingPort, to: Building | BuildingPort, options?: MarkedLineOptions] | [points: Vec3[], options?: MarkedLineOptions];
+function lineOf(args: LineArguments, pipe: boolean) {
+  if (!Array.isArray(args[0])) {
+    const [from, to, options = {}] = args as Extract<LineArguments, { length: 2 | 3; 0: Building | BuildingPort }>,
+      { points, ends } = between(from, to, pipe, options.radius);
+    return { points, options: { ends, ...options } };
+  }
+  const [points, options = {}] = args as [Vec3[], MarkedLineOptions?];
+  return { points, options: { ends: openEnds(pipe ? PIPELINE : CONVEYOR, pipe), ...options } };
+}
+
+/**
+ * A Conveyor Belt from one building to another. It finds its way as in the game, with turns of 90°, and takes the output and the input with the shortest way.
+ * To choose one of them, give one of the `ports` of a building. Or give a list of points, from where the items come in to where they go out. They are where
+ * it joins, 1 m above its floor.
+ */
 export class Belt extends Line {
-  constructor(points: Vec3[], { mark = 1, ends = openEnds(CONVEYOR, false), ...options }: MarkedLineOptions = {}) {
+  constructor(from: Building | BuildingPort, to: Building | BuildingPort, options?: MarkedLineOptions);
+  constructor(points: Vec3[], options?: MarkedLineOptions);
+  constructor(...args: LineArguments) {
+    const {
+      points,
+      options: { mark = 1, ...options },
+    } = lineOf(args, false);
     checkMark("Conveyor Belt", mark, BELTS);
     if (points.some((p, i) => i && p[1] !== points[i - 1][1] && p[0] === points[i - 1][0] && p[2] === points[i - 1][2]))
       throw new Error("A Conveyor Belt can't go straight up or down. Make that part with new Lift.");
-    super(`ConveyorBeltMk${mark}`, points, { ...options, ends });
+    super(`ConveyorBeltMk${mark}`, points, options);
+  }
+  override get ports(): BuildingPort[] {
+    return lineEnds(this, false, this.tips);
   }
   get mark(): number {
     return markOf(this);
@@ -385,6 +486,13 @@ export class Lift extends Building {
     super(`ConveyorLiftMk${mark}`, { ...options, ends });
     this.set({ holes, top: [0, height, 0], topTurn: endTurns ? quarter(endTurns) : undefined });
   }
+  override get ports(): BuildingPort[] {
+    const open: Vec3 = [1, 0, 0];
+    return lineEnds(this, false, [
+      { at: [0, 0, 0], way: open },
+      { at: this.top, way: placed({ position: [0, 0, 0], rotation: this.topTurn ?? [0, 0, 0, 1] }, open) },
+    ]);
+  }
   get mark(): number {
     return markOf(this);
   }
@@ -394,11 +502,23 @@ export class Lift extends Building {
   }
 }
 
-/** A Pipeline through a list of points. To part it, or to turn it at a right angle, put a `PipelineJunction_Cross` between two of them. */
+/**
+ * A Pipeline from one building to another, or through a list of points. It finds its way as a Belt does, but it can also go straight up. To part it, or to
+ * turn it at a right angle, put a `PipelineJunction_Cross` between two of them.
+ */
 export class Pipe extends Line {
-  constructor(points: Vec3[], { mark = 1, ends = openEnds(PIPELINE, true), ...options }: MarkedLineOptions = {}) {
+  constructor(from: Building | BuildingPort, to: Building | BuildingPort, options?: MarkedLineOptions);
+  constructor(points: Vec3[], options?: MarkedLineOptions);
+  constructor(...args: LineArguments) {
+    const {
+      points,
+      options: { mark = 1, ...options },
+    } = lineOf(args, true);
     checkMark("Pipeline", mark, PIPES);
-    super(mark > 1 ? `PipelineMK${mark}` : "Pipeline", points, { ...options, ends });
+    super(mark > 1 ? `PipelineMK${mark}` : "Pipeline", points, options);
+  }
+  override get ports(): BuildingPort[] {
+    return lineEnds(this, true, this.tips);
   }
   get mark(): number {
     return markOf(this);
