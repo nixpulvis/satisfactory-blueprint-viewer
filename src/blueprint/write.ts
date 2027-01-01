@@ -43,6 +43,8 @@ interface Saved {
 }
 const { recipes, items, buildings } = data as unknown as { recipes: Record<string, string>; items: Record<string, string>; buildings: Record<string, Saved> };
 
+/** If an end is of a railway. Such a join has a direction, so only one of the two has it. */
+export const isRailway = (end: string) => /^(Track|Platform|Guarded|Observed|Controlled)Connection/.test(end);
 const isPowerPart = ({ class: c }: Part) => c.endsWith(".FGPowerConnectionComponent");
 
 /** Whether this package knows how the game saves this type of building. */
@@ -477,7 +479,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     for (const { name, to } of b.ends ?? ([] as End[])) {
       const other = to && byId.get(to[0]);
       if (!other) continue;
-      if (/^(Track|Platform|Guarded|Observed|Controlled)Connection/.test(name)) {
+      if (isRailway(name)) {
         joinRails(b, name, other, to[1]);
         continue;
       }

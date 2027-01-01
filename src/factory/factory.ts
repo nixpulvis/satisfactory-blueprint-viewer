@@ -5,8 +5,8 @@ import { connectorsOf } from "../blueprint/connectors.js";
 import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "../blueprint/copy.js";
 import { countBuildings, drawBlueprint, type Drawn } from "../blueprint/draw.js";
 import { upgraded } from "../blueprint/marks.js";
-import { BlueprintError, placed, readBlueprint, type Blueprint, type BuildingData, type Quat } from "../blueprint/read.js";
-import { costOf, hung, sortedCost, sumCosts, writeBlueprint, type BlueprintFiles, type Cost } from "../blueprint/write.js";
+import { BlueprintError, placed, readBlueprint, type Blueprint, type BuildingData, type End, type Quat } from "../blueprint/read.js";
+import { costOf, hung, isRailway, sortedCost, sumCosts, writeBlueprint, type BlueprintFiles, type Cost } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, keyIn, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
@@ -128,6 +128,23 @@ function joinParts(buildings: BuildingData[], partOf: (id: string) => string | u
   );
 }
 
+/**
+ * Each join of a belt or a pipe is at both of its ends, as in a file of the game. A new belt knows what it joins, but not the other way round. What is not in the
+ * factory any more makes room for what came in its place.
+ */
+function joinBoth(buildings: readonly Building[]) {
+  const byId = new Map(buildings.map((b) => [b.id, b]));
+  for (const b of buildings)
+    for (const { name, pipe, to } of b.ends ?? []) {
+      const other = to && byId.get(to[0]);
+      if (!other || isRailway(name)) continue;
+      const own = other.ends?.find((e) => e.name === to[1]);
+      if (own?.to && byId.has(own.to[0])) continue;
+      const end: End = { ...own, name: to[1], pipe, to: [b.id, name] };
+      other.ends = own ? other.ends!.map((e) => (e === own ? end : e)) : [...(other.ends ?? []), end];
+    }
+}
+
 /** What a function gives for a building that stays as it is. */
 type Nothing = undefined | null | false | 0;
 /** What the function gives for each building, by its id, without those that stay. */
@@ -202,6 +219,7 @@ export class Factory {
     this.color = color;
     this.icon = icon;
     this.buildings = buildings.map(Building.from);
+    joinBoth(this.buildings);
     this.buildings.forEach(place);
     this.parts = parts;
     this.designer = designer;

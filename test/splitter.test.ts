@@ -6,7 +6,7 @@ import { kindOf, type Blueprint, type BuildingData } from "../src/blueprint/inde
 import { readBlueprint } from "../src/blueprint/read.js";
 import { writeBlueprint } from "../src/blueprint/write.js";
 import { portsOf } from "../src/blueprint/draw.js";
-import { Building, Merger, PriorityMerger, ProgrammableSplitter, SmartSplitter, Splitter } from "../src/factory/index.js";
+import { Belt, Building, Extractor, Factory, Merger, Pipe, PriorityMerger, ProgrammableSplitter, SmartSplitter, Splitter } from "../src/factory/index.js";
 import { Item } from "../src/plan/index.js";
 import { Model, type Vec3 } from "../src/model/index.js";
 
@@ -151,4 +151,22 @@ it("reads the rules and the priorities of a file", () => {
     { output: "Output3", rule: "item", item: "Desc_IronPlate" },
   ]);
   expect(merger.priorities).toEqual([0, 2, 1]);
+});
+
+it("has an opening for each belt, also where no saved file shows it", () => {
+  expect(new PriorityMerger().inputs.map((p) => p.name).sort()).toEqual(["Input1", "Input2", "Input3"]);
+});
+it("joins both ends of a belt in a factory", () => {
+  const splitter = new Splitter({ id: "s", at: [0, 1, 0] }),
+    belt = new Belt([[-4, 1, 0], splitter.inputs[0]], { id: "b" }),
+    factory = new Factory({ buildings: [splitter, belt] }),
+    end = (f: Factory) => f.buildings.find((b) => b.id === "s")!.ends!.find((e) => e.name === "Input1")!.to;
+  expect(end(factory)).toEqual(["b", "ConveyorAny1"]);
+  // Another belt in its place joins it too.
+  expect(end(factory.with({ buildings: [factory.buildings[0], new Belt([[-4, 1, 0], splitter.inputs[0]], { id: "c" })] }))).toEqual(["c", "ConveyorAny1"]);
+  // An extractor has no openings in the data, but it knows what joins it.
+  const well = new Extractor("FrackingExtractor", { id: "w", item: Item.of("Desc_Water") }),
+    opening = { building: well, name: "Out", pipe: true, at: [0, 2, 2] as [number, number, number], way: [0, 0, 1] as [number, number, number], items: [] };
+  expect(new Factory({ buildings: [well, new Pipe([opening, [0, 2, 9]])] }).analysis.net.get(Item.of("Desc_Water"))).toBe(60);
+  expect(() => new Belt([well.outputs[0], [0, 2, 9]])).toThrow("an opening that the building does not have");
 });

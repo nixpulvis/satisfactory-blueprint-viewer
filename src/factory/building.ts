@@ -464,7 +464,8 @@ const buildingOf = (end: LineEnd) => (end instanceof Building ? end : isPlace(en
 const nameOf = (pipe: boolean) => (pipe ? "Pipeline" : "Conveyor Belt");
 
 /** Say it if a line can't start or end at an opening. */
-function checkPort(port: BuildingPort, pipe: boolean, start: boolean): BuildingPort {
+function checkPort(port: BuildingPort | undefined, pipe: boolean, start: boolean): BuildingPort {
+  if (!port) throw new Error(`The ${start ? "start" : "end"} of a ${nameOf(pipe)} is an opening that the building does not have.`);
   if (port.pipe !== pipe || port.out === !start) throw new Error(`A ${nameOf(pipe)} can't ${start ? "start" : "end"} at ${port.name} of the ${port.building.name}.`);
   return port;
 }
