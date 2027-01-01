@@ -1,6 +1,6 @@
 # Satisfactory engine (the library)
 
-A TypeScript library that reads Satisfactory blueprint files, draws them in 3D and plans factories with them. The README has the functions and the commands.
+A TypeScript library that reads Satisfactory blueprint files, draws them in 3D and plans factories with them. The [API page](https://nixpulvis.com/satisfactory-engine/api.html) (`demo/api.html`) has the classes and the functions. `CONTRIBUTING.md` has the commands, and how to add a building or an example. The README is only an introduction: keep it short, and put the rest on the API page.
 
 Three apps use it, so a change here can change all of them:
 
@@ -34,8 +34,8 @@ Three apps use it, so a change here can change all of them:
 
 ## Test and release
 
-- `npm test` runs the tests, builds, opens the package in plain Node, and opens the demo page in Chromium. Also run `npx prettier --check src test demo`, as GitHub does.
-- If you change a shape, look at a picture of it too.
+- `npm test` runs the tests, builds, opens the package in plain Node, compiles the code in the README, and opens the demo page in Chromium. Also run `npx prettier --check src test demo README.md CONTRIBUTING.md`, as GitHub does.
+- If you change a shape, look at a picture of it too. If the README's pictures show it, `npm run pictures` takes them again.
 - Change `version` in `package.json`, commit, and push to `master`. Commits have no co-author or attribution lines.
 - The demo page goes live by itself at https://nixpulvis.com/satisfactory-engine/ after a push to `master`. Each pull request has a live preview, with the link in a comment.
 - The apps name the full hash of one commit here. In each app, run `npm run update-library` (see its README) and `npm test`, and then push. Each app goes live by itself after that.

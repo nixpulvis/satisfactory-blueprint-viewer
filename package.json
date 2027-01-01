@@ -30,8 +30,14 @@
       "types": "./dist/factory/index.d.ts",
       "default": "./dist/factory/index.js"
     },
-    "./viewer.css": "./dist/viewer.css",
-    "./theme.css": "./dist/theme.css"
+    "./viewer.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/viewer.css"
+    },
+    "./theme.css": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/theme.css"
+    }
   },
   "files": [
     "dist",
@@ -39,14 +45,15 @@
     "LICENSES.txt"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc && cp src/model/viewer.css src/theme.css dist/",
+    "build": "rm -rf dist && tsc && cp src/model/viewer.css src/theme.css dist/ && echo 'export {};' > dist/css.d.ts",
     "build:demo": "tsc -p demo && vite build demo",
     "dev": "vite demo",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && npm run test:node && npm run test:demo",
     "test:node": "npm run build && node test/node.mjs",
     "test:demo": "npm run build:demo && node tools/browser-test.mjs",
-    "format": "prettier --write src test demo tools/demo.mjs tools/browser.mjs tools/browser-test.mjs",
+    "pictures": "npm run build:demo && node tools/pictures.mjs",
+    "format": "prettier --write src test demo tools/demo.mjs tools/browser.mjs tools/browser-test.mjs tools/pictures.mjs README.md CONTRIBUTING.md",
     "prepare": "npm run build"
   },
   "dependencies": {
