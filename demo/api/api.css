@@ -139,6 +139,8 @@ h3 code {
 }
 .visual {
   background: var(--deep);
+  /* It is dark on a light page too. The browser then uses its dark colors for the list of a select. */
+  color-scheme: dark;
 }
 .view {
   flex: 1;
