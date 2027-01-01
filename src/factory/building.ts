@@ -13,24 +13,32 @@ import { machineTip } from "../model/machines.js";
 import { Model, type Vec3 } from "../model/index.js";
 import { wireCurve } from "../model/parts.js";
 import { LONGEST, wayBetween, type Footprint, type Opening, type Way } from "../plan/between.js";
-import { isOutAt, keyOfRecipe, recipeOf } from "../plan/joined.js";
+import { isOutAt, keyIn, recipeOf } from "../plan/joined.js";
 import { outlineOf } from "../plan/piece.js";
 import {
   BELTS,
+  EXTRACTOR_TYPES,
+  GENERATOR_TYPES,
   LEAST_CLOCK,
   MOST_CLOCK,
   PIPES,
+  PURITIES,
   RECIPES,
   boostOf,
   generatorPower,
+  isExtractor,
   isGenerator,
   isMachine,
+  isRecipe,
   powerAt,
   recipesOf,
   markFor,
   shardsFor,
   somersloopSlots,
+  type ExtractorType,
+  type GeneratorType,
   type MachineType,
+  type Purity,
 } from "../plan/recipes.js";
 import { consumptionOf } from "../plan/works.js";
 import { Recipe, itemRates, type ItemList } from "../plan/recipe.js";
@@ -76,7 +84,9 @@ export interface BuildingOptions extends PlaceOptions, Pick<BuildingData, "stops
   /** The height of a ladder, a Personnel Elevator, a Conveyor Pole or a pipe support, or of the floor that a floor hole goes through. All others have one size, and take none. */
   height?: number;
 }
-export interface MachineOptions extends PlaceOptions, Setting {}
+export interface MachineOptions extends PlaceOptions, Pick<Setting, "recipe" | "clock" | "somersloops"> {}
+export interface GeneratorOptions extends PlaceOptions, Pick<Setting, "fuel" | "clock"> {}
+export interface ExtractorOptions extends PlaceOptions, Pick<Setting, "item" | "purity" | "clock"> {}
 
 /** A cost with its items. */
 export const itemsIn = (cost: Cost) => cost.map(([key, count]): [item: Item, count: number] => [Item.of(key), count]);
@@ -101,7 +111,7 @@ const isStretched = (type: string) => {
 
 /** The name of the class for a type of building, if it is not only a Building. */
 const classOf = (b: Pick<BuildingData, "type" | "mod">): keyof typeof CLASSES | undefined =>
-  hasSettings(b) ? "Machine" : b.mod ? undefined : TYPES.find(([types]) => types.test(b.type))?.[1];
+  hasSettings(b) ? (isGenerator(b.type) ? "Generator" : isExtractor(b.type) ? "Extractor" : "Machine") : b.mod ? undefined : TYPES.find(([types]) => types.test(b.type))?.[1];
 
 /**
  * Anything that a player builds in the game. The other classes, such as Machine and Belt, extend it, and what needs no class of its own is a Building itself:
@@ -204,7 +214,7 @@ export class Building implements BuildingData {
   }
   /** The places where belts and pipes join it, measured in blueprints that the game saved. */
   get ports(): BuildingPort[] {
-    const { needs, makes } = this.items;
+    const { needs, makes } = this.handled;
     return connectorsOf(this.type).map(({ name, pipe, at, way }) => {
       // The names of the others, such as Connection0 of a junction, do not tell it. A machine always knows: its other openings take something.
       const out = this instanceof Machine || /input|output|^ConveyorAny/i.test(name) ? isOutAt(this, name) : undefined;
@@ -228,7 +238,7 @@ export class Building implements BuildingData {
     return this.ports.filter((p) => p.out !== false);
   }
   /** What goes in and out. Only a machine has it. */
-  protected get items(): { needs: Item[]; makes: Item[] } {
+  protected get handled(): { needs: Item[]; makes: Item[] } {
     return { needs: [], makes: [] };
   }
 
@@ -246,38 +256,54 @@ function checkFree(b: Building) {
   if (placedInFactory.has(b)) throw new Error(`This ${b.name} is in a factory. Change it before that, or make a new factory with withSettings or withMarks.`);
 }
 /**
- * Check each new recipe and clock speed of a machine. They stay values of its own, not of its class, because a copy ({ ...machine }) and a message to a
- * worker have only those.
+ * A value of a machine that is checked each time somebody sets it. It stays a value of the machine, not of its class, because a copy ({ ...machine }) and a
+ * message to a worker have only those.
  */
+function checked<T>(machine: Machine, name: string, start: T | undefined, check: (value: T) => void) {
+  let now = start;
+  Object.defineProperty(machine, name, {
+    enumerable: true,
+    configurable: true,
+    get: () => now,
+    set(value: T | undefined) {
+      checkFree(machine);
+      if (value !== undefined) check(value);
+      now = value;
+    },
+  });
+}
+/** Check each new setting of a machine. */
 function checkSettings(machine: Machine) {
-  // A file has only the key of the recipe.
-  const key = keyOfRecipe(machine),
-    settings: Pick<Machine, "recipe" | "clock"> = { recipe: key === undefined ? undefined : Recipe.of(key), clock: machine.clock },
-    own = <K extends "recipe" | "clock">(key: K, check: (value: NonNullable<Machine[K]>) => void) =>
-      Object.defineProperty(machine, key, {
-        enumerable: true,
-        configurable: true,
-        get: () => settings[key],
-        set(value: Machine[K]) {
-          checkFree(machine);
-          if (value !== undefined) check(value!);
-          settings[key] = value;
-        },
-      });
-  own("recipe", (recipe) => {
-    if (!machine.recipes.includes(recipe)) throw new Error(`${machine.name} has no recipe ${recipe.name}.`);
+  // A file has only the keys.
+  const { recipe, fuel, item, purity }: BuildingData = machine,
+    itemOf = (value: typeof item) => (value ? Item.of(keyIn(value)!) : undefined);
+  checked(machine, "recipe", recipe ? Recipe.of(keyIn(recipe)!) : undefined, (value) => {
+    if (!machine.recipes.includes(value)) throw new Error(`${machine.name} has no recipe ${value.name}.`);
   });
-  own("clock", (clock) => {
-    if (!(clock >= Machine.minClock && clock <= Machine.maxClock)) throw new RangeError(`The clock speed must be from ${Machine.minClock * 100}% to ${Machine.maxClock * 100}%.`);
+  checked(machine, "clock", machine.clock, (value) => {
+    if (!(value >= Machine.minClock && value <= Machine.maxClock)) throw new RangeError(`The clock speed must be from ${Machine.minClock * 100}% to ${Machine.maxClock * 100}%.`);
   });
+  if (machine instanceof Generator)
+    checked(machine, "fuel", itemOf(fuel), (value) => {
+      if (!machine.fuels.includes(value)) throw new Error(`${machine.name} does not burn ${value.name}.`);
+    });
+  if (machine instanceof Extractor) {
+    checked(machine, "item", itemOf(item), (value) => {
+      if (!machine.items.includes(value)) throw new Error(`${machine.name} takes no ${value.name}.`);
+    });
+    checked(machine, "purity", purity, (value) => {
+      if (!Object.hasOwn(PURITIES, value)) throw new Error(`No node has the purity ${value}.`);
+      if (machine.type === "WaterPump" && value !== "normal") throw new Error("Water has no purity.");
+    });
+  }
 }
 
 /**
- * A machine, a miner, a pump or a generator: a building with a recipe and a clock speed. Set them with new or after it, as in the game. In a factory, use
- * withSettings.
+ * A machine with a recipe and a clock speed. Set them with new or after it, as in the game. In a factory, use withSettings. A Generator and an Extractor are
+ * machines too, but they have no recipe.
  */
 export class Machine extends Building {
-  declare type: MachineType;
+  declare type: MachineType | GeneratorType | ExtractorType;
   /** Its recipe, one of `recipes`. A new machine has none. */
   declare recipe?: Recipe;
   /** The clock speed: 1 is 100%, which is also what it has if it is not set. */
@@ -300,29 +326,23 @@ export class Machine extends Building {
 
   constructor(type: MachineType, { recipe, clock, somersloops, ...options }: MachineOptions = {}) {
     super(type, options);
-    if (!hasSettings({ type })) throw new Error(`${this.name} has no recipe and no clock speed. Make it with new Building("${type}").`);
+    const own = classOf({ type }) ?? "Building";
+    if (own === "Building" || !(this instanceof CLASSES[own]) || ((new.target as unknown) === Machine && own !== "Machine"))
+      throw new Error(`${this.name} ${own === "Building" ? "is no machine" : "has a class of its own"}. Make it with new ${own}("${type}").`);
     checkSettings(this);
     this.recipe = recipe;
     this.clock = clock;
     if (somersloops !== undefined) this.somersloops = somersloops;
   }
 
-  /** What it can be set to, by name, with the alternate ones last. */
+  /** What it can make, by name, with the alternate recipes last. */
   get recipes(): Recipe[] {
-    return recipesOf(this.type).map(Recipe.of);
+    return recipesOf(this.type).filter(isRecipe).map(Recipe.of);
   }
-  /** What it takes and makes in a minute, at its clock speed and with its Somersloops. Without a recipe, both lists are empty. */
+  /** What it takes and makes in a minute, at its clock speed and with its Somersloops. Until it has a recipe, a fuel or an item, both lists are empty. */
   get rates(): { in: ItemList; out: ItemList } {
     const recipe = this.made;
     return recipe ? itemRates(recipe, this.clock, this.boost) : { in: [], out: [] };
-  }
-  /** If it makes power from a fuel. Its recipes are then what it burns. */
-  get isGenerator(): boolean {
-    return isGenerator(this.type);
-  }
-  /** The power that a generator makes in MW. */
-  get production(): number {
-    return this.made ? generatorPower(this.type, this.clock) : 0;
   }
   /** The Power Shards that its clock speed needs. */
   get powerShards(): number {
@@ -342,12 +362,63 @@ export class Machine extends Building {
   get somersloopSlots(): number {
     return somersloopSlots(this.type);
   }
-  /** Its recipe. A pump has no choice, thus a file does not say it. */
-  private get made() {
+  /** What it does. */
+  protected get made() {
     return RECIPES[recipeOf(this) ?? ""];
   }
-  protected override get items() {
+  protected override get handled() {
     return { needs: this.made?.in.map(([item]) => Item.of(item)) ?? [], makes: this.made?.out.map(([item]) => Item.of(item)) ?? [] };
+  }
+}
+
+/** A generator that makes power from a fuel, such as a Coal-Powered Generator. Set the fuel with new or after it. */
+export class Generator extends Machine {
+  /** All types of them. */
+  static readonly types: readonly GeneratorType[] = GENERATOR_TYPES;
+
+  declare type: GeneratorType;
+  /** It has none, because it burns a fuel. */
+  declare recipe?: undefined;
+  /** What it burns, one of `fuels`. A new generator has none, and a file does not say it. */
+  declare fuel?: Item;
+
+  constructor(type: GeneratorType, { fuel, clock, ...options }: GeneratorOptions = {}) {
+    super(type as never, { clock, ...options });
+    this.fuel = fuel;
+  }
+  /** What it can burn, by name. */
+  get fuels(): Item[] {
+    return recipesOf(this.type).map((key) => Item.of(RECIPES[key].in[0][0]));
+  }
+  /** The power that it makes in MW. Without a fuel, it makes none. */
+  get production(): number {
+    return this.made ? generatorPower(this.type, this.clock) : 0;
+  }
+}
+
+/** What takes something from the ground: a miner, an Oil Extractor, a Water Extractor or a Resource Well Extractor. */
+export class Extractor extends Machine {
+  /** All types of them. */
+  static readonly types: readonly ExtractorType[] = EXTRACTOR_TYPES;
+  /** How much more or less than a normal node each purity gives. */
+  static readonly purities: Readonly<Record<Purity, number>> = PURITIES;
+
+  declare type: ExtractorType;
+  /** It has none, because it takes what its node has. */
+  declare recipe?: undefined;
+  /** What its node has, one of `items`. A new one has none, and a file does not say it. A Water Extractor does not need it, because it takes only water. */
+  declare item?: Item;
+  /** The purity of its node. It is normal if it is not set. Water has none. */
+  declare purity?: Purity;
+
+  constructor(type: ExtractorType, { item, purity, clock, ...options }: ExtractorOptions = {}) {
+    super(type as never, { clock, ...options });
+    this.item = item;
+    this.purity = purity;
+  }
+  /** What it can take from a node, by name. */
+  get items(): Item[] {
+    return [...new Set(recipesOf(this.type).map((key) => Item.of(RECIPES[key].out[0][0])))];
   }
 }
 
@@ -814,6 +885,8 @@ export class PriorityMerger extends Building {
 /** The classes for one kind of building, by the names that a person writes. */
 const CLASSES = {
   Machine,
+  Generator,
+  Extractor,
   Belt,
   Lift,
   Pipe,
@@ -828,7 +901,7 @@ const CLASSES = {
   Sign,
   Beam,
 } satisfies Record<string, { prototype: Building }>;
-/** The types of these classes. A Machine is not here, because its settings tell it. */
+/** The types of these classes. The machines are not here, because the recipes tell them. */
 const TYPES: [types: RegExp, name: keyof typeof CLASSES][] = [
   [/^ConveyorBeltMk\d$/, "Belt"],
   [/^ConveyorLiftMk\d$/, "Lift"],

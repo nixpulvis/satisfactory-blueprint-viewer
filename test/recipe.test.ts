@@ -3,25 +3,22 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Factory, Machine, Stack } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
-import { Item, Recipe } from "../src/plan/index.js";
+import { Recipe } from "../src/plan/index.js";
 import { keys } from "./keys.js";
 
 describe("Recipe", () => {
   it("knows what it takes and makes, and there is one of each", () => {
     const plate = Recipe.of("Recipe_IronPlate");
-    expect([plate.name, plate.machine, plate.time, plate.consumption, plate.production, plate.isAlternate]).toEqual(["Iron Plate", "ConstructorMk1", 6, 4, 0, false]);
+    expect([plate.name, plate.machine, plate.time, plate.consumption, plate.isAlternate]).toEqual(["Iron Plate", "ConstructorMk1", 6, 4, false]);
     expect(keys([plate.in, plate.out])).toEqual([[["Desc_IronIngot", 3]], [["Desc_IronPlate", 2]]]);
     expect(keys(plate.rates)).toEqual({ in: [["Desc_IronIngot", 30]], out: [["Desc_IronPlate", 20]] });
     expect(new Machine("ConstructorMk1").recipes).toContain(plate);
     expect(Recipe.all.filter((r) => r === plate)).toHaveLength(1);
     expect(JSON.stringify({ recipe: plate })).toBe('{"recipe":"Recipe_IronPlate"}');
   });
-  it("can be what comes from the ground, or a fuel", () => {
-    const coal = Item.of("Desc_Coal");
-    expect(keys(Recipe.extract("MinerMk1", coal, "pure").rates.out)).toEqual([["Desc_Coal", 120]]);
-    expect(Recipe.burn("GeneratorCoal", coal).production).toBe(75);
-    expect(() => Recipe.extract("OilPump", coal)).toThrow("takes no Coal");
-    expect(() => Recipe.burn("GeneratorFuel", coal)).toThrow("does not burn Coal");
+  it("is only what a machine can be set to in the game", () => {
+    expect(Recipe.all.every((r) => r.key.startsWith("Recipe_"))).toBe(true);
+    expect(new Set(Recipe.all.map((r) => r.machine)).size).toBe(11);
   });
   it("has only a name if the library does not know it", () => {
     const own = Recipe.of("Recipe_ThingOfAMod");

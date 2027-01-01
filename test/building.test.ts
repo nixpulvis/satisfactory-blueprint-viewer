@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Building, Factory, Machine, Splitter } from "../src/factory/index.js";
+import { Building, Factory, Extractor, Generator, Machine, Splitter } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
 import { Item, Recipe } from "../src/plan/index.js";
 import { isMachine } from "../src/plan/recipes.js";
@@ -36,16 +36,46 @@ describe("Machine", () => {
     const outs = (b: Building) => b.ports.map((p) => p.out);
     expect(new Set(outs(new Building("PipelineJunction_Cross")))).toEqual(new Set([undefined]));
     expect(outs(new Splitter()).filter((out) => out)).toHaveLength(3);
-    expect(new Machine("GeneratorCoal").ports.map((p) => p.out)).toEqual([false, false]);
-    expect(new Machine("WaterPump").ports.map((p) => p.out)).toEqual([true]);
+    expect(new Generator("GeneratorCoal").ports.map((p) => p.out)).toEqual([false, false]);
+    expect(new Extractor("WaterPump").ports.map((p) => p.out)).toEqual([true]);
   });
   it("can be a miner, a pump or a generator", () => {
-    const miner = new Machine("MinerMk1", { recipe: Recipe.extract("MinerMk1", Item.of("Desc_OreIron")) });
+    const miner = new Extractor("MinerMk1", { item: Item.of("Desc_OreIron") });
     expect(keys(miner.rates.out)).toEqual([["Desc_OreIron", 60]]);
+    miner.purity = "pure";
+    expect(keys(miner.rates.out)).toEqual([["Desc_OreIron", 120]]);
+    expect(miner.items).toHaveLength(10);
     // It has no choice, thus nobody has to set it.
-    expect(keys(new Machine("WaterPump").rates.out)).toEqual([["Desc_Water", 120]]);
-    const coal = new Machine("GeneratorCoal", { recipe: Recipe.burn("GeneratorCoal", Item.of("Desc_Coal")), clock: 2 });
+    expect(keys(new Extractor("WaterPump").rates.out)).toEqual([["Desc_Water", 120]]);
+    const coal = new Generator("GeneratorCoal", { fuel: Item.of("Desc_Coal"), clock: 2 });
     expect([coal.production, coal.consumption]).toEqual([150, 0]);
+    expect(coal.fuels[0].name).toBe("Coal");
+    for (const type of Generator.types) expect(new Generator(type).fuels.length, type).toBeGreaterThan(0);
+    for (const type of Extractor.types) expect(new Extractor(type).items.length, type).toBeGreaterThan(0);
+  });
+  it("has a fuel, a node or a recipe, and never two of them", () => {
+    const [coal, screw] = [Item.of("Desc_Coal"), Recipe.of("Recipe_Screw")],
+      [generator, pump, miner] = [new Generator("GeneratorFuel"), new Extractor("WaterPump"), new Extractor("MinerMk1")];
+    expect(() => (generator.fuel = coal)).toThrow("does not burn Coal");
+    expect(() => (pump.item = coal)).toThrow("takes no Coal");
+    expect(() => (pump.purity = "pure")).toThrow("Water has no purity");
+    expect(() => (miner.purity = "best" as never)).toThrow("No node");
+    expect(() => ((miner as Machine).recipe = screw)).toThrow("no recipe Screw");
+    expect(miner.recipes).toEqual([]);
+    expect(() => new Machine("GeneratorCoal" as never)).toThrow('new Generator("GeneratorCoal")');
+    expect(() => new Generator("MinerMk1" as never)).toThrow('new Extractor("MinerMk1")');
+    expect(() => new Factory({ buildings: [miner] }).withSettings(() => ({ fuel: coal }))).toThrow("has no fuel");
+  });
+  it("keeps the fuel and the node in plain data, and in a copy", () => {
+    const buildings = [
+        new Generator("GeneratorCoal", { id: "g", fuel: Item.of("Desc_Coal") }),
+        new Extractor("MinerMk1", { id: "m", item: Item.of("Desc_OreIron"), purity: "pure" }),
+      ],
+      data = new Factory({ buildings }).toBlueprint().buildings,
+      again = new Factory({ buildings: structuredClone(data) });
+    expect(data).toMatchObject([{ fuel: "Desc_Coal" }, { item: "Desc_OreIron", purity: "pure" }]);
+    expect(again.machines.map((m) => m.rates)).toEqual(buildings.map((m) => m.rates));
+    expect(again.analysis.machines.map(({ machine, count }) => [machine.id, count])).toEqual([["g", 1], ["m", 1]]); // prettier-ignore
   });
   it("can't be wrong", () => {
     expect(() => new Machine("SmelterMk1", { recipe: Recipe.of("Recipe_Screw") })).toThrow("Smelter has no recipe Screw.");

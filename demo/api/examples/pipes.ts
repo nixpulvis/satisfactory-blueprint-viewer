@@ -1,10 +1,10 @@
-import { Building, Machine, Pipe } from "satisfactory-engine/factory";
+import { Building, Extractor, Generator, Pipe } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
 
 export default function (model: Model, { mark }: { mark: number }) {
-  const pump = new Machine("WaterPump", { turns: 2 });
+  const pump = new Extractor("WaterPump", { turns: 2 });
   const generators = [-1, 1].map(
-    (side) => new Machine("GeneratorCoal", { at: [side * 14, 0, 46], turns: 2 }),
+    (side) => new Generator("GeneratorCoal", { at: [side * 14, 0, 46], turns: 2 }),
   );
   // Pipes part here.
   const junction = new Building("PipelineJunction_Cross", { at: [0, 2, 22] });

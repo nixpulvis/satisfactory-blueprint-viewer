@@ -1,5 +1,5 @@
 export { clashes, type Clash, type Lines } from "./clashes.js";
-export { number, type MachineType, type Purity } from "./recipes.js";
+export { number, type ExtractorType, type GeneratorType, type MachineType, type Purity } from "./recipes.js";
 export { Item } from "./item.js";
 export { Recipe, type ItemList } from "./recipe.js";
 export { Phase } from "./phases.js";

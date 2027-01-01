@@ -1,12 +1,12 @@
-import { Building, Machine, PowerLine } from "satisfactory-engine/factory";
+import { Building, Extractor, Generator, PowerLine } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
 
 export default function (model: Model) {
   const [coal, fuel, pump, miner] = [
-    new Machine("GeneratorCoal"),
-    new Machine("GeneratorFuel", { at: [22, 0, 0] }),
-    new Machine("WaterPump", { at: [50, 0, -4] }),
-    new Machine("MinerMk2", { at: [70, 0, 0] }),
+    new Generator("GeneratorCoal"),
+    new Generator("GeneratorFuel", { at: [22, 0, 0] }),
+    new Extractor("WaterPump", { at: [50, 0, -4] }),
+    new Extractor("MinerMk2", { at: [70, 0, 0] }),
   ];
   const [mk1, mk2, mk3] = [
     new Building("PowerPoleMk1", { at: [8, 0, 18] }),

@@ -1,9 +1,9 @@
 // The factory that the page starts with: a blueprint, a second one that feeds it, and a miner that has no blueprint. The files of the two are in
 // public/blueprints, and tools/demo.mjs makes them. The items go along z, all places are in meters, and y is up.
 import type { BuildingData } from "../src/blueprint/index.js";
-import { Belt, Factory, Machine, PowerLine } from "../src/factory/index.js";
+import { Belt, Factory, Extractor, PowerLine } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { Item, Recipe } from "../src/plan/index.js";
+import { Item } from "../src/plan/index.js";
 
 export const STEPS = [
   { name: "One blueprint", text: "It needs 60 Iron Ingots/min from outside." },
@@ -50,10 +50,10 @@ export function example(step: number, end: Factory, feed: Factory): Factory {
       // It stands on the ground, and the blueprints on their floor.
       place: Vec3 = [to[0], 0, to[2] - GAP - MINER_OUT[2]];
     buildings.push(
-      new Machine("MinerMk1", {
+      new Extractor("MinerMk1", {
         id: "miner",
         at: place,
-        recipe: Recipe.extract("MinerMk1", Item.of("Desc_OreIron"), "normal"),
+        item: Item.of("Desc_OreIron"),
         clock: 1,
         ends: [{ name: "Output0", pipe: false, to: ["belt for ore", "ConveyorAny0"] }],
       }),

@@ -1,6 +1,6 @@
 // How the belts and the pipes of a blueprint join its machines.
 import type { BuildingData, End } from "../blueprint/read.js";
-import { PRESSURIZE, extraction, isGenerator, isMachine } from "./recipes.js";
+import { PRESSURIZE, burning, extraction, isGenerator, isMachine } from "./recipes.js";
 
 export type Place = [id: string, end: string];
 export const keyOf = (id: string, name: string) => id + "\n" + name;
@@ -18,13 +18,18 @@ export const isJoint = ({ type }: BuildingData) => /^(ConveyorAttachment|Pipelin
 /** What only passes on what it gets. A container does so when it is full. */
 export const passes = (b: BuildingData) => isLine(b) || isJoint(b) || /^(PipelinePump|Valve|StorageContainer|PipeStorageTank|IndustrialTank)/.test(b.type);
 
-/** The key of the recipe that is set. */
-export const keyOfRecipe = ({ recipe }: Pick<BuildingData, "recipe">) => (typeof recipe === "object" ? recipe.key : recipe);
-/** The recipe of a machine, or what a generator burns. A water extractor and a pressurizer have no choice. */
-export const recipeOf = (b: BuildingData): string | undefined =>
-  keyOfRecipe(b) ?? (b.type === "WaterPump" ? extraction("WaterPump", "Desc_Water") : b.type === "FrackingSmasher" ? PRESSURIZE : undefined);
+/** The key of a recipe or an item. Plain data has only the key, and a Machine has the object. */
+export const keyIn = (value: string | { readonly key: string } | undefined) => (typeof value === "object" ? value.key : value);
+/** The key in RECIPES of what a machine makes, an extractor takes, or a generator burns. A water extractor and a pressurizer have no choice. */
+export function recipeOf({ type, recipe, fuel, item, purity }: BuildingData): string | undefined {
+  if (recipe) return keyIn(recipe);
+  if (fuel) return burning(type, keyIn(fuel)!);
+  if (type === "WaterPump") return extraction(type, "Desc_Water");
+  if (item) return extraction(type, keyIn(item)!, purity);
+  return type === "FrackingSmasher" ? PRESSURIZE : undefined;
+}
 /** A machine, or a generator with a known fuel. Without that, nobody can tell what a generator takes. */
-export const isWorker = (b: BuildingData) => isMachine(b.type) || (isGenerator(b.type) && !!b.recipe);
+export const isWorker = (b: BuildingData) => isMachine(b.type) || (isGenerator(b.type) && !!b.fuel);
 
 /** What each end joins. A file can say it at one of the two only. */
 export function joints(buildings: BuildingData[]) {

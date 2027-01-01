@@ -40,7 +40,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
 
 ## Machines and other buildings
 
-A `Machine` is one building with a recipe and a clock speed: a machine, a miner, a pump or a generator. It is made from its class in the game, without `Build_` and `_C`. The editor knows the names.
+A `Machine` is one building with a recipe and a clock speed. It is made from its class in the game, without `Build_` and `_C`. The editor knows the names.
 
 ```ts
 import { Building, Factory, Machine, PowerLine } from "satisfactory-engine/factory";
@@ -63,7 +63,23 @@ const pole = new Building("PowerPoleMk1", { at: [8, 1, 0] });
 new Factory({ buildings: [refinery, pole, new PowerLine(refinery, pole)] });
 ```
 
-A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. A machine in a `Factory` does not change, because the factory has its results already: `factory.withSettings` gives a new factory. The same is true for the `mark` of a belt, a lift or a pipe, and `factory.withMarks`. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
+A `Generator` and an `Extractor` (a miner, a pump or a Resource Well Extractor) are machines too. They have no recipe:
+
+```ts
+import { Extractor, Generator } from "satisfactory-engine/factory";
+import { Item } from "satisfactory-engine/plan";
+
+const generator = new Generator("GeneratorCoal");
+generator.fuel = Item.of("Desc_Coal"); // one of generator.fuels
+generator.production; // 75, in MW
+
+const miner = new Extractor("MinerMk1");
+miner.item = Item.of("Desc_OreIron"); // one of miner.items
+miner.purity = "pure"; // of its node
+miner.rates.out; // 120 Iron Ore in a minute
+```
+
+A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. A machine in a `Factory` does not change, because the factory has its results already: `factory.withSettings` gives a new factory. The same is true for the `mark` of a belt, a lift or a pipe, and `factory.withMarks`. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines, with the generators and the extractors. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
 
 ### Belts, pipes, splitters and lines
 
@@ -96,6 +112,8 @@ new PriorityMerger({ at: [12, 1, 20], center: "high" });
 | `PowerLine`                                                                     | Two buildings or their ids, or two places for a model without them    |
 | `Splitter`, `SmartSplitter`, `ProgrammableSplitter`, `Merger`, `PriorityMerger` | Its middle, where the belts join, and a setting for each of its sides |
 | `Machine`                                                                       | A recipe, a clock speed and Somersloops                               |
+| `Generator`                                                                     | A fuel and a clock speed                                              |
+| `Extractor`                                                                     | The item and the purity of its node, and a clock speed                |
 | `Beam`                                                                          | The two places that it goes between                                   |
 | `Sign`                                                                          | Its size in the game, and a text that only a model shows              |
 | `Building`                                                                      | Only its place: poles, walls, railings, pillars and all others        |
@@ -261,16 +279,16 @@ It uses the recipe, the clock speed and the Somersloops of each machine in the f
 `withSettings` gives the factory with other settings, for example those that a person tries on a page. The function gets each machine, and gives what changes, or nothing. A setting that the game does not have throws an error, as on a machine. The ids stay the same, but a machine that changes is a new one, so read it from the new factory.
 
 ```ts
-import { Item, Recipe } from "satisfactory-engine/plan";
+import { Item } from "satisfactory-engine/plan";
 
 factory.withSettings(() => ({ clock: 1.5 })).analysis.power; // all machines
 factory.withSettings((machine) => machine.id === smelter.id && { clock: 1.5, somersloops: 1 }); // only one
-factory.withSettings((machine) => machine.type === "GeneratorCoal" && { recipe: Recipe.burn("GeneratorCoal", Item.of("Desc_Coal")) });
+factory.withSettings((machine) => machine.type === "GeneratorCoal" && { fuel: Item.of("Desc_Coal") });
 ```
 
 An `Item` knows its `name`, its `unit`, its `sinkPoints`, and if it `isFluid`. `item.rateText(30)` writes a rate, such as 30/min or 30 m³/min. Buildings, factories and their analysis give items. Plain data, such as a file, has only the key of an item, and `Item.of("Desc_IronPlate")` finds the item. There is one object for each item, so you can compare them with `===`. `Item.power` is the power, as an item in MW.
 
-A `Recipe` knows its `name`, its `machine`, its `time`, what one round takes and makes (`in`, `out`), the same in a minute (`rates`), and its `consumption`. `Recipe.of("Recipe_IronPlate")` finds one, `Recipe.all` has all, and there is one object for each. What a miner takes from the ground is a recipe too (`Recipe.extract`), and so is what a generator burns (`Recipe.burn`). `recipes` of a machine has those that it can be set to, `somersloopSlots` is the number of Somersloops that fit in it, and `powerShards` has the Power Shards for its clock speed. `Machine.powerShardsFor(clock)` and `Machine.powerFactor(clock)` say what any clock speed needs.
+A `Recipe` knows its `name`, its `machine`, its `time`, what one round takes and makes (`in`, `out`), the same in a minute (`rates`), and its `consumption`. `Recipe.of("Recipe_IronPlate")` finds one, `Recipe.all` has all, and there is one object for each. `recipes` of a machine has those that it can be set to, `somersloopSlots` is the number of Somersloops that fit in it, and `powerShards` has the Power Shards for its clock speed. `Machine.powerShardsFor(clock)` and `Machine.powerFactor(clock)` say what any clock speed needs.
 
 ### Stack the copies
 

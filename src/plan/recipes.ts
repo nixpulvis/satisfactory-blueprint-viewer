@@ -23,6 +23,11 @@ const DATA = raw as unknown as {
 // How the power of a machine grows with its clock speed.
 const EXPONENT = 1.321929;
 
+/** The keys of the recipes of the game. RECIPES also has what the miners take and what the generators burn, so that the numbers work the same way for all. */
+const IN_GAME = new Set(Object.keys(DATA.recipes));
+/** If a key is of a recipe of the game. */
+export const isRecipe = (key: string) => IN_GAME.has(key);
+
 /** What a miner takes from a node. */
 export const ORES = ["OreIron", "OreCopper", "Stone", "Coal", "OreGold", "RawQuartz", "Sulfur", "OreBauxite", "OreUranium", "SAM"].map((i) => "Desc_" + i);
 /** How much more or less than a normal node each purity gives. */
@@ -38,7 +43,7 @@ const EXTRACTORS: Record<string, [rate: number, mw: number, items: string[]]> = 
   // On the sub-nodes of a resource well. The pressurizer in its middle has all of the power.
   FrackingExtractor: [60, 0, ["Desc_NitrogenGas", "Desc_LiquidOil", "Desc_Water"]],
 };
-/** The recipe of a machine that takes an item from a node. Water from a pump has no purity, thus it is normal. */
+/** The key in RECIPES of what a machine takes from a node. Water from a pump has no purity, thus it is normal. */
 export const extraction = (machine: string, item: string, purity: Purity = "normal") => ["Extract", machine, item, purity].join(" ");
 for (const [machine, [rate, mw, items]] of Object.entries(EXTRACTORS)) {
   DATA.machines[machine] = [mw, EXPONENT];
@@ -52,7 +57,7 @@ export const PRESSURIZE = "Extract FrackingSmasher";
 DATA.machines.FrackingSmasher = [150, EXPONENT];
 DATA.recipes[PRESSURIZE] = { name: "Resource Well Pressurizer", machine: "FrackingSmasher", time: 60, in: [], out: [] };
 
-/** The recipe of a generator that burns a fuel. */
+/** The key in RECIPES of a generator that burns a fuel. */
 export const burning = (generator: string, fuel: string) => ["Burn", generator, fuel].join(" ");
 for (const [machine, { water, fuels }] of Object.entries(DATA.generators))
   for (const [fuel, rate, left] of fuels)
@@ -64,7 +69,7 @@ for (const [machine, { water, fuels }] of Object.entries(DATA.generators))
       out: left ? [[left[0], left[1] * rate]] : [],
     };
 
-/** All recipes for machines, what the miners and the pumps do, and what the generators burn. The key is the class without _C, such as Recipe_IronPlate_C without its end. */
+/** All recipes for machines, what the miners and the pumps do, and what the generators burn. The key of a recipe is its class without _C, such as Recipe_IronPlate. */
 export const RECIPES = DATA.recipes;
 /** The names of items that no recipe has, but that a building can cost. */
 const NOT_MADE: Record<string, string> = { Desc_WAT1: "Somersloop", Desc_WAT2: "Mercer Sphere" };
@@ -76,7 +81,11 @@ export const isFluid = (item: string) => !!DATA.items[item]?.[1];
 export const sinkPoints = (item: string) => (isFluid(item) ? 0 : (DATA.items[item]?.[2] ?? 0));
 /** The power of an AWESOME Sink in MW, while it works. */
 export const SINK_POWER = 30;
-/** The buildings that have a recipe and a clock speed: the machines, the miners and the pumps, and the generators, whose recipe is what they burn. */
+/** The miners, the pumps and the Resource Well Extractor, which take something from a node. */
+export type ExtractorType = "MinerMk1" | "MinerMk2" | "MinerMk3" | "WaterPump" | "OilPump" | "FrackingExtractor";
+/** The buildings that make power from a fuel. */
+export type GeneratorType = "GeneratorBiomass_Automated" | "GeneratorCoal" | "GeneratorFuel" | "GeneratorNuclear";
+/** The machines that have a recipe, and the Resource Well Pressurizer. */
 export type MachineType =
   | "SmelterMk1"
   | "FoundryMk1"
@@ -89,24 +98,18 @@ export type MachineType =
   | "HadronCollider"
   | "Converter"
   | "QuantumEncoder"
-  | "MinerMk1"
-  | "MinerMk2"
-  | "MinerMk3"
-  | "WaterPump"
-  | "OilPump"
-  | "FrackingSmasher"
-  | "FrackingExtractor"
-  | "GeneratorBiomass_Automated"
-  | "GeneratorCoal"
-  | "GeneratorFuel"
-  | "GeneratorNuclear";
-/** If a type of building has recipes. */
+  | "FrackingSmasher";
+export const EXTRACTOR_TYPES = Object.keys(EXTRACTORS) as ExtractorType[];
+export const GENERATOR_TYPES = Object.keys(DATA.generators) as GeneratorType[];
+/** If a type of building takes something from a node. */
+export const isExtractor = (type: string) => Object.hasOwn(EXTRACTORS, type);
+/** If a type of building has a clock speed and needs power for it: a machine or an extractor. */
 export const isMachine = (type: string) => Object.hasOwn(DATA.machines, type);
 /** If a type of building makes power from a fuel. */
 export const isGenerator = (type: string) => Object.hasOwn(DATA.generators, type);
 /** The power that a generator makes in MW. It grows evenly with the clock speed, and so does what it burns. */
 export const generatorPower = (type: string, clock = 1) => (isGenerator(type) ? DATA.generators[type].mw * clock : 0);
-/** What a machine or a generator can be set to: the keys of its recipes in RECIPES, by name, with the alternate ones last. */
+/** What a machine, an extractor or a generator can be set to: its keys in RECIPES, by name, with the alternate ones last. */
 export function recipesOf(type: string): string[] {
   const alternate = (r: string) => +RECIPES[r].name.startsWith("Alternate");
   return Object.keys(RECIPES)

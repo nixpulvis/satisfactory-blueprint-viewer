@@ -4,7 +4,6 @@ import { idleBelts } from "../blueprint/idle.js";
 import type { BuildingData } from "../blueprint/read.js";
 import { clashes, linesIn, type Clash, type Lines } from "../plan/clashes.js";
 import { Item } from "../plan/item.js";
-import { Recipe } from "../plan/recipe.js";
 import { pieceOf } from "../plan/items.js";
 import { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "../plan/lanes.js";
 import { flowsFrom, mostSpeed, numbersOf, type Flow, type Numbers } from "../plan/numbers.js";
@@ -12,6 +11,7 @@ import { mostPower, piecePower, pieceShards, type FactoryPort, type Piece } from
 import { platesOf, type Plate } from "../plan/plates.js";
 import { routesOf, type Route } from "../plan/routes.js";
 import { throughOf, type Through } from "../plan/through.js";
+import type { Machine } from "./building.js";
 import type { Tap } from "./stack.js";
 import { pipeRuns, type PipeRun } from "../plan/ways.js";
 import type { Work } from "../plan/works.js";
@@ -36,11 +36,9 @@ export interface Power {
 }
 /** The machines that do the same. */
 export interface MachineGroup {
-  recipe: Recipe;
+  /** One of them. It has the recipe, the fuel or the item, the clock speed and the Somersloops of all. */
+  machine: Machine;
   count: number;
-  clock: number;
-  /** How much more they make with Somersloops: 2 is the double. */
-  boost: number;
   /** The part of the time that they work. It is below 1 if they wait for parts, or if their product has no place to go. */
   efficiency: number;
 }
@@ -77,9 +75,12 @@ export class Analysis {
   get sunk(): Map<Item, number> {
     return this.once("sunk", () => itemMap(this.piece.sunk));
   }
-  /** The machines, in groups with the same recipe, clock speed and efficiency. */
+  /** The machines that do something, in groups with the same recipe, clock speed and efficiency. */
   get machines(): MachineGroup[] {
-    return this.once("machines", () => this.piece.machines.map((group) => ({ ...group, recipe: Recipe.of(group.recipe) })));
+    return this.once("machines", () => {
+      const byId = new Map(this.factory.flat.machines.map((machine) => [machine.id, machine]));
+      return this.piece.machines.map(({ first, count, efficiency }) => ({ machine: byId.get(first)!, count, efficiency }));
+    });
   }
   /** What each building takes, makes and needs, and its efficiency, by its id. */
   get works(): Map<string, Work> {

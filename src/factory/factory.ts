@@ -8,7 +8,7 @@ import { upgraded } from "../blueprint/marks.js";
 import { BlueprintError, placed, readBlueprint, type Blueprint, type BuildingData, type Quat } from "../blueprint/read.js";
 import { costOf, hung, sortedCost, sumCosts, writeBlueprint, type BlueprintFiles, type Cost } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
-import { isLine, isOut, isSink, isWorker, joints, keyOf, keyOfRecipe, type Place } from "../plan/joined.js";
+import { isLine, isOut, isSink, isWorker, joints, keyOf, keyIn, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
 import { Item } from "../plan/item.js";
 import type { ItemList } from "../plan/recipe.js";
@@ -139,16 +139,19 @@ const chosen = <B extends Building, T>(buildings: readonly B[], choose: (b: B) =
     }),
   );
 /** A copy of a machine with other settings. */
-function changedMachine(b: BuildingData, { recipe, clock, somersloops }: Setting): Machine {
+function changedMachine(b: BuildingData, setting: Setting): Machine {
   const machine = Building.from({ ...b }) as Machine;
-  if (recipe !== undefined) machine.recipe = recipe;
-  if (clock !== undefined) machine.clock = clock;
-  if (somersloops !== undefined) machine.somersloops = somersloops;
+  for (const [name, value] of Object.entries(setting)) {
+    if (value === undefined) continue;
+    if (!(name in machine)) throw new Error(`${machine.name} has no ${name}.`);
+    Object.assign(machine, { [name]: value });
+  }
   return machine;
 }
 
 /** A building as plain data, as a file gives it. */
-const plain = (b: BuildingData): BuildingData => Object.fromEntries(Object.entries({ ...b, recipe: keyOfRecipe(b) }).filter(([, v]) => v !== undefined)) as unknown as BuildingData;
+const plain = (b: BuildingData): BuildingData =>
+  Object.fromEntries(Object.entries({ ...b, recipe: keyIn(b.recipe), fuel: keyIn(b.fuel), item: keyIn(b.item) }).filter(([, v]) => v !== undefined)) as unknown as BuildingData;
 
 /** The highest and the lowest point of a building. */
 function heightsOf(b: BuildingData): [low: number, high: number] {
@@ -208,7 +211,7 @@ export class Factory {
     return new Factory(readBlueprint(name, sbp, sbpcfg));
   }
 
-  /** Its own machines: the buildings that have a recipe and a clock speed. */
+  /** Its own machines, with the generators and the extractors. */
   get machines(): readonly Machine[] {
     return (this.known.machines ??= this.buildings.filter((b) => b instanceof Machine));
   }
@@ -221,7 +224,7 @@ export class Factory {
     return this.with({ parts: [...this.parts, part] });
   }
   /**
-   * The factory with other recipes, clock speeds or Somersloops. The function gets each machine of flat, and gives what changes, or nothing. What the game does
+   * The factory with other recipes, fuels, clock speeds or Somersloops. The function gets each machine of flat, and gives what changes, or nothing. What the game does
    * not have throws an error, as on a machine.
    */
   withSettings(settingOf: (machine: Machine) => Setting | Nothing): Factory {

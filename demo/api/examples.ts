@@ -3,7 +3,8 @@ import type { Layer } from "../../src/blueprint/index.js";
 import type { DesignerName, Factory } from "../../src/factory/index.js";
 import type { Floors, Model } from "../../src/model/index.js";
 import { LAYERS } from "../../src/blueprint/index.js";
-import { Recipe, type MachineType } from "../../src/plan/index.js";
+import { Extractor, Generator } from "../../src/factory/index.js";
+import { Recipe, type MachineType, type Purity } from "../../src/plan/index.js";
 import belt from "./examples/belt.js";
 import categories from "./examples/categories.js";
 import chain from "./examples/chain.js";
@@ -11,6 +12,7 @@ import clashes from "./examples/clashes.js";
 import compose from "./examples/compose.js";
 import floors from "./examples/floors.js";
 import details from "./examples/details.js";
+import fuel from "./examples/fuel.js";
 import groups from "./examples/groups.js";
 import hypertubes from "./examples/hypertubes.js";
 import idle from "./examples/idle.js";
@@ -147,13 +149,28 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
             ManufacturerMk1: "Manufacturer",
             OilRefinery: "Refinery",
             Blender: "Blender",
-            GeneratorCoal: "Coal-Powered Generator",
           }),
         },
         draw: (model, { type }) => machines(model, { type: type as MachineType }),
       }),
-      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "A `PowerLine` joins two buildings, at the connectors that they have in the game.", draw: power }),
-      plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
+      drawn({
+        id: "fuel",
+        title: "Generators and miners",
+        text: "They are machines without a recipe. A `Generator` has a `fuel`, and an `Extractor`, such as a miner or a pump, has the `item` and the `purity` of its node.",
+        controls: {
+          fuel: choice("Fuel", "Desc_Coal", Object.fromEntries(new Generator("GeneratorCoal").fuels.map(({ key, name }) => [key, name]))),
+          purity: choice("Purity", "normal", Object.fromEntries(Object.keys(Extractor.purities).map((purity) => [purity, purity[0].toUpperCase() + purity.slice(1)]))),
+        },
+        draw: (model, values) => fuel(model, { ...values, purity: values.purity as Purity }),
+      }),
+      plain({ id: "power", az: FRONT, title: "Power lines", text: "A `PowerLine` joins two buildings, at the connectors that they have in the game.", draw: power }),
+      plain({
+        id: "storage",
+        az: FRONT,
+        title: "Storage and special buildings",
+        text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.",
+        draw: storage,
+      }),
       plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
       plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "`model.rider` sends a person through the tube.", draw: hypertubes }),
       plain({

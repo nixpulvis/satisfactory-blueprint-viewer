@@ -13,7 +13,7 @@ import {
   type ObjectReference,
 } from "./parser.js";
 import type { SplitterRule, Vec3 } from "../model/index.js";
-import { keyOfRecipe } from "../plan/joined.js";
+import { keyIn } from "../plan/joined.js";
 import { RECIPES, isFluid, shardsFor } from "../plan/recipes.js";
 import { LADDER_STEP } from "./catalog.js";
 import icons from "./data/icons.json" with { type: "json" };
@@ -186,7 +186,7 @@ function boosters({ clock = 1, boost = 1 }: BuildingData, slots: number[]): [ite
 
 function inventory(v: Values, b: BuildingData, part: string, slots: number[]) {
   const stacks: [item: string, count: number][] = part === "InventoryPotential" ? boosters(b, slots) : slots.map(() => ["", 0]),
-    recipe = RECIPES[keyOfRecipe(b) ?? ""],
+    recipe = RECIPES[keyIn(b.recipe) ?? ""],
     list = part === "InputInventory" ? recipe?.in : part === "OutputInventory" ? recipe?.out : undefined;
   return v.named({
     mInventoryStacks: v.structs(
@@ -250,7 +250,7 @@ function look(v: Values, b: BuildingData, { special, recipe }: Saved): Record<st
   const spline = b.spline ?? (b.path && straight(b.path)),
     { clock, boost } = b,
     ladder = b.type === "Ladder";
-  const made = keyOfRecipe(b);
+  const made = keyIn(b.recipe);
   if (made && !recipes[made]) throw new BlueprintError(`This page does not know where the game has the recipe ${nameOf(made)}.`);
   return {
     mSplineData:
@@ -420,7 +420,7 @@ export function writeBlueprint(blueprint: Blueprint, original?: ArrayBuffer): Bl
     /** A machine of the file with a new recipe or speed. */
     reset = (b: BuildingData) => {
       const old = was.get(b.id);
-      return !!old && (keyOfRecipe(old) !== keyOfRecipe(b) || Math.abs((old.clock ?? 1) - (b.clock ?? 1)) > 1e-6 || (old.boost ?? 1) !== (b.boost ?? 1));
+      return !!old && (keyIn(old.recipe) !== keyIn(b.recipe) || Math.abs((old.clock ?? 1) - (b.clock ?? 1)) > 1e-6 || (old.boost ?? 1) !== (b.boost ?? 1));
     },
     all = blueprint.buildings,
     byId = new Map(all.map((b) => [b.id, b])),

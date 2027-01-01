@@ -136,7 +136,7 @@ it("counts the machines of each recipe and clock speed", () => {
   const m = (id: string, clock?: number) =>
     ({ id, type: "ConstructorMk1", position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], recipe: "Recipe_IronRod", clock }) as const;
   const b = { ...open("two-foundations-1-2"), buildings: [m("a"), m("b"), m("c", 0.5)] as never };
-  expect(new Factory(b).analysis.machines.map(({ count, clock }) => [count, clock])).toEqual([
+  expect(new Factory(b).analysis.machines.map(({ count, machine }) => [count, machine.clock ?? 1])).toEqual([
     [2, 1],
     [1, 0.5],
   ]);

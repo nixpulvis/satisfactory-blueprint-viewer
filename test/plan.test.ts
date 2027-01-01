@@ -181,7 +181,7 @@ describe("sinks", () => {
 
 describe("mines", () => {
   it("takes ore from a node", () => {
-    const p = pieceOf(print(building("miner", "MinerMk2", 0, { recipe: extraction("MinerMk2", "Desc_OreIron", "pure"), ends: [end("Output0")] })));
+    const p = pieceOf(print(building("miner", "MinerMk2", 0, { item: "Desc_OreIron", purity: "pure", ends: [end("Output0")] })));
     expect(p.net).toEqual({ Desc_OreIron: 240 });
     expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, [Item.of("Desc_OreIron")]]]);
     expect(piecePower(p)).toBe(15);
@@ -189,7 +189,7 @@ describe("mines", () => {
 
   it("takes a gas from a resource well, with the power and the Power Shards of the pressurizer alone", () => {
     const extractor = (id: string, purity: "impure" | "normal" | "pure") =>
-        building(id, "FrackingExtractor", 0, { recipe: extraction("FrackingExtractor", "Desc_NitrogenGas", purity), ends: [end("FGPipeConnectionFactory", undefined, true)] }),
+        building(id, "FrackingExtractor", 0, { item: "Desc_NitrogenGas", purity, ends: [end("FGPipeConnectionFactory", undefined, true)] }),
       p = pieceOf(print(building("well", "FrackingSmasher", 0), extractor("a", "impure"), extractor("b", "normal"), extractor("c", "pure")));
     expect(p.net).toEqual({ Desc_NitrogenGas: 30 + 60 + 120 });
     expect(p.notes).toEqual([]);

@@ -36,6 +36,9 @@ export interface FactoryPort {
 }
 
 export interface MachineGroup {
+  /** The id of one of them. */
+  first: string;
+  /** Its key in RECIPES. */
   recipe: string;
   count: number;
   clock: number;
@@ -189,7 +192,7 @@ export function readPiece(blueprint: Blueprint): Piece {
       boost = b.boost ?? 1,
       efficiency = limits.get(b.id)?.efficiency ?? 1,
       id = [recipe, clock, boost, efficiency.toFixed(4)].join(),
-      g = groups.get(id) ?? { recipe: recipe!, count: 0, clock, boost, efficiency };
+      g = groups.get(id) ?? { first: b.id, recipe: recipe!, count: 0, clock, boost, efficiency };
     g.count++;
     groups.set(id, g);
     for (const [i, v] of own!.in) net[i.key] = (net[i.key] ?? 0) - v;

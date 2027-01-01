@@ -3,6 +3,7 @@ import { BlueprintConfig, BlueprintConfigReader, BlueprintHeader, HierarchyVersi
 import { Quaternion, Vector3 } from "three";
 import type { SplitterRule, Vec3 } from "../model/index.js";
 import { LADDER_STEP } from "./catalog.js";
+import type { Purity } from "../plan/recipes.js";
 import { nameOf, words } from "./names.js";
 import { ObjectReader } from "./objects.js";
 import { asPoint, entry, listOf, namesOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
@@ -47,6 +48,11 @@ export interface BuildingData {
   paint?: string;
   /** The key of the recipe, which is its class without _C, such as Recipe_IronPlate. A Machine has the Recipe itself. */
   recipe?: string | { readonly key: string };
+  /** The key of what a generator burns, such as Desc_Coal. The files of the game do not say it. A Generator has the Item itself. */
+  fuel?: string | { readonly key: string };
+  /** The key of what a miner or a pump takes from its node, and the purity of the node. The files of the game do not say it. An Extractor has the Item itself. */
+  item?: string | { readonly key: string };
+  purity?: Purity;
   /** The clock speed: 1 is 100%. */
   clock?: number;
   /** How much more it makes with Somersloops: 2 is the double. */

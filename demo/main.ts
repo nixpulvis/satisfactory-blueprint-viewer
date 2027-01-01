@@ -2,8 +2,8 @@
 // browser, draws them, and lists what is in them.
 import "../src/model/viewer.css";
 import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
-import { Building, Machine, Factory } from "../src/factory/index.js";
-import { Item, Recipe, number, type Setting } from "../src/plan/index.js";
+import { Building, Extractor, Generator, Machine, Factory } from "../src/factory/index.js";
+import { Item, number, type Purity, type Recipe, type Setting } from "../src/plan/index.js";
 import { MATERIALS, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type OpenedFile, type Session } from "./collection.js";
@@ -144,6 +144,10 @@ function wayOf({ out, side, to }: Branch) {
   return el("span", [start, to ? name : "outside"]);
 }
 
+/** What a machine is set to: its recipe, its fuel, or the item of its node. */
+const workOf = (m: Machine) => (m instanceof Generator ? m.fuel : m instanceof Extractor ? m.item : m.recipe);
+/** The same for all machines that do the same. */
+const keyOf = (m: Machine) => [m.type, workOf(m)?.key, m instanceof Extractor && (m.purity ?? "normal"), m.clock ?? 1, m.boost ?? 1].join();
 /** The recipe, the clock speed and the Somersloops of a machine. The numbers follow, and the file stays as it is. */
 function controls(file: Machine, b: Machine): Node[] {
   const field = (name: string, input: HTMLElement, after = "") => el("label", [el("span", name), el("span", [input, after])], { class: "field" }),
@@ -154,18 +158,33 @@ function controls(file: Machine, b: Machine): Node[] {
       e.onchange = () => change([file], set(e.value));
       return e;
     },
-    recipes = b.recipes.map(({ key, name }): [string, string] => [key, name]),
-    own = b.recipe?.key ?? "",
+    /** A choice from a list. The first one says what the file has, if that is not in the list. */
+    pick = <T extends Item | Recipe>(name: string, list: T[], now: T | undefined, set: (value: T) => Setting) => {
+      const options = list.map(({ key, name }): [string, string] => [key, name]),
+        own = now?.key ?? "";
+      if (!options.some(([key]) => key === own)) options.unshift([own, own || "Not set"]);
+      return field(
+        name,
+        choice(name.toLowerCase(), options, own, (key) => set(list.find((value) => value.key === key)!)),
+      );
+    },
     fields: Node[] = [];
-  if (!recipes.some(([r]) => r === own)) recipes.unshift([own, own || "Not set"]);
-  // A water extractor has only one.
-  if (recipes.length > 1)
+  if (b instanceof Generator) fields.push(pick("Fuel", b.fuels, b.fuel, (fuel) => ({ fuel })));
+  // A Water Extractor takes only water, and water has no purity.
+  else if (b instanceof Extractor && b.type !== "WaterPump")
     fields.push(
+      pick("Resource", b.items, b.item, (item) => ({ item })),
       field(
-        b.isGenerator ? "Fuel" : "Recipe",
-        choice("recipe", recipes, own, (key) => ({ recipe: Recipe.of(key) })),
+        "Purity",
+        choice(
+          "purity",
+          Object.keys(Extractor.purities).map((purity) => [purity, capital(purity)]),
+          b.purity ?? "normal",
+          (purity) => ({ purity: purity as Purity }),
+        ),
       ),
     );
+  else if (b.recipes.length > 1) fields.push(pick("Recipe", b.recipes, b.recipe, (recipe) => ({ recipe })));
   const clock = el("input", "", { type: "number", id: "set-clock", min: String(Machine.minClock * 100), max: String(Machine.maxClock * 100), step: "any" }) as HTMLInputElement;
   clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
   clock.onchange = () =>
@@ -180,11 +199,26 @@ function controls(file: Machine, b: Machine): Node[] {
       ),
     );
   // The machines that do the same in the file.
-  const alike = original!.flat.machines.filter((o) => o.type === file.type && o.recipe === file.recipe),
-    same = (o: Machine) => o.recipe === b.recipe && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
-  if (alike.length > 1 && !alike.every((o) => same(now(o) as Machine))) {
-    const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${file.isGenerator ? "burn" : "have"} ${file.recipe.name}` : ""}`, { class: "close" });
-    all.onclick = () => change(alike, { ...(b.recipe && b.recipes.includes(b.recipe) && { recipe: b.recipe }), clock: b.clock ?? 1, ...(slots && { somersloops: b.somersloops }) });
+  const alike = original!.flat.machines.filter((o) => o.type === file.type && workOf(o) === workOf(file)),
+    settingOf = (o: Machine): Setting => ({
+      ...(o instanceof Generator
+        ? { fuel: o.fuel }
+        : o instanceof Extractor
+          ? { item: o.item, purity: o.purity }
+          : { recipe: o.recipe && o.recipes.includes(o.recipe) ? o.recipe : undefined }),
+      clock: o.clock ?? 1,
+      ...(slots && { somersloops: o.somersloops }),
+    });
+  if (alike.length > 1 && !alike.every((o) => keyOf(now(o) as Machine) === keyOf(b))) {
+    const does = workOf(file),
+      all = el(
+        "button",
+        `Use for all ${count(alike.length)}${does ? ` that ${file instanceof Generator ? "burn" : file instanceof Extractor ? "take" : "have"} ${does.name}` : ""}`,
+        {
+          class: "close",
+        },
+      );
+    all.onclick = () => change(alike, settingOf(b));
     fields.push(el("p", [all]));
   }
   return fields;
@@ -341,7 +375,7 @@ function works({ analysis: { piece, net: all, power, notes }, flat }: Factory): 
   // The machines that do the same are one row. A click opens the first one.
   const groups = new Map<string, Machine[]>();
   for (const m of flat.machines) {
-    const key = [m.type, m.recipe?.key, m.clock ?? 1, m.boost ?? 1].join();
+    const key = keyOf(m);
     groups.set(key, [...(groups.get(key) ?? []), m]);
   }
   if (groups.size)
@@ -352,7 +386,7 @@ function works({ analysis: { piece, net: all, power, notes }, flat }: Factory): 
           .sort((p, q) => q.length - p.length)
           .map((list): [Node, string] => {
             const [m] = list,
-              open = el("button", m.recipe?.name ?? (m.isGenerator ? "No fuel set" : "No recipe"), { class: "open" }),
+              open = el("button", workOf(m)?.name ?? (m instanceof Generator ? "No fuel set" : m instanceof Extractor ? m.name : "No recipe"), { class: "open" }),
               clock = m.clock ?? 1,
               { somersloops } = m;
             open.onclick = () => choose(original!.flat.buildings.find((o) => o.id === m.id));

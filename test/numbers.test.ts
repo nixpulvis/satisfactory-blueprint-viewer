@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { describeBuilding } from "../src/blueprint/describe.js";
-import { Belt, Factory, Machine, Pipe } from "../src/factory/index.js";
+import { Belt, Factory, Generator, Machine, Pipe } from "../src/factory/index.js";
 import { Item, Recipe } from "../src/plan/index.js";
 import { piecePower, pieceShards } from "../src/plan/piece.js";
 import { mostSpeed, numbersOf } from "../src/plan/numbers.js";
@@ -111,7 +111,7 @@ describe("generators", () => {
     expect(notes.join()).toContain("no fuel");
   });
   it("burn what a person chooses", () => {
-    const b = new Factory(generator()).withSettings(() => ({ recipe: Recipe.burn("GeneratorCoal", Item.of("Desc_Coal")), clock: 2 })).toBlueprint(),
+    const b = new Factory(generator()).withSettings(() => ({ fuel: Item.of("Desc_Coal"), clock: 2 })).toBlueprint(),
       { power, piece, notes } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_Coal: -30, Desc_Water: -90 });
     expect(power.production).toBe(150);
@@ -120,7 +120,7 @@ describe("generators", () => {
     expect(piece.ports.map((p) => [p.out, p.items])).toEqual([[false, [Item.of("Desc_Coal")]], [false, [Item.of("Desc_Water")]]]); // prettier-ignore
   });
   it("leave the waste of the wiki", () => {
-    const { in: needs, out } = Recipe.burn("GeneratorNuclear", Item.of("Desc_NuclearFuelRod"));
+    const { in: needs, out } = new Generator("GeneratorNuclear", { fuel: Item.of("Desc_NuclearFuelRod") }).rates;
     expect(keys(needs)).toEqual([["Desc_NuclearFuelRod", 0.2], ["Desc_Water", 240]]); // prettier-ignore
     expect(keys(out)).toEqual([["Desc_NuclearWaste", 10]]);
   });

@@ -6,7 +6,7 @@ import { pieceOf } from "./items.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
 import type { Recipe } from "./recipe.js";
-import { BELTS, MOST_CLOCK, PIPES, perMinute } from "./recipes.js";
+import { BELTS, MOST_CLOCK, PIPES, perMinute, type Purity } from "./recipes.js";
 
 /** What goes through a belt, a lift or a pipe. */
 export interface Flow {
@@ -83,10 +83,16 @@ export function mostSpeed(blueprint: Blueprint, { piece, flows }: Pick<Numbers, 
   return Math.max(1, Math.min(MOST_CLOCK / Math.max(1, ...piece.machines.map((g) => g.clock)), ...lines));
 }
 
-/** What a person can set on a machine or a generator. What is not here stays as it is in the file. */
+/** What a person can set on a machine, a generator or an extractor. What is not here stays as it is in the file. */
 export interface Setting {
-  /** One of the `recipes` of the machine. For a generator, it is what it burns. */
+  /** One of the `recipes` of the machine. */
   recipe?: Recipe;
+  /** What a generator burns, one of its `fuels`. */
+  fuel?: Item;
+  /** What an extractor takes from its node, one of its `items`. */
+  item?: Item;
+  /** The purity of the node of an extractor. */
+  purity?: Purity;
   /** The clock speed: 1 is 100%. The game has 1% to 250%. */
   clock?: number;
   /** The number of Somersloops. */
