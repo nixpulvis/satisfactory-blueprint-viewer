@@ -2,11 +2,11 @@
 import type { Piece } from "./piece.js";
 import { isFluid, sinkPoints } from "./recipes.js";
 
-export interface Goal {
+export interface Output {
   item: string;
   /** In a minute. */
   rate: number;
-  /** As much as the limits of the plan permit, after all goals without this have their part. If no limit holds it back, it is rate. */
+  /** As much as the limits of the plan permit, after all outputs without this have their part. If no limit holds it back, it is rate. */
   most?: boolean;
 }
 export interface SolverNode {
@@ -15,23 +15,16 @@ export interface SolverNode {
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
   /**
-   * How much it does in any case, if the limits and the other goals permit it. What nobody needs of that is left over, and no other stop makes more to
-   * use it.
-   */
-  least?: number;
-  /** Without a limit: the goals with a free size behind it grow until it does this much. It can do more. */
-  size?: number;
-  /**
-   * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the goals with most behind it back, they get
+   * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the outputs with most behind it back, they get
    * the size where all copies of it are at that speed: at least one, and as many whole copies as are the nearest to what one copy of the ends needs.
    */
   full?: number;
   /** What must be left of an item after the connections took their part, in a minute. */
-  goal?: Goal;
+  output?: Output;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: string[];
   /**
-   * Items that stop it when they have no place to go, because it makes something else too. If the goals permit, it makes no more of them than its
+   * Items that stop it when they have no place to go, because it makes something else too. If the outputs permit, it makes no more of them than its
    * connections take: a refinery does not grow for its byproduct if another node can bring the rest of that.
    */
   stuck?: string[];
@@ -70,11 +63,11 @@ export interface Solution {
   needs: Record<string, Record<string, number>>;
   /** What is left of each item that a blueprint makes. */
   spare: Record<string, Record<string, number>>;
-  /** The part of each goal that the plan makes: 1 is all of it. */
+  /** The part of each output that the plan makes: 1 is all of it. */
   reached: Record<string, number>;
-  /** For each goal with most that a limit holds back: how much it makes in a minute. */
+  /** For each output with most that a limit holds back: how much it makes in a minute. */
   most: Record<string, number>;
-  /** For each goal with a free size: the node or the cap whose clock speed or limit decides it. Without one, it makes its rate. */
+  /** For each output with a free size: the node or the cap whose clock speed or limit decides it. Without one, it makes its rate. */
   grown: Record<string, string>;
 }
 
@@ -136,20 +129,20 @@ export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: P
   links.reduce((sum, id) => sum + (flows[id] ?? 0), 0) + rest.reduce((sum, { node, item }) => sum + (needs[node]?.[item] ?? spare[node]?.[item] ?? 0), 0);
 
 /**
- * If the plan has goals, it makes as much of them as its limits permit, with the fewest copies. If it has no goal, all copies with a limit
+ * If the plan has outputs, it makes as much of them as its limits permit, with the fewest copies. If it has no output, all copies with a limit
  * run as fast as the others can keep up. An input with a connection takes all from its connections. An input without one takes it from outside.
  * A connection to an AWESOME Sink carries only what is left when all others have their part. Thus a sink changes nothing else in the plan.
  * A mix is always kept, also if the plan then makes less.
- * A goal with most that no limit holds back has a free size: it is rate, or more if a node before it is then full. A node with a limit can be
+ * An output with most that no limit holds back has a free size: it is rate, or more if a node before it is then full. A node with a limit can be
  * such a node too, if others make the same item without a limit. A cap works as a limit: the plan never passes it, and uses all of it if it can.
  * last has lists of connections, by their ids, that carry only what the others can't bring, such as the inputs of a Priority Merger with a low
- * priority. The first list carries the least. The size of the goals does not depend on it.
+ * priority. The first list carries the least. The size of the outputs does not depend on it.
  */
 export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixes: Mix[] = [], last: string[][] = []): Solution {
   const base = solveOnce(nodes, links, caps, mixes),
-    /** The goals with most whose size is free. */
-    open = new Set(nodes.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
-    /** How many times its rate each goal is, and the node that decides this. */
+    /** The outputs with most whose size is free. */
+    open = new Set(nodes.filter((s) => s.output?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
+    /** How many times its rate each output is, and the node that decides this. */
     sizes = new Map<string, number>(),
     grown: Record<string, string> = {},
     drivers: { id: string; limit?: number; full?: number; after: Set<string>; used: (s: Solution) => number }[] = [
@@ -168,7 +161,7 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
       solveOnce(
         nodes.map((s) => {
           const by = (sizes.get(s.id) ?? 1) * (twice.includes(s.id) ? 2 : 1);
-          return by === 1 ? s : { ...s, goal: { ...s.goal!, rate: s.goal!.rate * by } };
+          return by === 1 ? s : { ...s, output: { ...s.output!, rate: s.output!.rate * by } };
         }),
         links,
         caps,
@@ -177,7 +170,7 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
         floors,
       );
   let now = base;
-  // The node that needs the largest size decides first. The goals that it does not reach are left for the others.
+  // The node that needs the largest size decides first. The outputs that it does not reach are left for the others.
   while (open.size) {
     const double = new Map<string, Solution>();
     let best: { by: number; id: string; ends: string[] } | undefined;
@@ -189,10 +182,10 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
       let by = 1;
       // All of a limit can be in use although others make more of the same. Then the size stays.
       if (limit === undefined || run < limit - 1e-6) {
-        // A part of the run can be for goals with a size of their own, thus only what the free ones add counts.
+        // A part of the run can be for outputs with a size of their own, thus only what the free ones add counts.
         if (!double.has(key)) double.set(key, sized(ends));
         const more = used(double.get(key)!) - run,
-          to = (goal: number) => 1 + (goal - run) / more;
+          to = (output: number) => 1 + (output - run) / more;
         if (more < 1e-6) continue;
         // The whole copies that are the nearest to what is needed, thus a small change of the speed does not double the plan.
         by = to(limit ?? Math.max(1, Math.floor(run / full! + 0.5 + 1e-6)) * full!);
@@ -211,7 +204,7 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
   return { ...(last.length || floors ? sized([], last, floors) : now), grown };
 }
 function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[], last: string[][] = []): Solution {
-  const goals = nodes.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
+  const outputs = nodes.filter((s) => s.output && s.output.rate > 0 && (s.piece.net[s.output.item] ?? 0) > 0),
     at = new Map(nodes.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
       const [a, b] = [nodes[at.get(l.from) ?? -1], nodes[at.get(l.to) ?? -1]];
@@ -219,15 +212,9 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
     }),
     S = nodes.length,
     L = good.length,
-    // The two after the goals are the part that all goals reach, and how many times the rate all goals with most make.
-    all = S + L + goals.length,
-    /** What is done at least, by the place of its part in a row. The unit is all of it. */
-    lows = floors ? [...stops, ...caps].filter((q) => q.least) : [],
-    lowAt = (q: Stop | Cap) => {
-      const k = lows.indexOf(q);
-      return k < 0 ? undefined : all + 2 + k;
-    },
-    n = all + 2 + lows.length,
+    // The last two are the part that all outputs reach, and how many times the rate all outputs with most make.
+    all = S + L + outputs.length,
+    n = all + 2,
     rows: number[][] = [],
     limits: number[] = [],
     row = (limit: number, ...v: [index: number, value: number][]) => {
@@ -243,9 +230,9 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
     for (const [item, rate] of Object.entries(s.piece.net)) {
       const joined = good.flatMap((l, k): [number, number][] => ((rate > 0 ? l.from : l.to) === s.id && l.item === item ? [[S + k, 1]] : []));
       if (rate > 0) {
-        const g = goals.findIndex((q) => q === s && q.goal!.item === item);
-        // The unit of a goal is the whole goal.
-        if (joined.length || g >= 0) row(0, [i, -rate], ...joined, ...(g >= 0 ? [[S + L + g, s.goal!.rate] as [number, number]] : []));
+        const g = outputs.findIndex((q) => q === s && q.output!.item === item);
+        // The unit of an output is the whole output.
+        if (joined.length || g >= 0) row(0, [i, -rate], ...joined, ...(g >= 0 ? [[S + L + g, s.output!.rate] as [number, number]] : []));
       } else if (joined.length) {
         row(0, [i, rate], ...joined);
         if (!s.open?.includes(item)) row(0, [i, -rate], ...joined.map(([k]): [number, number] => [k, -1]));
@@ -269,8 +256,8 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
       for (const sign of [1, -1]) row(0, ...good.flatMap((l, k): [number, number][] => (all.includes(l.id) ? [[S + k, sign * (+ids.includes(l.id) - share)]] : [])));
   }
   const one = (...at: number[]) => Array.from({ length: n }, (_, i) => +at.includes(i)),
-    free = goals.map((s, g) => {
-      if (!s.goal!.most) return false;
+    free = outputs.map((s, g) => {
+      if (!s.output!.most) return false;
       try {
         maximize([one(S + L + g)], rows, limits);
         return true;
@@ -278,13 +265,13 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
         return false;
       }
     });
-  goals.forEach((_, g) => {
+  outputs.forEach((_, g) => {
     if (!free[g]) row(1, [S + L + g, 1]);
     row(0, [all + +free[g], 1], [S + L + g, -1]);
   });
-  // Goals that need the same limited item share it: first all of them reach the same part, and then each one what it can.
+  // Outputs that need the same limited item share it: first all of them reach the same part, and then each one what it can.
   const shared = one(),
-    first = one(...goals.flatMap((_, g) => (free[g] ? [] : [S + L + g]))),
+    first = one(...outputs.flatMap((_, g) => (free[g] ? [] : [S + L + g]))),
     fewest = Array<number>(n).fill(0),
     // A person who sets a limit wants that node in use, thus it comes before others that bring the same to the same place.
     others = Array<number>(n).fill(0),
@@ -297,16 +284,16 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
   good.forEach((l, k) => !l.first && !limited(l) && good.some((q) => q.to === l.to && q.item === l.item && limited(q)) && (others[S + k] = -1));
   nodes.forEach((s, i) => {
     fewest[i] = -1;
-    if (!goals.length && s.limit) first[i] = 1 / s.limit;
+    if (!outputs.length && s.limit) first[i] = 1 / s.limit;
   });
   for (const [i, { id, piece, stuck = [] }] of nodes.entries())
     for (const item of stuck) {
       unused[i] -= Math.max(0, piece.net[item] ?? 0);
       good.forEach((l, k) => l.from === id && l.item === item && (unused[S + k] += 1));
     }
-  if (goals.length > 1 && !free.every(Boolean)) shared[all] = 1;
-  // Then the goals with most, in the same way.
-  const after = free.some(Boolean) ? [one(all + 1), one(...goals.flatMap((_, g) => (free[g] ? [S + L + g] : [])))] : [],
+  if (outputs.length > 1 && !free.every(Boolean)) shared[all] = 1;
+  // Then the outputs with most, in the same way.
+  const after = free.some(Boolean) ? [one(all + 1), one(...outputs.flatMap((_, g) => (free[g] ? [S + L + g] : [])))] : [],
     least = last.map((ids) => {
       const v = Array<number>(n).fill(0);
       good.forEach((l, k) => ids.includes(l.id) && (v[S + k] = -1));
@@ -331,9 +318,9 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
       : [],
     out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {}, grown: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
-  goals.forEach((s, g) => {
+  outputs.forEach((s, g) => {
     out.reached[s.id] = free[g] ? 1 : x[S + L + g];
-    if (free[g]) out.most[s.id] = x[S + L + g] * s.goal!.rate;
+    if (free[g]) out.most[s.id] = x[S + L + g] * s.output!.rate;
   });
   nodes.forEach((s, i) => {
     out.runs[s.id] = x[i];
@@ -360,19 +347,19 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
   return out;
 }
 
-/** A goal that the plan does not reach, because some nodes need more copies than their limits permit. */
+/** An output that the plan does not reach, because some nodes need more copies than their limits permit. */
 export interface Shortfall {
-  /** The node with the goal. */
+  /** The node with the output. */
   id: string;
-  /** The nodes and the caps that hold it back, with how much of each the whole goal needs. It can be the node itself. For a cap, run is what goes through it in a minute. */
+  /** The nodes and the caps that hold it back, with how much of each the whole output needs. It can be the node itself. For a cap, run is what goes through it in a minute. */
   by: { id: string; run: number }[];
 }
-/** Which limits hold the goals back, and what they would have to be. solution is what solve gives for the same plan. A goal that fails without a limit is not in the list. */
+/** Which limits hold the outputs back, and what they would have to be. solution is what solve gives for the same plan. An output that fails without a limit is not in the list. */
 export function shortfalls(nodes: SolverNode[], links: Link[], { reached }: Pick<Solution, "reached">, caps: Cap[] = [], mixes: Mix[] = []): Shortfall[] {
   const short = nodes.filter((s) => reached[s.id] < 0.999);
   if (!short.length || !(caps.length || nodes.some((s) => s.limit !== undefined))) return [];
   const all = solve(
-      nodes.map((s) => ({ ...s, limit: undefined, goal: s.goal?.most ? undefined : s.goal })),
+      nodes.map((s) => ({ ...s, limit: undefined, output: s.output?.most ? undefined : s.output })),
       links,
       [],
       mixes,

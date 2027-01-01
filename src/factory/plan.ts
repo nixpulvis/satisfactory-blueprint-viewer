@@ -2,7 +2,7 @@
 import type { Vec3 } from "../model/index.js";
 import { Item } from "../plan/item.js";
 import { Factory } from "./factory.js";
-import { Network, type NetworkSolution, type NodeOptions } from "./network.js";
+import { Network } from "./network.js";
 
 /** A factory in a plan, as plain data. */
 export interface PlanPlace {
@@ -16,7 +16,7 @@ export interface PlanPlace {
   /** Quarter turns. */
   turn: number;
   /** What must be left of an item in a minute, after the connections took their part. most is as much as the limits permit. */
-  goal?: { item: string; rate: number; most?: boolean };
+  output?: { item: string; rate: number; most?: boolean };
   /** The most copies. */
   limit?: number;
   /** The highest clock speed: 1 is 100%. */
@@ -55,7 +55,7 @@ export interface PlanOptions<Data extends PlanData> {
 export interface PlaceInPlan extends Pick<PlanPlace, "limit" | "clock"> {
   at?: Vec3;
   turns?: number;
-  goal?: { item: Item; rate: number; most?: boolean };
+  output?: { item: Item; rate: number; most?: boolean };
 }
 
 /** Some text or a link is not a plan, or a part of it is gone. */
@@ -95,8 +95,7 @@ const newId = (start: string, used: { id: string }[]) => {
 };
 
 /**
- * Factories at their places, the connections between them, and how much to make. `solve` says how many copies that needs. A plan can be a file (`write`, `read`)
- * or a link (`linkTo`, `fromLink`).
+ * Factories at their places, the connections between them, and how much to make. A plan can be a file (`write`, `read`) or a link (`linkTo`, `fromLink`).
  */
 export class Plan<Data extends PlanData = PlanData> {
   name: string;
@@ -118,10 +117,10 @@ export class Plan<Data extends PlanData = PlanData> {
   }
 
   /** Add a factory, or something that the app knows by its source. A factory also brings its file, thus a plan can have only one with each name. */
-  add(what: Factory | string, { at: [x, y, z] = [0, 0, 0], turns = 0, goal, limit, clock }: PlaceInPlan = {}): Data["places"][number] {
+  add(what: Factory | string, { at: [x, y, z] = [0, 0, 0], turns = 0, output, limit, clock }: PlaceInPlan = {}): Data["places"][number] {
     const place: PlanPlace = {
       ...{ id: newId("p", this.places), source: typeof what === "string" ? what : this.bring(what), x, y, z, turn: ((turns % 4) + 4) % 4 },
-      ...(goal && { goal: { ...goal, item: goal.item.key } }),
+      ...(output && { output: { ...output, item: output.item.key } }),
       ...(limit !== undefined && { limit }),
       ...(clock !== undefined && { clock }),
     };
@@ -171,25 +170,13 @@ export class Plan<Data extends PlanData = PlanData> {
     return factory;
   }
 
-  /** The factories and their connections, without the goals and the limits. */
+  /** The factories and their connections, without the outputs and the limits. */
   get network(): Network {
     return new Network({
       nodes: this.places.map((p) => ({ id: p.id, factory: this.knownAt(p) })),
       links: this.links.map(({ id, from, to, item }) => ({ id, from, to, item: Item.of(item) })),
     });
   }
-  /**
-   * How much of each factory the goals need, by the ids of the places. It counts only with `goal`, `limit` and `clock`. An app that has more in its plans asks a
-   * `Network` itself.
-   */
-  solve(): NetworkSolution {
-    const nodes = this.places.map(({ id, goal, limit, clock = 1 }): [string, NodeOptions] => [
-      id,
-      { ...(goal && { goal: { ...goal, item: Item.of(goal.item) } }), ...(limit !== undefined && { limit: limit * clock }) },
-    ]);
-    return this.network.solve({ nodes: Object.fromEntries(nodes) });
-  }
-
   /** The text of a file with the plan. Without its files, it has the blueprints only by their names. */
   write({ files = true }: { files?: boolean } = {}): string {
     const { files: own, ...rest } = this.data;

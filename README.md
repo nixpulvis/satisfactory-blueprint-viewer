@@ -229,7 +229,7 @@ For only the `session` and the time (`saved`), the first megabyte of the file is
 
 ## Plan a factory
 
-A `Network` has nodes, such as factories, and the connections between them. `solve` finds how much of each node a goal needs, what each connection carries, and what must come from outside.
+A `Network` has nodes, such as factories, and the connections between them. `solve` finds how much of each node an output needs, what each connection carries, and what must come from outside.
 
 ```ts
 import { Network } from "satisfactory-engine/factory";
@@ -239,17 +239,17 @@ const network = new Network({
   nodes: [plates, frames].map((factory) => ({ id: factory.name, factory })),
   links: [{ id: "a", from: plates.name, to: frames.name, item: Item.of("Desc_IronPlateReinforced") }],
 });
-const solution = network.solve({ nodes: { [frames.name]: { goal: { item: Item.of("Desc_ModularFrame"), rate: 10 } } } });
+const solution = network.solve({ nodes: { [frames.name]: { output: { item: Item.of("Desc_ModularFrame"), rate: 10 } } } });
 solution.copies(plates.name); // { copies: 4, speed: 0.93 }
 solution.copies(plates.name, { clock: 2 }); // { copies: 2, speed: 1.86 }
-solution.shortfalls; // the goals that a limit holds back, and how much they need
+solution.shortfalls; // the outputs that a limit holds back, and how much they need
 ```
 
 A cap (`caps`) is the most of an item that some connections carry together, such as all that comes into a part of the factory. A mix (`mixes`) says how several sources share one input, such as a quarter from one and the rest from the other. `last` has connections that carry only what the others can't bring, such as the inputs of a Priority Merger with a low priority. A node without a factory has a `net` of its own: a `Map` with the rate of each item, above 0 for what it makes. `stuck` of a node names the items that stop it when they have no place to go: it does not grow for its byproduct if another node can bring the rest.
 
 `ports` of a factory has its free ends. A lane that goes on to the next copy has one port, not two. `floorBelow` is the thickness of the floor that a person builds below a blueprint without foundations. `space` has the corners with all of that floor, and `built` has those of the buildings alone.
 
-A goal with `most: true` makes as much as the limits of the other nodes permit. If there is no limit, `full: 2` at a node gives the goal the size where whole copies of it run at 200%.
+An output with `most: true` makes as much as the limits of the other nodes permit. If there is no limit, `full: 2` at a node gives the output the size where whole copies of it run at 200%.
 
 `mostSpeed` of an analysis says how far all machines of a factory can be overclocked, `powerAt(speed)` how much power they then need, and `powerShards(speed)` how many Power Shards that takes.
 
@@ -259,20 +259,19 @@ A goal with `most: true` makes as much as the limits of the other nodes permit. 
 
 `Phase.all` has the phases of the Space Elevator. `needs` of a phase has its Project Parts, and `minutesFor` says how long it takes at some rates.
 
-A `Plan` has what a person wants: factories at their places, the connections between them, and how much to make. `solve` makes a `Network` of it.
+A `Plan` has what a person wants: factories at their places, the connections between them, and how much to make. Its `network` is a `Network`.
 
 ```ts
 const plan = new Plan({ name: "Iron Rods" });
 const smelters = plan.add(ingots, { clock: 1.5 }); // ingots and rods are a Factory
-const constructors = plan.add(rods, { at: [0, 0, 40], goal: { item: Item.of("Desc_IronRod"), rate: 60 } });
+const constructors = plan.add(rods, { at: [0, 0, 40], output: { item: Item.of("Desc_IronRod"), rate: 60 } });
 plan.connect(smelters, constructors); // the item that one makes and the other needs
-plan.solve().copies(smelters.id, { clock: 1.5 });
 
 const link = await plan.linkTo("https://nixpulvis.com/satisfactory-composer/"); // the whole plan is in the link
 const same = await Plan.fromLink(link);
 ```
 
-`write` and `Plan.read` do the same with the text of a file. `data` is all of it as plain data. An app can have more in there, and the plan keeps that, but `solve` counts only with `goal`, `limit` and `clock`.
+`write` and `Plan.read` do the same with the text of a file. `data` is all of it as plain data. An app can have more in there, and the plan keeps that.
 
 ### Tell how a factory works
 

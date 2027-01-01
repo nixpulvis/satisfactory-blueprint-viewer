@@ -411,7 +411,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "solve",
         title: "A whole factory",
-        text: "`solve` of a `Network` finds how much of each blueprint a goal needs, and `copies` how many copies that is. If a limit holds the goal back, `shortfalls` says which one.",
+        text: "`solve` of a `Network` finds how much of each blueprint an output needs, and `copies` how many copies that is. If a limit holds the output back, `shortfalls` says which one.",
         files: ["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"],
         controls: {
           rate: range("Modular Frames", 6, 2, 12, { text: (v) => `${v}/min` }),
@@ -423,7 +423,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "plan",
         title: "A plan, as a file or a link",
-        text: "A `Plan` has what a person wants: factories at their places, what is connected, and how much to make. `solve` says how many copies that needs. `linkTo` puts all of it in a link that opens in Composer.",
+        text: "A `Plan` has what a person wants: factories at their places, what is connected, and how much to make. `linkTo` puts all of it in a link that opens in Composer.",
         files: ["Iron Ingots", "Iron Rods"],
         controls: {},
         give: (files) => plan(files.factory("Iron Ingots"), files.factory("Iron Rods")),

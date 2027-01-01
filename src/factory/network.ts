@@ -36,20 +36,20 @@ export interface NetworkOptions {
 }
 
 /** What must be left of an item after the connections took their part. */
-export interface Goal {
+export interface Output {
   item: Item;
   /** In a minute. */
   rate: number;
-  /** As much as the limits of the plan permit, after all goals without this have their part. If no limit holds it back, it is rate. */
+  /** As much as the limits of the plan permit, after all outputs without this have their part. If no limit holds it back, it is rate. */
   most?: boolean;
 }
-/** What a person asks of one node: its goal, its limit, and more. */
+/** What a person asks of one node: its output, its limit, and more. */
 export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "full"> {
-  goal?: Goal;
+  output?: Output;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: Item[];
   /**
-   * Items that stop it when they have no place to go, because it makes something else too. If the goals permit, it makes no more of them than its
+   * Items that stop it when they have no place to go, because it makes something else too. If the outputs permit, it makes no more of them than its
    * connections take: a refinery does not grow for its byproduct if another node can bring the rest of that.
    */
   stuck?: Item[];
@@ -128,12 +128,12 @@ export class Network {
 
   /** The nodes as the solver takes them. */
   private asked({ nodes = {} }: SolveOptions): solver.SolverNode[] {
-    for (const id of Object.keys(nodes)) if (!this.nodes.has(id)) throw new Error(`There is a goal or a limit for ${id}, but no node with this id.`);
+    for (const id of Object.keys(nodes)) if (!this.nodes.has(id)) throw new Error(`There is an output or a limit for ${id}, but no node with this id.`);
     return [...this.nodes.values()].map(({ id, net, ports }) => {
-      const { goal, open, stuck, ...rest } = nodes[id] ?? {};
+      const { output, open, stuck, ...rest } = nodes[id] ?? {};
       return {
         ...rest,
-        ...(goal && { goal: keyed(goal) }),
+        ...(output && { output: keyed(output) }),
         ...(open && { open: open.map(({ key }) => key) }),
         ...(stuck && { stuck: stuck.map(({ key }) => key) }),
         id,
@@ -141,13 +141,13 @@ export class Network {
       };
     });
   }
-  /** How much of each node the goals need. The net of a node is what one copy of it does. */
+  /** How much of each node the outputs need. The net of a node is what one copy of it does. */
   solve(options: SolveOptions = {}): NetworkSolution {
     const solution = solver.solve(this.asked(options), this.links.map(keyed), options.caps?.map(capOf), options.mixes, options.last);
     return new NetworkSolution(solution, () => this.shortfalls(options, solution));
   }
   /**
-   * The goals that the limits hold back, and which limits do it. reached says how much of each goal there is. A solution has its own shortfalls.
+   * The outputs that the limits hold back, and which limits do it. reached says how much of each output there is. A solution has its own shortfalls.
    * This one is for an app that solves in more than one step, and puts the results together.
    */
   shortfalls(options: SolveOptions, { reached }: Pick<NetworkSolution, "reached">): Shortfall[] {
@@ -173,11 +173,11 @@ export class NetworkSolution {
   readonly needs: Record<string, Map<Item, number>>;
   /** What is left of each item that a node makes, by its id. */
   readonly spare: Record<string, Map<Item, number>>;
-  /** The part of each goal that there is, by the id of its node: 1 is all of it. */
+  /** The part of each output that there is, by the id of its node: 1 is all of it. */
   readonly reached: Record<string, number>;
-  /** For each goal with most that a limit holds back: how much it makes in a minute. */
+  /** For each output with most that a limit holds back: how much it makes in a minute. */
   readonly most: Record<string, number>;
-  /** For each goal with a free size: the node or the cap whose clock speed or limit decides it. Without one, it makes its rate. */
+  /** For each output with a free size: the node or the cap whose clock speed or limit decides it. Without one, it makes its rate. */
   readonly grown: Record<string, string>;
   private known?: Shortfall[];
 
@@ -195,7 +195,7 @@ export class NetworkSolution {
     this.grown = grown;
   }
 
-  /** The goals that the limits hold back, and which limits do it. */
+  /** The outputs that the limits hold back, and which limits do it. */
   get shortfalls(): Shortfall[] {
     return (this.known ??= this.findShortfalls());
   }

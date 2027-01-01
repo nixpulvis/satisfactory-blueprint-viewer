@@ -41,7 +41,7 @@ export {
   Network,
   NetworkSolution,
   type Cap,
-  type Goal,
+  type Output,
   type Link,
   type Mix,
   type NetworkNode,

@@ -24,7 +24,7 @@ export default function (
   const network = new Network({ nodes, links: LINKS });
   const solution = network.solve({
     nodes: {
-      "Modular Frames": { goal: { item: frame, rate } },
+      "Modular Frames": { output: { item: frame, rate } },
       ...(limit && { "Iron Ingots": { limit } }), // the most copies
     },
   });

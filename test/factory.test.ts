@@ -189,7 +189,7 @@ test("the network of the machines and the network of the parts are the same kind
   expect(both.flat.belts.links.map(({ from, to }) => [from, to])).toEqual([["ingots/smelter", "plates/constructor"]]);
   // The constructor needs 30 ingots a minute, and the smelter makes 30.
   expect(keys(both.analysis.net)).toEqual({ Desc_OreIron: -30, Desc_IronPlate: 20 });
-  const solution = both.belts.solve({ nodes: { plates: { goal: { item: Item.of("Desc_IronPlate"), rate: 60 } } } });
+  const solution = both.belts.solve({ nodes: { plates: { output: { item: Item.of("Desc_IronPlate"), rate: 60 } } } });
   expect([solution.copies("ingots").copies, solution.copies("plates").copies]).toEqual([3, 3]);
 });
 
@@ -201,18 +201,18 @@ test("a network solves as the functions do", () => {
     links = [link(ingots, rod, "Desc_IronIngot"), link(ingots, plate, "Desc_IronIngot"), link(rod, frame, "Desc_IronRod"), link(plate, frame, "Desc_IronPlateReinforced")],
     old = [ingots, rod, plate, frame].map((f) => ({
       ...{ id: f.name, piece: pieceOf(f.toBlueprint()) },
-      ...(f === frame && { goal: { item: frames.key, rate: 12 } }),
+      ...(f === frame && { output: { item: frames.key, rate: 12 } }),
       ...(f === ingots && { limit: 1 }),
     })),
-    goals = { [frame.name]: { goal: { item: frames, rate: 12 } }, [ingots.name]: { limit: 1 } },
+    outputs = { [frame.name]: { output: { item: frames, rate: 12 } }, [ingots.name]: { limit: 1 } },
     network = new Network({ nodes: [ingots, rod, plate, frame].map((factory) => ({ id: factory.name, factory })), links: links.map((l) => ({ ...l, item: Item.of(l.item) })) }),
     expected = solve(old, links),
-    solution = network.solve({ nodes: goals });
+    solution = network.solve({ nodes: outputs });
   expect(keys(solution)).toMatchObject(keys(expected));
   expect(keys(solution.shortfalls)).toEqual(keys(shortfalls(old, links, expected)));
   expect(solution.shortfalls.length).toBeGreaterThan(0);
-  expect(network.shortfalls({ nodes: goals }, solution)).toEqual(solution.shortfalls);
-  expect(network.shortfalls({ nodes: goals }, { reached: Object.fromEntries(old.map(({ id }) => [id, 1])) })).toEqual([]);
+  expect(network.shortfalls({ nodes: outputs }, solution)).toEqual(solution.shortfalls);
+  expect(network.shortfalls({ nodes: outputs }, { reached: Object.fromEntries(old.map(({ id }) => [id, 1])) })).toEqual([]);
   expect(solution.copies(rod.name)).toEqual(copiesOf(expected.runs[rod.name]));
   expect(() => network.solve({ nodes: { Steel: {} } })).toThrow(/Steel/);
   expect(() => new Network({ nodes: [], links: links.map((l) => ({ ...l, item: Item.of(l.item) })) })).toThrow(/no node/);
