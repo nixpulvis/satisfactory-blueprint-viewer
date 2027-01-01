@@ -66,13 +66,7 @@ for (const [item, rate] of factory.analysis.net) console.log(item.name, item.rat
 
 // The element needs a width and a height.
 const viewer = new Viewer(document.querySelector<HTMLElement>("#view")!);
-viewer.show({
-  key: factory.name,
-  label: "A Smelter and a Constructor",
-  build: (model) => factory.draw(model),
-  camera: () => ({ az: -2.45, el: 0.5, dist: 60, cx: 6, cz: 12 }),
-  height: () => 4,
-});
+viewer.show(factory);
 ```
 
 The viewer needs the styles in `satisfactory-engine/viewer.css`.

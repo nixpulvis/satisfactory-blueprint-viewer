@@ -104,14 +104,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "viewer",
         title: "Show a model",
-        text: "A `Viewer` shows a model that a person can turn, move and zoom. The viewer passes an empty model to your `build` function, and you add parts to it.",
+        text: "A `Viewer` shows a model that a person can turn, move and zoom. `show` draws the factory and sets the camera so that all of it fits. To show something else, pass an object with a `name` and a `draw` method, which gets an empty model to draw in.",
         controls: {},
         mount: viewer,
       },
       {
         id: "pick",
         title: "Identify a building",
-        text: "Click a building to see its details. `factory.draw` returns what it drew, and its `pick` finds the building under the mouse. `factory.analysis.describe` returns the game's description of the building and what it does in this factory.",
+        text: "Click a building to see its details. The viewer passes the building under the mouse to `onHover` and `onClick`, and `viewer.mark` highlights it. `factory.analysis.describe` returns the game's description of the building and what it does in this factory.",
         files: ["Iron Rods"],
         controls: {},
         mount: (element, files, tell) => pick(element, files.factory("Iron Rods"), tell),

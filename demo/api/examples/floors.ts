@@ -1,17 +1,16 @@
 import type { Factory } from "satisfactory-engine/factory";
-import { Viewer, type Floors } from "satisfactory-engine/model";
+import { Viewer, type Drawable, type Floors } from "satisfactory-engine/model";
 
 export default function (element: HTMLElement, factory: Factory) {
   const viewer = new Viewer(element);
+  const copy: Drawable = {
+    name: factory.name,
+    draw(model) {
+      factory.drawCopy(model);
+    },
+  };
   return ({ floors }: { floors: Floors }) => {
-    viewer.show({
-      key: factory.name,
-      label: `${factory.name}, ${floors}`,
-      floors, // "split", "built", "lower" or "upper"
-      build: (model) => factory.drawCopy(model),
-      camera: () => ({ az: -2.45, el: 0.4, dist: 100, cx: 0, cz: 0 }),
-      height: (gap) => 12 + gap / 2, // gap is the space between the floors
-    });
+    viewer.show(copy, { floors }); // "split", "built", "lower" or "upper"
     return { upperFloor: factory.upperFloor };
   };
 }

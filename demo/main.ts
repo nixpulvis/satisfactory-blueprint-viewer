@@ -80,12 +80,10 @@ const what = ({ rate, items }: Branch) => [rate ?? (items ? "" : "Not known"), i
 const sided = ({ branches }: About) => branches.find((o) => o.side)?.out;
 
 /** The name of what the mouse is on, beside the mouse. */
-function hover(at: PointerAt | undefined) {
-  const b = at && drawn?.pick(at.ray);
+function hover({ building: b, x, y }: PointerAt) {
   if (b !== pointed) {
     pointed = b;
-    drawn?.mark("hover", b === chosen ? undefined : b);
-    viewer.refresh();
+    viewer.mark("hover", b === chosen ? undefined : b);
     if (b) {
       const about = shown!.analysis.describe(now(b)),
         // What it does, in a few short lines. Without that, what it is.
@@ -99,24 +97,22 @@ function hover(at: PointerAt | undefined) {
     }
   }
   tip.hidden = !b;
-  if (!at || !b) return;
+  if (!b) return;
   // It stays in the picture, and never lies below the mouse.
   const { clientWidth: w } = $("view"),
-    left = at.x + 16 + tip.offsetWidth > w ? at.x - 12 - tip.offsetWidth : at.x + 16;
-  tip.style.transform = `translate(${Math.max(4, left)}px, ${at.y > tip.offsetHeight + 16 ? at.y - tip.offsetHeight - 8 : at.y + 20}px)`;
+    left = x + 16 + tip.offsetWidth > w ? x - 12 - tip.offsetWidth : x + 16;
+  tip.style.transform = `translate(${Math.max(4, left)}px, ${y > tip.offsetHeight + 16 ? y - tip.offsetHeight - 8 : y + 20}px)`;
 }
 
-function click(at: PointerAt) {
-  const b = drawn?.pick(at.ray);
+function click({ building: b }: PointerAt) {
   choose(b === chosen ? undefined : b);
 }
 
 /** Show the details of a building above the list, or close them. */
 function choose(b: Building | undefined) {
   chosen = b;
-  drawn?.mark("chosen", b);
-  drawn?.mark("hover");
-  viewer.refresh();
+  viewer.mark("chosen", b);
+  viewer.mark("hover");
   details();
   if (!b) return;
   $("part").parentElement!.scrollTop = 0;
@@ -296,27 +292,18 @@ function show(factory: Factory, isExample = false) {
     ...(mark ? [el("span", `Blueprint Mk.${mark}`, { class: `dz dz${mark}` })] : []),
     el("span", mark ? `${designer[0]} × ${designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × length × height)`),
   );
-  viewer.show({
+  viewer.show(
+    {
+      name,
+      draw(m) {
+        drawn = factory.draw((model = m));
+        plates();
+        return drawn;
+      },
+    },
     // Each step of the example has more in it, so the camera starts again.
-    key: isExample ? `${name}, ${buildings.length}` : name,
-    label: `3D model of ${name}, ${buildings.length} buildings`,
-    build(m) {
-      drawn = factory.draw((model = m));
-      plates();
-    },
-    camera() {
-      const { min, max } = drawn!.size;
-      if (drawn!.size.isEmpty()) return { az: -2.45, el: 0.5, dist: 60, cx: 0, cz: 0 };
-      return {
-        az: -2.45,
-        el: 0.5,
-        dist: Math.max(40, Math.hypot(max.x - min.x, max.y - min.y, max.z - min.z) * 1.5),
-        cx: (min.x + max.x) / 2,
-        cz: (min.z + max.z) / 2,
-      };
-    },
-    height: () => (drawn!.size.isEmpty() ? 0 : (drawn!.size.min.y + drawn!.size.max.y) / 2),
-  });
+    { key: isExample ? `${name}, ${buildings.length}` : name, label: `3D model of ${name}, ${buildings.length} buildings` },
+  );
   if (changes) showNumbers(isExample && !matchMedia("(max-width: 900px)").matches);
   layers();
   info(factory);

@@ -2,39 +2,51 @@ import * as THREE from "three";
 import { Model, type Label } from "./model.js";
 import { place, takeOver, type LineLayer } from "./plates.js";
 import { paint, startRenderer } from "./renderer.js";
+// Only the types: the model does not need the code of the factory.
+import type { Building } from "../factory/building.js";
+import type { Drawn } from "../factory/draw.js";
 
-/** The camera that a new scene starts with: its two angles, its distance, and the point on the ground that it looks at. */
+/** Where the camera is: its two angles, its distance, and the point that it looks at. */
 export interface Camera {
+  /** The direction around the model, in radians. At 0, the camera is at the side where z is positive. */
   az: number;
+  /** The angle above the ground, in radians. */
   el: number;
+  /** The distance to the point that it looks at, in meters. */
   dist: number;
   cx: number;
+  /** The height of the point that it looks at. If both floors show, the viewer adds half of the space between them. */
+  cy: number;
   cz: number;
 }
 
 /** How to show the two floors of a model: moved apart, as they are, or only one of them. */
 export type Floors = "split" | "built" | "lower" | "upper";
 
-/** What a `Viewer` shows: the model, and the camera to start with. */
-export interface Scene {
-  /** The same key is the same model with a different setting: the camera then stays where the person put it. */
-  key: string;
-  /** What the model shows, for a screen reader. */
-  label: string;
-  /** Draw the model. */
-  build(model: Model): void;
-  /** The camera to start with. The viewer calls it after build. */
-  camera(): Camera;
-  /** The height of the point that the camera looks at. gap is the space between the floors. */
-  height(gap: number): number;
-  /** How much wider than high the model is. A narrow view then moves the camera back. */
-  wide?: number;
-  /** Only for a model with two floors. */
+/** What a `Viewer` can show: a `Factory`, or any object with a name and a `draw` method. */
+export interface Drawable {
+  name: string;
+  /**
+   * Draw it in an empty model. What this returns is for the viewer: the size that the camera must fit, and the functions that find and mark a
+   * building. `factory.draw` returns all of them. Without a size, the viewer measures the model.
+   */
+  draw(model: Model): Partial<Pick<Drawn<Building>, "size" | "pick" | "mark">> | void;
+}
+
+/** How `viewer.show` shows a model. Everything in it is optional. */
+export interface ShowOptions {
+  /** The camera to start with. The viewer works out what you leave out, so that the whole model fits. */
+  camera?: Partial<Camera>;
+  /** The same key is the same model with a different setting: the camera then stays where the person put it. Without it, this is the name. */
+  key?: string;
+  /** What the model shows, for a screen reader. Without it, this is "3D model of" and the name. */
+  label?: string;
+  /** Only for a model with two floors, such as one from `factory.drawCopy`. */
   floors?: Floors;
-  /** The view. A new one can change the camera, also if the key is the same. */
-  view?: string;
   /** Hide the plates of the lower floor, because the upper one covers it. */
   hideLower?: boolean;
+  /** How much wider than high the model is. A narrow view then moves the camera back. */
+  wide?: number;
   /** How much farther the camera goes if a new size of the same model does not fit. */
   spare?: number;
   /** What stays in sight when a panel makes the view smaller (see `frame`), such as the part that the person chose. Without it, the middle of the view. */
@@ -44,10 +56,9 @@ export interface Scene {
 }
 
 /** What `new Viewer` takes: the buttons of the page, and what to call when a person does something. */
-export interface ViewerOptions<S extends Scene = Scene> {
+export interface ViewerOptions {
   /** An element with buttons that control the view. Each has data-a: top, reset, in, out, labels or heights. The button for the labels can have its two texts in data-show and data-hide. */
   controls?: HTMLElement;
-  onShow?(scene: S): void;
   /** The parts that a person can see now, and how many of each. */
   onParts?(parts: Map<string, number>): void;
   /**
@@ -56,10 +67,10 @@ export interface ViewerOptions<S extends Scene = Scene> {
    */
   onPress?(e: PointerEvent, ray: THREE.Ray): boolean;
   /**
-   * What the mouse points at, each time that this can be different: the line from the camera through the mouse. It is undefined when the
-   * mouse leaves the model, or turns it. A finger points at nothing.
+   * What the mouse points at, each time that this can be different. There is no building when the mouse leaves the model, or turns it. A
+   * finger points at nothing.
    */
-  onHover?(at: PointerAt | undefined): void;
+  onHover?(at: PointerAt): void;
   /** A click or a tap on the model, but not the end of a drag. */
   onClick?(at: PointerAt): void;
   /**
@@ -69,7 +80,7 @@ export interface ViewerOptions<S extends Scene = Scene> {
   wheel?: "always" | "pressed";
   /**
    * What gives the view its size, such as the size of the window. If this is still the same and the view gets a new size, for example because
-   * a panel opens beside it, the picture keeps its zoom. It only slides, so that its middle, or the `focus` of the scene, stays in sight.
+   * a panel opens beside it, the picture keeps its zoom. It only slides, so that its middle, or the `focus` of the model, stays in sight.
    * It slides back when the view gets its old size again. Without this, the picture always follows the size of the view.
    */
   frame?(): string;
@@ -79,7 +90,9 @@ export interface ViewerOptions<S extends Scene = Scene> {
 
 /** A place in the picture. */
 export interface PointerAt {
-  /** The line from the camera through this place, to find what is there. */
+  /** The building that is there. */
+  building?: Building;
+  /** The line from the camera through this place, to find something else that is there. */
   ray: THREE.Ray;
   /** The place in the box of the viewer, in pixels. */
   x: number;
@@ -87,15 +100,19 @@ export interface PointerAt {
 }
 
 /** Shows a model in an element of your page. A person turns the model with the mouse or one finger, and moves and zooms it with two fingers. */
-export class Viewer<S extends Scene = Scene> {
-  private readonly view: ReturnType<typeof startView<S>>;
+export class Viewer {
+  private readonly view: ReturnType<typeof startView>;
 
-  constructor(element: HTMLElement, options: ViewerOptions<S> = {}) {
+  constructor(element: HTMLElement, options: ViewerOptions = {}) {
     this.view = startView(element, options);
   }
-  /** Show a model. It replaces the one before it. */
-  show(scene: S): void {
-    this.view.show(scene);
+  /** Draw a factory, or a model of your own, and show it. It replaces the one before it. */
+  show(what: Drawable, options: ShowOptions = {}): void {
+    this.view.show(what, options);
+  }
+  /** Mark the building that a person points at, or the one that they chose. Without a building, the mark goes away. */
+  mark(how: "hover" | "chosen", building?: Building): void {
+    this.view.mark(how, building);
   }
   /** Look at the parts again after a group in the model was hidden or shown. */
   refresh(): void {
@@ -115,20 +132,36 @@ export const along = (at: number, size: number, room: number) => (room > size ? 
 
 const corners = ({ min, max }: THREE.Box3) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z));
 
+/** The angle that the camera sees from the top to the bottom of the view, in degrees. */
+const LENS = 35;
+/** In a view that is narrower than this, the camera goes back, if `wide` does not say something else. */
+const WIDE = 1.15;
+
+/** How far the camera must be from the middle of a box to see all of it, with some space around it for the plates. */
+function distanceTo(size: THREE.Box3, { az, el }: Pick<Camera, "az" | "el">, aspect: number) {
+  const back = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)),
+    right = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az)),
+    up = back.clone().cross(right),
+    middle = size.getCenter(new THREE.Vector3()),
+    lens = Math.tan((LENS * Math.PI) / 360),
+    ends = corners(size).map((p) => p.sub(middle));
+  return 1.1 * Math.max(...ends.map((p) => p.dot(back) + Math.max(Math.abs(p.dot(right)) / (lens * aspect), Math.abs(p.dot(up)) / lens)));
+}
+
 /** What a Viewer does. All of its state is in here. */
-function startView<S extends Scene>(
+function startView(
   box: HTMLElement,
-  { controls, onShow, onParts, onHover, onClick, onPress, wheel = "pressed", frame, noGraphics }: ViewerOptions<S>,
-): { show(scene: S): void; refresh(): void; ray(x: number, y: number): THREE.Ray } {
+  { controls, onParts, onHover, onClick, onPress, wheel = "pressed", frame, noGraphics }: ViewerOptions,
+): Pick<Viewer, "mark" | "refresh" | "ray"> & { show(what: Drawable, options: ShowOptions): void } {
   try {
     startRenderer();
   } catch {
     box.textContent = noGraphics ?? "This browser has no 3D graphics.";
     box.style.cssText = "height:auto;padding:16px;color:#fff";
-    return { show() {}, refresh() {}, ray: () => new THREE.Ray() };
+    return { show() {}, mark() {}, refresh() {}, ray: () => new THREE.Ray() };
   }
   const S = new THREE.Scene(),
-    C = new THREE.PerspectiveCamera(35, 1, 1, 1600),
+    C = new THREE.PerspectiveCamera(LENS, 1, 1, 1600),
     c = document.createElement("canvas");
   box.classList.add("v");
   box.appendChild(c);
@@ -142,15 +175,18 @@ function startView<S extends Scene>(
   S.add(sun);
 
   let model: Model | null = null,
-    scene: S,
+    scene: ShowOptions = {},
     key: string | undefined,
-    view: string | undefined,
+    drawn: ReturnType<Drawable["draw"]>,
+    // The space that the model takes, before the viewer moves its floors apart.
+    size = new THREE.Box3(),
     gap = 16,
     goal = 16,
     az = 0,
     el = 0,
     dist = 0,
     cx = 0,
+    cy = 0,
     cz = 0,
     // The distance of the first camera. If the camera is nearer, the person zoomed in.
     far = 0,
@@ -186,22 +222,34 @@ function startView<S extends Scene>(
 
   /** Take the size of the picture into the camera, and the part of it that the view shows. */
   const lens = () => whole && C.setViewOffset(whole.w, whole.h, whole.x, whole.y, W, H);
+  /** The space between the floors, if both of them show. */
+  const between = (gap: number) => (model!.upperFloors.length && (scene.floors === "split" || scene.floors === "built") ? gap : 0);
+  /** The camera to start with. */
+  const first = (): Camera => {
+    const all = size.isEmpty() ? new THREE.Box3(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, 0, 10)) : size.clone(),
+      { x, y, z } = all.getCenter(new THREE.Vector3()),
+      { az = -2.45, el = 0.5, cx = x, cy = y, cz = z, dist } = scene.camera ?? {},
+      aspect = box.clientWidth / box.clientHeight || C.aspect;
+    all.max.y += between(goal);
+    // In a narrow view, the camera goes back by itself.
+    return { az, el, cx, cy, cz, dist: dist ?? distanceTo(all, { az, el }, aspect) / Math.max(1, (scene.wide ?? WIDE) / aspect) };
+  };
   const reset = () => {
       whole = undefined;
       lift = 0;
       moved = false;
       sun.position.set(...(scene.sun ?? [-30, 60, -40]));
-      ({ az, el, dist, cx, cz } = scene.camera());
+      ({ az, el, dist, cx, cy, cz } = first());
       far = dist;
       dirty = true;
     },
     // The distance from the camera to the point that it looks at. A narrow view needs more.
-    reach = () => dist * Math.max(1, (scene.wide ?? 1.15) / C.aspect),
+    reach = () => dist * Math.max(1, (scene.wide ?? WIDE) / C.aspect),
     aim = () => {
       const k = reach(),
-        cy = scene.height(gap) + lift;
-      C.position.set(cx + k * Math.cos(el) * Math.sin(az), cy + k * Math.sin(el), cz + k * Math.cos(el) * Math.cos(az));
-      C.lookAt(cx, cy, cz);
+        y = cy + between(gap) / 2 + lift;
+      C.position.set(cx + k * Math.cos(el) * Math.sin(az), y + k * Math.sin(el), cz + k * Math.cos(el) * Math.cos(az));
+      C.lookAt(cx, y, cz);
       // A long model needs a camera that sees farther than the usual 1600 m.
       const horizon = Math.max(1600, k * 2.5);
       if (C.far !== horizon) {
@@ -221,13 +269,15 @@ function startView<S extends Scene>(
     },
     // The same model in a new size keeps its angle. It also keeps its place and its zoom, so that the change is easy to see.
     // If the new size does not fit, or is very small, the camera moves back or forward. If the person zoomed in, the camera does not move.
-    keep = (newView: boolean) => {
+    keep = (newFloors: boolean) => {
+      const start = first();
+      cy = start.cy;
       dirty = true;
       if (dist < far * 0.99 || moved) return;
       const f = fill();
-      if (!newView && f <= 1 && f > 0.35) return;
+      if (!newFloors && f <= 1 && f > 0.35) return;
       const was = [dist, cx, cz].join();
-      ({ dist, cx, cz } = scene.camera());
+      ({ dist, cx, cz } = start);
       // Some free space, so that the next steps fit too.
       dist *= scene.spare ?? 1;
       far = dist;
@@ -252,13 +302,12 @@ function startView<S extends Scene>(
     old.forEach((l) => l.e.remove());
     old = [];
   };
-  const show = (s: S) => {
-    onShow?.(s);
-    const same = s.key === key,
-      newView = view !== s.view;
-    key = s.key;
-    view = s.view;
-    scene = s;
+  const show = (what: Drawable, options: ShowOptions) => {
+    const { floors } = options,
+      same = key === (options.key ?? what.name),
+      newFloors = floors !== scene.floors;
+    key = options.key ?? what.name;
+    scene = options;
     fresh = true;
     room = null;
     if (model) {
@@ -270,10 +319,10 @@ function startView<S extends Scene>(
     }
     model = new Model(box);
     S.add(model.root);
-    s.build(model);
+    drawn = what.draw(model);
+    size = drawn?.size ?? new THREE.Box3().setFromObject(model.root);
     model.finish();
     order = same ? takeOver(old, model.labels, order) : [];
-    const { floors } = s;
     goal = floors === "split" ? 16 : 0;
     if (still || !floors) gap = goal;
     model.lowerFloors.forEach((g) => (g.visible = floors !== "upper"));
@@ -281,8 +330,8 @@ function startView<S extends Scene>(
     model.lifts.forEach((l) => (l.group.visible = floors !== "lower" && floors !== "upper"));
     model.frames.forEach((f) => (f.visible = !floors || floors === "built"));
     countParts();
-    c.setAttribute("aria-label", s.label);
-    same ? keep(newView) : reset();
+    c.setAttribute("aria-label", options.label ?? `3D model of ${what.name}`);
+    same ? keep(newFloors) : reset();
   };
 
   /** How far along the view its focus is, across and down. */
@@ -365,12 +414,15 @@ function startView<S extends Scene>(
 
   // Where the mouse is while no button is down, and the view and the place that the page already knows.
   let mouse: Point | undefined,
-    told = "";
+    told = "",
+    at: PointerAt;
   const point = () => {
     const now = mouse ? mouse.join() + c.dataset.cam + gap : "";
     if (now === told) return;
     told = now;
-    onHover?.(mouse && placeAt(mouse));
+    if (!onHover) return;
+    at = mouse ? placeAt(mouse) : { ...at, building: undefined };
+    onHover(at);
   };
 
   const zoom = (f: number) => {
@@ -421,8 +473,9 @@ function startView<S extends Scene>(
     return new THREE.Ray(C.position.clone(), p.sub(C.position).normalize());
   };
   const placeAt = (p: Point): PointerAt => {
-    const q = c.getBoundingClientRect();
-    return { ray: rayAt(p), x: p[0] - q.left, y: p[1] - q.top };
+    const q = c.getBoundingClientRect(),
+      ray = rayAt(p);
+    return { building: drawn?.pick?.(ray), ray, x: p[0] - q.left, y: p[1] - q.top };
   };
   /** The point on the ground in the middle of what the view shows. Near the horizon there is none, and it is the point that the camera looks at. */
   const middleOfView = () => {
@@ -560,6 +613,10 @@ function startView<S extends Scene>(
   requestAnimationFrame(loop);
   return {
     show,
+    mark(how, building) {
+      drawn?.mark?.(how, building);
+      dirty = true;
+    },
     refresh() {
       if (!model) return;
       countParts();

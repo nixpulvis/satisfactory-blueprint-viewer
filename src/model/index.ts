@@ -5,7 +5,7 @@ export * from "./shapes.js";
 export { arrow, block, hypertubeRegulator, person, quad, ring, ruler, type Direction } from "./parts.js";
 export { type BeltPort, type PortLine, type SplitterRule } from "./splitter.js";
 export { Model, type BeltStyle, type FloorLift, type Label, type LabelStyle, type NameStamp, type PipeStyle } from "./model.js";
-export { Viewer, along, type Camera, type Floors, type PointerAt, type Scene, type ViewerOptions } from "./viewer.js";
+export { Viewer, along, type Camera, type Drawable, type Floors, type PointerAt, type ShowOptions, type ViewerOptions } from "./viewer.js";
 export { beltParts, cornersOf, type BeltParts, type Branches } from "./line.js";
 export { merge } from "./merge.js";
 export { repeat } from "./repeat.js";

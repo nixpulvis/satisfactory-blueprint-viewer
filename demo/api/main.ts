@@ -1,8 +1,7 @@
 // The API page: examples of what the library does, each with its code, and a list of all that it exports.
 import "../../src/model/viewer.css";
-import * as THREE from "three";
 import { Factory } from "../../src/factory/index.js";
-import { Viewer, type Model } from "../../src/model/index.js";
+import { Viewer } from "../../src/model/index.js";
 import api from "virtual:api";
 import { highlight, written } from "./code.js";
 import { MODULES, TOPICS, type Control, type Example, type FileName, type Files } from "./examples.js";
@@ -105,19 +104,6 @@ function controlOf(control: Control, changed: () => void): { row: HTMLElement; r
   return { row: el("label", [control.label, input, output]), read: () => input.valueAsNumber };
 }
 
-/** How far the camera must be from the middle of a box to see all of it, with some space around it for the labels. */
-function distanceTo(size: THREE.Box3, { az, el, aspect }: { az: number; el: number; aspect: number }) {
-  const back = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)),
-    right = new THREE.Vector3(0, 1, 0).cross(back).normalize(),
-    up = back.clone().cross(right),
-    half = size.getSize(new THREE.Vector3()).divideScalar(2),
-    // The viewer has a lens of 35 degrees. In a narrow view, it moves the camera back by itself.
-    lens = Math.tan((35 * Math.PI) / 360),
-    ends = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => new THREE.Vector3(x, y, z).multiply(half)))),
-    far = Math.max(...ends.map((p) => p.dot(back) + Math.max(Math.abs(p.dot(right)) / (lens * aspect), Math.abs(p.dot(up)) / lens)));
-  return (far * 1.1) / Math.max(1, 1.15 / aspect);
-}
-
 /** The parts of the page for one example. start draws it. */
 function cardOf(example: Example) {
   const code = sourceOf(example),
@@ -168,24 +154,8 @@ function cardOf(example: Example) {
     }
     const viewer = new Viewer(view, { controls: tools });
     view.classList.remove("bare");
-    const draw = () => {
-      let size = new THREE.Box3();
-      viewer.show({
-        key: example.id,
-        label: `3D model: ${example.title}`,
-        build(model: Model) {
-          tell(example.draw(model, values(), files));
-          size = new THREE.Box3().setFromObject(model.root);
-        },
-        camera() {
-          const { min, max } = size,
-            az = example.az ?? -2.45,
-            el = 0.5;
-          return { az, el, dist: distanceTo(size, { az, el, aspect: view.clientWidth / view.clientHeight }), cx: (min.x + max.x) / 2, cz: (min.z + max.z) / 2 };
-        },
-        height: () => (size.min.y + size.max.y) / 2,
-      });
-    };
+    const { title: name, az } = example,
+      draw = () => viewer.show({ name, draw: (model) => tell(example.draw(model, values(), files)) }, { camera: { az } });
     // A slider can change more than once before the next picture.
     let waits = false;
     update = () => {
