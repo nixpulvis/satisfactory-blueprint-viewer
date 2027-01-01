@@ -185,13 +185,14 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
   // The node that needs the largest size decides first. The outputs that it does not reach are left for the others.
   while (open.size) {
     const double = new Map<string, Solution>();
-    let best: { by: number; id: string; ends: string[] } | undefined;
+    let best: { by: number; ends: Map<string, string>; goal: number; used: (s: Solution) => number } | undefined;
     for (const { id, full, limit, after, used } of drivers) {
       const run = used(now),
         ends = [...open].filter((e) => after.has(e)),
         key = ends.join(" ");
       if (!ends.length || !(run > 1e-6)) continue;
-      let by = 1;
+      let by = 1,
+        goal = run;
       // All of a limit can be in use although others make more of the same. Then the size stays.
       if (limit === undefined || run < limit - 1e-6) {
         // A part of the run can be for outputs with a size of their own, thus only what the free ones add counts.
@@ -200,18 +201,32 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
           to = (output: number) => 1 + (output - run) / more;
         if (more < 1e-6) continue;
         // The whole copies that are the nearest to what is needed, thus a small change of the speed does not double the plan.
-        by = to(limit ?? Math.max(1, Math.floor(run / full! + 0.5 + 1e-6)) * full!);
-        if (by < 0.5 - 1e-6) by = to(Math.ceil(run / full! - 1e-6) * full!);
+        by = to((goal = limit ?? Math.max(1, Math.floor(run / full! + 0.5 + 1e-6)) * full!));
+        if (by < 0.5 - 1e-6) by = to((goal = Math.ceil(run / full! - 1e-6) * full!));
       }
-      if (by > (best?.by ?? 0) + 1e-9) best = { by, id, ends };
+      if (by > (best?.by ?? 0) + 1e-6) best = { by, ends: new Map(ends.map((e) => [e, id])), goal, used };
+      // Two that need the same size decide together, thus their order changes nothing.
+      else if (best && by > best.by - 1e-6) for (const e of ends) if (!best.ends.has(e)) best.ends.set(e, id);
     }
     if (!best) break;
-    for (const e of best.ends) {
+    for (const [e, id] of best.ends) {
       open.delete(e);
-      grown[e] = best.id;
-      if (Math.abs(best.by - 1) > 1e-6) sizes.set(e, best.by);
+      grown[e] = id;
     }
-    if (Math.abs(best.by - 1) > 1e-6) now = sized();
+    if (Math.abs(best.by - 1) < 1e-6) continue;
+    // With a byproduct or a second source, what the node does is not in proportion to the size. Then the next size follows from the last two.
+    let [before, by] = [1, best.by],
+      run = best.used(now);
+    for (let turn = 0; turn < 10; turn++) {
+      for (const e of best.ends.keys()) sizes.set(e, by);
+      now = sized();
+      const next = best.used(now),
+        left = best.goal - next;
+      if (Math.abs(left) < 1e-6 * (1 + best.goal) || Math.abs(next - run) < 1e-9) break;
+      const size = by + (left * (by - before)) / (next - run);
+      if (!(size > 0)) break;
+      [before, by, run] = [by, size, next];
+    }
   }
   return { ...(last.length || floors ? sized([], last, floors) : now), grown };
 }
@@ -279,19 +294,23 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
       for (const sign of [1, -1]) row(0, ...good.flatMap((l, k): [number, number][] => (all.includes(l.id) ? [[S + k, sign * (+ids.includes(l.id) - share)]] : [])));
   }
   const one = (...at: number[]) => Array.from({ length: n }, (_, i) => +at.includes(i)),
-    free = outputs.map((s, g) => {
-      if (!s.output!.most) return false;
+    /** The most that there can be of each output. Without a limit, it is Infinity. */
+    tops = outputs.map((s, g) => {
+      // One alone shares with nobody.
+      if (!s.output!.most && outputs.length < 2) return Infinity;
       try {
-        maximize([one(S + L + g)], rows, limits);
-        return true;
+        return maximize([one(S + L + g)], rows, limits)[S + L + g];
       } catch {
-        return false;
+        return Infinity;
       }
-    });
+    }),
+    free = outputs.map((s, g) => !!s.output!.most && tops[g] < Infinity);
   outputs.forEach((_, g) => {
     if (!free[g]) row(1, [S + L + g, 1]);
-    row(0, [all + +free[g], 1], [S + L + g, -1]);
+    // One that is not possible at all, such as after a loop without a source, is no reason to make nothing of the others.
+    if (tops[g] > 1e-6) row(0, [all + +free[g], 1], [S + L + g, -1]);
   });
+  for (const most of [false, true]) if (!outputs.some((_, g) => free[g] === most && tops[g] > 1e-6)) row(0, [all + +most, 1]);
   // Outputs that need the same limited item share it: first all of them reach the same part, and then each one what it can.
   const shared = one(),
     first = one(...outputs.flatMap((_, g) => (free[g] ? [] : [S + L + g]))),
@@ -299,6 +318,8 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
     // A person who sets a limit wants that node in use, thus it comes before others that bring the same to the same place.
     others = Array<number>(n).fill(0),
     unused = Array<number>(n).fill(0),
+    // Of two that need as many copies, the one with a number of a person is in use, and the faster one of several.
+    clocked = nodes.map((s) => s.full ?? +(s.limit !== undefined)),
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
   good.forEach((l, k) => nodes[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
@@ -333,6 +354,7 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
             ...least,
             ...(others.some(Boolean) ? [others] : []),
             fewest,
+            ...(clocked.some(Boolean) ? [[...clocked, ...Array<number>(n - S).fill(0)]] : []),
             most,
           ],
           rows,

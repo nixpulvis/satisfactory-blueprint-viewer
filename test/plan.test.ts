@@ -492,6 +492,63 @@ describe("solve", () => {
     expect(solve([mine(), smelter(free)], ore, cap({ least: 60 })).runs.smelter).toBeCloseTo(2);
   });
 
+  it("uses the one with a clock speed if two bring the same, in any order", () => {
+    const nodes = [
+        { id: "a", piece: { net: { ore: 1 } } },
+        { id: "b", piece: { net: { ore: 1 } }, full: 2 },
+        { id: "c", piece: { net: { ore: 1 } }, full: 0.5 },
+        { id: "end", piece: { net: { ore: -1, bar: 1 } }, output: { item: "bar", rate: 1, most: true } },
+      ],
+      links = ["a", "b", "c"].map((from) => ({ id: from, from, to: "end", item: "ore" }));
+    for (const [n, l] of [
+      [nodes, links],
+      [[...nodes].reverse(), [...links].reverse()],
+    ])
+      expect(solve(n, l).runs).toEqual({ a: 0, b: expect.closeTo(2), c: 0, end: expect.closeTo(2) });
+  });
+  it("finds the size of an end where a second source comes in later", () => {
+    // The first source is enough until the end is at 3. From then on, the one with a clock speed brings the rest, and it also works for another output.
+    const { runs, grown } = solve(
+      [
+        { id: "first", piece: { net: { ore: 1 } }, limit: 3 },
+        { id: "second", piece: { net: { ore: 1 } }, full: 5 },
+        { id: "other", piece: { net: { ore: -1, wire: 1 } }, output: { item: "wire", rate: 1 } },
+        { id: "end", piece: { net: { ore: -1, bar: 1 } }, output: { item: "bar", rate: 2, most: true } },
+      ],
+      [
+        { id: "1", from: "first", to: "end", item: "ore" },
+        { id: "2", from: "second", to: "end", item: "ore" },
+        { id: "3", from: "second", to: "other", item: "ore" },
+      ],
+    );
+    expect(runs).toEqual({ first: expect.closeTo(3), second: expect.closeTo(5), other: expect.closeTo(1), end: expect.closeTo(7) });
+    expect(grown).toEqual({ end: "second" });
+  });
+  it("shares between two outputs, also if a third one is not possible", () => {
+    for (const most of [true, false]) {
+      const output = { item: "bar", rate: 1, most },
+        net = { ore: -1, bar: 1 },
+        { runs } = solve(
+          [
+            { id: "mine", piece: { net: { ore: 1 } }, limit: 1 },
+            { id: "a", piece: { net }, output },
+            { id: "b", piece: { net }, output },
+            // Nothing starts this loop.
+            { id: "loop", piece: { net: { egg: -1, hen: 1 } } },
+            { id: "back", piece: { net: { hen: -1, egg: 1 } } },
+            { id: "c", piece: { net: { hen: -1, bar: 1 } }, output },
+          ],
+          [
+            { id: "1", from: "mine", to: "a", item: "ore" },
+            { id: "2", from: "mine", to: "b", item: "ore" },
+            { id: "3", from: "loop", to: "back", item: "hen" },
+            { id: "4", from: "back", to: "loop", item: "egg" },
+            { id: "5", from: "loop", to: "c", item: "hen" },
+          ],
+        );
+      expect(runs).toMatchObject({ a: expect.closeTo(0.5), b: expect.closeTo(0.5), c: 0 });
+    }
+  });
   it("is quick for a large plan", () => {
     const S = Array.from({ length: 80 }, (_, i) => ({ id: "s" + i, piece: { net: { ["i" + i]: -30, ["i" + (i + 1)]: 30 } }, ...(i === 79 && { output: { item: "i80", rate: 5 } }) })),
       t = performance.now(),
