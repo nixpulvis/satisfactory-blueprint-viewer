@@ -1,6 +1,12 @@
-import { Belt, Machine, type BuildingPort } from "satisfactory-engine/factory";
+import {
+  Belt,
+  Machine,
+  Recipe,
+  number,
+  type BuildingPort,
+  type ItemList,
+} from "satisfactory-engine/factory";
 import type { Model, Vec3 } from "satisfactory-engine/model";
-import { Recipe, number, type ItemList } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,

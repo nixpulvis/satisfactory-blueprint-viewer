@@ -1,5 +1,4 @@
-import { Plan, type Factory } from "satisfactory-engine/factory";
-import { Item } from "satisfactory-engine/plan";
+import { Plan, Item, type Factory } from "satisfactory-engine/factory";
 
 export default async function (ingots: Factory, rods: Factory) {
   const plan = new Plan({ name: "Iron Rods" });

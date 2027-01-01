@@ -17,9 +17,9 @@ import { machineTip } from "../model/machines.js";
 import { beltMaterial, pipeMaterial } from "../model/materials.js";
 import { Model, type Vec3 } from "../model/index.js";
 import { wireCurve } from "../model/parts.js";
-import { LONGEST, wayBetween, type Footprint, type Opening, type Way } from "../plan/between.js";
-import { isOutAt, keyIn, recipeOf } from "../plan/joined.js";
-import { outlineOf } from "../plan/piece.js";
+import { LONGEST, wayBetween, type Footprint, type Opening, type Way } from "./between.js";
+import { isOutAt, keyIn, recipeOf } from "../production/joined.js";
+import { outlineOf } from "../production/piece.js";
 import {
   BELTS,
   EXTRACTOR_TYPES,
@@ -44,11 +44,11 @@ import {
   type GeneratorType,
   type MachineType,
   type Purity,
-} from "../plan/recipes.js";
-import { consumptionOf } from "../plan/works.js";
-import { Recipe, itemRates, type ItemList } from "../plan/recipe.js";
-import { Item } from "../plan/item.js";
-import type { Setting } from "../plan/numbers.js";
+} from "../items/recipes.js";
+import { consumptionOf } from "../production/works.js";
+import { Recipe, itemRates, type ItemList } from "../items/recipe.js";
+import { Item } from "../items/item.js";
+import type { Setting } from "../production/numbers.js";
 
 /** A place where a belt or a pipe joins a building. */
 export interface BuildingPort {
@@ -67,7 +67,7 @@ export interface BuildingPort {
   items: Item[];
 }
 
-/** Where something stands, and its paint. All that a player builds takes these. */
+/** The place, the turn and the paint of a building. The constructor of each building that has a place accepts these options. */
 export interface PlaceOptions extends Pick<BuildingData, "paint" | "ends"> {
   /** Without it, it gets one of its own. */
   id?: string;
@@ -77,7 +77,7 @@ export interface PlaceOptions extends Pick<BuildingData, "paint" | "ends"> {
   turns?: number;
   rotation?: Quat;
 }
-/** Its size in meters before it is turned. */
+/** The size of a building in meters, before you turn it. */
 export interface Size {
   /** Along x. */
   width: number;
@@ -119,9 +119,9 @@ const classOf = (b: Pick<BuildingData, "type" | "mod">): keyof typeof CLASSES | 
   hasSettings(b) ? (isGenerator(b.type) ? "Generator" : isExtractor(b.type) ? "Extractor" : "Machine") : b.mod ? undefined : TYPES.find(([types]) => types.test(b.type))?.[1];
 
 /**
- * Anything that a player builds in the game. The other classes, such as Machine and Belt, extend it, and what needs no class of its own is a Building itself:
- * a power pole, a container, a wall or a railing. type is its class in the game, without Build_ and _C.
- * Its values are those of the file (BuildingData), and the rest comes from what the game says about its type.
+ * Anything that a player builds in the game. Classes such as `Machine` and `Belt` extend `Building`. Use `Building` itself for everything without a class of
+ * its own, such as a power pole, a container, a wall or a railing. `type` is the class name in the game, without `Build_` and `_C`.
+ * The values come from the blueprint file (`BuildingData`). All other information comes from the data of the game for that type.
  */
 export class Building implements BuildingData {
   declare id: string;
@@ -316,8 +316,8 @@ function checkSettings(machine: Machine) {
 }
 
 /**
- * A machine with a recipe and a clock speed. Set them with new or after it, as in the game. In a factory, use withSettings. A Generator and an Extractor are
- * machines too, but they have no recipe.
+ * A machine with a recipe and a clock speed. Set both in the constructor or later. To change a machine that is already in a factory, call `withSettings` of
+ * the factory. `Generator` and `Extractor` are also machines, but they have no recipe.
  */
 export class Machine extends Building {
   declare type: MachineType | GeneratorType | ExtractorType;
@@ -388,7 +388,7 @@ export class Machine extends Building {
   }
 }
 
-/** A generator that makes power from a fuel, such as a Coal-Powered Generator. Set the fuel with new or after it. */
+/** A generator that makes power from a fuel, such as a Coal-Powered Generator. Set the fuel in the constructor or later. */
 export class Generator extends Machine {
   /** All types of them. */
   static readonly types: readonly GeneratorType[] = GENERATOR_TYPES;
@@ -413,7 +413,7 @@ export class Generator extends Machine {
   }
 }
 
-/** What takes something from the ground: a miner, an Oil Extractor, a Water Extractor or a Resource Well Extractor. */
+/** A machine that extracts a resource: a miner, an Oil Extractor, a Water Extractor or a Resource Well Extractor. */
 export class Extractor extends Machine {
   /** All types of them. */
   static readonly types: readonly ExtractorType[] = EXTRACTOR_TYPES;
@@ -439,7 +439,7 @@ export class Extractor extends Machine {
   }
 }
 
-/** What is special about something that a player builds along a line. */
+/** The options that all buildings along a line share. */
 export interface LineOptions extends Pick<PlaceOptions, "id" | "paint" | "ends"> {
   /** The radius of the round corners in meters. In the game, the smallest one is 2 m. */
   radius?: number;
@@ -458,8 +458,8 @@ export function checkMark(name: string, mark: number, speeds: number[]) {
 }
 
 /**
- * An end of a new belt or pipe: a building, one of its openings (`inputs`, `outputs` or `ports`), or only a place. Of a building, it takes the opening with the
- * shortest way.
+ * An end of a new belt or pipe: a building, one of its openings (`inputs`, `outputs` or `ports`), or a place. If the end is a building, the line uses the
+ * opening with the shortest path.
  */
 export type LineEnd = Building | BuildingPort | Vec3;
 const isPlace = (end: LineEnd | (Vec3 | BuildingPort)[]): end is Vec3 => Array.isArray(end) && typeof end[0] === "number";
@@ -531,7 +531,7 @@ const lineEnds = (building: Building, pipe: boolean, places: { at: Vec3; way: Ve
   }));
 const unit = (v: Vec3, by = 1) => v.map((n) => (n * by) / Math.hypot(...v)) as Vec3;
 
-/** What a player builds along a line. It goes through the points, with a round corner at each point between its ends, and has the curve that the game would give it. */
+/** A building that follows a list of points, such as a belt. It has a round corner at each point between its ends, and the same curve as in the game. */
 export abstract class Line extends Building {
   /** The points of the curve, relative to its start. */
   declare path: Vec3[];
@@ -578,9 +578,9 @@ function lineOf(args: LineArguments, pipe: boolean) {
 }
 
 /**
- * A Conveyor Belt from one end to another, such as `new Belt(smelter.outputs[0], constructor.inputs[0])`. Each end is an opening, a building or a place. It
- * finds its way as in the game, with turns of 90°. Or give a list of points that it goes through, from where the items come in to where they go out. The first
- * and the last one can be openings too. A place is where a belt joins, 1 m above its floor.
+ * A Conveyor Belt from one end to another, such as `new Belt(smelter.outputs[0], constructor.inputs[0])`. Each end is an opening, a building or a place. The
+ * belt finds its own path, with turns of 90° as in the game. To control the path, pass a list of points in the direction of the items. The first and the last
+ * point can also be openings. A place is the point where a belt connects, 1 m above its floor.
  */
 export class Belt extends Line {
   /** The most items that each mark carries in a minute, from Mk.1. */
@@ -632,7 +632,7 @@ export interface LiftOptions extends PlaceOptions, Pick<BuildingData, "holes"> {
   /** The Mk. of it. */
   mark?: number;
 }
-/** A Conveyor Lift. at is the place where the items come in. Without a turn, it opens to +x. */
+/** A Conveyor Lift. `at` is the place where the items come in. If you do not turn the lift, it opens toward +x. */
 export class Lift extends Building {
   /** The most items that each mark carries in a minute, from Mk.1. */
   static readonly speeds: readonly number[] = BELTS;
@@ -680,8 +680,8 @@ export class Lift extends Building {
 }
 
 /**
- * A Pipeline from one end to another, or through a list of points. It finds its way as a Belt does, but it can also go straight up. To part it, or to
- * turn it at a right angle, put a `PipelineJunction_Cross` between two of them.
+ * A Pipeline from one end to another, or through a list of points. It finds its path as a `Belt` does, but it can also go straight up. To split a pipeline or
+ * to turn it at a right angle, place a `PipelineJunction_Cross` between two pipes.
  */
 export class Pipe extends Line {
   /** The most m³ that each mark carries in a minute, from Mk.1. */
@@ -739,8 +739,8 @@ export class Railway extends Line {
 /** Where a power line can join a building. If nobody measured that, it is its top. */
 const plugsOf = (b: Building): Vec3[] => (b.powerConnectors.length ? b.powerConnectors : [b.tip]);
 /**
- * A Power Line between two buildings, or between two buildings of a Factory by their ids. Of buildings, it takes the two connectors that are nearest to each
- * other. It can also hang between two places, but such a line is only for a model: in a factory, it has to join buildings.
+ * A Power Line between two buildings. Pass the buildings, or their ids in a `Factory`. If you pass buildings, the line uses the two connectors that are
+ * nearest to each other. A line can also hang between two places, but only in a model. In a factory, a power line must connect buildings.
  */
 export class PowerLine extends Building {
   /** The ids of the two buildings that it joins. */
@@ -771,7 +771,7 @@ export interface SignOptions extends Omit<PlaceOptions, "ends"> {
   /** What it says in a model. A blueprint file does not get it yet. */
   text?: string;
 }
-/** A sign. Its place is its middle, and without a turn its front is toward +z. */
+/** A sign. Its place is its middle. If you do not turn the sign, its front points toward +z. */
 export class Sign extends Building {
   declare text?: string;
 
@@ -803,13 +803,13 @@ export class Beam extends Building {
   }
 }
 
-/** The three sides of a splitter where items go out, or of a merger where they come in, as a person sees them who looks the way that the items go. */
+/** The three outputs of a splitter, or the three inputs of a merger. Left and right are as you see them when you look in the direction of the items. */
 export interface Sides<T> {
   center?: T;
   left?: T;
   right?: T;
 }
-/** The setting of an output: one of the game, or an Item, which then goes only there. `undefined` is Any Undefined: all that no other output has a rule for. */
+/** The setting of a splitter output: a setting of the game, or an `Item` to let through. `undefined` is Any Undefined: all items without a rule on another output. */
 export type SplitterFilter = "any" | "none" | "undefined" | "overflow" | Item;
 export type MergerPriority = "low" | "medium" | "high";
 const PRIORITIES: MergerPriority[] = ["low", "medium", "high"];
@@ -834,7 +834,7 @@ const filtersOf = ({ rules = [{ output: "Output1", rule: "any" }] }: BuildingDat
   return own.length ? own.map(({ rule, item }) => (rule === "item" ? Item.of(item!) : rule)) : ["none"];
 };
 
-/** What a splitter or a merger takes. Its place is its middle, where the belts join. Without a turn, the items go along +x. */
+/** The options of a splitter or a merger. Its place is its middle, where the belts meet. If you do not turn it, items move toward +x. */
 export type SplitterOptions = PlaceOptions;
 
 /** A Conveyor Splitter: one input and three outputs. */
@@ -843,7 +843,7 @@ export class Splitter extends Building {
     super("ConveyorAttachmentSplitter", options);
   }
 }
-/** A Smart Splitter, with one setting for each output. A new one lets all through its center, and nothing to its sides. */
+/** A Smart Splitter, with one setting for each output. By default, all items go through the center output, and none go to the sides. */
 export class SmartSplitter extends Building {
   constructor({ center = "any", left, right, ...options }: SplitterOptions & Sides<SplitterFilter> = {}) {
     const list = (filter?: SplitterFilter) => filter && [filter];
@@ -863,7 +863,7 @@ export class SmartSplitter extends Building {
     return filtersOf(this, "right")[0];
   }
 }
-/** A Programmable Splitter, where each output can have more than one setting. A new one lets all through its center, and nothing to its sides. */
+/** A Programmable Splitter, with one or more settings for each output. By default, all items go through the center output, and none go to the sides. */
 export class ProgrammableSplitter extends Building {
   constructor({ center = ["any"], left, right, ...options }: SplitterOptions & Sides<SplitterFilter[]> = {}) {
     super("ConveyorAttachmentSplitterProgrammable", options);
@@ -888,7 +888,7 @@ export class Merger extends Building {
     super("ConveyorAttachmentMerger", options);
   }
 }
-/** A Priority Merger, with a priority for each input. In a new one, all are low. */
+/** A Priority Merger, with a priority for each input. By default, each input has a low priority. */
 export class PriorityMerger extends Building {
   constructor({ center = "low", left = "low", right = "low", ...options }: SplitterOptions & Sides<MergerPriority> = {}) {
     super("ConveyorAttachmentMergerPriority", options);

@@ -12,8 +12,8 @@ import {
   type ObjectReference,
 } from "./parser.js";
 import type { SplitterRule, Vec3 } from "../model/index.js";
-import { keyIn } from "../plan/joined.js";
-import { RECIPES, isFluid } from "../plan/recipes.js";
+import { keyIn } from "../production/joined.js";
+import { RECIPES, isFluid } from "../items/recipes.js";
 import { LADDER_STEP } from "../factory/catalog.js";
 import { BlueprintError, building } from "./read.js";
 import { isRailway, type BuildingData, type End, type FactoryData, type OutputRule, type Quat, type SplinePoint } from "../factory/building-data.js";

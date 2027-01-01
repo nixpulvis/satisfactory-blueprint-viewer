@@ -1,6 +1,5 @@
-import { Belt, Machine, Pipe } from "satisfactory-engine/factory";
+import { Belt, Machine, Pipe, type MachineType } from "satisfactory-engine/factory";
 import { bar, type Model, type Vec3 } from "satisfactory-engine/model";
-import type { MachineType } from "satisfactory-engine/plan";
 
 export default function (model: Model, { type }: { type: MachineType }) {
   const machine = new Machine(type);

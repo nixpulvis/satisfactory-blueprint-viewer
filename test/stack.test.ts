@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { beltParts, type Vec3 } from "../src/model/index.js";
 import { junctionsOf } from "../src/model/pipes.js";
 import { Stack, type Opening, type StackOptions, type Stackable } from "../src/factory/stack.js";
-import { clashes } from "../src/plan/clashes.js";
-import type { Through } from "../src/plan/through.js";
+import { clashes } from "../src/factory/clashes.js";
+import type { Through } from "../src/production/through.js";
 
 const opening = (id: string, out: boolean, at: Vec3, pipe = false): Opening => ({ id, out, pipe, at });
 /** 8 m wide, 32 m long and 14.5 m high: two inputs one above the other, a pipe, and an output at the other end. */

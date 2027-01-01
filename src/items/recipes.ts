@@ -81,7 +81,7 @@ export const isFluid = (item: string) => !!DATA.items[item]?.[1];
 export const sinkPoints = (item: string) => (isFluid(item) ? 0 : (DATA.items[item]?.[2] ?? 0));
 /** The power of an AWESOME Sink in MW, while it works. */
 export const SINK_POWER = 30;
-/** The miners, the pumps and the Resource Well Extractor, which take something from a node. */
+/** The miners, the pumps and the Resource Well Extractor, which extract a resource from a node. */
 export type ExtractorType = "MinerMk1" | "MinerMk2" | "MinerMk3" | "WaterPump" | "OilPump" | "FrackingExtractor";
 /** The buildings that make power from a fuel. */
 export type GeneratorType = "GeneratorBiomass_Automated" | "GeneratorCoal" | "GeneratorFuel" | "GeneratorNuclear";
@@ -165,7 +165,7 @@ export const PIPES = [300, 600];
 /** The lowest mark that is fast enough. It is 0 if no belt or pipe is. */
 export const markFor = (rate: number, fluid = false) => (fluid ? PIPES : BELTS).findIndex((v) => v >= rate - 1e-6) + 1;
 
-/** A number as the apps write it: two digits after the point if it is small, and none if it is large. */
+/** Format a number as the apps show it. Small numbers have up to two digits after the point, and large numbers have none. */
 export const number = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v) : +v.toFixed(Math.abs(v) < 10 ? 2 : 1)).toLocaleString("en-US");
 /** A rate as text, such as 30/min or 30 m³/min. */
 export const perMinute = (rate: number, fluid: boolean) => number(rate) + (fluid ? " m³/min" : "/min");

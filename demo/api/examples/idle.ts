@@ -1,6 +1,5 @@
-import type { Factory } from "satisfactory-engine/factory";
+import { Recipe, type Factory } from "satisfactory-engine/factory";
 import { MARK, box, type Model } from "satisfactory-engine/model";
-import { Recipe } from "satisfactory-engine/plan";
 
 export default function (model: Model, factory: Factory, { recipe }: { recipe: string }) {
   const changed = factory.withSettings(() => ({ recipe: Recipe.of(recipe) })); // all machines

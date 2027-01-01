@@ -2,10 +2,10 @@
 import type { BuildingData } from "../factory/building-data.js";
 import { textOf } from "../factory/texts.js";
 import type { Limit } from "./balance.js";
-import type { Item } from "./item.js";
+import type { Item } from "../items/item.js";
 import { isWorker, recipeOf } from "./joined.js";
-import { itemRates } from "./recipe.js";
-import { RECIPES, generatorPower, isGenerator, isMachine, powerAt, powerOf } from "./recipes.js";
+import { itemRates } from "../items/recipe.js";
+import { RECIPES, generatorPower, isGenerator, isMachine, powerAt, powerOf } from "../items/recipes.js";
 
 export interface Work {
   /** What it takes and makes in a minute. A machine that waits moves less than at its full speed. */

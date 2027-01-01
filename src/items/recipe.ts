@@ -3,7 +3,7 @@ import { nameOf } from "../factory/names.js";
 import { Item } from "./item.js";
 import { RECIPES, isRecipe, powerOf, ratesOf, type MachineType, type RecipeData } from "./recipes.js";
 
-/** Items with a number for each, such as how many, or a rate in a minute. */
+/** A list of items with a number for each, such as an amount or a rate in a minute. */
 export type ItemList = [item: Item, amount: number][];
 
 /** What a recipe takes and makes in a minute. */
@@ -14,8 +14,8 @@ export function itemRates(recipe: RecipeData, clock?: number, boost?: number): {
 const itemList = (list: readonly [key: string, amount: number][]) => list.map(([key, amount]): [Item, number] => [Item.of(key), amount]);
 
 /**
- * A recipe of the game: what a machine takes and makes. There is one object for each, thus two of them are the same recipe if they are ===. `recipes` of a
- * Machine has all that it can be set to.
+ * A recipe of the game: what a machine takes and makes. Each recipe has exactly one object, so you can compare recipes with `===`. To list the recipes that a
+ * machine accepts, read `recipes` of a `Machine`.
  */
 export class Recipe {
   private static readonly known = new Map<string, Recipe>();

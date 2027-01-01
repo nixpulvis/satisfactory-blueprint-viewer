@@ -9,8 +9,7 @@
 // thus a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { Belt, Building, Factory, Hypertube, Lift, Machine, Merger, PowerLine, Splitter } from "satisfactory-engine/factory";
-import { Recipe } from "satisfactory-engine/plan";
+import { Belt, Building, Factory, Hypertube, Lift, Machine, Merger, PowerLine, Splitter, Recipe } from "satisfactory-engine/factory";
 import { canWrite } from "../dist/blueprint/write.js";
 
 const OUT = path.join(import.meta.dirname, "../demo/public/blueprints");

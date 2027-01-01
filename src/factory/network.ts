@@ -1,7 +1,7 @@
 // What is connected to what. It is the same inside of a factory and between factories: a node can be a machine or a whole factory.
-import { Item } from "../plan/item.js";
-import type { FactoryPort } from "../plan/piece.js";
-import * as solver from "../plan/solve.js";
+import { Item } from "../items/item.js";
+import type { FactoryPort } from "../production/piece.js";
+import * as solver from "../production/solve.js";
 import type { Building } from "./building.js";
 import type { Factory } from "./factory.js";
 
@@ -14,7 +14,7 @@ export interface Link {
   /** What it brings goes in before the rest, such as water that comes back. */
   first?: boolean;
 }
-/** Something that takes or makes items or power. */
+/** A machine or a factory in a network, which takes or makes items or power. */
 export interface NetworkNode {
   id: string;
   /** In a minute, or in MW for `Item.power`: above 0 is what it makes, and below 0 is what it needs. */
@@ -35,7 +35,7 @@ export interface NetworkOptions {
   outputs?: Iterable<{ from: string; item: Item }>;
 }
 
-/** What must be left of an item after the connections took their part. */
+/** The amount of an item that must remain after the connections take their share. */
 export interface Output {
   item: Item;
   /** In a minute. */
@@ -43,7 +43,7 @@ export interface Output {
   /** As much as the limits of the plan permit, after all outputs without this have their part. If no limit holds it back, it is rate. */
   most?: boolean;
 }
-/** What a person asks of one node: its output, its limit, and more. */
+/** The requirements for one node, such as its output and its limit. */
 export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "least" | "size" | "full"> {
   output?: Output;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
@@ -54,12 +54,12 @@ export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "least" |
    */
   stuck?: Item[];
 }
-/** The most of an item that some connections carry together, such as all that comes into a part of the factory. */
+/** The maximum amount of an item that a set of connections carries together, such as all connections into one part of a factory. */
 export interface Cap extends Pick<solver.Cap, "id" | "rate" | "least" | "links"> {
   /** Also what these nodes take from outside the plan, or have left of the item. */
   rest?: { node: string; item: Item }[];
 }
-/** What a person asks of a network. */
+/** The requirements that `Network.solve` must meet. */
 export interface SolveOptions {
   /** By the id of the node. */
   nodes?: Readonly<Record<string, NodeOptions>>;
@@ -79,7 +79,7 @@ const keyed = <T extends { item: Item }>(o: T) => ({ ...o, item: o.item.key }),
   keysIn = (all: Readonly<Record<string, ReadonlyMap<Item, number>>>) =>
     Object.fromEntries(Object.entries(all).map(([id, rates]) => [id, Object.fromEntries([...rates].map(([item, rate]) => [item.key, rate]))]));
 
-/** Nodes and the connections between them. Belts, pipes and power lines each have one of their own. */
+/** Nodes and the connections between them. A factory has separate networks for belts, pipes and power lines. */
 export class Network {
   readonly nodes: ReadonlyMap<string, NetworkNode>;
   readonly links: readonly Link[];
@@ -163,7 +163,7 @@ export class Network {
   }
 }
 
-/** The answer of Network.solve: how much of each node works, and what each connection carries. */
+/** The result of `Network.solve`: how much of each node the network needs, and what each connection carries. */
 export class NetworkSolution {
   /** How much of each node works, by its id: 1.5 is one and a half copies. */
   readonly runs: Record<string, number>;

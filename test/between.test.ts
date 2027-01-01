@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Belt, Building, Factory, Lift, Machine, Pipe, Splitter } from "../src/factory/index.js";
+import { Belt, Building, Factory, Lift, Machine, Pipe, Splitter, Recipe } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { Recipe } from "../src/plan/index.js";
 
 const smelter = new Machine("SmelterMk1", { id: "smelter" }),
   constructor = (at: Vec3, turns = 0) => new Machine("ConstructorMk1", { id: "constructor", at, turns }),

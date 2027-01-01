@@ -1,6 +1,6 @@
 // Works out how many copies of each factory a plan needs, and what each connection carries.
 import type { Piece } from "./piece.js";
-import { isFluid, sinkPoints } from "./recipes.js";
+import { isFluid, sinkPoints } from "../items/recipes.js";
 
 export interface Output {
   item: string;

@@ -1,6 +1,5 @@
-import { Building, Factory, Machine } from "satisfactory-engine/factory";
+import { Building, Factory, Machine, Recipe } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { Recipe } from "satisfactory-engine/plan";
 
 export default function (model: Model, { copies }: { copies: number }) {
   // The middle of the row is the middle of the designer.

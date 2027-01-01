@@ -1,14 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
+import { Item, Stack, type FactoryData, type BuildingData, type End } from "../src/factory/index.js";
 import { drawCopy, upperFloor } from "../src/factory/copy.js";
 import { upgraded } from "../src/factory/marks.js";
 import { Model, type Vec3 } from "../src/model/index.js";
-import { Item } from "../src/plan/index.js";
-import { Stack } from "../src/factory/index.js";
 import { standing } from "./keys.js";
-import { flowsOf, lanesOf } from "../src/plan/lanes.js";
-import { pieceOf } from "../src/plan/items.js";
+import { flowsOf, lanesOf } from "../src/production/lanes.js";
+import { pieceOf } from "../src/production/openings.js";
 
 const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
 const building = (id: string, type: string, position: Vec3, more: Partial<BuildingData> = {}): BuildingData => ({

@@ -6,9 +6,9 @@ import { connectorsOf } from "../factory/connectors.js";
 import { markOf } from "../factory/marks.js";
 import { balanceOf, type Limit } from "./balance.js";
 import { isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeOf } from "./joined.js";
-import { Item } from "./item.js";
+import { Item } from "../items/item.js";
 import { worksOf, type Work } from "./works.js";
-import { BELTS, PIPES, RECIPES, isFluid, isGenerator, isMachine, itemName, powerOf, shardsFor, SINK_POWER } from "./recipes.js";
+import { BELTS, PIPES, RECIPES, isFluid, isGenerator, isMachine, itemName, powerOf, shardsFor, SINK_POWER } from "../items/recipes.js";
 import type { Vec3 } from "../model/index.js";
 
 /** A place where a belt or a pipe comes into a factory or leaves it. */
@@ -150,7 +150,7 @@ function boundsOf({ buildings, designer }: FactoryData) {
   return { min, max, tight, slab: machines.length && !onFloor ? SLAB : 0 };
 }
 
-/** What pieceOf in items.ts starts from. The items of an opening are in no order. */
+/** What pieceOf in openings.ts starts from. The items of an opening are in no order. */
 export function readPiece(factory: FactoryData): Piece {
   const { buildings } = factory,
     { min, max, tight, slab } = boundsOf(factory),

@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
 import { Stack } from "../src/factory/index.js";
-import { linesIn } from "../src/plan/clashes.js";
+import { linesIn } from "../src/factory/clashes.js";
 import { standing } from "./keys.js";
-import { lanesOf } from "../src/plan/lanes.js";
-import { pieceOf } from "../src/plan/items.js";
-import { turnLanes } from "../src/plan/turned.js";
+import { lanesOf } from "../src/production/lanes.js";
+import { pieceOf } from "../src/production/openings.js";
+import { turnLanes } from "../src/production/turned.js";
 
 const end = (name: string, to?: [string, string]): End => ({ name, pipe: false, ...(to && { to }) }),
   building = (id: string, type: string, position: Vec3, more: Partial<BuildingData> = {}): BuildingData => ({

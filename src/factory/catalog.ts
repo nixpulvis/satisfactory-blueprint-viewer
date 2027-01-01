@@ -9,7 +9,7 @@ import { words } from "./names.js";
 /** The height of one segment of a ladder. The game saves how many segments a ladder has. */
 export const LADDER_STEP = 2;
 
-/** The layers of a drawn factory, with their names for a page. */
+/** The layers of a drawn factory, with the names to show on a page. */
 export const LAYERS = {
   machines: "Machines",
   belts: "Belts",
@@ -287,7 +287,7 @@ const KNOWN = {
   Locomotive: { name: "Electric Locomotive", ...part("trainCar", "other", { engine: true }) },
   FreightWagon: { name: "Freight Car", ...part("trainCar", "other") },
 } satisfies Record<string, Partial<Kind>>;
-/** The buildings whose shape this library knows by their own name, by their class without Build_ and _C. */
+/** The class names of the buildings that have their own entry in the catalog of shapes, without `Build_` and `_C`. */
 export type BuildingType = keyof typeof KNOWN;
 
 // The width and the height of the signs.
@@ -323,7 +323,7 @@ function slope(h: number, corner?: "in" | "out"): [number, number, number, numbe
   return [a, -a, -a, a];
 }
 
-/** Everything about a building, from its class without Build_ and _C. */
+/** Look up the shape and the other catalog data of a building. Pass its class name in the game, without `Build_` and `_C`. */
 export function kindOf(type: string): Kind {
   const row = DATA[type] ?? {},
     known = Object.hasOwn(KNOWN, type) ? (KNOWN as Record<string, Partial<Kind>>)[type] : undefined,

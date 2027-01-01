@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 export interface Entry {
-  module: "factory" | "model" | "blueprint" | "plan";
+  module: "factory" | "model" | "blueprint";
   name: string;
   kind: "function" | "const" | "class" | "interface" | "type";
   /** Its comment in the code, as plain text. */
@@ -74,4 +74,4 @@ function entries(index: string): Found[] {
 
 /** All that a person can import from the package. dist is its folder with the built files. */
 export const referenceOf = (dist: string): Entry[] =>
-  (["factory", "model", "blueprint", "plan"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry })));
+  (["factory", "model", "blueprint"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry })));

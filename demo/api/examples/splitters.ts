@@ -4,9 +4,9 @@ import {
   ProgrammableSplitter,
   SmartSplitter,
   Splitter,
+  Item,
 } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { Item } from "satisfactory-engine/plan";
 
 export default function (model: Model, { turns }: { turns: number }) {
   const buildings = [

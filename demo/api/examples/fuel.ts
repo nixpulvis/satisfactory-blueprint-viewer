@@ -1,6 +1,5 @@
-import { Extractor, Generator } from "satisfactory-engine/factory";
+import { Extractor, Generator, Item, type Purity } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { Item, type Purity } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,

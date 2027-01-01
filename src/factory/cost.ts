@@ -1,6 +1,6 @@
 // What buildings cost. The game gives the same back when the player deletes them.
 import type { Vec3 } from "../model/index.js";
-import { shardsFor } from "../plan/recipes.js";
+import { shardsFor } from "../items/recipes.js";
 import { placed, type BuildingData } from "./building-data.js";
 import { LADDER_STEP } from "./catalog.js";
 import { jointsOf } from "./power.js";
@@ -47,7 +47,7 @@ function units(b: BuildingData) {
   return path === undefined ? 1 : Math.max(1, Math.round(path / PIECE(b.type)));
 }
 
-/** What buildings cost: the class of each item, such as Desc_IronPlate, and how many. */
+/** The cost of buildings: the class name of each item, such as `Desc_IronPlate`, and its amount. */
 export type Cost = [item: string, count: number][];
 /** Add up costs. */
 export function sumCosts(costs: Cost[]): Cost {

@@ -84,7 +84,7 @@ export interface PointerAt {
   y: number;
 }
 
-/** A view in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
+/** Shows a model in an element of your page. A person turns the model with the mouse or one finger, and moves and zooms it with two fingers. */
 export class Viewer<S extends Scene = Scene> {
   private readonly view: ReturnType<typeof startView<S>>;
 
@@ -106,8 +106,8 @@ export class Viewer<S extends Scene = Scene> {
 }
 
 /**
- * How far along its free space something is in a view, from 0 at the start to 1 at the end. at is where it starts, size is its length, and
- * room is the length of the view. If it stays that far along when the view gets smaller, it stays in sight.
+ * Calculate how far along its free space something is in a view, from 0 at the start to 1 at the end. `at` is where it starts, `size` is its length, and
+ * `room` is the length of the view. If you keep this value when the view gets smaller, the thing stays in sight.
  */
 export const along = (at: number, size: number, room: number) => (room > size ? Math.max(0, Math.min(1, at / (room - size))) : 0.5);
 

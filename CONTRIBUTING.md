@@ -24,7 +24,7 @@ Do not edit these files by hand. Run the tools again after an update of the game
 
 | File                                 | Tool                     | Where it comes from                                                                    |
 | ------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------- |
-| `src/plan/data/recipes.json`         | `tools/recipes.mjs`      | [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools), for game version 1.0 |
+| `src/items/data/recipes.json`        | `tools/recipes.mjs`      | [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools), for game version 1.0 |
 | `src/factory/data/descriptions.json` | `tools/descriptions.mjs` | The texts of the game                                                                  |
 | `src/factory/data/icons.json`        | `tools/icons.mjs`        | The numbers of the icons in the game                                                   |
 | `src/factory/data/saved.json`        | `tools/saved.mjs`        | Blueprints and saves from the game                                                     |

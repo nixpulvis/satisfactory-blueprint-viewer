@@ -5,7 +5,7 @@ import type { Vec3 } from "../model/index.js";
 import { isLine, joints, keyOf } from "./joined.js";
 import type { Numbers } from "./numbers.js";
 import { place } from "./piece.js";
-import { perMinute } from "./recipes.js";
+import { perMinute } from "../items/recipes.js";
 
 export interface Plate {
   /** The building that it is about. For a line of belts, it is the one in the middle. */

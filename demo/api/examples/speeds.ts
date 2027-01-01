@@ -1,6 +1,5 @@
-import { Belt, Pipe } from "satisfactory-engine/factory";
+import { Belt, Pipe, number } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { number } from "satisfactory-engine/plan";
 
 export default function (model: Model, { rate }: { rate: number }) {
   const belt = Belt.markFor(rate), // 0 if no belt is fast enough

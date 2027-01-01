@@ -1,5 +1,5 @@
 import { MATERIALS, box, type Model } from "satisfactory-engine/model";
-import { Item } from "satisfactory-engine/plan";
+import { Item } from "satisfactory-engine/factory";
 
 const ITEMS = [
   "Desc_IronIngot",

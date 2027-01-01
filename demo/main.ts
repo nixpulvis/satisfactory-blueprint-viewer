@@ -2,9 +2,24 @@
 // browser, draws them, and lists what is in them.
 import "../src/model/viewer.css";
 import { BlueprintError, fromDrop, fromInput, type Added } from "../src/blueprint/index.js";
-import { LAYERS, kindOf, type About, type Drawn, type Layer, type Rate } from "../src/factory/index.js";
-import { Building, Extractor, Generator, Machine, Factory } from "../src/factory/index.js";
-import { Item, number, type Purity, type Recipe, type Setting } from "../src/plan/index.js";
+import {
+  LAYERS,
+  kindOf,
+  Building,
+  Extractor,
+  Generator,
+  Machine,
+  Factory,
+  Item,
+  number,
+  type About,
+  type Drawn,
+  type Layer,
+  type Rate,
+  type Purity,
+  type Recipe,
+  type Setting,
+} from "../src/factory/index.js";
 import { MATERIALS, Viewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type OpenedFile, type Session } from "./collection.js";

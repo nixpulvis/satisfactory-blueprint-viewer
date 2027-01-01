@@ -1,5 +1,5 @@
-import { isOut, isWorker, recipeOf } from "../plan/joined.js";
-import { RECIPES, isFluid } from "../plan/recipes.js";
+import { isOut, isWorker, recipeOf } from "../production/joined.js";
+import { RECIPES, isFluid } from "../items/recipes.js";
 import type { BuildingData } from "./building-data.js";
 
 const isConveyor = (b: BuildingData) => b.type.startsWith("Conveyor");

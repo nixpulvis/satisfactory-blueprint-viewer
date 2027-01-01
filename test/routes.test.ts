@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
-import { routesOf } from "../src/plan/routes.js";
+import { routesOf } from "../src/production/routes.js";
 import { keys } from "./keys.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });

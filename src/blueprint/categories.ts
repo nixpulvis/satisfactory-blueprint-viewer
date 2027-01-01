@@ -14,12 +14,12 @@ export interface Category {
   none: boolean;
   subcategories: Subcategory[];
 }
-/** Blueprints in a category of a save. */
+/** A category of a save, with the blueprints that belong to it. */
 export interface Group<T> extends Omit<Category, "subcategories"> {
   subcategories: { name: string; blueprints: T[] }[];
 }
 
-/** The file is not a save, or this version can't read it. The message is for the person. */
+/** The error for a file that is not a save, or that this version cannot read. You can show the message to the person. */
 export class SaveError extends Error {}
 
 function header(file: ArrayBuffer) {
@@ -172,7 +172,7 @@ function categories(d: Uint8Array): Category[] {
 }
 const int4 = (d: Uint8Array, at: number) => (at + 4 <= d.length ? int(d, at) : 0);
 
-/** A save file of the game (.sav). It has the session, and the categories of the blueprints in the build menu. */
+/** A save file of the game (`.sav`). It contains the name of the session and the blueprint categories of the build menu. */
 export class Save {
   /** The name of the session. The game has a folder with this name for the blueprints. */
   readonly session: string;

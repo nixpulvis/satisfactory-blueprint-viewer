@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { Factory, Plan, PlanError, type PlanData } from "../src/factory/index.js";
-import { Item } from "../src/plan/index.js";
+import { Factory, Plan, PlanError, Item, type PlanData } from "../src/factory/index.js";
 
 const read = (folder: string, name: string) =>
     Factory.readBlueprint(name, new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "../demo", folder, name + ".sbp"))).buffer),

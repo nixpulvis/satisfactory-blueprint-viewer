@@ -5,8 +5,8 @@ import type { FactoryData, BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
 import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
 import { endAt, place, readPiece, type Piece, type FactoryPort } from "./piece.js";
-import { Item } from "./item.js";
-import { RECIPES, isFluid, ratesOf } from "./recipes.js";
+import { Item } from "../items/item.js";
+import { RECIPES, isFluid, ratesOf } from "../items/recipes.js";
 
 export interface Lane {
   port: FactoryPort;

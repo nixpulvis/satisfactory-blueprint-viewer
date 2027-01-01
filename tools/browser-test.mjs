@@ -321,7 +321,7 @@ await Promise.all([
     for (const id of ["machines", "stack", "files", "reference"]) check(`API: the contents lead to ${id}`, await jumps(id));
 
     // The list has what a person can import, and no more.
-    for (const module of ["factory", "model", "blueprint", "plan"]) {
+    for (const module of ["factory", "model", "blueprint"]) {
       const names = Object.keys(await import(`../dist/${module}/index.js`)),
         listed = await page
           .locator(`.name[id^="${module}."]`)

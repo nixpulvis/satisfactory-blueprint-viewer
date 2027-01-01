@@ -1,14 +1,14 @@
 // All that a page can tell about how a factory works, and the same after a person changes the speed or the recipe of its machines.
 import { markOf } from "../factory/marks.js";
 import type { FactoryData } from "../factory/building-data.js";
-import { Item } from "./item.js";
-import { pieceOf } from "./items.js";
+import { Item } from "../items/item.js";
+import { pieceOf } from "./openings.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
-import type { Recipe } from "./recipe.js";
-import { BELTS, MOST_CLOCK, PIPES, perMinute, type Purity } from "./recipes.js";
+import type { Recipe } from "../items/recipe.js";
+import { BELTS, MOST_CLOCK, PIPES, perMinute, type Purity } from "../items/recipes.js";
 
-/** What goes through a belt, a lift or a pipe. */
+/** The flow through a belt, a lift or a pipe. */
 export interface Flow {
   /** Items or m³ in a minute. In a pipe, a number below 0 goes against its path. */
   perMinute: number;
@@ -83,7 +83,7 @@ export function mostSpeed(factory: FactoryData, { piece, flows }: Pick<Numbers, 
   return Math.max(1, Math.min(MOST_CLOCK / Math.max(1, ...piece.machines.map((g) => g.clock)), ...lines));
 }
 
-/** What a person can set on a machine, a generator or an extractor. What is not here stays as it is in the file. */
+/** The settings of a machine, a generator or an extractor. If you leave out a setting, the value from the file stays. */
 export interface Setting {
   /** One of the `recipes` of the machine. */
   recipe?: Recipe;

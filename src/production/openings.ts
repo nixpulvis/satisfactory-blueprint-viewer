@@ -4,7 +4,7 @@ import { markOf } from "../factory/marks.js";
 import type { FactoryData } from "../factory/building-data.js";
 import { flowsOf, lanesOf } from "./lanes.js";
 import { readPiece, type Piece, type FactoryPort } from "./piece.js";
-import { markFor } from "./recipes.js";
+import { markFor } from "../items/recipes.js";
 import { canTurn } from "./turned.js";
 
 /** The most ways to try. A machine has four belts at most, which is 24 ways. */

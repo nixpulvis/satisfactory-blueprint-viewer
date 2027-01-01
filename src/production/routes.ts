@@ -1,12 +1,12 @@
 // Which machine brings items to which. It follows the same ends as the flows, thus it agrees with what moves on the belts of the model.
 import type { FactoryData, BuildingData } from "../factory/building-data.js";
-import { pieceOf } from "./items.js";
+import { pieceOf } from "./openings.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
 import type { Piece } from "./piece.js";
-import { Item } from "./item.js";
-import { RECIPES, isFluid, sinkPoints } from "./recipes.js";
+import { Item } from "../items/item.js";
+import { RECIPES, isFluid, sinkPoints } from "../items/recipes.js";
 
-/** The way of an item from one machine to another. Belts, splitters, junctions and containers only pass it on, so they are not in it. */
+/** The route of an item from one machine to another. Belts, splitters, junctions and containers only pass items on, so a route does not list them. */
 export interface Route {
   /** The id of the machine that makes it. Without one, it comes from outside the factory. */
   from?: string;

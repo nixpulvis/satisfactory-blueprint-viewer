@@ -3,15 +3,13 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import { BlueprintError } from "../src/blueprint/index.js";
-import { kindOf, type FactoryData, type BuildingData } from "../src/factory/index.js";
+import { kindOf, Belt, Building, Factory, Item, type FactoryData, type BuildingData } from "../src/factory/index.js";
 import { curve } from "../src/factory/spline.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { iconOf } from "../src/factory/icons.js";
 import { canWrite, writeBlueprint } from "../src/blueprint/write.js";
 import { roundedSpline } from "../src/factory/spline.js";
 import { usualPaint } from "../src/factory/saved.js";
-import { Belt, Building, Factory } from "../src/factory/index.js";
-import { Item } from "../src/plan/index.js";
 import { connectorsOf } from "../src/factory/connectors.js";
 import type { Vec3 } from "../src/model/index.js";
 

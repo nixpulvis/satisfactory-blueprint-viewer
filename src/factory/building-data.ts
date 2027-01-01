@@ -1,11 +1,11 @@
 // The plain data of a factory and its buildings. A Building and a Factory are made from it, and a blueprint file has the same.
 import { Quaternion, Vector3 } from "three";
 import type { SplitterRule, Vec3 } from "../model/index.js";
-import type { Purity } from "../plan/recipes.js";
+import type { Purity } from "../items/recipes.js";
 
 export type Quat = [x: number, y: number, z: number, w: number];
 
-/** One building of a factory, as plain data. The sizes are in meters, y is up, and the ground is x and z. */
+/** One building of a factory, as plain data. Sizes are in meters. The y axis points up, and x and z span the ground. */
 export interface BuildingData {
   id: string;
   /** The class of the building without Build_ and _C, such as ConstructorMk1. */
@@ -75,7 +75,7 @@ export interface ElevatorStop {
   icon?: number;
 }
 
-/** What one output of a splitter lets through. An output can have more than one rule. */
+/** A rule for the items that one output of a splitter lets through. An output can have more than one rule. */
 export interface OutputRule {
   output: "Output1" | "Output2" | "Output3";
   rule: SplitterRule;

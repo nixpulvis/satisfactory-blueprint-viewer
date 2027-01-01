@@ -4,7 +4,7 @@ import { LINE } from "./materials.js";
 
 export type Vec3 = [x: number, y: number, z: number];
 export type Vec2 = [x: number, z: number];
-/** What a function adds its shapes to. */
+/** The group that a drawing function adds its shapes to. */
 export type Group = THREE.Object3D;
 /** The place 0, 0, 0. */
 export const ORIGIN: Vec3 = [0, 0, 0];
@@ -118,7 +118,7 @@ export function ramp(group: Group, { at, length, height, width, material, down =
   withEdges(group, q, o);
 }
 
-/** A flat shape in x and y that is as wide along z as its width. The middle of the width is at 0. */
+/** Extend a flat shape in x and y along the z axis by a width. The middle of the width is at 0. */
 export function extrude(group: Group, { corners, width, material, edges = false }: Shape & { corners: [x: number, y: number][]; width: number; edges?: boolean }) {
   const q = new THREE.ExtrudeGeometry(new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y))), { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2),
     o = new THREE.Mesh(q, material);
@@ -126,7 +126,7 @@ export function extrude(group: Group, { corners, width, material, edges = false 
   if (edges) withEdges(group, q, o);
 }
 
-/** A thin box of lines around a space. at is its middle. */
+/** A box of thin lines around a space. `at` is its middle. */
 export function frame(group: Group, { size, at }: Pick<Box, "size" | "at">) {
   const f = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)), LINE.frame);
   f.position.set(...at);
@@ -134,7 +134,7 @@ export function frame(group: Group, { size, at }: Pick<Box, "size" | "at">) {
   return f;
 }
 
-/** Make an empty group at a place, turned in quarter turns, for the shapes that you put in it. It draws nothing itself. */
+/** Create an empty group at a place, rotated in quarter turns. The shapes that you add move and turn with the group. */
 export function groupAt(group: Group, { at = ORIGIN, turns = 0 }: Turned = {}) {
   const h = new THREE.Group();
   h.position.set(...at);
@@ -151,7 +151,7 @@ export function chain(points: Vec3[]) {
   return path;
 }
 
-/** Make the corners of a path on the ground round, with a radius of 2 m at most. */
+/** Round the corners of a path on the ground, with a maximum radius of 2 m. */
 export function smooth(p: Vec2[]): Vec2[] {
   const o: Vec2[] = [p[0]];
   for (let i = 1; i < p.length; i++) {

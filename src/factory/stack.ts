@@ -1,17 +1,17 @@
 // Where the copies of a factory stand: in a row, or in a stack of rows, columns and floors. From the outside a stack is like one large
 // factory: each belt and each pipe has one opening, and the lines behind it go to all rows and floors.
 import { MATERIALS, box, groupAt, type Model, type Vec2, type Vec3 } from "../model/index.js";
-import type { Lane } from "../plan/lanes.js";
-import type { FactoryPort } from "../plan/piece.js";
-import type { Through } from "../plan/through.js";
-import type { PipeRun } from "../plan/ways.js";
+import type { Lane } from "../production/lanes.js";
+import type { FactoryPort } from "../production/piece.js";
+import type { Through } from "../production/through.js";
+import type { PipeRun } from "../production/ways.js";
 import { Belt, Lift, Pipe } from "./building.js";
 import { Factory } from "./factory.js";
 import { wiringOf, wiringSteps } from "./wiring.js";
 
-/** What a stack needs to know about an opening of a factory. */
+/** The information that a `Stack` needs about an opening of a factory. */
 export type Opening = Pick<FactoryPort, "id" | "out" | "pipe" | "at">;
-/** What a stack needs to know about a factory. A Factory has all of it. */
+/** The information that a `Stack` needs about a factory. A `Factory` provides all of it. */
 export interface Stackable<P extends Opening = FactoryPort> {
   ports: P[];
   /** The corners of the space that one copy takes. */
@@ -21,7 +21,7 @@ export interface Stackable<P extends Opening = FactoryPort> {
   /** The thickness of the floor below each copy, if it is not in the factory. Then the copies stand that much higher. */
   floorBelow?: number;
 }
-/** Where a copy stands. The columns are along x of the factory, and the rows along z. */
+/** The place of a copy in a stack. Columns follow the x axis of the factory, and rows follow the z axis. */
 export type Spot = [column: number, row: number, floor: number];
 
 export interface StackOptions {
@@ -42,7 +42,7 @@ export interface StackOptions {
   /** The ways of its pipes through the factory (through of an Analysis), by the id of the opening. With these, the copies join inside, and not in front of the stack. */
   through?: ReadonlyMap<string, Through>;
 }
-/** An opening in the world. out is the direction away from the factory. */
+/** An opening of a stack, in world coordinates. `out` is the direction away from the factory. */
 export interface Gate {
   at: Vec3;
   out: Vec2;
@@ -50,8 +50,8 @@ export interface Gate {
   copies: number;
 }
 /**
- * A place where the pipe of a copy joins others or the outside. copies is how many get their items through it from this copy. It is below 0
- * where the items of this copy come in.
+ * A place where the pipe of a copy connects to other copies or to the outside. `copies` is the number of copies that get their items from this copy through
+ * that place. It is below 0 where the items of this copy come in.
  */
 export interface Tap {
   /** A place in the factory. Without one, it is the opening. */
@@ -74,7 +74,7 @@ interface Line {
   /** How far to the side of the line its lifts to the next floor stand. 0 is behind it. They take turns. */
   lifts: [number, number];
 }
-/** The lines of one opening in a stack, in the direction in which the items go. An opening has more than one feed if one line cannot carry everything. */
+/** The lines that serve one opening in a stack, in the direction of the items. If one line cannot carry everything, an opening has more than one feed. */
 export interface Feed<P extends Opening = FactoryPort> {
   port: P;
   /** share is how much of all goes through this part. */
@@ -88,7 +88,7 @@ export interface Feed<P extends Opening = FactoryPort> {
   /** What the line in front of the stack needs, such as "3 splitters, 4 m above the openings, with a 4 m lift down to each row". It is empty if there is none. */
   wiring: string;
 }
-/** A belt or a pipe from one copy of a row to the one beside it, in the direction of the items. */
+/** A belt or a pipe from one copy in a row to the copy beside it, in the direction of the items. */
 export interface Join<P extends Opening = FactoryPort> {
   port: P;
   path: [from: Vec3, to: Vec3];
@@ -144,7 +144,7 @@ function sideOf({ min, max }: Stackable["space"], { at }: Opening, back = false)
     [, out] = sides.reduce((a, b) => (b[0] < a[0] ? b : a));
   return { x, far: x > (min[0] + max[0]) / 2, out };
 }
-/** Copies of one factory in rows, columns and floors, and the lines that join them. */
+/** Arranges copies of one factory in rows, columns and floors, and finds the lines that connect them. */
 export class Stack<P extends Opening = FactoryPort> {
   readonly rows: number;
   readonly columns: number;

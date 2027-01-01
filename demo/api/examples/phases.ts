@@ -1,5 +1,5 @@
 import { MATERIALS, box, type Model } from "satisfactory-engine/model";
-import { Phase } from "satisfactory-engine/plan";
+import { Phase } from "satisfactory-engine/factory";
 
 export default function (model: Model, { phase, rate }: { phase: number; rate: number }) {
   const { name, needs } = Phase.all[phase - 1];

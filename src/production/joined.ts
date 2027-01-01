@@ -1,6 +1,6 @@
 // How the belts and the pipes of a factory join its machines.
 import type { BuildingData, End } from "../factory/building-data.js";
-import { PRESSURIZE, burning, extraction, isGenerator, isMachine } from "./recipes.js";
+import { PRESSURIZE, burning, extraction, isGenerator, isMachine } from "../items/recipes.js";
 
 export type Place = [id: string, end: string];
 export const keyOf = (id: string, name: string) => id + "\n" + name;

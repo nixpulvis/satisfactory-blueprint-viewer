@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const DATA = path.join(import.meta.dirname, "../src"),
-  { items } = JSON.parse(fs.readFileSync(path.join(DATA, "plan/data/recipes.json"), "utf8")),
+  { items } = JSON.parse(fs.readFileSync(path.join(DATA, "items/data/recipes.json"), "utf8")),
   icons = new Map();
 // Some items are there twice, mostly because the game hides an old icon. For the fluids the second one counts, and for these three the first.
 // The list also has old numbers. The game shows the picture of something else for these, or none: seen in the game for the walkways.

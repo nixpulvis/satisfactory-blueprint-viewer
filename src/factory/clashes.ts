@@ -1,8 +1,8 @@
 // Finds belts, lifts, splitters and pipes that nobody can build, because one stands in another one.
-import { placed, type BuildingData } from "../factory/building-data.js";
+import { placed, type BuildingData } from "./building-data.js";
 import type { Vec3 } from "../model/index.js";
 
-/** Lines in the world. The points of a belt are on its top, those of a pipe in its middle, and a splitter or a merger has its place 1 m above its foot. */
+/** Lines in world coordinates. The points of a belt are on its top, and those of a pipe are in its middle. The place of a splitter or a merger is 1 m above its foot. */
 export interface Lines {
   belts?: Vec3[][];
   pipes?: Vec3[][];
@@ -82,7 +82,7 @@ export function linesIn(buildings: BuildingData[]): Required<Lines> {
   return lines;
 }
 
-/** What nobody can build. Lines that go on from each other, meet in a splitter or a merger, or join at a junction are right. */
+/** Find lines that overlap, which nobody can build in the game. Lines that continue each other, or that meet in a splitter, a merger or a junction, do not clash. */
 export function clashes({ belts = [], pipes = [], splitters = [], junctions = [] }: Lines): Clash[] {
   const found: Clash[] = [],
     lifts = belts.flatMap((path) =>

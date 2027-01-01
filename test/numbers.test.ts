@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
+import { Belt, Factory, Generator, Machine, Pipe, Item, Recipe, type FactoryData, type BuildingData, type End } from "../src/factory/index.js";
 import { describeBuilding } from "../src/factory/describe.js";
-import { Belt, Factory, Generator, Machine, Pipe } from "../src/factory/index.js";
-import { Item, Recipe } from "../src/plan/index.js";
-import { piecePower, pieceShards } from "../src/plan/piece.js";
-import { mostSpeed, numbersOf } from "../src/plan/numbers.js";
-import { pieceOf } from "../src/plan/items.js";
-import { platesOf } from "../src/plan/plates.js";
+import { piecePower, pieceShards } from "../src/production/piece.js";
+import { mostSpeed, numbersOf } from "../src/production/numbers.js";
+import { pieceOf } from "../src/production/openings.js";
+import { platesOf } from "../src/production/plates.js";
 import { keys } from "./keys.js";
 
 const end = (name: string, to?: string, pipe = false): End => ({ name, pipe, ...(to && { to: to.split(" ") as [string, string] }) });

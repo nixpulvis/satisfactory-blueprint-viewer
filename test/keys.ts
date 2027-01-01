@@ -1,5 +1,5 @@
-import { Item } from "../src/plan/index.js";
-import type { Piece } from "../src/plan/piece.js";
+import { Item } from "../src/factory/index.js";
+import type { Piece } from "../src/production/piece.js";
 
 /** The same as plain data, with the key of each item, and with an object for each map of items. */
 export const keys = (value: unknown) =>

@@ -1,13 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
+import { Item, Phase, type FactoryData, type BuildingData, type End } from "../src/factory/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
-import { Item, Phase } from "../src/plan/index.js";
-import { piecePower, pieceShards } from "../src/plan/piece.js";
-import { RECIPES, extraction } from "../src/plan/recipes.js";
-import { pieceOf } from "../src/plan/items.js";
-import { copiesOf, solve, shortfalls, throughCap } from "../src/plan/solve.js";
+import { piecePower, pieceShards } from "../src/production/piece.js";
+import { RECIPES, extraction } from "../src/items/recipes.js";
+import { pieceOf } from "../src/production/openings.js";
+import { copiesOf, solve, shortfalls, throughCap } from "../src/production/solve.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));

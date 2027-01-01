@@ -3,11 +3,11 @@ import { connectorsOf } from "../src/factory/connectors.js";
 import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
 import { Stack } from "../src/factory/index.js";
-import { flowsOf, lanesOf } from "../src/plan/lanes.js";
-import { pieceOf } from "../src/plan/items.js";
-import { pipeRuns } from "../src/plan/ways.js";
+import { flowsOf, lanesOf } from "../src/production/lanes.js";
+import { pieceOf } from "../src/production/openings.js";
+import { pipeRuns } from "../src/production/ways.js";
 import { standing } from "./keys.js";
-import { throughOf } from "../src/plan/through.js";
+import { throughOf } from "../src/production/through.js";
 
 /** The names of the arms of a junction, from their directions in the data of the game. */
 const NAMES = Object.fromEntries(connectorsOf("PipelineJunction_Cross").map((c) => [Math.abs(c.way[0]) > 0.5 ? (c.way[0] > 0 ? "+x" : "-x") : c.way[2] > 0 ? "+z" : "-z", c.name])),

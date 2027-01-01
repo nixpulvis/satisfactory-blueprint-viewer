@@ -1,16 +1,16 @@
 // What a page can tell about one building: the text of the game about it, and what this one does.
 import { MATERIALS, cssColor, modColor } from "../model/index.js";
-import type { Numbers } from "../plan/numbers.js";
-import { Item } from "../plan/item.js";
-import { keyIn, recipeOf } from "../plan/joined.js";
-import { BELTS, PIPES, RECIPES, generatorPower, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, shardsFor, somersloopSlots } from "../plan/recipes.js";
-import { itemRates } from "../plan/recipe.js";
+import type { Numbers } from "../production/numbers.js";
+import { Item } from "../items/item.js";
+import { keyIn, recipeOf } from "../production/joined.js";
+import { BELTS, PIPES, RECIPES, generatorPower, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, shardsFor, somersloopSlots } from "../items/recipes.js";
+import { itemRates } from "../items/recipe.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
 import { nameOf, words } from "./names.js";
 import type { FactoryData, BuildingData } from "./building-data.js";
 import { textOf } from "./texts.js";
 
-/** How much of an item goes through a machine in a minute. */
+/** The amount of an item that a machine takes or makes in a minute. */
 export interface Rate {
   item: Item;
   /** Items, or m³ of a fluid. */

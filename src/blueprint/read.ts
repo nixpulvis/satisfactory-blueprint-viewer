@@ -8,7 +8,7 @@ import { nameOf, words } from "../factory/names.js";
 import { ObjectReader } from "./objects.js";
 import { asPoint, entry, listOf, namesOf, numberOf, pathOf, pointOf, valueOf, type XYZ } from "./properties.js";
 
-/** The file is not a blueprint, or this version can't read it. The message is for the person. */
+/** The error for a file that is not a blueprint, or that this version cannot read. You can show the message to the person. */
 export class BlueprintError extends Error {}
 
 const M = 100; // The game counts in centimeters.

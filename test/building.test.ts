@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { Building, Factory, Extractor, Generator, Machine, Splitter } from "../src/factory/index.js";
+import { Building, Factory, Extractor, Generator, Machine, Splitter, Item, Recipe } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
-import { Item, Recipe } from "../src/plan/index.js";
-import { isMachine } from "../src/plan/recipes.js";
+import { isMachine } from "../src/items/recipes.js";
 import { keys } from "./keys.js";
 
 const near = (v: number[]) => v.map((n) => expect.closeTo(n, 6));

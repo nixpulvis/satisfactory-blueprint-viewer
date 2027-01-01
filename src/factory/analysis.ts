@@ -2,22 +2,22 @@
 import { describeBuilding, type About } from "./describe.js";
 import { idleBelts } from "./idle.js";
 import type { BuildingData } from "./building-data.js";
-import { clashes, linesIn, type Clash, type Lines } from "../plan/clashes.js";
-import { Item } from "../plan/item.js";
-import { pieceOf } from "../plan/items.js";
-import { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "../plan/lanes.js";
-import { flowsFrom, mostSpeed, numbersOf, type Flow, type Numbers } from "../plan/numbers.js";
-import { mostPower, piecePower, pieceShards, type FactoryPort, type Piece } from "../plan/piece.js";
-import { platesOf, type Plate } from "../plan/plates.js";
-import { routesOf, type Route } from "../plan/routes.js";
-import { throughOf, type Through } from "../plan/through.js";
+import { clashes, linesIn, type Clash, type Lines } from "./clashes.js";
+import { Item } from "../items/item.js";
+import { pieceOf } from "../production/openings.js";
+import { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "../production/lanes.js";
+import { flowsFrom, mostSpeed, numbersOf, type Flow, type Numbers } from "../production/numbers.js";
+import { mostPower, piecePower, pieceShards, type FactoryPort, type Piece } from "../production/piece.js";
+import { platesOf, type Plate } from "../production/plates.js";
+import { routesOf, type Route } from "../production/routes.js";
+import { throughOf, type Through } from "../production/through.js";
 import type { Machine } from "./building.js";
 import type { Tap } from "./stack.js";
-import { pipeRuns, type PipeRun } from "../plan/ways.js";
-import type { Work } from "../plan/works.js";
+import { pipeRuns, type PipeRun } from "../production/ways.js";
+import type { Work } from "../production/works.js";
 import type { Factory } from "./factory.js";
 
-/** The buildings that power lines join with each other, and their power in MW, on average. */
+/** A group of buildings that power lines connect, with their average power in MW. */
 export interface Grid {
   /** The ids of the buildings. */
   buildings: string[];
@@ -25,7 +25,7 @@ export interface Grid {
   production: number;
 }
 
-/** In MW, at one speed. */
+/** The power that a factory consumes and produces, in MW. */
 export interface Power {
   /** What it needs on average. A machine that waits needs less. */
   consumption: number;
@@ -34,7 +34,7 @@ export interface Power {
   /** What its generators make. */
   production: number;
 }
-/** The machines that do the same. */
+/** A group of machines with the same recipe, settings and efficiency. */
 export interface MachineGroup {
   /** One of them. It has the recipe, the fuel or the item, the clock speed and the Somersloops of all. */
   machine: Machine;
@@ -45,7 +45,7 @@ export interface MachineGroup {
 
 const itemMap = (rates: Record<string, number>) => new Map(Object.entries(rates).map(([key, rate]) => [Item.of(key), rate]));
 
-/** What a factory does: its flows, its efficiency, its power, and what is wrong. The ids are those of the buildings of factory.flat. */
+/** Calculates the flows, the efficiency, the power and the problems of a factory. All ids refer to the buildings of `factory.flat`. */
 export class Analysis {
   private readonly known = new Map<string, unknown>();
 
@@ -151,7 +151,7 @@ export class Analysis {
   get plates(): Plate[] {
     return this.once("plates", () => platesOf(this.data, this.numbers));
   }
-  /** Where its belts, lifts, pipes, splitters and junctions are. Put lines of your own beside them, and `clashes` of `satisfactory-engine/plan` finds if they fit. */
+  /** Where its belts, lifts, pipes, splitters and junctions are. Put lines of your own beside them, and `clashes` finds if they fit. */
   get lines(): Lines {
     return this.once("lines", () => linesIn(this.data.buildings));
   }

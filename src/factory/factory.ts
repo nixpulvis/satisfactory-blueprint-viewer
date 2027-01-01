@@ -11,14 +11,14 @@ import { costOf, hung, sortedCost, sumCosts, type Cost } from "./cost.js";
 import { isRailway } from "./building-data.js";
 import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
-import { isLine, isOut, isSink, isWorker, joints, keyOf, keyIn, type Place } from "../plan/joined.js";
-import { placeOf, type Lane } from "../plan/lanes.js";
-import { Item } from "../plan/item.js";
-import type { ItemList } from "../plan/recipe.js";
-import type { Setting } from "../plan/numbers.js";
-import { outlineOf, type FactoryPort } from "../plan/piece.js";
-import { BELTS, PIPES } from "../plan/recipes.js";
-import { turnLanes } from "../plan/turned.js";
+import { isLine, isOut, isSink, isWorker, joints, keyOf, keyIn, type Place } from "../production/joined.js";
+import { placeOf, type Lane } from "../production/lanes.js";
+import { Item } from "../items/item.js";
+import type { ItemList } from "../items/recipe.js";
+import type { Setting } from "../production/numbers.js";
+import { outlineOf, type FactoryPort } from "../production/piece.js";
+import { BELTS, PIPES } from "../items/recipes.js";
+import { turnLanes } from "../production/turned.js";
 import { Analysis } from "./analysis.js";
 import { Belt, Building, Lift, Machine, Pipe, PowerLine, checkMark, itemsIn, place, type Size } from "./building.js";
 import { Network, type Link, type NetworkNode } from "./network.js";
@@ -34,7 +34,7 @@ const TILE = 8,
   /** How near two open ends must be to each other to join. */
   TOUCH = 0.1;
 
-/** A factory in another one. */
+/** A factory that is a part of another factory, with its place. */
 export interface FactoryPart {
   /** Each part has another one, without a slash. The buildings in it get the id of the part and a slash before their own. */
   id: string;
@@ -67,7 +67,7 @@ export interface WriteOptions {
   original?: ArrayBuffer;
 }
 
-/** The factory does not fit in the designer. The message is for the person. */
+/** The error for a factory that does not fit in its Blueprint Designer. You can show the message to the person. */
 export class FitError extends BlueprintError {
   constructor(
     message: string,
@@ -189,9 +189,9 @@ function heightsOf(b: BuildingData): [low: number, high: number] {
 }
 
 /**
- * Buildings and other factories, at any size. It never changes: with, add and the others give a new factory.
+ * A factory of any size, which contains buildings and other factories. A factory never changes. Methods such as `with` and `add` return a new factory.
  *
- * Where an open belt or pipe of one part ends at the same place as one of another part, the two are joined.
+ * If an open belt or pipe of one part ends at the same place as one of another part, the factory joins the two.
  */
 export class Factory {
   /** How large a blueprint can be in each Blueprint Designer, in foundations of 8 m: along x, along z, and up. */

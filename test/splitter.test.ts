@@ -2,12 +2,25 @@ import fs from "node:fs";
 import path from "node:path";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import { describe, expect, it } from "vitest";
-import { kindOf, type FactoryData, type BuildingData } from "../src/factory/index.js";
+import {
+  kindOf,
+  Belt,
+  Building,
+  Extractor,
+  Factory,
+  Merger,
+  Pipe,
+  PriorityMerger,
+  ProgrammableSplitter,
+  SmartSplitter,
+  Splitter,
+  Item,
+  type FactoryData,
+  type BuildingData,
+} from "../src/factory/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { writeBlueprint } from "../src/blueprint/write.js";
 import { portsOf } from "../src/factory/draw.js";
-import { Belt, Building, Extractor, Factory, Merger, Pipe, PriorityMerger, ProgrammableSplitter, SmartSplitter, Splitter } from "../src/factory/index.js";
-import { Item } from "../src/plan/index.js";
 import { Model, type Vec3 } from "../src/model/index.js";
 
 const ports = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => {

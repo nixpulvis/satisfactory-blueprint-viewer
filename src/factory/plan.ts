@@ -1,6 +1,6 @@
 // What a person wants to build: factories at their places, the connections between them, and how much to make. A file and a link can have all of it.
 import type { Vec3 } from "../model/index.js";
-import { Item } from "../plan/item.js";
+import { Item } from "../items/item.js";
 import { Factory } from "./factory.js";
 import { Network } from "./network.js";
 
@@ -41,8 +41,8 @@ export interface PlanFile {
   config?: string;
 }
 /**
- * What a plan has. An app can have more in it, and in its places and connections. A Plan keeps all of that. In a file, an item is its key, such as
- * Desc_IronPlate.
+ * The contents of a plan, as plain data. An app can add its own fields to the plan, its places and its connections, and a `Plan` keeps them. In a file, the
+ * key of an item represents it, such as `Desc_IronPlate`.
  */
 export interface PlanData {
   places: PlanPlace[];
@@ -59,7 +59,7 @@ export interface PlaceInPlan extends Pick<PlanPlace, "output" | "limit" | "clock
   turns?: number;
 }
 
-/** Some text or a link is not a plan, or a part of it is gone. */
+/** The error for a text or a link that is not a plan, or that is not complete. */
 export class PlanError extends Error {
   override name = "PlanError";
 }
@@ -99,7 +99,8 @@ const newId = (start: string, used: { id: string }[]) => {
 };
 
 /**
- * Factories at their places, the connections between them, and how much to make. A plan can be a file (`write`, `read`) or a link (`linkTo`, `fromLink`).
+ * A design for what a person wants to build: factories at their places, the connections between them, and how much to make. Save a plan as a file with `write`
+ * and load it with `read`. To share a plan as a link, use `linkTo` and `fromLink`.
  */
 export class Plan<Data extends PlanData = PlanData> {
   name: string;

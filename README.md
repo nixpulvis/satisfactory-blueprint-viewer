@@ -1,40 +1,60 @@
 # Satisfactory Engine
 
-Build [Satisfactory](https://www.satisfactorygame.com) factories in code, and see them in your browser.
+Build and analyze [Satisfactory](https://www.satisfactorygame.com) factories in code, and see them in your browser.
 
 ![A Miner feeds two Smelters, and these feed a factory that makes Reinforced Iron Plates. Labels show what each machine and belt carries.](docs/pictures/factory.png)
 
-Give it a blueprint from your game and it draws it in 3D, tells you what it makes, how much power it takes, and which machine is holding up the rest. Or start from nothing: put down a Smelter and a Constructor, join them with a belt, and save the result as a blueprint file.
+Satisfactory Engine is a TypeScript library with three modules. Most apps start with `factory` and add the others when they need them.
 
-It knows the game's buildings, items and recipes, so you don't have to. It is a TypeScript library, it draws with [three.js](https://threejs.org), and everything happens in the browser. There is no server, and nobody's files leave their computer.
+```ts
+import { Belt, Factory, Item, Machine, Network, Plan, Recipe, Stack } from "satisfactory-engine/factory";
+```
 
-|                                  ![Two floors of Constructors, joined by belts and a lift](docs/pictures/stack.png)                                   |                ![A Smelter and a Constructor with a belt between them](docs/pictures/belt.png)                |
-| :---------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------: |
-| Ask for eight copies of a factory on two floors, and it works out the [belts between them](https://nixpulvis.com/satisfactory-engine/api.html#stack). | Name two machines, and the [belt finds its own way](https://nixpulvis.com/satisfactory-engine/api.html#join). |
+The `factory` module builds, reads and analyzes factories. Create machines, belts and other buildings with `new`, and group them in a `Factory`, or load a `Factory` from a blueprint file. To choose what a machine makes, look up a `Recipe` or an `Item` by its class name in the game. The `analysis` of a factory reports what it makes, how much power it uses, and which machines wait for parts. To plan something larger, arrange copies with `Stack`, connect factories with `Network`, or save the whole design as a `Plan`.
 
-**[See everything that it can do on the API page](https://nixpulvis.com/satisfactory-engine/api.html)**, with live examples and the code of each. You can also [open your own blueprints in the demo](https://nixpulvis.com/satisfactory-engine/).
+```ts
+import { Model, Viewer, box, repeat } from "satisfactory-engine/model";
+```
 
-Two sites are built with it: [Satisfactory Composer](https://nixpulvis.com/satisfactory-composer/), which plans whole factories from your blueprints, and a [guide to the game](https://nixpulvis.com/satisfactory-guide/) with a 3D model of each blueprint.
+The `model` module draws in 3D with [three.js](https://threejs.org). A `Viewer` shows a scene that a user can turn, move and zoom. A `Model` holds the contents of that scene. Draw a `Factory` in it, or add your own shapes with functions such as `box`.
+
+```ts
+import { BlueprintError, Save, fromDrop, fromInput } from "satisfactory-engine/blueprint";
+```
+
+The `blueprint` module handles the files around a factory. `fromInput` and `fromDrop` collect the files that a user picks or drops on your page. `Save` reads the blueprint categories from a save file. Catch `BlueprintError` to explain why a file did not load. To read or write the blueprint itself, call `Factory.readBlueprint` or `writeBlueprint` in the `factory` module.
+
+The library runs in the browser and needs no server. It reads blueprint files on the computer of the user who opens them, and does not upload them.
+
+|                                   ![Two floors of Constructors, joined by belts and a lift](docs/pictures/stack.png)                                   |                                     ![A Smelter and a Constructor with a belt between them](docs/pictures/belt.png)                                     |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------------------------: |
+| `Stack` arranges eight copies of a factory on two floors, and [adds the belts between them](https://nixpulvis.com/satisfactory-engine/api.html#stack). | `Belt` connects a Smelter to a Constructor, and [finds its own path](https://nixpulvis.com/satisfactory-engine/api.html#join) between the two machines. |
+
+To learn more, explore the following pages:
+
+- The [API page](https://nixpulvis.com/satisfactory-engine/api.html) documents every export and shows live examples with their code.
+- The [demo](https://nixpulvis.com/satisfactory-engine/) opens your own blueprints.
+- [Satisfactory Composer](https://nixpulvis.com/satisfactory-composer/) uses the library to plan whole factories from your blueprints.
+- The [guide to the game](https://nixpulvis.com/satisfactory-guide/) uses the library to show a 3D model of each blueprint.
 
 ## Install
 
-The package is not on npm. Install it from GitHub, together with three.js:
+The package is not on npm. To install it from GitHub, run the following commands:
 
 ```sh
-npm install github:nixpulvis/satisfactory-engine three
+npm install github:nixpulvis/satisfactory-engine
 npm install --save-dev @types/three # for TypeScript
 ```
 
-The API still changes often. Your `package-lock.json` keeps the commit that you installed, so nothing changes until you update.
+The API still changes often. Your `package-lock.json` records the commit that you installed, so your app keeps that version until you update.
 
-## Use it
+## Build your first factory
 
-This makes Iron Rods from Iron Ore, and shows the factory in an element of your page:
+The following example builds a factory that makes Iron Rods from Iron Ore. It prints the rates of the factory, and then draws the factory in an element of your page. Save this code as `main.ts`:
 
 ```ts
-import { Belt, Factory, Machine } from "satisfactory-engine/factory";
+import { Belt, Factory, Machine, Recipe } from "satisfactory-engine/factory";
 import { Viewer } from "satisfactory-engine/model";
-import { Recipe } from "satisfactory-engine/plan";
 import "satisfactory-engine/viewer.css";
 
 const smelter = new Machine("SmelterMk1", { recipe: Recipe.of("Recipe_IngotIron") });
@@ -55,20 +75,27 @@ viewer.show({
 });
 ```
 
-To start from a file of the game instead, use `Factory.readBlueprint(name, await file.arrayBuffer())`. `factory.writeBlueprint()` goes the other way. It makes the `.sbp` and `.sbpcfg` files for the game. The tests compare them with files that the game saved, but nobody has opened one that was made from nothing in the game yet.
+Save this page as `index.html` in the same folder:
 
-| Import                           | What is in it                                                                 |
-| -------------------------------- | ----------------------------------------------------------------------------- |
-| `satisfactory-engine/factory`    | Factories and all that you build in them, and how it looks. Start here.       |
-| `satisfactory-engine/plan`       | The items, the recipes and the phases of the Space Elevator.                  |
-| `satisfactory-engine/model`      | The 3D viewer, and the shapes to draw your own things in it.                  |
-| `satisfactory-engine/blueprint`  | Only the files of the game: errors, and the blueprint categories from a save. |
-| `satisfactory-engine/viewer.css` | The styles of the viewer.                                                     |
-| `satisfactory-engine/theme.css`  | The colors and buttons that our own sites share. You don't need it.           |
+```html
+<div id="view" style="height: 100vh"></div>
+<script type="module" src="/main.ts"></script>
+```
 
-## Work on it
+To see the factory, run `npx vite` and open the address that it prints.
 
-You need Node.js 22 or later.
+The viewer needs the styles in `satisfactory-engine/viewer.css`. The package also exports `satisfactory-engine/theme.css`, which has the colors and buttons that our own sites share. Your app does not need that file.
+
+### Read and write blueprint files
+
+To start from a blueprint file, call `Factory.readBlueprint(name, await file.arrayBuffer())`. To create the `.sbp` and `.sbpcfg` files for the game, call `factory.writeBlueprint()`.
+
+> [!NOTE]
+> The tests compare written files with files that the game saved. Nobody has yet opened a blueprint in the game that this library created from nothing.
+
+## Develop the library
+
+Install Node.js 22 or later, and then run the following commands:
 
 ```sh
 npm install
@@ -77,10 +104,10 @@ npm run dev                     # the demo and the API page, on your computer
 npm test
 ```
 
-`npm test` reads real blueprints from the game, runs every example of the API page in a browser, and compiles the code above. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest, such as how to add a building or an example.
+`npm test` reads real blueprints from the game, runs every example of the API page in a browser, and compiles the code in this README. To learn how to add a building or an example, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Something missing or wrong? [Open an issue](https://github.com/nixpulvis/satisfactory-engine/issues).
+To report a problem or request a feature, [open an issue](https://github.com/nixpulvis/satisfactory-engine/issues).
 
 ## License
 
-MIT, see [LICENSE](LICENSE). [LICENSES.txt](LICENSES.txt) has the licenses of the works that this package uses. Satisfactory is a game of Coffee Stain Studios, and this project is not connected to them.
+This project uses the [MIT license](LICENSE). [LICENSES.txt](LICENSES.txt) lists the licenses of the works that this package uses. Coffee Stain Studios makes Satisfactory, and this project is not connected to them.

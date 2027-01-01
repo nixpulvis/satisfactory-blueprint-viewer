@@ -23,7 +23,7 @@ const MACHINE_COLORS: Record<MachineKind, number> = {
 /** The material of each kind of machine, in its color. */
 export const machineMaterial = Object.fromEntries(Object.entries(MACHINE_COLORS).map(([k, c]) => [k, flat(c)])) as Record<MachineKind, THREE.MeshLambertMaterial>;
 
-/** A color as the text that a page uses, such as #c04a30. */
+/** Convert a color to CSS text, such as `#c04a30`. */
 export const cssColor = (color: number) => "#" + color.toString(16).padStart(6, "0");
 
 /** The materials of all other parts. */
@@ -80,7 +80,7 @@ export const LINE = {
 };
 
 const mods: Record<string, THREE.Material> = {};
-/** The color of the buildings of a mod, from its name. It is between teal and pink, because the usual buildings are orange, yellow, green or gray. */
+/** Choose a color for the buildings of a mod from its name. The color is between teal and pink, because the usual buildings are orange, yellow, green or gray. */
 export function modColor(mod: string): number {
   let n = 0;
   for (const c of mod) n = (n * 31 + c.charCodeAt(0)) >>> 0;
@@ -89,7 +89,7 @@ export function modColor(mod: string): number {
 /** The material of the buildings of a mod, in the color of `modColor`. */
 export const modMaterial = (mod: string) => (mods[mod] ??= flat(modColor(mod)));
 
-/** What lies over a building that a person points at or chose. */
+/** The materials that highlight a building when a person points at it or selects it. */
 export const MARK = {
   hover: new THREE.MeshBasicMaterial({
     color: 0xffffff,
@@ -116,7 +116,7 @@ export const MARK = {
 };
 
 const signs: Record<string, THREE.Material> = {};
-/** A material with a text on it, for a sign. aspect is the width of the sign for a height of 1. */
+/** Create a material that shows a text, for a sign. `aspect` is the width of the sign divided by its height. */
 export function signMaterial(text: string, aspect = 3.2): THREE.Material {
   const name = `${text} ${aspect}`;
   if (signs[name]) return signs[name];

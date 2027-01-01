@@ -1,6 +1,5 @@
 import type { Model } from "satisfactory-engine/model";
-import { Network, type Factory, type Link } from "satisfactory-engine/factory";
-import { Item } from "satisfactory-engine/plan";
+import { Network, Item, type Factory, type Link } from "satisfactory-engine/factory";
 
 const [ingot, rod, plate, frame] = [
   "Desc_IronIngot",

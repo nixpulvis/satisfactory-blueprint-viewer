@@ -2,7 +2,7 @@
 import { MATERIALS } from "./materials.js";
 import { ORIGIN, box, extrude, groupAt, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
 
-/** What an output of a Smart Splitter lets through. any is the usual one, and undefined is all that no other output has a rule for. */
+/** The items that an output of a Smart Splitter lets through. `any` is the usual rule. `undefined` lets through all items without a rule on another output. */
 export type SplitterRule = "any" | "none" | "undefined" | "overflow" | "item";
 /** A side of a splitter or a merger where a belt joins it, for beltJoint. */
 export interface BeltPort {

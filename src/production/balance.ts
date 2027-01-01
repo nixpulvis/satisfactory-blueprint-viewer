@@ -1,7 +1,7 @@
 // What the machines of a factory really do. A machine waits if it gets too few parts, and it stops at times if its product has no place to go.
 import type { BuildingData, End } from "../factory/building-data.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
-import { RECIPES, isFluid, isGenerator, ratesOf, sinkPoints } from "./recipes.js";
+import { RECIPES, isFluid, isGenerator, ratesOf, sinkPoints } from "../items/recipes.js";
 
 export interface Limit {
   /** The part of the time that the machine works, from 0 to 1. The game shows it in percent. */

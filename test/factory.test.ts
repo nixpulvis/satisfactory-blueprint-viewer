@@ -1,21 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
-import type { FactoryData, BuildingData } from "../src/factory/index.js";
+import { Factory, FitError, Network, Item, type FactoryData, type BuildingData, type Building } from "../src/factory/index.js";
 import { chainPower } from "../src/factory/chain.js";
 import { upperFloor } from "../src/factory/copy.js";
 import { idleBelts } from "../src/factory/idle.js";
 import { readBlueprint } from "../src/blueprint/read.js";
-import { type Building, Factory, FitError, Network } from "../src/factory/index.js";
-import { clashes, linesIn } from "../src/plan/clashes.js";
-import { Item } from "../src/plan/index.js";
-import { flowsOf, lanesOf } from "../src/plan/lanes.js";
-import { mostSpeed, numbersOf } from "../src/plan/numbers.js";
-import { pieceOf } from "../src/plan/items.js";
-import { platesOf } from "../src/plan/plates.js";
-import { routesOf } from "../src/plan/routes.js";
-import { copiesOf, solve, shortfalls } from "../src/plan/solve.js";
-import { turnLanes } from "../src/plan/turned.js";
+import { clashes, linesIn } from "../src/factory/clashes.js";
+import { flowsOf, lanesOf } from "../src/production/lanes.js";
+import { mostSpeed, numbersOf } from "../src/production/numbers.js";
+import { pieceOf } from "../src/production/openings.js";
+import { platesOf } from "../src/production/plates.js";
+import { routesOf } from "../src/production/routes.js";
+import { copiesOf, solve, shortfalls } from "../src/production/solve.js";
+import { turnLanes } from "../src/production/turned.js";
 import { keys } from "./keys.js";
 
 const bytes = (file: string) => {

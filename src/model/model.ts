@@ -78,7 +78,7 @@ export interface NameStamp {
   size: number;
 }
 
-/** A plate with a text. It is a normal element on top of the picture, and the viewer puts it where it does not cover others. */
+/** A plate with a text. The plate is an HTML element on top of the picture, and the viewer places it where it does not cover other plates. */
 export interface Label {
   e: HTMLElement;
   text: string;
@@ -127,8 +127,8 @@ export interface LabelStyle {
 }
 
 /**
- * One 3D model: its parts, its plates and what moves in it. A page gets an empty model from the viewer and draws in it.
- * A model can have two floors. Then the lower and the upper parts go in groups of their own (floor), and the viewer can move them apart.
+ * A 3D model, which holds the parts, the plates and everything that moves. The viewer passes an empty model to your page, and your page draws in it.
+ * A model can have two floors. In that case, the lower and the upper parts go in separate groups (`floor`), and the viewer can move the floors apart.
  */
 export class Model {
   readonly root = new THREE.Group();

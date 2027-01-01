@@ -171,7 +171,7 @@ export function floorHole(group: Group, { at = ORIGIN, joins, thickness = 1 }: P
   }
 }
 
-/** A Hypertube Regulator. ax is the axis of the tube. */
+/** A Hypertube Regulator. `axis` is the axis of the tube. */
 export function hypertubeRegulator(group: Group, { at: [x, y, z] = ORIGIN, axis }: Place & { axis: "x" | "y" }) {
   const h = new THREE.Group(),
     c = (r: number, a: number, b: number, m: THREE.Material) => {
@@ -220,7 +220,7 @@ export function hypertubeJunction(group: Group, { at: [x, y, z] = ORIGIN, openin
   });
 }
 
-/** way is 0 for a tube along x, 1 for a tube along z, and 2 for a tube that goes up. */
+/** A ring around a tube. `axis` is the axis of the tube: `"x"`, `"z"`, or `"y"` for a tube that goes up. */
 export function ring(group: Group, { at: [x, y, z] = ORIGIN, axis = "x", material }: Place & { axis?: "x" | "y" | "z"; material: THREE.Material }) {
   const o = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.28, 8, 24), material);
   if (axis === "y") o.rotation.x = Math.PI / 2;
@@ -229,7 +229,7 @@ export function ring(group: Group, { at: [x, y, z] = ORIGIN, axis = "x", materia
   group.add(o);
 }
 
-/** A Straight Arrow, a pattern in the middle of one foundation. y is the top of the foundation, and d is the direction: 0 = +x, 1 = +z, 2 = -x, 3 = -z. */
+/** A Straight Arrow, a pattern in the middle of one foundation. `at` is on the top of the foundation, and `direction` is where the arrow points. */
 export function arrow(group: Group, { at: [x, y, z] = ORIGIN, direction = 0 }: Place & { direction?: Direction } = {}) {
   const h = groupAt(group, { at: [x, y + 0.03, z], turns: -direction });
   box(h, { size: [3.4, 0.04, 0.8], at: [-0.6, 0, 0], material: MATERIALS.primary });
@@ -478,7 +478,7 @@ export function pillarSupport(
   [o, e].forEach((k) => (k.position.set(x, y + height / 2, z), (k.rotation.y = Math.PI / 4), group.add(k)));
 }
 
-/** A ruler: a vertical line with a short bar at each height in ys. */
+/** A ruler: a vertical line with a short bar at each height in `heights`. */
 export function ruler(group: Group, { at: [x, z], heights }: { at: Vec2; heights: number[] }) {
   const y0 = heights[0],
     y1 = heights.at(-1)!;
@@ -560,7 +560,7 @@ export function quad(group: Group, { corners, material }: { corners: [Vec3, Vec3
   group.add(new THREE.LineSegments(l, LINE.frame));
 }
 
-/** A person, to show how large the rest is. */
+/** A person, to show the scale of a model. */
 export function person(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   const o = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.3, 10), MATERIALS.primary),
     h = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), MATERIALS.dark);

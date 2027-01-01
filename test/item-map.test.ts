@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Item, ItemMap } from "../src/plan/index.js";
+import { Item, ItemMap } from "../src/factory/index.js";
 
 const iron = Item.of("Desc_IronPlate"),
   rod = Item.of("Desc_IronRod");

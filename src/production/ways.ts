@@ -8,7 +8,7 @@ import { joints, keyOf } from "./joined.js";
 import { place } from "./piece.js";
 import type { Tap } from "../factory/stack.js";
 
-/** A straight part of a pipe, in the direction of the fluid. Without flow, moving is false. */
+/** A straight part of a pipe, in the direction of the fluid. If nothing flows, `moving` is false. */
 export interface PipeRun {
   path: [Vec3, Vec3];
   moving: boolean;

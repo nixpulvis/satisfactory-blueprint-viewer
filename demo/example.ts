@@ -1,9 +1,7 @@
 // The factory that the page starts with: a blueprint, a second one that feeds it, and a miner that has no blueprint. The files of the two are in
 // public/blueprints, and tools/demo.mjs makes them. The items go along z, all places are in meters, and y is up.
-import type { BuildingData } from "../src/factory/index.js";
-import { Belt, Factory, Extractor, PowerLine } from "../src/factory/index.js";
+import { Belt, Factory, Extractor, PowerLine, Item, type BuildingData } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { Item } from "../src/plan/index.js";
 
 export const STEPS = [
   { name: "One blueprint", text: "It needs 60 Iron Ingots/min from outside." },

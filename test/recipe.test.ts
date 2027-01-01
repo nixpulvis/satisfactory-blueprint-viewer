@@ -1,9 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { Factory, Machine, Stack } from "../src/factory/index.js";
+import { Factory, Machine, Stack, Recipe } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
-import { Recipe } from "../src/plan/index.js";
 import { keys } from "./keys.js";
 
 describe("Recipe", () => {

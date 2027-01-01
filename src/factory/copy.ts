@@ -24,7 +24,7 @@ export interface CopyOptions {
   nameOf?(building: BuildingData): string | undefined;
 }
 
-/** The parts of a copy. Without an upper floor, all is in lower. */
+/** The parts of a drawn copy. If the factory has no upper floor, `lower` contains all parts. */
 export interface DrawnCopy {
   /** What does not move: the parts between the floors. */
   whole: Group;

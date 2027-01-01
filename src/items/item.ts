@@ -3,8 +3,8 @@ import { iconOf } from "../factory/icons.js";
 import { isFluid, itemName, number, sinkPoints } from "./recipes.js";
 
 /**
- * An item of the game: a part, a fluid or a gas. There is one object for each, thus two of them are the same item if they are ===. Plain data, such as
- * RECIPES, a file and the plan of an app, has only the key.
+ * An item of the game: a part, a fluid or a gas. Each item has exactly one object, so you can compare items with `===`. Plain data, such as a file or the plan
+ * of an app, contains only the key of an item.
  */
 export class Item {
   private static readonly known = new Map<string, Item>();
@@ -59,7 +59,7 @@ export class Item {
   }
 }
 
-/** A number for each item, such as its rate in a minute, or something else. As plain data it is an object with the keys of the items, and `from` reads that. */
+/** A map from items to values, such as the rate of each item in a minute. As plain data, it is an object with the keys of the items, which `from` reads. */
 export class ItemMap<Value = number> extends Map<Item, Value> {
   static from<Value = number>(data: Readonly<Record<string, Value>>): ItemMap<Value> {
     return new ItemMap(Object.entries(data).map(([key, value]) => [Item.of(key), value]));

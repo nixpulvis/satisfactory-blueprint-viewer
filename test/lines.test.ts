@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { Beam, Belt, Building, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Line, Railway, Sign, SmartSplitter, Splitter } from "../src/factory/index.js";
+import { Beam, Belt, Building, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Line, Railway, Sign, SmartSplitter, Splitter, Item } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
 import { keys } from "./keys.js";
-import { Item } from "../src/plan/index.js";
 
 const near = (v: number[]) => v.map((n) => expect.closeTo(n, 6));
 

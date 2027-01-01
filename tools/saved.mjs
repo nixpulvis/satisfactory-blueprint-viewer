@@ -222,7 +222,7 @@ if (added) {
   }
 }
 
-const { recipes: made, items } = json(path.join(DATA, "plan/data/recipes.json")),
+const { recipes: made, items } = json(path.join(DATA, "items/data/recipes.json")),
   file = path.join(DATA, "factory/data/saved.json"),
   sorted = (list) => Object.fromEntries([...new Set(list)].sort().map((c) => [c, folderOf(c)])),
   out = {

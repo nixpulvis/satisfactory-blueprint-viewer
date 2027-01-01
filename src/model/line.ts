@@ -7,7 +7,7 @@ import { beltJoint, portsAt } from "./splitter.js";
 /** Two points or two lines that are closer than this are the same. */
 const SAME = 0.05;
 
-/** Only the ends, the corners and the lifts of a path whose parts go along x, y or z. */
+/** Reduce a path to its ends, its corners and its lifts. Each part of the path must follow the x, y or z axis. */
 export function cornersOf(path: Vec3[]): Vec3[] {
   const l = path.filter((p, i) => !i || p.some((v, k) => Math.abs(v - path[i - 1][k]) > SAME));
   return l.filter((p, i) => !i || i === l.length - 1 || [0, 1, 2].filter((k) => Math.abs(l[i - 1][k] - p[k]) < 0.01 && Math.abs(l[i + 1][k] - p[k]) < 0.01).length < 2);
@@ -33,7 +33,7 @@ const wayTo = (a: Vec3, b: Vec3): Vec2 => {
     return [x / n, z / n];
   },
   back = ([x, z]: Vec2 = [0, 1]): Vec2 => [-x, -z];
-/** The parts of a belt from all its points. Where it goes straight up or down, there is a lift. */
+/** Split the points of a belt into level parts and lifts. Each part that goes straight up or down becomes a lift. */
 export function beltParts(points: Vec3[]): BeltParts {
   const path = cornersOf(points),
     level: Vec3[][] = [[path[0]]],
@@ -81,7 +81,7 @@ export function beltLine(model: Model, group: Group, points: Vec3[], style: Belt
   }
 }
 
-/** Lines that split or come together, as the feeds of a Stack do. */
+/** Lines that split or merge, such as the feeds of a `Stack`. */
 export interface Branches extends Pick<PipeStyle, "arrows"> {
   pipe: boolean;
   /** The lines come together, as those of an output do. Otherwise they split. */
