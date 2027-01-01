@@ -33,6 +33,7 @@ export {
   type Purity,
   type Recipe,
 } from "./recipes.js";
+export { PHASES, minutesFor, type Phase } from "./phases.js";
 export { type Limit } from "./balance.js";
 export { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "./lanes.js";
 export { pieceOf } from "./items.js";

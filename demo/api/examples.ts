@@ -28,6 +28,7 @@ import repeat from "./examples/repeat.js";
 import routes from "./examples/routes.js";
 import shapes from "./examples/shapes.js";
 import share from "./examples/share.js";
+import phases from "./examples/phases.js";
 import sink from "./examples/sink.js";
 import solve from "./examples/solve.js";
 import speeds from "./examples/speeds.js";
@@ -131,7 +132,13 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({ id: "materials", az: FRONT, title: "Colors", text: "The colors of machines, belts, pipes, other parts and mods.", draw: materials }),
       plain({ id: "machines", az: FRONT, title: "Machines", text: "Each kind of machine has one shape, which takes the size that you give it.", draw: machines }),
       plain({ id: "power", az: FRONT, title: "Generators and miners", text: "Generators, a miner, a water extractor and the parts that bring power.", draw: power }),
-      plain({ id: "storage", az: FRONT, title: "Storage and special buildings", text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader and the HUB.", draw: storage }),
+      plain({
+        id: "storage",
+        az: FRONT,
+        title: "Storage and special buildings",
+        text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.",
+        draw: storage,
+      }),
       plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
       plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "model.rider sends a person through the tube.", draw: hypertubes }),
       plain({ id: "details", az: FRONT, title: "Lights, signs and small parts", text: "What else can stand on a floor.", draw: details }),
@@ -303,6 +310,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         draw: (model, values, files) => idle(model, files.blueprint("Plastic"), values),
       }),
       plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "sinkPoints gives the points for one item.", draw: sink }),
+      drawn({
+        id: "phases",
+        az: FRONT,
+        title: "Phases of the Space Elevator",
+        text: "PHASES has the parts of each phase, and minutesFor says how long they take.",
+        controls: { phase: range("Phase", 2, 1, 5), rate: range("Rate of each part", 5, 1, 60, { text: (v) => `${v} per minute` }) },
+        draw: (model, values) => phases(model, values),
+      }),
     ],
   },
   {

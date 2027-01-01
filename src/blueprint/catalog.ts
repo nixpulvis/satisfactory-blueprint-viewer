@@ -29,6 +29,7 @@ export type PartName =
   | "dimensionalDepot"
   | "fluidBuffer"
   | "awesomeSink"
+  | "spaceElevator"
   | "miner"
   | "waterExtractor"
   | "fan"
@@ -205,6 +206,8 @@ const KNOWN: Record<string, Partial<Kind>> = {
   IndustrialTank: part("fluidBuffer", "machines"),
   // In the game its input is at +z, and its middle is at +2.
   ResourceSink: { layer: "machines", shape: { is: "part", name: "awesomeSink", turn: 2 } },
+  // A blueprint can't have one, but a plan can. Its size and its inputs are from the game's files, and a save has the same.
+  SpaceElevator: part("spaceElevator", "machines"),
   // The front of these three is at -x.
   ResourceSinkShop: blocks(5, [
     [-2, 0, -3, 2, 0.6, 3, "dark"],

@@ -376,6 +376,36 @@ export function awesomeSink(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}
 }
 
 /**
+ * The Space Elevator, 48.5 x 53 m on the ground. In the game it goes up to the sky, and here it stops at 52 m, just above its arms. x and z are those of the tower, and the front is toward +x. Its six inputs are 12, 15 and
+ * 18 m in front of the tower, three at each side, and look away from it: SPACE_ELEVATOR_INPUTS has them. Three arms hold the tower.
+ */
+export function spaceElevator(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
+  const s = blocksAt(group, [x, y, z]);
+  drum(group, { radius: 11, bottom: y, top: y + 1, at: [x, z], material: MAT.dark });
+  // One arm is at the back, and the other two are above the inputs. Each one stands on a part of the base.
+  s(-22, 0, -7, -8, 5.5, 7, MAT.slate);
+  for (const side of [-1, 1]) {
+    const base = (x0: number, x1: number, up: number, near: number, far: number) =>
+      box(group, { size: [x1 - x0, up, far - near], at: [x + (x0 + x1) / 2, y + up / 2, z + (side * (near + far)) / 2], material: MAT.slate, edges: true });
+    base(3, 26.5, 5.5, 7, 20);
+    // The belts go in between these two.
+    base(3, 10, 4, 20, 26.5);
+    base(20, 26.5, 4, 20, 26.5);
+    for (const [ix, iy, iz] of SPACE_ELEVATOR_INPUTS) if (iz * side > 0) box(group, { size: [2.2, 1.8, 0.5], at: [x + ix, y + iy, z + iz], material: MAT.dark });
+  }
+  for (const angle of [Math.PI, Math.PI / 3, -Math.PI / 3]) {
+    const point = (far: number, up: number): Vec3 => [x + far * Math.cos(angle), y + up, z + far * Math.sin(angle)],
+      [foot, elbow, hand, grip] = [point(17, 5.5), point(20, 27), point(8, 37), point(4.5, 50)];
+    beam(group, { from: foot, to: elbow, width: 4, material: MAT.slate });
+    beam(group, { from: elbow, to: hand, width: 3.6, material: MAT.orange });
+    beam(group, { from: hand, to: grip, width: 3, material: MAT.orange });
+  }
+  drum(group, { radius: 2.4, bottom: y + 1, top: y + 52, at: [x, z], material: MAT.steel });
+}
+/** The belt inputs of a Space Elevator, as the building sees them: three at each side, the front one first. Those with z above 0 look toward +z. */
+export const SPACE_ELEVATOR_INPUTS: readonly Vec3[] = [18, 15, 12, 12, 15, 18].map((x, i) => [x, 1, i < 3 ? -20 : 20]);
+
+/**
  * The HUB, 14 x 26 m. x and z are those of its origin, and the front is toward -x. The large parts are at the places of the solid boxes in the game file.
  * The cabin is in the middle, the platform is above the burners at -z, and the shuttle stands at +z between two arms. The shuttle is a simple shape.
  */
