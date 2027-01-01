@@ -380,26 +380,26 @@ export function awesomeSink(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}
  */
 export function spaceElevator(group: Group, { at: [x, y, z] = ORIGIN }: Place = {}) {
   const s = blocksAt(group, [x, y, z]);
-  drum(group, { radius: 11, bottom: y, top: y + 1, at: [x, z], material: MAT.dark });
+  drum(group, { radius: 11, bottom: y, top: y + 1, at: [x, z], material: MATERIALS.dark });
   // One arm is at the back, and the other two are above the inputs. Each one stands on a part of the base.
-  s(-22, 0, -7, -8, 5.5, 7, MAT.slate);
+  s(-22, 0, -7, -8, 5.5, 7, MATERIALS.secondary);
   for (const side of [-1, 1]) {
     const base = (x0: number, x1: number, up: number, near: number, far: number) =>
-      box(group, { size: [x1 - x0, up, far - near], at: [x + (x0 + x1) / 2, y + up / 2, z + (side * (near + far)) / 2], material: MAT.slate, edges: true });
+      box(group, { size: [x1 - x0, up, far - near], at: [x + (x0 + x1) / 2, y + up / 2, z + (side * (near + far)) / 2], material: MATERIALS.secondary, edges: true });
     base(3, 26.5, 5.5, 7, 20);
     // The belts go in between these two.
     base(3, 10, 4, 20, 26.5);
     base(20, 26.5, 4, 20, 26.5);
-    for (const [ix, iy, iz] of SPACE_ELEVATOR_INPUTS) if (iz * side > 0) box(group, { size: [2.2, 1.8, 0.5], at: [x + ix, y + iy, z + iz], material: MAT.dark });
+    for (const [ix, iy, iz] of SPACE_ELEVATOR_INPUTS) if (iz * side > 0) box(group, { size: [2.2, 1.8, 0.5], at: [x + ix, y + iy, z + iz], material: MATERIALS.dark });
   }
   for (const angle of [Math.PI, Math.PI / 3, -Math.PI / 3]) {
     const point = (far: number, up: number): Vec3 => [x + far * Math.cos(angle), y + up, z + far * Math.sin(angle)],
       [foot, elbow, hand, grip] = [point(17, 5.5), point(20, 27), point(8, 37), point(4.5, 50)];
-    beam(group, { from: foot, to: elbow, width: 4, material: MAT.slate });
-    beam(group, { from: elbow, to: hand, width: 3.6, material: MAT.orange });
-    beam(group, { from: hand, to: grip, width: 3, material: MAT.orange });
+    bar(group, { from: foot, to: elbow, width: 4, material: MATERIALS.secondary });
+    bar(group, { from: elbow, to: hand, width: 3.6, material: MATERIALS.primary });
+    bar(group, { from: hand, to: grip, width: 3, material: MATERIALS.primary });
   }
-  drum(group, { radius: 2.4, bottom: y + 1, top: y + 52, at: [x, z], material: MAT.steel });
+  drum(group, { radius: 2.4, bottom: y + 1, top: y + 52, at: [x, z], material: MATERIALS.steel });
 }
 /** The belt inputs of a Space Elevator, as the building sees them: three at each side, the front one first. Those with z above 0 look toward +z. */
 export const SPACE_ELEVATOR_INPUTS: readonly Vec3[] = [18, 15, 12, 12, 15, 18].map((x, i) => [x, 1, i < 3 ? -20 : 20]);

@@ -8,6 +8,7 @@ export default function (model: Model) {
     new Building("IndustrialTank", { at: [23, 0, 0] }),
     new Building("ResourceSink", { at: [44, 0, 0], turns: 2 }),
     new Building("TradingPost", { at: [64, 0, 0] }),
+    new Building("SpaceElevator", { at: [104, 0, 0] }),
   ];
   for (const building of buildings) {
     building.draw(model);

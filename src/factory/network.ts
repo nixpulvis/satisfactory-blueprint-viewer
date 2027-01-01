@@ -44,7 +44,7 @@ export interface Output {
   most?: boolean;
 }
 /** What a person asks of one node: its output, its limit, and more. */
-export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "full"> {
+export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "least" | "size" | "full"> {
   output?: Output;
   /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
   open?: Item[];
@@ -55,7 +55,7 @@ export interface NodeOptions extends Pick<solver.SolverNode, "limit" | "full"> {
   stuck?: Item[];
 }
 /** The most of an item that some connections carry together, such as all that comes into a part of the factory. */
-export interface Cap extends Pick<solver.Cap, "id" | "rate" | "links"> {
+export interface Cap extends Pick<solver.Cap, "id" | "rate" | "least" | "links"> {
   /** Also what these nodes take from outside the plan, or have left of the item. */
   rest?: { node: string; item: Item }[];
 }

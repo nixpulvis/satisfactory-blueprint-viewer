@@ -229,7 +229,7 @@ For only the `session` and the time (`saved`), the first megabyte of the file is
 
 ## Plan a factory
 
-A `Network` has nodes, such as factories, and the connections between them. `solve` finds how much of each node an output needs, what each connection carries, and what must come from outside.
+A `Network` has nodes, such as factories, and the connections between them. `solve` finds how much of each node an output needs, what each connection carries, and what must come from outside. `limit` of a node is the most it does, and `least` is what it does in any case, also if nobody needs it.
 
 ```ts
 import { Network } from "satisfactory-engine/factory";

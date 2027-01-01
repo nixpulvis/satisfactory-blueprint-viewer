@@ -12,7 +12,7 @@ export default function (model: Model, { phase, rate }: { phase: number; rate: n
     box(model.root, {
       size: [5, height, 5],
       at: [i * 9, height / 2, 0],
-      material: MAT.orange,
+      material: MATERIALS.primary,
       edges: true,
     });
     model.label(item.name, [i * 9, height, 0], { sub: String(count) });

@@ -469,11 +469,11 @@ describe("solve", () => {
     expect(shortfalls(low, two, solve(low, two, [], mix(0.5)), [], mix(0.5))).toEqual([{ id: "fuel", by: [{ id: "leaves", run: expect.closeTo(100 / 60, 4) }] }]);
   });
 
-  it("does at least what a stop or a cap must, and leaves the rest over", () => {
+  it("does at least what a node or a cap must, and leaves the rest over", () => {
     const mine = (more = {}) => ({ id: "mine", piece: { net: { ore: 120 } }, ...more }),
-      smelter = (more = {}) => ({ id: "smelter", piece: { net: { ore: -30, ingot: 30 } }, goal: { item: "ingot", rate: 30 }, ...more }),
+      smelter = (more = {}) => ({ id: "smelter", piece: { net: { ore: -30, ingot: 30 } }, output: { item: "ingot", rate: 30 }, ...more }),
       ore = [link("mine", "smelter", "ore")],
-      free = { goal: { item: "ingot", rate: 30, most: true } };
+      free = { output: { item: "ingot", rate: 30, most: true } };
     const half = solve([mine({ least: 0.5 }), smelter()], ore);
     expect(half.runs).toEqual({ mine: expect.closeTo(0.5), smelter: expect.closeTo(1) });
     expect(half.spare.mine.ore).toBeCloseTo(30);

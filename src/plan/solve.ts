@@ -15,6 +15,13 @@ export interface SolverNode {
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
   /**
+   * How much it does in any case, if the limits and the other outputs permit it. What nobody needs of that is left over, and no other node makes more to
+   * use it.
+   */
+  least?: number;
+  /** Without a limit: the outputs with a free size behind it grow until it does this much. It can do more. */
+  size?: number;
+  /**
    * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the outputs with most behind it back, they get
    * the size where all copies of it are at that speed: at least one, and as many whole copies as are the nearest to what one copy of the ends needs.
    */
@@ -42,7 +49,7 @@ export interface Cap {
   id: string;
   /** In a minute. Infinity if there is no most, only a least. */
   rate: number;
-  /** What goes through in any case, as least of a stop. */
+  /** What goes through in any case, as least of a node. */
   least?: number;
   /** The connections, by their ids. One that is here twice counts twice, as its items go through the cap two times. */
   links: string[];
@@ -135,18 +142,23 @@ export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: P
  * A mix is always kept, also if the plan then makes less.
  * An output with most that no limit holds back has a free size: it is rate, or more if a node before it is then full. A node with a limit can be
  * such a node too, if others make the same item without a limit. A cap works as a limit: the plan never passes it, and uses all of it if it can.
+ * What a node or a cap does at least comes after the outputs with a rate, and before those with most.
  * last has lists of connections, by their ids, that carry only what the others can't bring, such as the inputs of a Priority Merger with a low
  * priority. The first list carries the least. The size of the outputs does not depend on it.
  */
 export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixes: Mix[] = [], last: string[][] = []): Solution {
-  const base = solveOnce(nodes, links, caps, mixes),
+  const floors = nodes.some((s) => s.least) || caps.some((c) => c.least),
+    // The sizes follow from what the outputs need. What a node does at least would hide that it is not in use yet.
+    base = solveOnce(nodes, links, caps, mixes, [], false),
     /** The outputs with most whose size is free. */
     open = new Set(nodes.filter((s) => s.output?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
     /** How many times its rate each output is, and the node that decides this. */
     sizes = new Map<string, number>(),
     grown: Record<string, string> = {},
     drivers: { id: string; limit?: number; full?: number; after: Set<string>; used: (s: Solution) => number }[] = [
-      ...nodes.filter((s) => s.limit ?? s.full).map(({ id, limit, full }) => ({ id, limit, full, after: behind([id], links), used: (s: Solution) => s.runs[id] })),
+      ...nodes
+        .filter((s) => s.limit ?? s.size ?? s.full)
+        .map(({ id, size, limit = size, full }) => ({ id, limit, full, after: behind([id], links), used: (s: Solution) => s.runs[id] })),
       ...caps
         .map((c) => ({ ...c, rate: c.rate < Infinity ? c.rate : (c.least ?? 0) }))
         .filter((c) => c.rate > 0)
@@ -203,7 +215,7 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
   }
   return { ...(last.length || floors ? sized([], last, floors) : now), grown };
 }
-function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[], last: string[][] = []): Solution {
+function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[], last: string[][] = [], floors = false): Solution {
   const outputs = nodes.filter((s) => s.output && s.output.rate > 0 && (s.piece.net[s.output.item] ?? 0) > 0),
     at = new Map(nodes.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
@@ -212,9 +224,15 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
     }),
     S = nodes.length,
     L = good.length,
-    // The last two are the part that all outputs reach, and how many times the rate all outputs with most make.
+    // The two after the outputs are the part that all outputs reach, and how many times the rate all outputs with most make.
     all = S + L + outputs.length,
-    n = all + 2,
+    /** What is done at least, by the place of its part in a row. The unit is all of it. */
+    lows = floors ? [...nodes, ...caps].filter((q) => q.least) : [],
+    lowAt = (q: SolverNode | Cap) => {
+      const k = lows.indexOf(q);
+      return k < 0 ? undefined : all + 2 + k;
+    },
+    n = all + 2 + lows.length,
     rows: number[][] = [],
     limits: number[] = [],
     row = (limit: number, ...v: [index: number, value: number][]) => {
@@ -239,16 +257,21 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
       }
     }
   });
-  for (const { rate, links: ids, rest = [] } of caps)
-    row(
-      rate,
-      ...good.flatMap((l, k): [number, number][] => (ids.includes(l.id) ? [[S + k, 1]] : [])),
-      ...rest.flatMap(({ node, item }): [number, number][] => {
-        const net = nodes[at.get(node) ?? -1]?.piece.net[item] ?? 0;
-        if (!net) return [];
-        return [[at.get(node)!, Math.abs(net)], ...good.flatMap((l, k): [number, number][] => ((net > 0 ? l.from : l.to) === node && l.item === item ? [[S + k, -1]] : []))];
-      }),
-    );
+  for (const cap of caps) {
+    const { rate, links: ids, rest = [] } = cap,
+      low = lowAt(cap),
+      through = [
+        ...good.flatMap((l, k): [number, number][] => (ids.includes(l.id) ? [[S + k, ids.filter((id) => id === l.id).length]] : [])),
+        ...rest.flatMap(({ node, item }): [number, number][] => {
+          const net = nodes[at.get(node) ?? -1]?.piece.net[item] ?? 0;
+          if (!net) return [];
+          return [[at.get(node)!, Math.abs(net)], ...good.flatMap((l, k): [number, number][] => ((net > 0 ? l.from : l.to) === node && l.item === item ? [[S + k, -1]] : []))];
+        }),
+      ];
+    if (rate < Infinity) row(rate, ...through);
+    if (low !== undefined) row(0, ...through.map(([i, v]): [number, number] => [i, -v]), [low, cap.least!]);
+  }
+  for (const low of lows) row(1, [lowAt(low)!, 1]);
   for (const { parts } of mixes) {
     const all = parts.flatMap((p) => p.links);
     // Each part is exactly its share of all of them: not more, and not less.
@@ -359,7 +382,7 @@ export function shortfalls(nodes: SolverNode[], links: Link[], { reached }: Pick
   const short = nodes.filter((s) => reached[s.id] < 0.999);
   if (!short.length || !(caps.length || nodes.some((s) => s.limit !== undefined))) return [];
   const all = solve(
-      nodes.map((s) => ({ ...s, limit: undefined, output: s.output?.most ? undefined : s.output })),
+      nodes.map((s) => ({ ...s, limit: undefined, least: undefined, output: s.output?.most ? undefined : s.output })),
       links,
       [],
       mixes,
