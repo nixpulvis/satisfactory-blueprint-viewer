@@ -8,7 +8,7 @@ import { writeBlueprint } from "../src/blueprint/write.js";
 import { portsOf } from "../src/blueprint/draw.js";
 import { Building, Merger, PriorityMerger, ProgrammableSplitter, SmartSplitter, Splitter } from "../src/factory/index.js";
 import { Item } from "../src/plan/index.js";
-import { portsAt, type Vec3 } from "../src/model/index.js";
+import { Model, type Vec3 } from "../src/model/index.js";
 
 const ports = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => {
   const { shape } = kindOf(b.type);
@@ -77,7 +77,7 @@ describe("the ports of splitters and mergers", () => {
       through = { path: [[-8, 2, 0], [8, 2, 0]] as Vec3[] }, // prettier-ignore
       aside = { path: [[0, 2, 0], [0, 2, 5], [0, 9, 5]] as Vec3[], rules: ["overflow" as const] }, // prettier-ignore
       elsewhere = { path: [[-8, 6, 0], [8, 6, 0]] as Vec3[] }; // prettier-ignore
-    expect(portsAt(at, [through, aside, elsewhere], { merges: false })).toEqual([
+    expect(Model.portsAt(at, [through, aside, elsewhere], { merges: false })).toEqual([
       { way: [-1, 0], out: false },
       { way: [1, 0], out: true },
       { way: [0, 1], out: true, rules: ["overflow"] },
@@ -89,7 +89,7 @@ describe("the ports of splitters and mergers", () => {
   it("are also at the sides without a line, out of a splitter and into a merger", () => {
     const at: Vec3 = [0, 2, 0],
       line = (...path: Vec3[]) => ({ path }),
-      outs = (merges: boolean, ...lines: { path: Vec3[] }[]) => portsAt(at, lines, { merges }).map((p) => p.out);
+      outs = (merges: boolean, ...lines: { path: Vec3[] }[]) => Model.portsAt(at, lines, { merges }).map((p) => p.out);
     expect(outs(false, line([-8, 2, 0], [8, 2, 0]), line(at, [0, 2, 5]))).toEqual([false, true, true, true]);
     expect(outs(true, line([-8, 2, 0], [8, 2, 0]), line([0, 2, 5], at))).toEqual([false, true, false, false]);
     // With one line, only the plan knows which of the two it is.

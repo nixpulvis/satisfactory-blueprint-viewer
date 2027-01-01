@@ -1,6 +1,6 @@
 import type { Drawn } from "satisfactory-engine/blueprint";
 import type { Factory } from "satisfactory-engine/factory";
-import { createViewer } from "satisfactory-engine/model";
+import { Viewer } from "satisfactory-engine/model";
 
 export default function (
   element: HTMLElement,
@@ -8,7 +8,7 @@ export default function (
   tell: (about: object) => void,
 ) {
   let drawn: Drawn;
-  const viewer = createViewer(element, {
+  const viewer = new Viewer(element, {
     onHover(at) {
       drawn.mark("hover", at && drawn.pick(at.ray));
       viewer.refresh();

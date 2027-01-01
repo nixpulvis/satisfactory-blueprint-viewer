@@ -4,7 +4,7 @@ import "../src/model/viewer.css";
 import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
 import { Building, Extractor, Generator, Machine, Factory } from "../src/factory/index.js";
 import { Item, number, type Purity, type Recipe, type Setting } from "../src/plan/index.js";
-import { MATERIALS, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
+import { MATERIALS, Viewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type OpenedFile, type Session } from "./collection.js";
 import { END, FEED, STEPS, example } from "./example.js";
@@ -27,7 +27,7 @@ const megawatts = (n: number) => `${number(n)} MW`;
 
 // The viewer empties its box if the browser has no 3D graphics.
 const tip = $("tip");
-const viewer = createViewer($("view"), { controls: $("panel"), wheel: "always", onHover: hover, onClick: click });
+const viewer = new Viewer($("view"), { controls: $("panel"), wheel: "always", onHover: hover, onClick: click });
 let model: Model | undefined, drawn: Drawn<Building> | undefined, pointed: Building | undefined, chosen: Building | undefined;
 /** The factory of the file, and the same with the settings that the person tries. The model has the buildings of the file. */
 let original: Factory | undefined, shown: Factory | undefined;

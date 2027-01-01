@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { MATERIALS, beltMaterial } from "./materials.js";
+import { branches, type Branches } from "./line.js";
 import { merge } from "./merge.js";
 import { pipelineJunction, wireShape } from "./parts.js";
 import { junctionsOf, straightPipe } from "./pipes.js";
+import { beltJoint, portsAt, type BeltPort, type PortLine } from "./splitter.js";
 import { box, chain, ribbon, type Group, type Vec2, type Vec3 } from "./shapes.js";
 
 const ITEM_HEIGHT = 0.7;
@@ -183,6 +185,28 @@ export class Model {
     group.add(g);
   }
 
+  /** Lines that split or come together, with a splitter, a merger or a junction where they meet. */
+  branches(group: Group, lines: Branches) {
+    branches(this, group, lines);
+  }
+
+  /**
+   * The body of a splitter or a merger in a plan, with any ports, such as those of `Model.portsAt`. It does not check them. The classes of
+   * satisfactory-engine/factory, such as SmartSplitter, make only what the game has. at is the middle of its bottom.
+   */
+  beltJoint(group: Group, joint: { at?: Vec3; ports?: BeltPort[] } = {}) {
+    beltJoint(group, joint);
+  }
+
+  /**
+   * The ports of a splitter or a merger where lines meet, for `beltJoint`. A line that starts there with rules, or that ends there with a priority, gives them
+   * to its port. The sides without a line have their port too. merges says which of the two it is, because the lines alone do not: with one line in and one
+   * out, it can be both.
+   */
+  static portsAt(at: Vec3, lines: PortLine[], options: { merges: boolean }): BeltPort[] {
+    return portsAt(at, lines, options);
+  }
+
   /** The items of many belts or lifts as one part, which is much faster to draw than one part for each item. most is the limit for all belts together. */
   flow(group: Group, paths: Vec3[][], most = 2000) {
     const belts = paths.filter((p) => p.length > 1).map(trackOf),
@@ -239,7 +263,7 @@ export class Model {
   }
 
   /** A power line from the lower floor to the upper one. It gets longer when the floors move apart. */
-  deckWire(group: Group, wire: { from: Vec3; to: Vec3 }) {
+  floorWire(group: Group, wire: { from: Vec3; to: Vec3 }) {
     const shape = wireShape(wire);
     if (!shape) return;
     const o = new THREE.Mesh(shape, MATERIALS.path),

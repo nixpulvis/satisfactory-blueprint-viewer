@@ -107,7 +107,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "viewer",
         title: "Show a model",
-        text: "`createViewer` makes a view that a person can turn, move and zoom. In `build`, you add parts to an empty model.",
+        text: "A `Viewer` is a view that a person can turn, move and zoom. In `build`, you add parts to an empty model.",
         controls: {},
         mount: viewer,
       },
@@ -298,7 +298,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       {
         id: "categories",
         title: "Groups of the build menu",
-        text: "The game keeps the categories of the blueprints in the save file. `readCategories` finds them, and `groupBlueprints` sorts your files into them.",
+        text: "The game keeps the categories of the blueprints in the save file. A `Save` finds them, and `group` sorts your blueprints into them.",
         files: ["My Factory"],
         controls: {},
         give: (files) => categories(files.bytes("My Factory")),

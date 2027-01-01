@@ -4,12 +4,14 @@ import * as THREE from "three";
 import { kindOf, type BuildingType, type Layer, type SignSize } from "../blueprint/catalog.js";
 import { connectorsOf } from "../blueprint/connectors.js";
 import { drawBuilding } from "../blueprint/draw.js";
+import { iconOf } from "../blueprint/icons.js";
 import { jointsOf } from "../blueprint/power.js";
 import { curve, placed, type BuildingData, type End, type OutputRule, type Quat } from "../blueprint/read.js";
 import { markOf, withMark } from "../blueprint/marks.js";
 import { textOf } from "../blueprint/texts.js";
-import { costOf, isItem, roundedSpline, sortedCost, type Cost } from "../blueprint/write.js";
+import { costOf, isItem, roundedSpline, sortedCost, usualPaint, type Cost } from "../blueprint/write.js";
 import { machineTip } from "../model/machines.js";
+import { beltMaterial, pipeMaterial } from "../model/materials.js";
 import { Model, type Vec3 } from "../model/index.js";
 import { wireCurve } from "../model/parts.js";
 import { LONGEST, wayBetween, type Footprint, type Opening, type Way } from "../plan/between.js";
@@ -176,6 +178,18 @@ export class Building implements BuildingData {
   /** The power that it needs in MW while it works, as the game says it. A machine without a recipe needs none, and one with a recipe that changes its power has the average. */
   get consumption(): number {
     return consumptionOf(this);
+  }
+  /** The number of its icon in the game, for the `icon` of a Factory. */
+  get icon(): number | undefined {
+    return iconOf(`Build_${this.type}`);
+  }
+  /** The paint that the game gives it when it is new, such as Slot16 for a foundation. `paint` is the one that it has. */
+  get usualPaint(): string {
+    return usualPaint(this.type);
+  }
+  /** The place in the factory of a point of the building, such as a point of its path. */
+  toWorld(point: Vec3): Vec3 {
+    return placed(this, point);
   }
   /** The places where a Power Line can join it. It is empty if it has none, or if nobody measured them. */
   get powerConnectors(): Vec3[] {
@@ -571,6 +585,10 @@ export class Belt extends Line {
   static markFor(perMinute: number): number {
     return markFor(perMinute);
   }
+  /** The material of each mark, which has a color of its own. */
+  static materialFor(mark: number): THREE.MeshLambertMaterial {
+    return beltMaterial(mark);
+  }
 
   constructor(from: LineEnd, to: LineEnd, options?: MarkedLineOptions);
   constructor(points: (Vec3 | BuildingPort)[], options?: MarkedLineOptions);
@@ -618,6 +636,10 @@ export class Lift extends Building {
   static markFor(perMinute: number): number {
     return markFor(perMinute);
   }
+  /** The material of each mark, which has a color of its own. */
+  static materialFor(mark: number): THREE.MeshLambertMaterial {
+    return beltMaterial(mark);
+  }
 
   /** Its end, relative to its start. */
   declare top: Vec3;
@@ -663,6 +685,10 @@ export class Pipe extends Line {
   /** The lowest mark that carries this much in a minute, or 0 if none does. */
   static markFor(perMinute: number): number {
     return markFor(perMinute, true);
+  }
+  /** The material of each mark, which has a color of its own. */
+  static materialFor(mark: number): THREE.MeshLambertMaterial {
+    return pipeMaterial(mark);
   }
 
   constructor(from: LineEnd, to: LineEnd, options?: MarkedLineOptions);

@@ -30,7 +30,7 @@ row.analysis.power; // in MW
 row.write({ designer: "Mk.3" }); // the .sbp and .sbpcfg files, or a FitError with a list of what sticks out
 ```
 
-A blueprint is only the form in which the game saves a factory. `Factory.read` and `write` are the two ways between them. `toBlueprint` gives what the file would hold, as plain data. Without a `designer`, it can have any size, but the game takes only what fits in a Blueprint Designer.
+A blueprint is only the form in which the game saves a factory. `Factory.read` and `write` are the two ways between them. `toBlueprint` gives what the file would hold, as plain data. Without a `designer`, it can have any size, but the game takes only what fits in a Blueprint Designer (`Factory.blueprintSizes`).
 
 Where an open belt or pipe of one part ends at the same place as one of another part, the two are joined. `flat` is the same factory without parts, where the id of a building is such as `left/` and its own id.
 
@@ -139,13 +139,13 @@ The cost counts that height or the length of a line, and the Power Shards and So
 ## Show a blueprint file
 
 ```ts
-import { createViewer } from "satisfactory-engine/model";
+import { Viewer } from "satisfactory-engine/model";
 import type { Drawn } from "satisfactory-engine/blueprint";
 import { Factory } from "satisfactory-engine/factory";
 import "satisfactory-engine/viewer.css";
 
 // The element needs a width and a height.
-const viewer = createViewer(document.querySelector<HTMLElement>("#view")!);
+const viewer = new Viewer(document.querySelector<HTMLElement>("#view")!);
 
 export async function open(file: File) {
   // It throws a BlueprintError, with a message for the person, if the file is not a blueprint.
@@ -180,10 +180,10 @@ factory.drawCopy(model, {
 
 ### Tell what a building is
 
-`createViewer` tells a page where the mouse is and where the person clicks or taps, `drawn.pick` finds the building there, and `describe` of the analysis tells what it is.
+A `Viewer` tells a page where the mouse is and where the person clicks or taps, `drawn.pick` finds the building there, and `describe` of the analysis tells what it is.
 
 ```ts
-const viewer = createViewer(box, {
+const viewer = new Viewer(box, {
   onHover: (at) => drawn.mark("hover", at && drawn.pick(at.ray)),
   onClick(at) {
     const building = drawn.pick(at.ray);
@@ -205,7 +205,7 @@ const { sbp, sbpcfg } = factory.write({ original }); // the bytes of the .sbp fi
 
 `original` is the content of the `.sbp` file that the factory comes from. Each building that is still in it then keeps all that the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Its place, its recipe, its speed and its type (such as a faster belt) can change. Without `original`, all buildings are new.
 
-Make a new building as a [`Machine` or a `Building`](#machines-and-other-buildings). Belts, lifts, splitters and power lines have [classes of their own](#belts-pipes-splitters-and-lines). All others can have the same values as in a file: a freight platform has `reversed` if trains go through it the other way. `ends` says what is joined, by the names of its `ports`. `iconOf(type)` has the number of the icon of an item or a building, such as `Desc_IronPlate` or `Build_StreetLight`, for `icon` of a factory. `canWrite(type)` tells if this package knows how the game saves a building.
+Make a new building as a [`Machine` or a `Building`](#machines-and-other-buildings). Belts, lifts, splitters and power lines have [classes of their own](#belts-pipes-splitters-and-lines). All others can have the same values as in a file: a freight platform has `reversed` if trains go through it the other way. `ends` says what is joined, by the names of its `ports`. `icon` of an `Item` or a building is the number of its icon in the game, for the `icon` of a factory.
 
 `src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game, and in saves for what no blueprint there has. A railway, a signal, a switch and a platform are joined in `ends` too: `TrackConnection0` and `TrackConnection1` can each have more than one. The files are in the form of game version 1.1, which later versions read too. The tests compare them with files from the game, but no file that was made without an original has been opened in the game yet.
 
@@ -215,15 +215,17 @@ Make a new building as a [`Machine` or a `Building`](#machines-and-other-buildin
 
 ## Group blueprints as in the game
 
-The game keeps the categories of the build menu in the save file (`.sav`), and not in the files of the blueprints. `readCategories` finds them, also in a large save, because it opens only the part of the file that has them.
+The game keeps the categories of the build menu in the save file (`.sav`), and not in the files of the blueprints. A `Save` finds them, also in a large file, because it opens only the part that has them.
 
 ```ts
-import { groupBlueprints, readCategories, readSaveInfo } from "satisfactory-engine/blueprint";
+import { Save } from "satisfactory-engine/blueprint";
 
-const { session, saved } = readSaveInfo(await save.slice(0, 1e6).arrayBuffer()); // the start of the file is enough
-const categories = readCategories(await save.arrayBuffer());
-const groups = groupBlueprints([{ name: "Iron Plate Constructor x4" }], categories);
+const save = Save.read(await file.arrayBuffer());
+const { session, saved, categories } = save;
+const groups = save.group([{ name: "Iron Plate Constructor x4" }]);
 ```
+
+For only the `session` and the time (`saved`), the first megabyte of the file is enough: `Save.read(await file.slice(0, 1e6).arrayBuffer())`.
 
 ## Plan a factory
 
@@ -345,7 +347,7 @@ function build(model: Model) {
 
 What nobody builds has a function, such as `ruler`, `arrow` and `person`. They are in `src/model/parts.ts`, and the basic shapes are in `src/model/shapes.ts`. All sizes are in meters, and y is up. A size of a shape is a list: width (x), height (y) and length (z).
 
-The apps also draw lines that are only a plan: `model.pipes`, `model.flow` and `branches` take points, and `beltJoint` draws the body of a splitter with any `ports`. It does not check them. `portsAt` finds the ports from the belts, and `merges` says if it is a merger.
+The apps also draw lines that are only a plan: `model.pipes`, `model.flow` and `model.branches` take points, and `model.beltJoint` draws the body of a splitter with any `ports`. It does not check them. `Model.portsAt` finds the ports from the belts, and `merges` says if it is a merger.
 
 A small arrow is at each port. Orange goes in and white goes out, as in the game. The outputs of a Smart Splitter and the inputs of a Priority Merger show their setting too:
 

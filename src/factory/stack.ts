@@ -1,6 +1,6 @@
 // Where the copies of a factory stand: in a row, or in a stack of rows, columns and floors. From the outside a stack is like one large
 // factory: each belt and each pipe has one opening, and the lines behind it go to all rows and floors.
-import { MATERIALS, box, branches, groupAt, type Model, type Vec2, type Vec3 } from "../model/index.js";
+import { MATERIALS, box, groupAt, type Model, type Vec2, type Vec3 } from "../model/index.js";
 import type { Lane } from "../plan/lanes.js";
 import type { FactoryPort } from "../plan/piece.js";
 import type { Through } from "../plan/through.js";
@@ -589,7 +589,7 @@ export class Stack<P extends Opening = FactoryPort> {
         return { mark: Math.max(least, line.markFor(rate) || line.speeds.length), moving: rate > 1e-6 };
       },
       drawFeed = ({ port, parts, joints, holes }: Pick<Feed<P>, "port" | "parts" | "joints" | "holes">, copies: number) =>
-        branches(model, model.root, { parts, joints, holes, pipe: port.pipe, merges: port.out, arrows: true, style: (share) => style(port, copies * share) });
+        model.branches(model.root, { parts, joints, holes, pipe: port.pipe, merges: port.out, arrows: true, style: (share) => style(port, copies * share) });
 
     for (let copy = 0; copy < this.copies; copy++) {
       const runs = new Map<string, PipeRun[]>();

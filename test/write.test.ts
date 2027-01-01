@@ -2,10 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
-import { BlueprintError, canWrite, iconOf, kindOf, usualPaint, type Blueprint, type BuildingData } from "../src/blueprint/index.js";
+import { BlueprintError, kindOf, type Blueprint, type BuildingData } from "../src/blueprint/index.js";
 import { curve, readBlueprint } from "../src/blueprint/read.js";
-import { roundedSpline, writeBlueprint } from "../src/blueprint/write.js";
-import { Belt, Factory } from "../src/factory/index.js";
+import { iconOf } from "../src/blueprint/icons.js";
+import { canWrite, roundedSpline, usualPaint, writeBlueprint } from "../src/blueprint/write.js";
+import { Belt, Building, Factory } from "../src/factory/index.js";
+import { Item } from "../src/plan/index.js";
 import { connectorsOf } from "../src/blueprint/connectors.js";
 import type { Vec3 } from "../src/model/index.js";
 
@@ -304,9 +306,10 @@ it("counts the round corners in the cost, also if the path has only the points o
   expect(costOf({ ...belt, path: belt.spline!.map((p) => p.at) })).toEqual(costOf(belt));
 });
 
-describe("iconOf", () => {
+describe("an icon", () => {
   it("has the number of the game for an item", () => {
     expect(iconOf("Desc_IronPlate")).toBeGreaterThan(0);
+    expect(Item.of("Desc_IronPlate").icon).toBe(iconOf("Desc_IronPlate"));
     expect(iconOf("NoSuchItem")).toBeUndefined();
     const { sbp, sbpcfg } = writeBlueprint({ ...blueprint(building("m", "ConstructorMk1")), icon: iconOf("Desc_IronPlate") });
     expect(readBlueprint("x", sbp.buffer, sbpcfg.buffer).icon).toBe(iconOf("Desc_IronPlate"));
@@ -331,6 +334,7 @@ describe("iconOf", () => {
   });
 
   it("knows the icons of buildings too", () => {
+    expect(new Building("StreetLight").icon).toBe(iconOf("Build_StreetLight"));
     expect(iconOf("Build_StreetLight")).toBeGreaterThan(0);
     // The numbers 61 to 64 were the walkways once. Now the game shows other things there.
     expect(["Straight", "Cross", "T", "Ramp", "Trun"].map((t) => iconOf("Build_Walkway" + t))).toEqual([379, 380, 381, 382, 790]);
@@ -349,6 +353,7 @@ describe("iconOf", () => {
       Beam_Painted: "Slot0",
     };
     expect(Object.fromEntries(Object.keys(paints).map((t) => [t, usualPaint(t)]))).toEqual(paints);
+    expect(new Building("Foundation_8x1_01").usualPaint).toBe("Slot16");
     const [floor, chosen] = again(blueprint(building("a", "Foundation_8x1_01"), building("b", "Foundation_8x1_01", { position: [8, 1, 0], paint: "Concrete" }))).buildings;
     expect([floor.paint, chosen.paint]).toEqual(["Slot16", "Concrete"]);
   });

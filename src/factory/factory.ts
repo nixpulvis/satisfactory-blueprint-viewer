@@ -20,9 +20,9 @@ import { Analysis } from "./analysis.js";
 import { Belt, Building, Lift, Machine, Pipe, PowerLine, checkMark, itemsIn, place, type Size } from "./building.js";
 import { Network, type Link, type NetworkNode } from "./network.js";
 
-/** The sizes of the Blueprint Designers in foundations of 8 m: along x, along z, and up. */
-export const DESIGNERS = { "Mk.1": [4, 4, 4], "Mk.2": [5, 5, 5], "Mk.3": [6, 6, 6] } satisfies Record<string, Vec3>;
-export type DesignerName = keyof typeof DESIGNERS;
+const SIZES = { "Mk.1": [4, 4, 4], "Mk.2": [5, 5, 5], "Mk.3": [6, 6, 6] } satisfies Record<string, Vec3>;
+/** The mark of a Blueprint Designer. */
+export type DesignerName = keyof typeof SIZES;
 
 /** The width of a foundation. A designer counts its height in these too. */
 const TILE = 8,
@@ -73,7 +73,7 @@ export class FitError extends BlueprintError {
   }
 }
 
-const sizeOf = (designer: DesignerName | Vec3): Vec3 => (typeof designer === "string" ? DESIGNERS[designer] : designer);
+const sizeOf = (designer: DesignerName | Vec3): Vec3 => (typeof designer === "string" ? SIZES[designer] : designer);
 
 /** A building with other ids, in a part that stands somewhere else. What is relative to the building stays. */
 function moved(b: BuildingData, { id, at = [0, 0, 0], turns = 0 }: Omit<FactoryPart, "factory">): BuildingData {
@@ -172,6 +172,9 @@ function heightsOf(b: BuildingData): [low: number, high: number] {
  * Where an open belt or pipe of one part ends at the same place as one of another part, the two are joined.
  */
 export class Factory {
+  /** How large a blueprint can be in each Blueprint Designer, in foundations of 8 m: along x, along z, and up. */
+  static readonly blueprintSizes: Readonly<Record<DesignerName, Vec3>> = SIZES;
+
   readonly name: string;
   readonly description: string;
   readonly color?: string;
@@ -486,6 +489,6 @@ export class Factory {
       [x, z] = [0, 2].map((k) => points.reduce((most, p) => Math.max(most, Math.abs(p[k])), 0) * 2),
       y = buildings.reduce((most, b) => Math.max(most, heightsOf(b)[1]), 0),
       need = [x, z, y].map((v) => Math.ceil((v - SLACK) / TILE));
-    return Object.values(DESIGNERS).find((size) => need.every((n, i) => n <= size[i])) ?? (need.map((n) => Math.max(1, n)) as Vec3);
+    return Object.values(SIZES).find((size) => need.every((n, i) => n <= size[i])) ?? (need.map((n) => Math.max(1, n)) as Vec3);
   }
 }

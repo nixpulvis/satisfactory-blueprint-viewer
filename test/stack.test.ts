@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { beltParts, junctionsOf, type Vec3 } from "../src/model/index.js";
+import { beltParts, type Vec3 } from "../src/model/index.js";
+import { junctionsOf } from "../src/model/pipes.js";
 import { Stack, type Opening, type StackOptions, type Stackable } from "../src/factory/stack.js";
 import { clashes } from "../src/plan/clashes.js";
 import type { Through } from "../src/plan/through.js";

@@ -195,7 +195,7 @@ export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at
       wire(still.get(level)!, { from: from.at, to: to.at });
     } else {
       model.note(nameOf?.(b), whole);
-      model.deckWire(whole, { from: from.at, to: to.at });
+      model.floorWire(whole, { from: from.at, to: to.at });
     }
   }
   for (const [g, list] of pipes)

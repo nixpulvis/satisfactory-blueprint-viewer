@@ -36,7 +36,7 @@ export {
   type SplitterFilter,
   type SplitterOptions,
 } from "./building.js";
-export { DESIGNERS, Factory, FitError, type DesignerName, type FactoryOptions, type FactoryPart, type ToBlueprint } from "./factory.js";
+export { Factory, FitError, type DesignerName, type FactoryOptions, type FactoryPart, type ToBlueprint } from "./factory.js";
 export {
   Network,
   NetworkSolution,

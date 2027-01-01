@@ -11,8 +11,7 @@ const glow = (color: number) => new THREE.MeshBasicMaterial({ color });
 /** The kinds of machines that have a shape and a color of their own. */
 export type MachineKind = "smelter" | "foundry" | "constructor" | "assembler" | "manufacturer" | "refinery" | "blender";
 
-/** The color of each machine. */
-export const MACHINE_COLORS: Record<MachineKind, number> = {
+const MACHINE_COLORS: Record<MachineKind, number> = {
   smelter: 0xc04a30,
   foundry: 0x8e4560,
   constructor: 0xfa9549,

@@ -1,20 +1,7 @@
-import {
-  MARK,
-  MATERIALS,
-  ORIGIN,
-  box,
-  itemShape,
-  merge,
-  modMaterial,
-  beltJoint,
-  groupAt,
-  pipeMaterial,
-  type BeltPort,
-  type MaterialName,
-  type Model,
-  type Vec2,
-  type Vec3,
-} from "../model/index.js";
+import { MARK, MATERIALS, ORIGIN, box, merge, modMaterial, groupAt, type BeltPort, type MaterialName, type Model, type Vec2, type Vec3 } from "../model/index.js";
+import { pipeMaterial } from "../model/materials.js";
+import { itemShape } from "../model/model.js";
+import { beltJoint } from "../model/splitter.js";
 import { machine } from "../model/machines.js";
 import { liftPath, type PlainLift } from "../model/model.js";
 import * as parts from "../model/parts.js";

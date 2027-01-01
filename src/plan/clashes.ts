@@ -1,5 +1,5 @@
 // Finds belts, lifts, splitters and pipes that nobody can build, because one stands in another one.
-import { placed, type BuildingData } from "../blueprint/index.js";
+import { placed, type BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 
 /** Lines in the world. The points of a belt are on its top, those of a pipe in its middle, and a splitter or a merger has its place 1 m above its foot. */

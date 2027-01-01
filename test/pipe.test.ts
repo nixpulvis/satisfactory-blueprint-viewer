@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { type Blueprint, type BuildingData } from "../src/blueprint/index.js";
 import { drawBlueprint } from "../src/blueprint/draw.js";
 import { drawCopy } from "../src/blueprint/copy.js";
-import { MATERIALS, Model, branches, junctionsOf, pipeMaterial, type Vec3 } from "../src/model/index.js";
+import { MATERIALS, Model, type Vec3 } from "../src/model/index.js";
+import { pipeMaterial } from "../src/model/materials.js";
+import { junctionsOf } from "../src/model/pipes.js";
 
 const space = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
 const draw = (points: Vec3[], arrows = false) => {
@@ -85,7 +87,7 @@ describe("the color of a pipe", () => {
   });
   it("comes from the share of the flow where pipes part", () => {
     const parts = [1, 0.5].map((share, i) => ({ share, path: [[0, 1, 4 * i], [8, 1, 4 * i]] as Vec3[] })); // prettier-ignore
-    expect(marks((m) => branches(m, m.root, { pipe: true, parts, joints: [], style: (share) => ({ mark: share > 0.5 ? 2 : 1 }) }))).toEqual([1, 2]);
+    expect(marks((m) => m.branches(m.root, { pipe: true, parts, joints: [], style: (share) => ({ mark: share > 0.5 ? 2 : 1 }) }))).toEqual([1, 2]);
   });
 });
 

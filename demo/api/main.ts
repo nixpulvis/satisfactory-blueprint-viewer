@@ -2,7 +2,7 @@
 import "../../src/model/viewer.css";
 import * as THREE from "three";
 import { Factory } from "../../src/factory/index.js";
-import { createViewer, type Model } from "../../src/model/index.js";
+import { Viewer, type Model } from "../../src/model/index.js";
 import api from "virtual:api";
 import { highlight, written } from "./code.js";
 import { MODULES, TOPICS, type Control, type Example, type FileName, type Files } from "./examples.js";
@@ -166,7 +166,7 @@ function cardOf(example: Example) {
       update = () => tell(show(values()));
       return update();
     }
-    const viewer = createViewer(view, { controls: tools });
+    const viewer = new Viewer(view, { controls: tools });
     view.classList.remove("bare");
     const draw = () => {
       let size = new THREE.Box3();

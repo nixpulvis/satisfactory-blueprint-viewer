@@ -1,11 +1,5 @@
-import { Machine } from "satisfactory-engine/factory";
-import {
-  bar,
-  beltMaterial,
-  pipeMaterial,
-  type Model,
-  type Vec3,
-} from "satisfactory-engine/model";
+import { Belt, Machine, Pipe } from "satisfactory-engine/factory";
+import { bar, type Model, type Vec3 } from "satisfactory-engine/model";
 import type { MachineType } from "satisfactory-engine/plan";
 
 export default function (model: Model, { type }: { type: MachineType }) {
@@ -19,7 +13,7 @@ export default function (model: Model, { type }: { type: MachineType }) {
   model.label(machine.name, machine.tip);
   for (const { at, way, out, pipe, items } of machine.ports) {
     const end = at.map((v, i) => v + 4 * way[i]) as Vec3;
-    const material = pipe ? pipeMaterial(1) : beltMaterial(1);
+    const material = pipe ? Pipe.materialFor(1) : Belt.materialFor(1);
     bar(model.root, { from: at, to: end, width: 0.5, material });
     // Each input takes any of its items. Here, each item gets an input of its own.
     const next = (out ? rates.out : rates.in).find(

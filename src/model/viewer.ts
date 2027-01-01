@@ -84,12 +84,25 @@ export interface PointerAt {
   y: number;
 }
 
-export interface Viewer<S extends Scene = Scene> {
-  show(scene: S): void;
+/** A view in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
+export class Viewer<S extends Scene = Scene> {
+  private readonly view: ReturnType<typeof startView<S>>;
+
+  constructor(element: HTMLElement, options: ViewerOptions<S> = {}) {
+    this.view = startView(element, options);
+  }
+  /** Show a model. It replaces the one before it. */
+  show(scene: S): void {
+    this.view.show(scene);
+  }
   /** Look at the parts again after a group in the model was hidden or shown. */
-  refresh(): void;
+  refresh(): void {
+    this.view.refresh();
+  }
   /** The line from the camera through a point of the window, to find what is there. */
-  ray(x: number, y: number): THREE.Ray;
+  ray(x: number, y: number): THREE.Ray {
+    return this.view.ray(x, y);
+  }
 }
 
 /**
@@ -100,11 +113,11 @@ export const along = (at: number, size: number, room: number) => (room > size ? 
 
 const corners = ({ min, max }: THREE.Box3) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z));
 
-/** Make a viewer in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two. */
-export function createViewer<S extends Scene = Scene>(
+/** What a Viewer does. All of its state is in here. */
+function startView<S extends Scene>(
   box: HTMLElement,
-  { controls, onShow, onParts, onHover, onClick, onPress, wheel = "pressed", frame, noGraphics }: ViewerOptions<S> = {},
-): Viewer<S> {
+  { controls, onShow, onParts, onHover, onClick, onPress, wheel = "pressed", frame, noGraphics }: ViewerOptions<S>,
+): { show(scene: S): void; refresh(): void; ray(x: number, y: number): THREE.Ray } {
   try {
     startRenderer();
   } catch {

@@ -1,8 +1,8 @@
 import { Building, Factory, Machine } from "satisfactory-engine/factory";
-import { createViewer } from "satisfactory-engine/model";
+import { Viewer } from "satisfactory-engine/model";
 
 export default function (element: HTMLElement) {
-  const viewer = createViewer(element);
+  const viewer = new Viewer(element);
   const factory = new Factory({
     buildings: [
       new Building("Foundation_8x1_01", { at: [-4, 0.5, 0] }),

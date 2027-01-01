@@ -6,7 +6,7 @@ import { chainPower } from "../src/blueprint/chain.js";
 import { upperFloor } from "../src/blueprint/copy.js";
 import { idleBelts } from "../src/blueprint/idle.js";
 import { readBlueprint } from "../src/blueprint/read.js";
-import { type Building, DESIGNERS, Factory, FitError, Network } from "../src/factory/index.js";
+import { type Building, Factory, FitError, Network } from "../src/factory/index.js";
 import { clashes, linesIn } from "../src/plan/clashes.js";
 import { Item } from "../src/plan/index.js";
 import { flowsOf, lanesOf } from "../src/plan/lanes.js";
@@ -118,7 +118,7 @@ test("a factory of any size becomes a blueprint, and a file that reads the same"
 });
 
 test("only a designer limits the size", () => {
-  expect(rods.toBlueprint({ designer: "Mk.3" }).designer).toEqual(DESIGNERS["Mk.3"]);
+  expect(rods.toBlueprint({ designer: "Mk.3" }).designer).toEqual(Factory.blueprintSizes["Mk.3"]);
   const wide = row(12);
   expect(() => wide.toBlueprint()).not.toThrow();
   let error: unknown;

@@ -16,7 +16,6 @@ import type { SplitterRule, Vec3 } from "../model/index.js";
 import { keyIn } from "../plan/joined.js";
 import { RECIPES, isFluid, shardsFor } from "../plan/recipes.js";
 import { LADDER_STEP } from "./catalog.js";
-import icons from "./data/icons.json" with { type: "json" };
 import data from "./data/saved.json" with { type: "json" };
 import { jointsOf } from "./power.js";
 import { BlueprintError, building, curve, placed, type Blueprint, type BuildingData, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
@@ -45,9 +44,6 @@ interface Saved {
 const { recipes, items, buildings } = data as unknown as { recipes: Record<string, string>; items: Record<string, string>; buildings: Record<string, Saved> };
 
 const isPowerPart = ({ class: c }: Part) => c.endsWith(".FGPowerConnectionComponent");
-
-/** The number of the icon of an item or a building, by its class, such as Desc_IronPlate or Build_StreetLight. It is for `icon` of a blueprint. */
-export const iconOf = (type: string): number | undefined => (icons as Record<string, number>)[type];
 
 /** Whether this package knows how the game saves this type of building. */
 export const canWrite = (type: string): boolean => type in buildings;

@@ -1,4 +1,5 @@
 // The parts and the fluids that move on belts and in pipes, and that buildings cost.
+import { iconOf } from "../blueprint/icons.js";
 import { isFluid, itemName, number, sinkPoints } from "./recipes.js";
 
 /**
@@ -34,6 +35,10 @@ export class Item {
   /** The points for one in an AWESOME Sink. It is 0 if the sink does not take it: a fluid, or a few items such as Uranium Waste. */
   get sinkPoints(): number {
     return sinkPoints(this.key);
+  }
+  /** The number of its icon in the game, for the `icon` of a Factory. */
+  get icon(): number | undefined {
+    return iconOf(this.key);
   }
   /** The unit of its rates: /min for a part, m³/min for a fluid, and MW for power. */
   get unit(): string {

@@ -1,8 +1,8 @@
 import type { Factory } from "satisfactory-engine/factory";
-import { createViewer, type Floors } from "satisfactory-engine/model";
+import { Viewer, type Floors } from "satisfactory-engine/model";
 
 export default function (element: HTMLElement, factory: Factory) {
-  const viewer = createViewer(element);
+  const viewer = new Viewer(element);
   return ({ floors }: { floors: Floors }) => {
     viewer.show({
       key: factory.name,

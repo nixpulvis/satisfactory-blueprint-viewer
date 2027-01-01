@@ -1,4 +1,3 @@
-import { placed } from "satisfactory-engine/blueprint";
 import { Building, Hypertube } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
 
@@ -24,6 +23,6 @@ export default function (model: Model) {
   // The points of the curve are relative to the building.
   model.rider(
     model.root,
-    tube.path.map((point) => placed(tube, point)),
+    tube.path.map((point) => tube.toWorld(point)),
   );
 }
