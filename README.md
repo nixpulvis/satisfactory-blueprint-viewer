@@ -55,7 +55,7 @@ viewer.show({
 });
 ```
 
-To start from a file of the game instead, use `Factory.read(name, await file.arrayBuffer())`. `factory.write()` goes the other way. It makes the `.sbp` and `.sbpcfg` files for the game. The tests compare them with files that the game saved, but nobody has opened one that was made from nothing in the game yet.
+To start from a file of the game instead, use `Factory.readBlueprint(name, await file.arrayBuffer())`. `factory.writeBlueprint()` goes the other way. It makes the `.sbp` and `.sbpcfg` files for the game. The tests compare them with files that the game saved, but nobody has opened one that was made from nothing in the game yet.
 
 | Import                           | What is in it                                                                 |
 | -------------------------------- | ----------------------------------------------------------------------------- |

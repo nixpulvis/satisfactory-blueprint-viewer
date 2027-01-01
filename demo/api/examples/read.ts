@@ -7,7 +7,7 @@ export default function (
   file: ArrayBuffer,
   { layer }: { layer: Layer | "all" },
 ) {
-  const factory = Factory.read("Reinforced Iron Plates", file);
+  const factory = Factory.readBlueprint("Reinforced Iron Plates", file);
   const drawn = factory.draw(model);
   if (layer !== "all")
     for (const [name, group] of Object.entries(drawn.layers))

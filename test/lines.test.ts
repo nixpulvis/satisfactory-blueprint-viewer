@@ -84,7 +84,7 @@ describe("what a player builds, and its cost", () => {
 
   it("has the class for each line and each machine of a file, thus nothing that is only there gets lost", () => {
     const file = new Uint8Array(readFileSync(new URL("fixtures/container-and-belts.sbp", import.meta.url))),
-      factory = Factory.read("Test", file.buffer);
+      factory = Factory.readBlueprint("Test", file.buffer);
     expect(factory.buildings.filter((b) => "path" in b).every((b) => b instanceof Line)).toBe(true);
     expect(factory.buildings.filter((b) => b instanceof Line)).toHaveLength(4);
     expect(factory.with({ buildings: [new Machine("SmelterMk1"), new Building("Ladder")] }).machines).toHaveLength(1);
@@ -113,7 +113,7 @@ describe("what a player builds, and its cost", () => {
       // The plain data of a line has no ends: the cost needs the places of the two poles.
       { line: _, ...wire } = { ...new PowerLine(pole, far) },
       row = new Factory({ buildings: [pole, far, wire, new Belt([[0, 1, 8], [8, 1, 8]])] }), // prettier-ignore
-      read = Factory.read("Row", row.write().sbp.buffer);
+      read = Factory.readBlueprint("Row", row.writeBlueprint().sbp.buffer);
     expect(new Map(row.cost).get(Item.of("Desc_Cable"))).toBe(2);
     expect(row.cost).toEqual(read.cost);
     // With one more railing, the cost in the file is not true any more.

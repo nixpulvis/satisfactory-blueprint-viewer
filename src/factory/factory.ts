@@ -233,7 +233,7 @@ export class Factory {
   }
 
   /** Read the .sbp file of a blueprint, and its .sbpcfg file for the description. It throws a BlueprintError if it is not one. */
-  static read(name: string, sbp: ArrayBuffer, sbpcfg?: ArrayBuffer): Factory {
+  static readBlueprint(name: string, sbp: ArrayBuffer, sbpcfg?: ArrayBuffer): Factory {
     return new Factory(readBlueprint(name, sbp, sbpcfg));
   }
 
@@ -491,7 +491,7 @@ export class Factory {
    * The two files of a blueprint for the game. With a designer, it throws a FitError if something sticks out of it, and the error has a list of that. Without
    * one, the factory can have any size. original is the .sbp file that the factory is from: what this library does not know stays as it is there.
    */
-  write({ designer, original }: WriteOptions = {}): BlueprintFiles {
+  writeBlueprint({ designer, original }: WriteOptions = {}): BlueprintFiles {
     const data = this.toData();
     if (designer === undefined) return writeBlueprint(data, original);
     const outside = this.outside(designer);

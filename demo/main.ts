@@ -430,7 +430,7 @@ function fail(message: string) {
 /** Read and show one blueprint. The panel stays as it was if the file is not good. */
 function load(name: string, main: ArrayBuffer, config?: ArrayBuffer) {
   try {
-    const factory = Factory.read(name, main, config);
+    const factory = Factory.readBlueprint(name, main, config);
     fail("");
     show(factory);
     return true;
@@ -600,7 +600,7 @@ async function fromSite(path: string) {
 async function startExample() {
   const turn = ++latest;
   try {
-    const [end, feed] = await Promise.all([END, FEED].map(async (name) => Factory.read(name, ...(await filesOf(name)))));
+    const [end, feed] = await Promise.all([END, FEED].map(async (name) => Factory.readBlueprint(name, ...(await filesOf(name)))));
     if (turn !== latest) return;
     $("steps")
       .querySelector(".row")!

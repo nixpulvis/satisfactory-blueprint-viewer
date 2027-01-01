@@ -77,7 +77,7 @@ async function filesFor(names: FileName[]): Promise<Files> {
       }),
     ),
   );
-  return { bytes: (name) => bytes.get(name)!, factory: (name) => Factory.read(name, bytes.get(name)!) };
+  return { bytes: (name) => bytes.get(name)!, factory: (name) => Factory.readBlueprint(name, bytes.get(name)!) };
 }
 
 /** The input for a value, and what reads it. */

@@ -138,7 +138,7 @@ export class Plan<Data extends PlanData = PlanData> {
     if (!name) throw new Error("A factory needs a name to be in a plan.");
     if (this.factories.get(source) === factory) return source;
     if (this.factories.has(source) || this.data.files?.some((f) => f.name === name)) throw new Error(`The plan has another factory with the name ${name}.`);
-    const { sbp, sbpcfg } = factory.write();
+    const { sbp, sbpcfg } = factory.writeBlueprint();
     (this.data.files ??= []).push({ name, main: toText(sbp), config: toText(sbpcfg) });
     this.factories.set(source, factory);
     return source;
@@ -149,7 +149,7 @@ export class Plan<Data extends PlanData = PlanData> {
     if (known) return known;
     const file = source.startsWith(OWN) && this.data.files?.find((f) => OWN + f.name === source);
     if (!file) return undefined;
-    const factory = Factory.read(file.name, toBytes(file.main).buffer, file.config ? toBytes(file.config).buffer : undefined);
+    const factory = Factory.readBlueprint(file.name, toBytes(file.main).buffer, file.config ? toBytes(file.config).buffer : undefined);
     this.factories.set(source, factory);
     return factory;
   }

@@ -93,7 +93,8 @@ const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => 
 export const MODULES = {
   factory: "Everything that you build in the game, and factories of any size: reads, draws, joins and works them out. It is the best place to start.",
   model: "Draws machines, belts, pipes and other parts, and has the viewer.",
-  blueprint: "Only the files of the game. `Factory.read` and `write` use it, so you need it only for the categories in a save, for errors, and for files that a person adds.",
+  blueprint:
+    "Only the files of the game. `Factory.readBlueprint` and `writeBlueprint` use it, so you need it only for the categories in a save, for errors, and for files that a person adds.",
   plan: "Does the math of a factory: rates, power, belts, and how many copies you need.",
 };
 
@@ -275,7 +276,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "read",
         title: "Read and draw a file",
-        text: "`Factory.read` reads a file of the game, and `draw` draws it. Each layer is a group that you can hide.",
+        text: "`Factory.readBlueprint` reads a file of the game, and `draw` draws it. Each layer is a group that you can hide.",
         files: ["Reinforced Iron Plates"],
         controls: { layer: choice("Layer", "all", { all: "All", ...LAYERS }) },
         draw: (model, { layer }, files) => read(model, files.bytes("Reinforced Iron Plates"), { layer: layer as Layer | "all" }),
@@ -283,7 +284,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "write",
         title: "Make a blueprint in code",
-        text: "`write` makes the two files that the game reads. Here, `Factory.read` reads them again.",
+        text: "`writeBlueprint` makes the two files that the game reads. Here, `Factory.readBlueprint` reads them again.",
         controls: { copies: range("Smelters", 3, 1, 4) },
         draw: write,
       }),

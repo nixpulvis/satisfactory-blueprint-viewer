@@ -32,7 +32,7 @@ it("a machine needs more power for each step of its clock speed", () => {
 
 describe("a stack of a factory", () => {
   const { buffer, byteOffset, byteLength } = fs.readFileSync(path.join(import.meta.dirname, "../demo/api/blueprints/Iron Rods.sbp")),
-    rods = Factory.read("Iron Rods", buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer);
+    rods = Factory.readBlueprint("Iron Rods", buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer);
   it("has its space and its openings", () => {
     const stack = new Stack(rods, { copies: 1 });
     expect(stack.factory).toBe(rods);

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { Factory, Plan, PlanError, type PlanData } from "../src/factory/index.js";
 import { Item } from "../src/plan/index.js";
 
-const read = (folder: string, name: string) => Factory.read(name, new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "../demo", folder, name + ".sbp"))).buffer),
+const read = (folder: string, name: string) =>
+    Factory.readBlueprint(name, new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "../demo", folder, name + ".sbp"))).buffer),
   ingots = read("public/blueprints", "Iron Ingots"),
   rods = read("api/blueprints", "Iron Rods"),
   rod = Item.of("Desc_IronRod"),

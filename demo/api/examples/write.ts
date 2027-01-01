@@ -16,9 +16,9 @@ export default function (model: Model, { copies }: { copies: number }) {
     ];
   }).flat();
   const factory = new Factory({ name: "Copper", description: "Made in code", buildings });
-  const { sbp, sbpcfg } = factory.write({ designer: "Mk.1" }); // the two files for the game
+  const { sbp, sbpcfg } = factory.writeBlueprint({ designer: "Mk.1" }); // the two files for the game
 
-  const again = Factory.read("Copper", sbp.buffer, sbpcfg.buffer);
+  const again = Factory.readBlueprint("Copper", sbp.buffer, sbpcfg.buffer);
   again.draw(model);
   return {
     sbp: `${sbp.length} bytes`,

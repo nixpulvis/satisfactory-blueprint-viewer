@@ -313,7 +313,7 @@ it("makes a belt from its corners, with the length of its curve", () => {
 it("counts the round corners in the cost, also if the path has only the points of the curve", () => {
   const corners: Vec3[] = [[0, 1, 0], [6, 1, 0], [6, 1, 6], [12, 1, 6], [12, 1, 12]]; // prettier-ignore
   const belt = new Belt(corners),
-    costOf = (b: BuildingData) => Factory.read("Belt", new Factory({ buildings: [b] }).write().sbp.buffer).cost;
+    costOf = (b: BuildingData) => Factory.readBlueprint("Belt", new Factory({ buildings: [b] }).writeBlueprint().sbp.buffer).cost;
   // 24 m of straight lines are 21.4 m with their three corners, but only 20.5 m if a corner counts as a straight line.
   expect(costOf({ ...belt, path: belt.spline!.map((p) => p.at) })).toEqual(costOf(belt));
 });

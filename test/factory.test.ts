@@ -111,19 +111,19 @@ test("a factory of any size becomes a blueprint, and a file that reads the same"
   const big = row(12),
     blueprint = big.toData();
   expect(blueprint.designer[0] * 8).toBeGreaterThanOrEqual(12 * PITCH);
-  const again = Factory.read("again", big.write().sbp.buffer);
+  const again = Factory.readBlueprint("again", big.writeBlueprint().sbp.buffer);
   expect(again.buildings.length).toBe(big.flat.buildings.length);
   expect(again.analysis.net).toEqual(big.analysis.net);
   expect(again.power.groups.map((g) => g.length).sort()).toEqual(big.flat.power.groups.map((g) => g.length).sort());
 });
 
 test("only a designer limits the size", () => {
-  expect(Factory.read("x", rods.write({ designer: "Mk.3" }).sbp.buffer).designer).toEqual(Factory.blueprintSizes["Mk.3"]);
+  expect(Factory.readBlueprint("x", rods.writeBlueprint({ designer: "Mk.3" }).sbp.buffer).designer).toEqual(Factory.blueprintSizes["Mk.3"]);
   const wide = row(12);
   expect(() => wide.toData()).not.toThrow();
   let error: unknown;
   try {
-    wide.write({ designer: "Mk.1" });
+    wide.writeBlueprint({ designer: "Mk.1" });
   } catch (e) {
     error = e;
   }
@@ -237,7 +237,7 @@ test("draws, lists and changes a factory, also with parts", () => {
     count = (factory: Factory) => factory.countBuildings().reduce((sum, { count }) => sum + count, 0);
   expect(count(two)).toBe(2 * count(rods));
   expect(two.analysis.machines[0].count).toBe(2 * rods.analysis.machines[0].count);
-  const plates = Factory.read("Plates", bytes("demo/public/blueprints/Reinforced Iron Plates.sbp"));
+  const plates = Factory.readBlueprint("Plates", bytes("demo/public/blueprints/Reinforced Iron Plates.sbp"));
   expect([rods.upperFloor, plates.upperFloor]).toEqual([upperFloor(rods.toData()), upperFloor(plates.toData())]);
   expect(plates.upperFloor).toBeGreaterThan(6);
   expect(plates.withChainedPower().toData().buildings).toEqual(chainPower(plates.toData()).buildings);

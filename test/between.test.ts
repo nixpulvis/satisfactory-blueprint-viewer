@@ -62,7 +62,7 @@ describe("a belt between two buildings", () => {
       factory = new Factory({ buildings: [first, second, new Belt(first, second, { id: "belt", mark: 2 })] });
     expect(factory.belts.links.map(({ from, to }) => [from, to])).toEqual([["smelter", "constructor"]]);
     // The file of the game has the connection too.
-    expect(Factory.read("Rods", factory.write().sbp.buffer).belts.links).toHaveLength(1);
+    expect(Factory.readBlueprint("Rods", factory.writeBlueprint().sbp.buffer).belts.links).toHaveLength(1);
   });
   it("takes the nearest openings, or the one that a person chooses", () => {
     const assembler = new Machine("AssemblerMk1", { at: [0, 0, 30] }),

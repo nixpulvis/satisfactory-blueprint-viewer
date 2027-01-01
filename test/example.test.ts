@@ -9,7 +9,7 @@ import { keys } from "./keys.js";
 
 const [end, feed] = [END, FEED].map((name) => {
     const file = fs.readFileSync(path.join(import.meta.dirname, `../demo/public/blueprints/${name}.sbp`));
-    return Factory.read(name, new Uint8Array(file).buffer);
+    return Factory.readBlueprint(name, new Uint8Array(file).buffer);
   }),
   steps = STEPS.map((_, i) => example(i, end, feed));
 

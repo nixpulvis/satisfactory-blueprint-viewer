@@ -202,9 +202,9 @@ function save(name, make, { description, designer }) {
   const file = path.join(OUT, name + ".sbp"),
     original = fs.existsSync(file) ? new Uint8Array(fs.readFileSync(file)).buffer : undefined,
     isNew = (b) => canWrite(b.type),
-    kept = original ? Factory.read(name, original).buildings.filter((b) => !isNew(b)) : [],
+    kept = original ? Factory.readBlueprint(name, original).buildings.filter((b) => !isNew(b)) : [],
     all = [...buildings.filter(isNew), ...kept],
-    { sbp, sbpcfg } = new Factory({ name, description, designer, buildings: all }).write({ original });
+    { sbp, sbpcfg } = new Factory({ name, description, designer, buildings: all }).writeBlueprint({ original });
   fs.writeFileSync(file, sbp);
   fs.writeFileSync(file + "cfg", sbpcfg);
   console.log(`${name}: ${all.length} buildings, ${sbp.length} bytes`);

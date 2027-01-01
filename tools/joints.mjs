@@ -12,7 +12,7 @@ for (const name of fs.readdirSync(folder).filter((f) => f.endsWith(".sbp"))) {
   let factory;
   try {
     const { buffer, byteOffset, byteLength } = fs.readFileSync(path.join(folder, name));
-    factory = Factory.read(name, buffer.slice(byteOffset, byteOffset + byteLength));
+    factory = Factory.readBlueprint(name, buffer.slice(byteOffset, byteOffset + byteLength));
   } catch (error) {
     console.error(`${name}: ${error.message}`);
     continue;
