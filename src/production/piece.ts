@@ -2,6 +2,7 @@
 // only follows the belts and the pipes and reads the recipes of the machines.
 import { placed, type FactoryData, type BuildingData, type End } from "../factory/building-data.js";
 import { kindOf } from "../factory/catalog.js";
+import { heightsOf } from "../factory/extent.js";
 import { connectorsOf } from "../factory/connectors.js";
 import { balanceOf, type Limit } from "./balance.js";
 import { isJunction, isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeIn, recipeOf, speedOf } from "./joined.js";
@@ -109,16 +110,16 @@ function boundsOf({ buildings, designer }: FactoryData) {
     // The floors give the size. A factory whose machines stand on a floor that is not in it takes the space of all its buildings.
     onFloor = floors.length > 0 && Math.min(...floors) <= Math.min(...machines);
   for (const { b, s } of shapes) {
-    const h = "h" in s ? s.h : 1,
-      y = b.position[1];
+    const [low, high] = heightsOf(b);
     if (!onFloor || s.is === "floor")
       for (const p of outlineOf(b))
         for (const i of [0, 2]) {
           min[i] = Math.min(min[i], p[i]);
           max[i] = Math.max(max[i], p[i]);
         }
-    min[1] = Math.min(min[1], s.is === "floor" ? y - h / 2 : y);
-    max[1] = Math.max(max[1], s.is === "floor" ? y + h / 2 : y + h);
+    min[1] = Math.min(min[1], low);
+    // The items on a belt need 1 m above it.
+    max[1] = Math.max(max[1], high + (b.path || b.top ? 1 : 0));
   }
   if (!buildings.length) {
     min.fill(0);

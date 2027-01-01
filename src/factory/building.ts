@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { kindOf, type BuildingType, type Layer, type SignSize } from "./catalog.js";
 import { connectorsOf } from "./connectors.js";
 import { drawBuilding } from "./draw.js";
+import { modelExtent } from "./extent.js";
 import { iconOf } from "./icons.js";
 import { jointsOf } from "./power.js";
 import { placed, turned, type BuildingData, type End, type OutputRule, type Quat } from "./building-data.js";
@@ -211,24 +212,16 @@ export class Building implements BuildingData {
   get size(): Size {
     const { shape: s } = kindOf(this.type);
     if (s.is === "machine" || s.is === "box" || s.is === "floor") return { width: s.w, length: s.l, height: s.h };
-    const { min, max } = this.box,
-      [width, height, length] = max.sub(min).toArray();
+    const { min, max } = modelExtent(this),
+      [width, height, length] = minus(max, min);
     return { width, length, height };
   }
   /** The middle of its top, or the place on a machine where its plate points to. A label looks good there. */
   get tip(): Vec3 {
     const { shape: s } = kindOf(this.type);
     if (s.is === "machine") return placed(this, machineTip({ kind: s.kind, at: [0, 0, 0], width: s.w, length: s.l, height: s.h }));
-    const { min, max } = this.box;
-    return placed(this, [(min.x + max.x) / 2, max.y, (min.z + max.z) / 2]);
-  }
-  /** The space that its model takes, as the building sees it. */
-  private get box(): THREE.Box3 {
-    const { type, path, top, length, line }: BuildingData = this,
-      model = new Model(undefined as never);
-    return new THREE.Box3().setFromObject(
-      drawBuilding(model, model.root, { id: "", type, path, top, length, line, position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
-    );
+    const { min, max } = modelExtent(this);
+    return placed(this, [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2]);
   }
   /** The places where belts and pipes join it, measured in blueprints that the game saved. */
   get ports(): BuildingPort[] {

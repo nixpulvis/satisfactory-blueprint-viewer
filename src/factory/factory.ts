@@ -1,5 +1,4 @@
 // A factory of any size: buildings, and other factories. A blueprint is only the form that the game saves, and the designer is a limit of that.
-import { kindOf } from "./catalog.js";
 import { chainPower } from "./chain.js";
 import { connectorsOf } from "./connectors.js";
 import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "./copy.js";
@@ -16,6 +15,7 @@ import { placeOf, type Lane } from "../production/lanes.js";
 import { Item, ItemMap } from "../items/item.js";
 import type { Setting } from "../production/numbers.js";
 import { outlineOf, type FactoryPort } from "../production/piece.js";
+import { heightsOf } from "./extent.js";
 import { BELTS, PIPES } from "../items/recipes.js";
 import { turnLanes } from "../production/turned.js";
 import { Analysis } from "./analysis.js";
@@ -174,19 +174,6 @@ function changedMachine(b: BuildingData, setting: Setting): Machine {
 /** A building as plain data, as a file gives it. */
 const plain = (b: BuildingData): BuildingData =>
   Object.fromEntries(Object.entries({ ...b, recipe: keyIn(b.recipe), fuel: keyIn(b.fuel), item: keyIn(b.item) }).filter(([, v]) => v !== undefined)) as unknown as BuildingData;
-
-/** The highest and the lowest point of a building. */
-function heightsOf(b: BuildingData): [low: number, high: number] {
-  const { shape: s } = kindOf(b.type),
-    y = b.position[1],
-    h = "h" in s ? s.h : 0,
-    line = b.path ?? (b.top && [[0, 0, 0] as Vec3, b.top]);
-  if (line) {
-    const all = line.map((p) => placed(b, p)[1]);
-    return [Math.min(...all), Math.max(...all)];
-  }
-  return s.is === "floor" ? [y - h / 2, y + h / 2] : [y, y + h];
-}
 
 /**
  * A factory of any size, which contains buildings and other factories. A factory never changes. Methods such as `with` and `add` return a new factory.

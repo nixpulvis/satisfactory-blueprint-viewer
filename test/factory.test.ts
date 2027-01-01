@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "vitest";
-import { Factory, FitError, Network, Item, type FactoryData, type BuildingData, type Building } from "../src/factory/index.js";
+import { describe, expect, it, test } from "vitest";
+import { Beam, Belt, Building, Factory, FitError, Generator, Lift, Network, Splitter, Item, type FactoryData, type BuildingData } from "../src/factory/index.js";
 import { chainPower } from "../src/factory/chain.js";
 import { upperFloor } from "../src/factory/copy.js";
 import { idleBelts } from "../src/factory/idle.js";
@@ -249,4 +249,29 @@ test("draws, lists and changes a factory, also with parts", () => {
 
 test("two parts can't have the same id", () => {
   expect(() => rods.add({ id: "a", factory: rods }).add({ id: "a", factory: rods })).toThrow(/same id/);
+});
+
+describe("the height of a factory", () => {
+  const top = (...buildings: Building[]) => new Factory({ buildings }).space.max[1];
+
+  it("is that of its highest building, also of one that is not a box", () => {
+    expect(top(new Generator("GeneratorCoal"))).toBeCloseTo(32);
+    expect(top(new Building("SpaceElevator"))).toBeCloseTo(52);
+    expect(top(new Building("ResourceSink", { at: [0, 1, 0] }))).toBeCloseTo(25);
+    expect(top(new Building("CentralStorage", { at: [0, 5, 0] }))).toBeCloseTo(9.4);
+    // The origin of a splitter is its middle.
+    expect(top(new Splitter({ at: [0, 1, 0] }))).toBeCloseTo(2);
+  });
+
+  it("has the top of a lift, a belt that climbs and a beam that stands", () => {
+    expect(top(new Lift({ at: [0, 1, 0], height: 8 }))).toBe(10);
+    expect(top(new Belt([[0, 1, 0], [16, 5, 0]]))).toBe(6); // prettier-ignore
+    expect(top(new Beam([0, 0, 0], [0, 12, 0]))).toBeCloseTo(12);
+  });
+
+  it("counts for the designer", () => {
+    const high = new Factory({ buildings: [new Generator("GeneratorCoal", { at: [0, 1, 0] })] });
+    expect(high.outside("Mk.1")).toHaveLength(1);
+    expect(high.outside("Mk.2")).toHaveLength(0);
+  });
 });

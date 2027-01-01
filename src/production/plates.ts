@@ -1,4 +1,5 @@
 // The numbers of a factory as plates on its model: what each belt and pipe carries, and what each machine makes.
+import { modelExtent } from "../factory/extent.js";
 import { kindOf, type Layer } from "../factory/catalog.js";
 import { placed, type FactoryData, type BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
@@ -85,7 +86,8 @@ export function platesOf({ buildings }: FactoryData, { flows, piece }: Pick<Numb
     }
     if (!work) continue;
     const { shape, layer } = kindOf(b.type),
-      [w, h] = shape.is === "machine" || shape.is === "box" ? [Math.max(shape.w, shape.l), shape.h] : [2, "h" in shape ? shape.h : 1],
+      { min, max } = modelExtent(b),
+      [w, h] = shape.is === "machine" || shape.is === "box" ? [Math.max(shape.w, shape.l), shape.h] : [Math.max(max[0] - min[0], max[2] - min[2]), max[1]],
       main = work.out.length ? work.out : work.in,
       lines = [
         // A fluid that comes out beside the product matters too.
