@@ -441,6 +441,29 @@ describe("solve", () => {
     expect(shortfalls(low, two, solve(low, two, [], mix(0.5)), [], mix(0.5))).toEqual([{ id: "fuel", by: [{ id: "leaves", run: expect.closeTo(100 / 60, 4) }] }]);
   });
 
+  it("does at least what a stop or a cap must, and leaves the rest over", () => {
+    const mine = (more = {}) => ({ id: "mine", piece: { net: { ore: 120 } }, ...more }),
+      smelter = (more = {}) => ({ id: "smelter", piece: { net: { ore: -30, ingot: 30 } }, goal: { item: "ingot", rate: 30 }, ...more }),
+      ore = [link("mine", "smelter", "ore")],
+      free = { goal: { item: "ingot", rate: 30, most: true } };
+    const half = solve([mine({ least: 0.5 }), smelter()], ore);
+    expect(half.runs).toEqual({ mine: expect.closeTo(0.5), smelter: expect.closeTo(1) });
+    expect(half.spare.mine.ore).toBeCloseTo(30);
+    // What is needed can be more, and a limit can be less.
+    expect(solve([mine({ least: 0.1 }), smelter()], ore).runs.mine).toBeCloseTo(0.25);
+    expect(solve([mine({ least: 2, limit: 1 }), smelter()], ore).runs.mine).toBeCloseTo(1);
+    // An end with a free size does not grow for it by itself, only for size. It can also be larger than that.
+    expect(solve([mine({ least: 1 }), smelter(free)], ore).runs).toEqual({ mine: expect.closeTo(1), smelter: expect.closeTo(1) });
+    expect(solve([mine({ least: 1, size: 1 }), smelter(free)], ore).runs).toEqual({ mine: expect.closeTo(1), smelter: expect.closeTo(4) });
+    expect(solve([mine({ size: 0.1 }), smelter(free)], ore).runs.smelter).toBeCloseTo(1);
+    expect(solve([mine({ size: 0.5 }), smelter(free)], ore).runs.smelter).toBeCloseTo(2);
+    // What a cap lets through at least makes the ones behind it work more. Without a most, more can go through it.
+    const cap = (more = {}) => [{ id: "in", rate: Infinity, links: ["minesmelter"], ...more }];
+    expect(solve([mine(), smelter()], ore, cap({ least: 60 })).spare.smelter.ingot).toBeCloseTo(60);
+    expect(solve([mine(), smelter()], ore, cap({ least: 10 })).flows.minesmelter).toBeCloseTo(30);
+    expect(solve([mine(), smelter(free)], ore, cap({ least: 60 })).runs.smelter).toBeCloseTo(2);
+  });
+
   it("is quick for a large plan", () => {
     const S = Array.from({ length: 80 }, (_, i) => ({ id: "s" + i, piece: { net: { ["i" + i]: -30, ["i" + (i + 1)]: 30 } }, ...(i === 79 && { goal: { item: "i80", rate: 5 } }) })),
       t = performance.now(),
