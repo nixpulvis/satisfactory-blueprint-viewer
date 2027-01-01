@@ -75,4 +75,8 @@ export class Recipe {
   toJSON(): string {
     return this.key;
   }
+  /** The key, as in a file. */
+  toString(): string {
+    return this.key;
+  }
 }

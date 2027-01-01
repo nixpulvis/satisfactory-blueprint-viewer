@@ -22,8 +22,8 @@ describe("Plan", () => {
   it("has places and connections as plain data", () => {
     const { plan, from, to } = ironRods();
     expect(from).toEqual({ id: "p1", source: "file:Iron Ingots", x: 0, y: 0, z: 0, turn: 0, clock: 1.5 });
-    expect(to).toMatchObject({ id: "p2", y: 4, z: 40, turn: 3, output: { item: "Desc_IronRod", rate: 240 } });
-    expect(plan.links).toEqual([{ id: "l1", from: "p1", fromPort: "", to: "p2", toPort: "", item: "Desc_IronIngot" }]);
+    expect(to).toMatchObject({ id: "p2", y: 4, z: 40, turn: 3, output: { item: rod, rate: 240 } });
+    expect(plan.links).toEqual([{ id: "l1", from: "p1", fromPort: "", to: "p2", toPort: "", item: Item.of("Desc_IronIngot") }]);
     // Two copies of a factory need only one file.
     plan.add(rods);
     expect(plan.data.files?.map((f) => f.name)).toEqual(["Iron Ingots", "Iron Rods"]);
@@ -32,7 +32,7 @@ describe("Plan", () => {
   it("is a network of its factories", () => {
     const { network } = ironRods().plan;
     expect([...network.nodes.values()].map((n) => n.factory)).toEqual([ingots, rods]);
-    expect(network.links).toEqual([{ id: "l1", from: "p1", to: "p2", item: Item.of("Desc_IronIngot") }]);
+    expect(network.links).toMatchObject([{ id: "l1", from: "p1", to: "p2", item: Item.of("Desc_IronIngot") }]);
   });
 
   it("refuses what can't be", () => {

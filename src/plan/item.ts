@@ -53,4 +53,25 @@ export class Item {
   toJSON(): string {
     return this.key;
   }
+  /** The key, so that an item can be a part of an id. */
+  toString(): string {
+    return this.key;
+  }
+}
+
+/** A number for each item, such as its rate in a minute, or something else. As plain data it is an object with the keys of the items, and `from` reads that. */
+export class ItemMap<Value = number> extends Map<Item, Value> {
+  static from<Value = number>(data: Readonly<Record<string, Value>>): ItemMap<Value> {
+    return new ItemMap(Object.entries(data).map(([key, value]) => [Item.of(key), value]));
+  }
+  /** A copy with another value for an item, or without the item if there is none. */
+  with(item: Item, value?: Value): ItemMap<Value> {
+    const all = new ItemMap(this);
+    if (value === undefined) all.delete(item);
+    else all.set(item, value);
+    return all;
+  }
+  toJSON(): Record<string, Value> {
+    return Object.fromEntries([...this].map(([item, value]) => [item.key, value]));
+  }
 }

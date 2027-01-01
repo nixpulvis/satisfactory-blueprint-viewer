@@ -81,6 +81,16 @@ miner.rates.out; // 120 Iron Ore in a minute
 
 A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. A machine in a `Factory` does not change, because the factory has its results already: `factory.withSettings` gives a new factory. The same is true for the `mark` of a belt, a lift or a pipe, and `factory.withMarks`. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines, with the generators and the extractors. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
 
+An `Item` and a `Recipe` are their key where they become text, in `JSON.stringify` and in a template such as `` `${item}` ``, and `of` gives the object back. Numbers for some items are an `ItemMap`:
+
+```ts
+import { Item, ItemMap } from "satisfactory-engine/plan";
+
+const rates = new ItemMap([[Item.of("Desc_IronPlate"), 20]]);
+const text = JSON.stringify(rates); // {"Desc_IronPlate":20}
+ItemMap.from(JSON.parse(text)); // the same again
+```
+
 ### Belts, pipes, splitters and lines
 
 Anything that you build in the game, you make with `new`. What needs more than a place has a class of its own:
@@ -271,7 +281,7 @@ const link = await plan.linkTo("https://nixpulvis.com/satisfactory-composer/"); 
 const same = await Plan.fromLink(link);
 ```
 
-`write` and `Plan.read` do the same with the text of a file. `data` is all of it as plain data. An app can have more in there, and the plan keeps that.
+`write` and `Plan.read` do the same with the text of a file. In the text, an item is its key. `data` is all that is in the plan. An app can have more in there, and the plan keeps that.
 
 ### Tell how a factory works
 

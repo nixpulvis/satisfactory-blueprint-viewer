@@ -4,7 +4,7 @@ import { Item } from "../plan/item.js";
 import { Factory } from "./factory.js";
 import { Network } from "./network.js";
 
-/** A factory in a plan, as plain data. */
+/** A factory in a plan. */
 export interface PlanPlace {
   id: string;
   /** What stands there. The source of a factory with a file in the plan is "file:" and its name. All others belong to the app, such as an example that it has. */
@@ -16,13 +16,13 @@ export interface PlanPlace {
   /** Quarter turns. */
   turn: number;
   /** What must be left of an item in a minute, after the connections took their part. most is as much as the limits permit. */
-  output?: { item: string; rate: number; most?: boolean };
+  output?: { item: Item; rate: number; most?: boolean };
   /** The most copies. */
   limit?: number;
   /** The highest clock speed: 1 is 100%. */
   clock?: number;
 }
-/** A connection in a plan, as plain data. */
+/** A connection in a plan. */
 export interface PlanLink {
   id: string;
   from: string;
@@ -30,8 +30,7 @@ export interface PlanLink {
   fromPort: string;
   to: string;
   toPort: string;
-  /** The key of the item, such as Desc_IronPlate. */
-  item: string;
+  item: Item;
 }
 /** The files of a blueprint as text, in base64. */
 export interface PlanFile {
@@ -41,7 +40,10 @@ export interface PlanFile {
   /** The .sbpcfg file. */
   config?: string;
 }
-/** A plan as plain data. An app can have more in it, and in its places and connections. A Plan keeps all of that. */
+/**
+ * What a plan has. An app can have more in it, and in its places and connections. A Plan keeps all of that. In a file, an item is its key, such as
+ * Desc_IronPlate.
+ */
 export interface PlanData {
   places: PlanPlace[];
   links: PlanLink[];
@@ -52,10 +54,9 @@ export interface PlanOptions<Data extends PlanData> {
   name?: string;
   data?: Data;
 }
-export interface PlaceInPlan extends Pick<PlanPlace, "limit" | "clock"> {
+export interface PlaceInPlan extends Pick<PlanPlace, "output" | "limit" | "clock"> {
   at?: Vec3;
   turns?: number;
-  output?: { item: Item; rate: number; most?: boolean };
 }
 
 /** Some text or a link is not a plan, or a part of it is gone. */
@@ -88,6 +89,9 @@ async function through(bytes: Uint8Array<ArrayBuffer>, by: CompressionStream | D
   }
   return new Uint8Array(await new Blob(parts).arrayBuffer());
 }
+/** What is in a file has the keys of the items. */
+const asItem = (v: unknown) => (isRecord(v) && typeof v.item === "string" && v.item ? { ...v, item: Item.of(v.item) } : v),
+  withItem = (key: string) => (v: unknown) => (isRecord(v) && key in v ? { ...v, [key]: asItem(v[key]) } : v);
 const newId = (start: string, used: { id: string }[]) => {
   let n = used.length + 1;
   while (used.some((u) => u.id === start + n)) n++;
@@ -99,7 +103,7 @@ const newId = (start: string, used: { id: string }[]) => {
  */
 export class Plan<Data extends PlanData = PlanData> {
   name: string;
-  /** All of it as plain data, as it is in a file. */
+  /** All of it, as an app can change it. */
   readonly data: Data;
   /** The factories by the source of their places. Those with a file in the plan come by themselves, and an app adds its own. */
   readonly factories = new Map<string, Factory>();
@@ -120,7 +124,7 @@ export class Plan<Data extends PlanData = PlanData> {
   add(what: Factory | string, { at: [x, y, z] = [0, 0, 0], turns = 0, output, limit, clock }: PlaceInPlan = {}): Data["places"][number] {
     const place: PlanPlace = {
       ...{ id: newId("p", this.places), source: typeof what === "string" ? what : this.bring(what), x, y, z, turn: ((turns % 4) + 4) % 4 },
-      ...(output && { output: { ...output, item: output.item.key } }),
+      ...(output && { output }),
       ...(limit !== undefined && { limit }),
       ...(clock !== undefined && { clock }),
     };
@@ -153,7 +157,7 @@ export class Plan<Data extends PlanData = PlanData> {
   /** Connect two places. Without an item, it is the one that the first makes and the second needs. */
   connect(from: PlanPlace, to: PlanPlace, item: Item = this.between(from, to)): Data["links"][number] {
     for (const { id } of [from, to]) if (!this.places.some((p) => p.id === id)) throw new Error(`The plan has no place ${id}.`);
-    const link: PlanLink = { id: newId("l", this.links), from: from.id, fromPort: "", to: to.id, toPort: "", item: item.key };
+    const link: PlanLink = { id: newId("l", this.links), from: from.id, fromPort: "", to: to.id, toPort: "", item };
     this.links.push(link);
     return link;
   }
@@ -174,7 +178,7 @@ export class Plan<Data extends PlanData = PlanData> {
   get network(): Network {
     return new Network({
       nodes: this.places.map((p) => ({ id: p.id, factory: this.knownAt(p) })),
-      links: this.links.map(({ id, from, to, item }) => ({ id, from, to, item: Item.of(item) })),
+      links: this.links,
     });
   }
   /** The text of a file with the plan. Without its files, it has the blueprints only by their names. */
@@ -184,7 +188,7 @@ export class Plan<Data extends PlanData = PlanData> {
   }
   /**
    * Read the text of a file. It throws a PlanError if that is not a plan. It does not look at each value: somebody can have changed the text by hand, and only
-   * the app knows all that is in its plans.
+   * the app knows all that is in its plans. The items of the connections and the outputs are an Item, and what else an app has in a plan is as it is in the file.
    */
   static read<Data extends PlanData = PlanData>(text: string): Plan<Data> {
     let all: unknown;
@@ -194,7 +198,8 @@ export class Plan<Data extends PlanData = PlanData> {
       throw new PlanError("This is not a plan.", { cause });
     }
     if (!isRecord(all) || all.composer !== 1 || !Array.isArray(all.places) || !Array.isArray(all.links)) throw new PlanError("This is not a plan.");
-    const { composer, name, ...data } = all;
+    const { composer, name, ...rest } = all,
+      data = { ...rest, places: all.places.map(withItem("output")), links: all.links.map(asItem) };
     return new Plan({ ...(typeof name === "string" && name && { name: name.slice(0, LONGEST_NAME) }), data: data as unknown as Data });
   }
 
