@@ -14,7 +14,4 @@ export default function (
     },
   });
   viewer.show(factory);
-
-  const constructor = factory.buildings.find((b) => b.type === "ConstructorMk1")!;
-  tell(factory.analysis.describe(constructor));
 }
