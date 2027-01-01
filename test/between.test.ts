@@ -87,6 +87,11 @@ describe("a belt between two buildings", () => {
     expect(() => new Belt([[0, 1, 0], output, [0, 1, 20]])).toThrow("only at its two ends");
     expect(() => new Belt([to.inputs[0], [0, 1, 20]])).toThrow("can't start");
   });
+  it("brings parts to a Space Elevator", () => {
+    const { inputs } = new Building("SpaceElevator", { id: "elevator", at: [0, 0, 60] });
+    expect(inputs).toHaveLength(6);
+    expect(new Belt(new Machine("AssemblerMk1", { at: [15, 0, 12] }), inputs[1]).ends![1].to).toEqual(["elevator", "Input2"]);
+  });
   it("also joins lifts, splitters and other belts", () => {
     const lift = new Lift({ id: "lift", at: [0, 1, 14], height: 8, turns: 1, endTurns: 2 }),
       splitter = new Splitter({ id: "splitter", at: [0, 9, 24], turns: 3 });
