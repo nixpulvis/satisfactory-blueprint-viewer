@@ -15,6 +15,13 @@ export interface Stop {
   /** The most copies. Without it, the plan takes as many as it needs. */
   limit?: number;
   /**
+   * How much it does in any case, if the limits and the other goals permit it. What nobody needs of that is left over, and no other stop makes more to
+   * use it.
+   */
+  least?: number;
+  /** Without a limit: the goals with a free size behind it grow until it does this much. It can do more. */
+  size?: number;
+  /**
    * How much one copy does at the clock speed that a person set: 2 for 200%. If no limit holds the goals with most behind it back, they get
    * the size where all copies of it are at that speed: at least one, and as many whole copies as are the nearest to what one copy of the ends needs.
    */
@@ -40,8 +47,10 @@ export interface Link {
 /** The most of an item that some connections carry together, such as all that comes into a part of the factory. */
 export interface Cap {
   id: string;
-  /** In a minute. */
+  /** In a minute. Infinity if there is no most, only a least. */
   rate: number;
+  /** What goes through in any case, as least of a stop. */
+  least?: number;
   /** The connections, by their ids. One that is here twice counts twice, as its items go through the cap two times. */
   links: string[];
   /** Also what these stops take from outside the plan, or have left of the item. */
@@ -133,19 +142,25 @@ export const throughCap = ({ links, rest = [] }: Cap, { flows, needs, spare }: P
  * A mix is always kept, also if the plan then makes less.
  * A goal with most that no limit holds back has a free size: it is rate, or more if a stop before it is then full. A stop with a limit can be
  * such a stop too, if others make the same item without a limit. A cap works as a limit: the plan never passes it, and uses all of it if it can.
+ * What a stop or a cap does at least comes after the goals with a rate, and before those with most.
  * last has lists of connections, by their ids, that carry only what the others can't bring, such as the inputs of a Priority Merger with a low
  * priority. The first list carries the least. The size of the goals does not depend on it.
  */
 export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix[] = [], last: string[][] = []): Solution {
-  const base = solveOnce(stops, links, caps, mixes),
+  const floors = stops.some((s) => s.least) || caps.some((c) => c.least),
+    // The sizes follow from what the goals need. What a stop does at least would hide that it is not in use yet.
+    base = solveOnce(stops, links, caps, mixes, [], false),
     /** The goals with most whose size is free. */
     open = new Set(stops.filter((s) => s.goal?.most && base.reached[s.id] !== undefined && base.most[s.id] === undefined).map((s) => s.id)),
     /** How many times its rate each goal is, and the stop that decides this. */
     sizes = new Map<string, number>(),
     grown: Record<string, string> = {},
     drivers: { id: string; limit?: number; full?: number; after: Set<string>; used: (s: Solution) => number }[] = [
-      ...stops.filter((s) => s.limit ?? s.full).map(({ id, limit, full }) => ({ id, limit, full, after: behind([id], links), used: (s: Solution) => s.runs[id] })),
+      ...stops
+        .filter((s) => s.limit ?? s.size ?? s.full)
+        .map(({ id, size, limit = size, full }) => ({ id, limit, full, after: behind([id], links), used: (s: Solution) => s.runs[id] })),
       ...caps
+        .map((c) => ({ ...c, rate: c.rate < Infinity ? c.rate : (c.least ?? 0) }))
         .filter((c) => c.rate > 0)
         .map((c) => ({
           id: c.id,
@@ -154,7 +169,7 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix
           used: (s: Solution) => throughCap(c, s),
         })),
     ],
-    sized = (twice: string[] = [], last?: string[][]) =>
+    sized = (twice: string[] = [], last?: string[][], floors = false) =>
       solveOnce(
         stops.map((s) => {
           const by = (sizes.get(s.id) ?? 1) * (twice.includes(s.id) ? 2 : 1);
@@ -164,6 +179,7 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix
         caps,
         mixes,
         last,
+        floors,
       );
   let now = base;
   // The stop that needs the largest size decides first. The goals that it does not reach are left for the others.
@@ -197,9 +213,9 @@ export function solve(stops: Stop[], links: Link[], caps: Cap[] = [], mixes: Mix
     }
     if (Math.abs(best.by - 1) > 1e-6) now = sized();
   }
-  return { ...(last.length ? sized([], last) : now), grown };
+  return { ...(last.length || floors ? sized([], last, floors) : now), grown };
 }
-function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last: string[][] = []): Solution {
+function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last: string[][] = [], floors = false): Solution {
   const goals = stops.filter((s) => s.goal && s.goal.rate > 0 && (s.piece.net[s.goal.item] ?? 0) > 0),
     at = new Map(stops.map((s, i) => [s.id, i])),
     good = links.filter((l) => {
@@ -208,9 +224,15 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last
     }),
     S = stops.length,
     L = good.length,
-    // The last two are the part that all goals reach, and how many times the rate all goals with most make.
+    // The two after the goals are the part that all goals reach, and how many times the rate all goals with most make.
     all = S + L + goals.length,
-    n = all + 2,
+    /** What is done at least, by the place of its part in a row. The unit is all of it. */
+    lows = floors ? [...stops, ...caps].filter((q) => q.least) : [],
+    lowAt = (q: Stop | Cap) => {
+      const k = lows.indexOf(q);
+      return k < 0 ? undefined : all + 2 + k;
+    },
+    n = all + 2 + lows.length,
     rows: number[][] = [],
     limits: number[] = [],
     row = (limit: number, ...v: [index: number, value: number][]) => {
@@ -221,6 +243,8 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last
     };
   stops.forEach((s, i) => {
     if (s.limit !== undefined) row(s.limit, [i, 1]);
+    const low = lowAt(s);
+    if (low !== undefined) row(0, [i, -1], [low, s.least!]);
     for (const [item, rate] of Object.entries(s.piece.net)) {
       const joined = good.flatMap((l, k): [number, number][] => ((rate > 0 ? l.from : l.to) === s.id && l.item === item ? [[S + k, 1]] : []));
       if (rate > 0) {
@@ -233,16 +257,21 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last
       }
     }
   });
-  for (const { rate, links: ids, rest = [] } of caps)
-    row(
-      rate,
-      ...good.flatMap((l, k): [number, number][] => (ids.includes(l.id) ? [[S + k, ids.filter((id) => id === l.id).length]] : [])),
-      ...rest.flatMap(({ stop, item }): [number, number][] => {
-        const net = stops[at.get(stop) ?? -1]?.piece.net[item] ?? 0;
-        if (!net) return [];
-        return [[at.get(stop)!, Math.abs(net)], ...good.flatMap((l, k): [number, number][] => ((net > 0 ? l.from : l.to) === stop && l.item === item ? [[S + k, -1]] : []))];
-      }),
-    );
+  for (const cap of caps) {
+    const { rate, links: ids, rest = [] } = cap,
+      low = lowAt(cap),
+      through = [
+        ...good.flatMap((l, k): [number, number][] => (ids.includes(l.id) ? [[S + k, ids.filter((id) => id === l.id).length]] : [])),
+        ...rest.flatMap(({ stop, item }): [number, number][] => {
+          const net = stops[at.get(stop) ?? -1]?.piece.net[item] ?? 0;
+          if (!net) return [];
+          return [[at.get(stop)!, Math.abs(net)], ...good.flatMap((l, k): [number, number][] => ((net > 0 ? l.from : l.to) === stop && l.item === item ? [[S + k, -1]] : []))];
+        }),
+      ];
+    if (rate < Infinity) row(rate, ...through);
+    if (low !== undefined) row(0, ...through.map(([i, v]): [number, number] => [i, -v]), [low, cap.least!]);
+  }
+  for (const low of lows) row(1, [lowAt(low)!, 1]);
   for (const { parts } of mixes) {
     const all = parts.flatMap((p) => p.links);
     // Each part is exactly its share of all of them: not more, and not less.
@@ -293,7 +322,23 @@ function solveOnce(stops: Stop[], links: Link[], caps: Cap[], mixes: Mix[], last
       good.forEach((l, k) => ids.includes(l.id) && (v[S + k] = -1));
       return v;
     }),
-    x = S ? maximize([shared, first, ...after, ...(unused.some(Boolean) ? [unused] : []), ...least, ...(others.some(Boolean) ? [others] : []), fewest, most], rows, limits) : [],
+    x = S
+      ? maximize(
+          [
+            shared,
+            first,
+            ...(lows.length ? [one(...lows.map((q) => lowAt(q)!))] : []),
+            ...after,
+            ...(unused.some(Boolean) ? [unused] : []),
+            ...least,
+            ...(others.some(Boolean) ? [others] : []),
+            fewest,
+            most,
+          ],
+          rows,
+          limits,
+        )
+      : [],
     out: Solution = { runs: {}, flows: {}, needs: {}, spare: {}, reached: {}, most: {}, grown: {} };
   good.forEach((l, k) => (out.flows[l.id] = x[S + k]));
   goals.forEach((s, g) => {
@@ -337,7 +382,7 @@ export function shortfalls(stops: Stop[], links: Link[], { reached }: Pick<Solut
   const short = stops.filter((s) => reached[s.id] < 0.999);
   if (!short.length || !(caps.length || stops.some((s) => s.limit !== undefined))) return [];
   const all = solve(
-      stops.map((s) => ({ ...s, limit: undefined, goal: s.goal?.most ? undefined : s.goal })),
+      stops.map((s) => ({ ...s, limit: undefined, least: undefined, goal: s.goal?.most ? undefined : s.goal })),
       links,
       [],
       mixes,
