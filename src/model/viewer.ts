@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Model, type Label } from "./model.js";
 import { place, takeOver, type LineLayer } from "./plates.js";
 import { paint, startRenderer } from "./renderer.js";
+import type { Vec3 } from "./shapes.js";
 // Only the types: the model does not need the code of the factory.
 import type { Building } from "../factory/building.js";
 import type { Drawn } from "../factory/draw.js";
@@ -9,15 +10,13 @@ import type { Drawn } from "../factory/draw.js";
 /** Where the camera is: its two angles, its distance, and the point that it looks at. */
 export interface Camera {
   /** The direction around the model, in radians. At 0, the camera is at the side where z is positive. */
-  az: number;
+  azimuth: number;
   /** The angle above the ground, in radians. */
-  el: number;
-  /** The distance to the point that it looks at, in meters. */
-  dist: number;
-  cx: number;
-  /** The height of the point that it looks at. If both floors show, the viewer adds half of the space between them. */
-  cy: number;
-  cz: number;
+  elevation: number;
+  /** The distance to the target, in meters. */
+  distance: number;
+  /** The point that it looks at. If both floors show, the viewer adds half of the space between them to its height. */
+  target: Vec3;
 }
 
 /** How to show the two floors of a model: moved apart, as they are, or only one of them. */
@@ -138,9 +137,9 @@ const LENS = 35;
 const WIDE = 1.15;
 
 /** How far the camera must be from the middle of a box to see all of it, with some space around it for the plates. */
-function distanceTo(size: THREE.Box3, { az, el }: Pick<Camera, "az" | "el">, aspect: number) {
-  const back = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)),
-    right = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az)),
+function distanceTo(size: THREE.Box3, { azimuth, elevation }: Pick<Camera, "azimuth" | "elevation">, aspect: number) {
+  const back = new THREE.Vector3(Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation), Math.cos(elevation) * Math.cos(azimuth)),
+    right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth)),
     up = back.clone().cross(right),
     middle = size.getCenter(new THREE.Vector3()),
     lens = Math.tan((LENS * Math.PI) / 360),
@@ -182,9 +181,9 @@ function startView(
     size = new THREE.Box3(),
     gap = 16,
     goal = 16,
-    az = 0,
-    el = 0,
-    dist = 0,
+    azimuth = 0,
+    elevation = 0,
+    distance = 0,
     cx = 0,
     cy = 0,
     cz = 0,
@@ -228,27 +227,32 @@ function startView(
   const first = (): Camera => {
     const all = size.isEmpty() ? new THREE.Box3(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, 0, 10)) : size.clone(),
       { x, y, z } = all.getCenter(new THREE.Vector3()),
-      { az = -2.45, el = 0.5, cx = x, cy = y, cz = z, dist } = scene.camera ?? {},
+      { azimuth = -2.45, elevation = 0.5, target = [x, y, z], distance } = scene.camera ?? {},
       aspect = box.clientWidth / box.clientHeight || C.aspect;
     all.max.y += between(goal);
     // In a narrow view, the camera goes back by itself.
-    return { az, el, cx, cy, cz, dist: dist ?? distanceTo(all, { az, el }, aspect) / Math.max(1, (scene.wide ?? WIDE) / aspect) };
+    return { azimuth, elevation, target, distance: distance ?? distanceTo(all, { azimuth, elevation }, aspect) / Math.max(1, (scene.wide ?? WIDE) / aspect) };
   };
   const reset = () => {
       whole = undefined;
       lift = 0;
       moved = false;
       sun.position.set(...(scene.sun ?? [-30, 60, -40]));
-      ({ az, el, dist, cx, cy, cz } = first());
-      far = dist;
+      ({
+        azimuth,
+        elevation,
+        distance,
+        target: [cx, cy, cz],
+      } = first());
+      far = distance;
       dirty = true;
     },
     // The distance from the camera to the point that it looks at. A narrow view needs more.
-    reach = () => dist * Math.max(1, (scene.wide ?? WIDE) / C.aspect),
+    reach = () => distance * Math.max(1, (scene.wide ?? WIDE) / C.aspect),
     aim = () => {
       const k = reach(),
         y = cy + between(gap) / 2 + lift;
-      C.position.set(cx + k * Math.cos(el) * Math.sin(az), y + k * Math.sin(el), cz + k * Math.cos(el) * Math.cos(az));
+      C.position.set(cx + k * Math.cos(elevation) * Math.sin(azimuth), y + k * Math.sin(elevation), cz + k * Math.cos(elevation) * Math.cos(azimuth));
       C.lookAt(cx, y, cz);
       // A long model needs a camera that sees farther than the usual 1600 m.
       const horizon = Math.max(1600, k * 2.5);
@@ -271,18 +275,21 @@ function startView(
     // If the new size does not fit, or is very small, the camera moves back or forward. If the person zoomed in, the camera does not move.
     keep = (newFloors: boolean) => {
       const start = first();
-      cy = start.cy;
+      cy = start.target[1];
       dirty = true;
-      if (dist < far * 0.99 || moved) return;
+      if (distance < far * 0.99 || moved) return;
       const f = fill();
       if (!newFloors && f <= 1 && f > 0.35) return;
-      const was = [dist, cx, cz].join();
-      ({ dist, cx, cz } = start);
+      const was = [distance, cx, cz].join();
+      ({
+        distance,
+        target: [cx, , cz],
+      } = start);
       // Some free space, so that the next steps fit too.
-      dist *= scene.spare ?? 1;
-      far = dist;
+      distance *= scene.spare ?? 1;
+      far = distance;
       // The camera moves, thus the model can also go to the middle of what the view shows now.
-      if ([dist, cx, cz].join() !== was) whole = undefined;
+      if ([distance, cx, cz].join() !== was) whole = undefined;
     };
 
   // Show only the parts that a person can see now. A floor that is hidden does not count.
@@ -320,11 +327,11 @@ function startView(
     model = new Model(box);
     S.add(model.root);
     const made = what.draw(model),
-      { dist, cx, cy, cz } = options.camera ?? {};
+      { distance, target } = options.camera ?? {};
     // A building returns its group, which says nothing to the viewer.
     drawn = made instanceof THREE.Object3D ? undefined : (made ?? undefined);
     // Only a camera that leaves something out needs the size, and to measure a large model takes a while.
-    size = drawn?.size ?? ([dist, cx, cy, cz].includes(undefined) ? new THREE.Box3().setFromObject(model.root) : new THREE.Box3());
+    size = drawn?.size ?? (distance === undefined || !target ? new THREE.Box3().setFromObject(model.root) : new THREE.Box3());
     model.finish();
     order = same ? takeOver(old, model.labels, order) : [];
     goal = floors === "split" ? 16 : 0;
@@ -374,7 +381,7 @@ function startView(
     }
     aim();
     // The test reads this.
-    c.dataset.cam = [az, el, dist, cx, cz, lift].map((n) => n.toFixed(2)).join();
+    c.dataset.cam = [azimuth, elevation, distance, cx, cz, lift].map((n) => n.toFixed(2)).join();
     paint(S, C, c, w, h);
     const { floors, hideLower } = scene,
       tall = showHeights();
@@ -431,13 +438,13 @@ function startView(
 
   const zoom = (f: number) => {
       // A small model can start nearer than 35 m.
-      dist = Math.max(Math.min(35, far / 2), Math.min(Math.max(480, far * 1.3), dist * f));
+      distance = Math.max(Math.min(35, far / 2), Math.min(Math.max(480, far * 1.3), distance * f));
       dirty = true;
     },
     on: Record<string, () => void> = {
       top() {
-        el = 1.55;
-        az = Math.PI;
+        elevation = 1.55;
+        azimuth = Math.PI;
         dirty = true;
       },
       reset,
@@ -481,7 +488,7 @@ function startView(
     const eye = C.position,
       ray = new THREE.Vector3(0, 0, 0.5).unproject(C).sub(eye).normalize();
     if (ray.y >= -0.2) return { x: cx, z: cz };
-    const far = (reach() * Math.sin(el)) / -ray.y;
+    const far = (reach() * Math.sin(elevation)) / -ray.y;
     return { x: eye.x + ray.x * far, z: eye.z + ray.z * far };
   };
   // Move the model so that the point below the pointer stays below it. The pointer goes from one place in the window to a different one.
@@ -490,7 +497,7 @@ function startView(
     const before = middleOfView(),
       q = c.getBoundingClientRect(),
       eye = C.position,
-      middle = eye.y - reach() * Math.sin(el),
+      middle = eye.y - reach() * Math.sin(elevation),
       ray = (at: Point) => unproject(at).sub(eye).normalize(),
       [a, b] = [ray(from), ray(to)];
     if (a.y < -0.2 && b.y < -0.2) {
@@ -502,9 +509,9 @@ function startView(
       // The size of one pixel, in meters, at the point that the camera looks at.
       const u = (2 * reach() * Math.tan((C.fov * Math.PI) / 360)) / (whole?.h ?? q.height),
         dx = (to[0] - from[0]) * u;
-      cx -= dx * Math.cos(az);
-      cz += dx * Math.sin(az);
-      lift = Math.max(-40, Math.min(80, lift + ((to[1] - from[1]) * u) / Math.cos(el)));
+      cx -= dx * Math.cos(azimuth);
+      cz += dx * Math.sin(azimuth);
+      lift = Math.max(-40, Math.min(80, lift + ((to[1] - from[1]) * u) / Math.cos(elevation)));
     }
     room ||= new THREE.Box3().setFromObject(model!.root);
     // The model stays in the middle of what the view shows, also when a panel takes a part of the view.
@@ -534,7 +541,7 @@ function startView(
       const eye = C.position,
         ray = unproject(at).sub(eye).normalize(),
         // The point below the mouse, at the height that the camera looks at. Near the horizon there is none.
-        point = ray.y < -0.2 ? ray.multiplyScalar((-reach() * Math.sin(el)) / ray.y).add(eye) : null;
+        point = ray.y < -0.2 ? ray.multiplyScalar((-reach() * Math.sin(elevation)) / ray.y).add(eye) : null;
       zoom(Math.exp(Math.max(-1, Math.min(1, steps * (e.ctrlKey && Math.abs(steps) < 0.5 ? 1 : 0.16)))));
       if (!point) return;
       // That point stays below the mouse.
@@ -593,8 +600,8 @@ function startView(
     }
     if (push) return;
     if (points.size === 1) {
-      az -= (e.clientX - p[0]) * 0.008;
-      el = Math.max(0.05, Math.min(1.55, el + (e.clientY - p[1]) * 0.008));
+      azimuth -= (e.clientX - p[0]) * 0.008;
+      elevation = Math.max(0.05, Math.min(1.55, elevation + (e.clientY - p[1]) * 0.008));
       dirty = true;
     }
   };

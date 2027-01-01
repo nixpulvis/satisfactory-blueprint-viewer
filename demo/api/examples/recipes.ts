@@ -2,7 +2,7 @@ import {
   Belt,
   Machine,
   Recipe,
-  number,
+  numberFormat,
   type BuildingPort,
   type ItemList,
 } from "satisfactory-engine/factory";
@@ -30,7 +30,7 @@ export default function (
   show(inputs, rates.in);
   show(outputs, rates.out);
   return {
-    power: `${number(assembler.consumption)} MW`,
+    power: `${numberFormat(assembler.consumption)} MW`,
     powerShards: assembler.powerShards,
     somersloopSlots: assembler.somersloopSlots,
   };

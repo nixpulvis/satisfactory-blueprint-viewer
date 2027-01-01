@@ -169,6 +169,6 @@ export const PIPES = [300, 600];
 export const markFor = (rate: number, fluid = false) => (fluid ? PIPES : BELTS).findIndex((v) => v >= rate - 1e-6) + 1;
 
 /** Format a number as the apps show it. Small numbers have up to two digits after the point, and large numbers have none. */
-export const number = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v) : +v.toFixed(Math.abs(v) < 10 ? 2 : 1)).toLocaleString("en-US");
+export const numberFormat = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v) : +v.toFixed(Math.abs(v) < 10 ? 2 : 1)).toLocaleString("en-US");
 /** A rate as text, such as 30/min or 30 m³/min. */
-export const perMinute = (rate: number, fluid: boolean) => number(rate) + (fluid ? " m³/min" : "/min");
+export const perMinute = (rate: number, fluid: boolean) => numberFormat(rate) + (fluid ? " m³/min" : "/min");

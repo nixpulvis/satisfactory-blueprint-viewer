@@ -21,8 +21,8 @@ function ironRods() {
 describe("Plan", () => {
   it("has places and connections as plain data", () => {
     const { plan, from, to } = ironRods();
-    expect(from).toEqual({ id: "p1", source: "file:Iron Ingots", x: 0, y: 0, z: 0, turn: 0, clock: 1.5 });
-    expect(to).toMatchObject({ id: "p2", y: 4, z: 40, turn: 3, output: { item: rod, rate: 240 } });
+    expect(from).toEqual({ id: "p1", source: "file:Iron Ingots", at: [0, 0, 0], turns: 0, clock: 1.5 });
+    expect(to).toMatchObject({ id: "p2", at: [0, 4, 40], turns: 3, output: { item: rod, rate: 240 } });
     expect(plan.links).toEqual([{ id: "l1", from: "p1", fromPort: "", to: "p2", toPort: "", item: Item.of("Desc_IronIngot") }]);
     // Two copies of a factory need only one file.
     plan.add(rods);
@@ -51,7 +51,7 @@ describe("Plan", () => {
       file = Plan.packBlueprint("Iron Ingots", sbp, sbpcfg);
     expect(ironRods().plan.data.files![0]).toEqual(file);
     expect(Plan.readBlueprint(file).buildings.length).toBe(ingots.buildings.length);
-    expect(Plan.packBlueprint("Iron Ingots", sbp)).toEqual({ name: "Iron Ingots", main: file.main });
+    expect(Plan.packBlueprint("Iron Ingots", sbp)).toEqual({ name: "Iron Ingots", sbp: file.sbp });
   });
 
   it("brings back the same plan from a link and a file", async () => {
@@ -71,7 +71,7 @@ describe("Plan", () => {
     interface Mine extends PlanData {
       outposts: { id: string; standby: boolean }[];
     }
-    const data: Mine = { places: [], links: [], outposts: [{ id: "o", standby: true }], files: [{ name: "A", main: "AAAA" }] },
+    const data: Mine = { places: [], links: [], outposts: [{ id: "o", standby: true }], files: [{ name: "A", sbp: "AAAA" }] },
       plan = new Plan({ name: "Mine", data });
     expect(Plan.read<Mine>(plan.write()).data).toEqual(data);
     expect(Plan.read<Mine>(plan.write({ files: false })).data).toEqual({ places: [], links: [], outposts: data.outposts });

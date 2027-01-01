@@ -1,6 +1,6 @@
 // The parts and the fluids that move on belts and in pipes, and that buildings cost.
 import { iconOf } from "../factory/icons.js";
-import { isFluid, itemName, number, sinkPoints } from "./recipes.js";
+import { isFluid, itemName, numberFormat, sinkPoints } from "./recipes.js";
 
 /**
  * An item of the game: a part, a fluid or a gas. Each item has exactly one object, so you can compare items with `===`. Plain data, such as a file or the plan
@@ -47,7 +47,7 @@ export class Item {
   }
   /** A rate of it as text, such as 30/min or 30 m³/min. */
   rateText(perMinute: number): string {
-    return number(perMinute) + this.unit;
+    return numberFormat(perMinute) + this.unit;
   }
   /** The key, as in plain data. */
   toJSON(): string {

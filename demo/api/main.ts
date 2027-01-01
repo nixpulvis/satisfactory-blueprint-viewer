@@ -154,8 +154,8 @@ function cardOf(example: Example) {
     }
     const viewer = new Viewer(view, { controls: tools });
     view.classList.remove("bare");
-    const { title: name, az } = example,
-      draw = () => viewer.show({ name, draw: (model) => tell(example.draw(model, values(), files)) }, { camera: { az } });
+    const { title: name, azimuth } = example,
+      draw = () => viewer.show({ name, draw: (model) => tell(example.draw(model, values(), files)) }, { camera: { azimuth } });
     // A slider can change more than once before the next picture.
     let waits = false;
     update = () => {

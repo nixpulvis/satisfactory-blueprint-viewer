@@ -63,7 +63,7 @@ interface Base {
   text: string;
   files?: FileName[];
   /** The angle of the camera at the start. Without it, the camera is at a corner of the model. */
-  az?: number;
+  azimuth?: number;
 }
 /** An example draws a model, makes a viewer of its own, or only gives a result. What it returns shows below the code. */
 export type Example = Base & { controls: Record<string, Control> } & (
@@ -131,10 +131,10 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
     name: "Buildings and shapes",
     text: "Create anything that you can build in the game with `new`. Draw all other parts of a model with functions.",
     examples: [
-      plain({ id: "shapes", az: FRONT, title: "Basic shapes", text: "All other parts consist of these shapes. Sizes are in meters, and y points up.", draw: shapes }),
+      plain({ id: "shapes", azimuth: FRONT, title: "Basic shapes", text: "All other parts consist of these shapes. Sizes are in meters, and y points up.", draw: shapes }),
       plain({
         id: "materials",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Colors",
         text: "The library exports the colors of machines, belts, pipes, other parts and mods. Use them to match your own shapes to the rest of a model.",
         draw: materials,
@@ -166,10 +166,10 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         },
         draw: (model, values) => fuel(model, { ...values, purity: values.purity as Purity }),
       }),
-      plain({ id: "power", az: FRONT, title: "Power lines", text: "A `PowerLine` connects two buildings at the same connectors as in the game.", draw: power }),
+      plain({ id: "power", azimuth: FRONT, title: "Power lines", text: "A `PowerLine` connects two buildings at the same connectors as in the game.", draw: power }),
       plain({
         id: "storage",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Storage and special buildings",
         text: "This example draws containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.",
         draw: storage,
@@ -177,14 +177,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({ id: "trains", title: "Trains", text: "This example draws stations, platforms, tracks, cars and signals.", draw: trains }),
       plain({
         id: "hypertubes",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Hypertubes and elevators",
         text: "Draw a `Hypertube` through a list of points. Then call `model.rider` to send a person through it.",
         draw: hypertubes,
       }),
       plain({
         id: "details",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Lights, signs, beams and railings",
         text: "Everything that you build is a `Building`, which knows its name, size, cost and power. The last parts in this example are functions, because they explain a model and do not exist in the build menu.",
         draw: details,
@@ -198,7 +198,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
     examples: [
       drawn({
         id: "groups",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Parts that belong together",
         text: "`groupAt` creates an empty group at a place and rotates it in quarter turns. All parts that you add to the group move and turn with it.",
         controls: { count: range("Groups", 4, 1, 8), turns: range("Turn of each next one", 0.5, 0, 2, { step: 0.25 }) },
@@ -246,7 +246,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       }),
       drawn({
         id: "splitters",
-        az: 0.3,
+        azimuth: 0.3,
         title: "Splitters and mergers",
         text: "Each splitter and merger in the game has its own class, which accepts only the settings that the game offers. You can change `center`, `left` and `right` until the building is in a factory. Orange arrows mark inputs, and white arrows mark outputs. The signs behind the arrows show the settings.",
         controls: { turns: range("Quarter turns", 0, 0, 3) },
@@ -339,7 +339,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       }),
       drawn({
         id: "problems",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Ask what one building does",
         text: "`analysis.of` returns what one building does: what a machine takes and makes, its efficiency, or the flow on a belt. `problems` lists what is wrong in the whole factory. With Copper Ingots on the belt, the Constructor cannot make Iron Rods, so both machines stop.",
         controls: { recipe: choice("Recipe of the Smelter", "Recipe_IngotCopper", recipeNames("Recipe_IngotCopper", "Recipe_IngotIron")) },
@@ -362,7 +362,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       }),
       drawn({
         id: "idle",
-        az: BACK,
+        azimuth: BACK,
         title: "Find belts that carry nothing",
         text: "A Refinery that makes only a fluid needs no belt at its output. `idle` finds such belts, and this example marks them in the model.",
         files: ["Plastic"],
@@ -371,14 +371,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       }),
       plain({
         id: "sink",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Points in the AWESOME Sink",
         text: "An `Item` knows its name, its unit, and the points that it earns in the AWESOME Sink.",
         draw: sink,
       }),
       drawn({
         id: "phases",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Phases of the Space Elevator",
         text: "`Phase.all` lists the phases in order. `needs` lists the parts of one phase, and `minutesFor` calculates how long those parts take at your rates.",
         controls: { phase: range("Phase", 2, 1, 5), rate: range("Rate of each part", 5, 1, 60, { text: (v) => `${v} per minute` }) },

@@ -11,7 +11,7 @@ import {
   Machine,
   Factory,
   Item,
-  number,
+  numberFormat,
   type About,
   type Drawn,
   type Layer,
@@ -39,7 +39,7 @@ const rows = (list: [string | Node, string][]) =>
     list.map(([a, b]) => el("li", [el("span", [a]), el("span", b)])),
   );
 const count = (n: number) => n.toLocaleString("en-US");
-const megawatts = (n: number) => `${number(n)} MW`;
+const megawatts = (n: number) => `${numberFormat(n)} MW`;
 
 // The viewer empties its box if the browser has no 3D graphics.
 const tip = $("tip");
@@ -67,7 +67,7 @@ function title(name: string): (string | Node)[] {
 }
 
 /** A rate. If the machine waits at times, also the one at its full speed. */
-const rateOf = (rate: Rate) => (rate.full === undefined ? "" : `${number(rate.perMinute)} of `) + rate.item.rateText(rate.full ?? rate.perMinute);
+const rateOf = (rate: Rate) => (rate.full === undefined ? "" : `${numberFormat(rate.perMinute)} of `) + rate.item.rateText(rate.full ?? rate.perMinute);
 /** What goes in and out of a machine, without a side that is empty. */
 const sides = (b: Building, { in: needs, out }: { in: Rate[]; out: Rate[] }) =>
   ([["Input", needs], ["Output", out]] as [string, Rate[]][]).filter(([, list]) => list.length); // prettier-ignore
@@ -393,7 +393,7 @@ function works({ analysis: { sunk, net: all, power, problems }, flat }: Factory)
             return [
               open,
               `${count(list.length)} × ${m.name}` +
-                (Math.abs(clock - 1) > 0.001 ? `, ${number(clock * 100)}%` : "") +
+                (Math.abs(clock - 1) > 0.001 ? `, ${numberFormat(clock * 100)}%` : "") +
                 (somersloops ? `, ${somersloops} ${somersloops === 1 ? "Somersloop" : "Somersloops"}` : ""),
             ];
           }),

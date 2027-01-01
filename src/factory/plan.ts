@@ -10,11 +10,9 @@ export interface PlanPlace {
   /** What stands there. The source of a factory with a file in the plan is "file:" and its name. All others belong to the app, such as an example that it has. */
   source: string;
   /** The middle of its first copy on the ground, and its height, in meters. */
-  x: number;
-  y: number;
-  z: number;
-  /** Quarter turns. */
-  turn: number;
+  at: Vec3;
+  /** Quarter turns, from 0 to 3. */
+  turns: number;
   /** What must be left of an item in a minute, after the connections took their part. most is as much as the limits permit. */
   output?: { item: Item; rate: number; most?: boolean };
   /** The most copies. */
@@ -32,13 +30,13 @@ export interface PlanLink {
   toPort: string;
   item: Item;
 }
-/** The files of a blueprint as text, in base64. */
+/** The two files of a blueprint as a plan has them: with the name, and as text in base64, because a plan is a JSON file. `BlueprintFiles` has their bytes. */
 export interface PlanFile {
   name: string;
-  /** The .sbp file. */
-  main: string;
-  /** The .sbpcfg file. */
-  config?: string;
+  /** The content of the .sbp file. */
+  sbp: string;
+  /** The content of the .sbpcfg file. A blueprint without it has no description and no icon. */
+  sbpcfg?: string;
 }
 /**
  * The contents of a plan, as plain data. An app can add its own fields to the plan, its places and its connections, and a `Plan` keeps them. In a file, the
@@ -56,10 +54,7 @@ export interface PlanOptions<Data extends PlanData> {
   data?: Data;
 }
 /** Where `plan.add` puts a factory, and how much of it to build. */
-export interface PlaceInPlan extends Pick<PlanPlace, "output" | "limit" | "clock"> {
-  at?: Vec3;
-  turns?: number;
-}
+export type PlaceInPlan = Partial<Omit<PlanPlace, "id" | "source">>;
 
 /** The error for a text or a link that is not a plan, or that is not complete. */
 export class PlanError extends Error {
@@ -124,9 +119,9 @@ export class Plan<Data extends PlanData = PlanData> {
   }
 
   /** Add a factory, or something that the app knows by its source. A factory also brings its file, thus a plan can have only one with each name. */
-  add(what: Factory | string, { at: [x, y, z] = [0, 0, 0], turns = 0, output, limit, clock }: PlaceInPlan = {}): Data["places"][number] {
+  add(what: Factory | string, { at = [0, 0, 0], turns = 0, output, limit, clock }: PlaceInPlan = {}): Data["places"][number] {
     const place: PlanPlace = {
-      ...{ id: newId("p", this.places), source: typeof what === "string" ? what : this.bring(what), x, y, z, turn: ((turns % 4) + 4) % 4 },
+      ...{ id: newId("p", this.places), source: typeof what === "string" ? what : this.bring(what), at: [...at], turns: ((turns % 4) + 4) % 4 },
       ...(output && { output }),
       ...(limit !== undefined && { limit }),
       ...(clock !== undefined && { clock }),
@@ -159,11 +154,11 @@ export class Plan<Data extends PlanData = PlanData> {
 
   /** The files of a blueprint as a plan has them: the .sbp file, and the .sbpcfg file if there is one. */
   static packBlueprint(name: string, sbp: ArrayBuffer | Uint8Array, sbpcfg?: ArrayBuffer | Uint8Array): PlanFile {
-    return { name, main: toText(sbp), ...(sbpcfg && { config: toText(sbpcfg) }) };
+    return { name, sbp: toText(sbp), ...(sbpcfg && { sbpcfg: toText(sbpcfg) }) };
   }
   /** The factory in the files of a blueprint that a plan has. It throws an error for a damaged file, as `Factory.readBlueprint` does. */
-  static readBlueprint({ name, main, config }: PlanFile): Factory {
-    return Factory.readBlueprint(name, toBytes(main).buffer, config ? toBytes(config).buffer : undefined);
+  static readBlueprint({ name, sbp, sbpcfg }: PlanFile): Factory {
+    return Factory.readBlueprint(name, toBytes(sbp).buffer, sbpcfg ? toBytes(sbpcfg).buffer : undefined);
   }
 
   /** Connect two places. Without an item, it is the one that the first makes and the second needs. */
