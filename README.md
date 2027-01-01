@@ -259,7 +259,20 @@ A goal with `most: true` makes as much as the limits of the other nodes permit. 
 
 `Phase.all` has the phases of the Space Elevator. `needs` of a phase has its Project Parts, and `minutesFor` says how long it takes at some rates.
 
-`linkTo` makes a link to Composer that has a whole plan in it, and `planIn` reads it.
+A `Plan` has what a person wants: factories at their places, the connections between them, and how much to make. `solve` makes a `Network` of it.
+
+```ts
+const plan = new Plan({ name: "Iron Rods" });
+const smelters = plan.add(ingots, { clock: 1.5 }); // ingots and rods are a Factory
+const constructors = plan.add(rods, { at: [0, 0, 40], goal: { item: Item.of("Desc_IronRod"), rate: 60 } });
+plan.connect(smelters, constructors); // the item that one makes and the other needs
+plan.solve().copies(smelters.id, { clock: 1.5 });
+
+const link = await plan.linkTo("https://nixpulvis.com/satisfactory-composer/"); // the whole plan is in the link
+const same = await Plan.fromLink(link);
+```
+
+`write` and `Plan.read` do the same with the text of a file. `data` is all of it as plain data. An app can have more in there, and the plan keeps that, but `solve` counts only with `goal`, `limit` and `clock`.
 
 ### Tell how a factory works
 

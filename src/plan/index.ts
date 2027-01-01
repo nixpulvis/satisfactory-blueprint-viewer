@@ -12,4 +12,3 @@ export { type Route } from "./routes.js";
 export { type Plate } from "./plates.js";
 export { type Work } from "./works.js";
 export { type PipeRun } from "./ways.js";
-export { hasPlan, linkTo, planIn, type SharedPlan } from "./share.js";

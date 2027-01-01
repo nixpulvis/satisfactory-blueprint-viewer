@@ -32,7 +32,7 @@ import recipes from "./examples/recipes.js";
 import repeat from "./examples/repeat.js";
 import routes from "./examples/routes.js";
 import shapes from "./examples/shapes.js";
-import share from "./examples/share.js";
+import plan from "./examples/plan.js";
 import phases from "./examples/phases.js";
 import sink from "./examples/sink.js";
 import solve from "./examples/solve.js";
@@ -421,11 +421,12 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
           solve(model, (["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"] as const).map(files.factory), values), // prettier-ignore
       }),
       {
-        id: "share",
-        title: "A plan in a link",
-        text: "`linkTo` makes a link to Composer that has a whole plan in it, and `planIn` reads it.",
+        id: "plan",
+        title: "A plan, as a file or a link",
+        text: "A `Plan` has what a person wants: factories at their places, what is connected, and how much to make. `solve` says how many copies that needs. `linkTo` puts all of it in a link that opens in Composer.",
+        files: ["Iron Ingots", "Iron Rods"],
         controls: {},
-        give: () => share(),
+        give: (files) => plan(files.factory("Iron Ingots"), files.factory("Iron Rods")),
       },
     ],
   },

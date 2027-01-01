@@ -50,4 +50,5 @@ export {
   type Shortfall,
   type SolveOptions,
 } from "./network.js";
+export { Plan, PlanError, type PlaceInPlan, type PlanData, type PlanFile, type PlanLink, type PlanOptions, type PlanPlace } from "./plan.js";
 export { Stack, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";
