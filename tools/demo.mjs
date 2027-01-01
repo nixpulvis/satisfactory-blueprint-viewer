@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Belt, Building, Factory, Hypertube, Lift, Machine, Merger, PowerLine, Splitter } from "satisfactory-engine/factory";
+import { Recipe } from "satisfactory-engine/plan";
 import { canWrite } from "../dist/blueprint/write.js";
 
 const OUT = path.join(import.meta.dirname, "../demo/public/blueprints");
@@ -23,7 +24,7 @@ function add(b) {
   return b;
 }
 const newId = (type) => `${type} ${buildings.length}`;
-const machine = (type, recipe, at, clock = 1, turns = 0) => add(new Machine(type, { id: newId(type), at, turns, recipe: "Recipe_" + recipe, clock }));
+const machine = (type, recipe, at, clock = 1, turns = 0) => add(new Machine(type, { id: newId(type), at, turns, recipe: Recipe.of("Recipe_" + recipe), clock }));
 // joinAll adds the ends of the belts and the lifts.
 const belt = (...points) => add(new Belt(points, { id: newId("ConveyorBeltMk1"), ends: [] }));
 /** A lift that is open to -z at both ends. It stops in the middle of the upper floor, at a floor hole, and a second lift goes on from there. */
