@@ -14,7 +14,6 @@ import { wiringOf, wiringSteps } from "./wiring.js";
 export type Opening = Pick<FactoryPort, "id" | "out" | "pipe" | "at">;
 /** The information that a `Stack` needs about a factory. A `Factory` provides all of it. */
 export interface Stackable<P extends Opening = FactoryPort> {
-  name?: string;
   ports: P[];
   /** The corners of the space that one copy takes. */
   space: { min: Vec3; max: Vec3 };
@@ -572,7 +571,7 @@ export class Stack<P extends Opening = FactoryPort> {
 
   /** The name of its factory. */
   get name(): string {
-    return this.factory.name ?? "";
+    return this.factory instanceof Factory ? this.factory.name : "";
   }
 
   /**
