@@ -69,7 +69,12 @@ await Promise.all([
     check("example: draws it, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await bare()));
     check("example: feeds it", (await step("Feed it")).startsWith("Input Iron Ore 60/min Output Reinforced Iron Plate 5/min Power Consumption 49.9 MW"));
     check("example: adds a miner", (await step("Add a miner")).startsWith("Output Reinforced Iron Plate 5/min Power Consumption 54.9 MW"));
-    await page.waitForTimeout(300);
+    // The view draws the new plates a moment later.
+    await page
+      .locator(".lb:not(.part)", { hasText: "Iron Ore" })
+      .first()
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
     const plates = await page.locator(".lb:not(.part)").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText));
     check(
       `example: each kind of machine has its plate before the belts: ${plates.join(", ")}`,

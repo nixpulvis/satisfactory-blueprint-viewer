@@ -1,6 +1,6 @@
 import { Extractor, Generator } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { Item, number, type Purity } from "satisfactory-engine/plan";
+import { Item, type Purity } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,
@@ -13,17 +13,15 @@ export default function (
   miner.item = Item.of("Desc_OreIron"); // one of miner.items
   miner.purity = purity; // of its node
 
-  for (const machine of [generator, miner]) {
-    machine.draw(model);
-    model.label(machine.name, machine.tip);
-    const { in: needs, out } = machine.rates;
-    for (const port of machine.ports) {
-      const rate = [...needs, ...out].find(([item]) => port.items.includes(item));
-      if (!rate) continue;
-      const [item, perMinute] = rate;
-      const sub = item.rateText(perMinute);
-      model.label(item.name, port.at, { sub, lane: true, out: port.out });
-    }
+  for (const machine of [generator, miner]) machine.draw(model);
+  for (const { at, items } of generator.inputs) {
+    // Each input takes one item here: the fuel or the water.
+    const [item, perMinute] = generator.rates.in.find(([item]) => items.includes(item))!;
+    model.label(item.name, at, { sub: item.rateText(perMinute), lane: true });
   }
-  return { production: `${number(generator.production)} MW` };
+  const [[ore, perMinute]] = miner.rates.out;
+  const sub = `${ore.name} ${ore.rateText(perMinute)}`;
+  model.label(miner.name, miner.tip, { sub });
+  model.label(generator.name, generator.tip, { sub: `${generator.production} MW` });
+  return { fuels: generator.fuels.map((item) => item.name) };
 }
