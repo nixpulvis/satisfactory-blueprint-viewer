@@ -1,1975 +1,2011 @@
 {
-  "AssemblerMk1": {
-    "name": "Assembler"
-  },
-  "AutomatedWorkBench": {
-    "name": "Automated Work bench"
-  },
-  "Beam": {
-    "name": "Metal Beam",
-    "w": 1.0
-  },
-  "Beam_Connector": {
-    "name": "Beam Connector"
-  },
-  "Beam_Connector_Double": {
-    "name": "Beam Connector Double"
-  },
-  "Beam_Painted": {
-    "name": "Painted Beam",
-    "w": 1.0
-  },
-  "Beam_Support": {
-    "name": "Beam Support"
-  },
-  "Blender": {
-    "name": "Blender"
-  },
-  "Blueprint": {
-    "name": "Factory Blueprint"
-  },
-  "BlueprintDesigner": {
-    "name": "Blueprint Designer"
-  },
-  "CandyCaneDecor": {
-    "name": "Candy Cane"
-  },
-  "CatwalkCorner": {
-    "name": "Catwalk Corner",
-    "w": 4.0
-  },
-  "CatwalkCross": {
-    "name": "Catwalk Crossing",
-    "w": 4.0
-  },
-  "CatwalkRamp": {
-    "name": "Catwalk Ramp",
-    "w": 4.0
-  },
-  "CatwalkStairs": {
-    "name": "Catwalk Stairs",
-    "w": 4.0
-  },
-  "CatwalkStraight": {
-    "name": "Catwalk Straight",
-    "w": 4.0
-  },
-  "CatwalkT": {
-    "name": "Catwalk T-Crossing",
-    "w": 4.0
-  },
-  "CeilingLight": {
-    "name": "Ceiling Light"
-  },
-  "Concrete_Barrier_01": {
-    "h": 1.0,
-    "name": "Road Barrier",
-    "w": 4.0
-  },
-  "ConstructorMk1": {
-    "name": "Constructor"
-  },
-  "ConveyorAttachmentMerger": {
-    "name": "Conveyor Merger"
-  },
-  "ConveyorAttachmentSplitter": {
-    "name": "Conveyor Splitter"
-  },
-  "ConveyorAttachmentSplitterProgrammable": {
-    "name": "Programmable Splitter"
-  },
-  "ConveyorAttachmentSplitterSmart": {
-    "name": "Smart Splitter"
-  },
-  "ConveyorBeltMk1": {
-    "name": "Conveyor Belt Mk.1"
-  },
-  "ConveyorBeltMk2": {
-    "name": "Conveyor Belt Mk.2"
-  },
-  "ConveyorBeltMk3": {
-    "name": "Conveyor Belt Mk.3"
-  },
-  "ConveyorBeltMk4": {
-    "name": "Conveyor Belt Mk.4"
-  },
-  "ConveyorBeltMk5": {
-    "name": "Conveyor Belt Mk.5"
-  },
-  "ConveyorCeilingAttachment": {
-    "name": "Conveyor Ceiling Mount"
-  },
-  "ConveyorLiftMk1": {
-    "name": "Conveyor Lift Mk.1"
-  },
-  "ConveyorLiftMk2": {
-    "name": "Conveyor Lift Mk.2"
-  },
-  "ConveyorLiftMk3": {
-    "name": "Conveyor Lift Mk.3"
-  },
-  "ConveyorLiftMk4": {
-    "name": "Conveyor Lift Mk.4"
-  },
-  "ConveyorLiftMk5": {
-    "name": "Conveyor Lift Mk.5"
-  },
-  "ConveyorPole": {
-    "name": "Conveyor Pole"
-  },
-  "ConveyorPoleStackable": {
-    "name": "Stackable Conveyor Pole"
-  },
-  "ConveyorPoleWall": {
-    "name": "Conveyor Wall Mount"
-  },
-  "DoorMiddle": {},
-  "DownQuarterPipeInCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inverted Inner Corner Quarter Pipe"
-  },
-  "DownQuarterPipeInCorner_ConcretePolished_8x4": {
-    "h": 4.0,
-    "name": "Inverted Inner Corner Quarter Pipe"
-  },
-  "DownQuarterPipeInCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inverted Inner Corner Quarter Pipe"
-  },
-  "DownQuarterPipeInCorner_Grip_8x4": {
-    "h": 4.0,
-    "name": "Inverted Inner Corner Quarter Pipe"
-  },
-  "DownQuarterPipeOutCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inverted Outer Corner Quarter Pipe"
-  },
-  "DownQuarterPipeOutCorner_ConcretePolished_8x4": {
-    "h": 4.0,
-    "name": "Inverted Outer Corner Quarter Pipe"
-  },
-  "DownQuarterPipeOutCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inverted Outer Corner Quarter Pipe"
-  },
-  "DownQuarterPipeOutCorner_Grip_8x4": {
-    "h": 4.0,
-    "name": "Inverted Outer Corner Quarter Pipe"
-  },
-  "DownQuarterPipe_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inverted Quarter Pipe"
-  },
-  "DownQuarterPipe_ConcretePolished_8x4": {
-    "h": 4.0,
-    "name": "Inverted Quarter Pipe"
-  },
-  "DownQuarterPipe_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inverted Quarter Pipe"
-  },
-  "DownQuarterPipe_Grip_8x4": {
-    "h": 4.0,
-    "name": "Inverted Quarter Pipe"
-  },
-  "DroneStation": {
-    "name": "Drone Port"
-  },
-  "Fence_01": {
-    "h": 1.0,
-    "name": "Industrial Railing",
-    "w": 8.0
-  },
-  "Flat_Frame_01": {
-    "h": 0.4,
-    "name": "Frame Floor"
-  },
-  "FloodlightPole": {
-    "name": "Flood Light Tower"
-  },
-  "FloodlightWall": {
-    "name": "Wall Mounted Flood Light"
-  },
-  "FoundationGlass_01": {
-    "h": 1.0,
-    "name": "Glass Frame Foundation"
-  },
-  "FoundationPassthrough_Hypertube": {
-    "name": "Hypertube Floor Hole"
-  },
-  "FoundationPassthrough_Lift": {
-    "name": "Conveyor Lift Floor Hole"
-  },
-  "FoundationPassthrough_Pipe": {
-    "name": "Pipeline Floor Hole"
-  },
-  "Foundation_8x1_01": {
-    "h": 1.0,
-    "name": "Foundation 1m"
-  },
-  "Foundation_8x2_01": {
-    "h": 2.0,
-    "name": "Foundation 2m"
-  },
-  "Foundation_8x4_01": {
-    "h": 4.0,
-    "name": "Foundation 4m"
-  },
-  "Foundation_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Foundation 1m"
-  },
-  "Foundation_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Foundation 2m"
-  },
-  "Foundation_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Foundation 4m"
-  },
-  "Foundation_ConcretePolished_8x1": {
-    "h": 1.0,
-    "name": "Foundation 1m"
-  },
-  "Foundation_ConcretePolished_8x2_2": {
-    "h": 2.0,
-    "name": "Foundation 2m"
-  },
-  "Foundation_ConcretePolished_8x4": {
-    "h": 4.0,
-    "name": "Foundation 4m"
-  },
-  "Foundation_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Foundation 1m"
-  },
-  "Foundation_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Foundation 2m"
-  },
-  "Foundation_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Foundation 4m"
-  },
-  "Foundation_Frame_01": {
-    "h": 4.0,
-    "name": "Frame Foundation"
-  },
-  "Foundation_Metal_8x1": {
-    "h": 1.0,
-    "name": "Foundation 1m"
-  },
-  "Foundation_Metal_8x2": {
-    "h": 2.0,
-    "name": "Foundation 2m"
-  },
-  "Foundation_Metal_8x4": {
-    "h": 4.0,
-    "name": "Foundation 4m"
-  },
-  "FoundryMk1": {
-    "name": "Foundry"
-  },
-  "FrackingExtractor": {
-    "name": "Resource Well Extractor"
-  },
-  "FrackingSmasher": {
-    "name": "Resource Well Pressurizer"
-  },
-  "Gate_Automated_8x4": {
-    "h": 4.0,
-    "name": "Automated Gate",
-    "w": 8.0
-  },
-  "GeneratorBiomass": {
-    "name": "Biomass Burner"
-  },
-  "GeneratorCoal": {
-    "name": "Coal Generator"
-  },
-  "GeneratorFuel": {
-    "name": "Fuel Generator"
-  },
-  "GeneratorGeoThermal": {
-    "name": "Geothermal Generator"
-  },
-  "GeneratorIntegratedBiomass": {
-    "name": "Biomass Burner"
-  },
-  "GeneratorNuclear": {
-    "name": "Nuclear Power Plant"
-  },
-  "HadronCollider": {
-    "name": "Particle Accelerator"
-  },
-  "HubTerminal": {
-    "name": "HUB Terminal"
-  },
-  "HyperPoleStackable": {
-    "name": "Stackable Hypertube Support"
-  },
-  "HyperTubeWallHole": {
-    "name": "Hypertube Wall Hole"
-  },
-  "HyperTubeWallSupport": {
-    "name": "Hypertube Wall Support"
-  },
-  "IndustrialTank": {
-    "name": "Industrial Fluid Buffer"
-  },
-  "InvertedRamp_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp 1m"
-  },
-  "InvertedRamp_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Inv. Ramp 2m"
-  },
-  "InvertedRamp_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inv. Ramp 4m"
-  },
-  "InvertedRamp_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp 1m"
-  },
-  "InvertedRamp_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Inv. Ramp 2m"
-  },
-  "InvertedRamp_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inv. Ramp 4m"
-  },
-  "InvertedRamp_DCorner_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Inv. Down Corner 1m"
-  },
-  "InvertedRamp_DCorner_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Inv. Down Corner 2m"
-  },
-  "InvertedRamp_DCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inv. Down Corner 4m"
-  },
-  "InvertedRamp_DCorner_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Inv. Down Corner 1m"
-  },
-  "InvertedRamp_DCorner_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Inv. Down Corner 2m"
-  },
-  "InvertedRamp_DCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inv. Down Corner 4m"
-  },
-  "InvertedRamp_DCorner_Metal_8x1": {
-    "h": 1.0,
-    "name": "Inv. Down Corner 1m"
-  },
-  "InvertedRamp_DCorner_Metal_8x2": {
-    "h": 2.0,
-    "name": "Inv. Down Corner 2m"
-  },
-  "InvertedRamp_DCorner_Metal_8x4": {
-    "h": 4.0,
-    "name": "Inv. Down Corner 4m"
-  },
-  "InvertedRamp_DCorner_Polished_8x1": {
-    "h": 1.0,
-    "name": "Inv. Down Corner 1m"
-  },
-  "InvertedRamp_DCorner_Polished_8x2": {
-    "h": 2.0,
-    "name": "Inv. Down Corner 2m"
-  },
-  "InvertedRamp_DCorner_Polished_8x4": {
-    "h": 4.0,
-    "name": "Inv. Down Corner 4m"
-  },
-  "InvertedRamp_Metal_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp 1m"
-  },
-  "InvertedRamp_Metal_8x2": {
-    "h": 2.0,
-    "name": "Inv. Ramp 2m"
-  },
-  "InvertedRamp_Metal_8x4": {
-    "h": 4.0,
-    "name": "Inv. Ramp 4m"
-  },
-  "InvertedRamp_Polished_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp 1m"
-  },
-  "InvertedRamp_Polished_8x2": {
-    "h": 2.0,
-    "name": "Inv. Ramp 2m"
-  },
-  "InvertedRamp_Polished_8x4": {
-    "h": 4.0,
-    "name": "Inv. Ramp 4m"
-  },
-  "InvertedRamp_UCorner_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Inv. Up Corner 1m"
-  },
-  "InvertedRamp_UCorner_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Inv. Up Corner 2m"
-  },
-  "InvertedRamp_UCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inv. Up Corner 4m"
-  },
-  "InvertedRamp_UCorner_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Inv. Up Corner 1m"
-  },
-  "InvertedRamp_UCorner_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Inv. Up Corner 2m"
-  },
-  "InvertedRamp_UCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inv. Up Corner 4m"
-  },
-  "InvertedRamp_UCorner_Metal_8x1": {
-    "h": 1.0,
-    "name": "Inv. Up Corner 1m"
-  },
-  "InvertedRamp_UCorner_Metal_8x2": {
-    "h": 2.0,
-    "name": "Inv. Up Corner 2m"
-  },
-  "InvertedRamp_UCorner_Metal_8x4": {
-    "h": 4.0,
-    "name": "Inv. Up Corner 4m"
-  },
-  "InvertedRamp_UCorner_Polished_8x1": {
-    "h": 1.0,
-    "name": "Inv. Up Corner 1m"
-  },
-  "InvertedRamp_UCorner_Polished_8x2": {
-    "h": 2.0,
-    "name": "Inv. Up Corner 2m"
-  },
-  "InvertedRamp_UCorner_Polished_8x4": {
-    "h": 4.0,
-    "name": "Inv. Up Corner 4m"
-  },
-  "JumpPad": {
-    "name": "Old Jump Pad"
-  },
-  "JumpPadAdjustable": {
-    "name": "Jump Pad"
-  },
-  "JumpPadTilted": {
-    "name": "Old Tilted Jump Pad"
-  },
-  "Ladder": {
-    "name": "Ladder",
-    "w": 0.8
-  },
-  "LandingPad": {
-    "name": "U-Jelly Landing Pad"
-  },
-  "LightsControlPanel": {
-    "name": "Lights Control Panel"
-  },
-  "LookoutTower": {
-    "name": "Lookout Tower"
-  },
-  "Mam": {
-    "name": "MAM"
-  },
-  "ManufacturerMk1": {
-    "name": "Manufacturer"
-  },
-  "MinerMk1": {
-    "name": "Miner Mk.1"
-  },
-  "MinerMk2": {
-    "name": "Miner Mk.2"
-  },
-  "MinerMk3": {
-    "name": "Miner Mk.3"
-  },
-  "OilPump": {
-    "name": "Oil Extractor"
-  },
-  "OilRefinery": {
-    "name": "Refinery"
-  },
-  "Packager": {
-    "name": "Packager"
-  },
-  "PillarBase": {
-    "name": "Big Pillar Support",
-    "size": [8.0, 8.0, 4.0]
-  },
-  "PillarBase_Small": {
-    "name": "Small Pillar Support",
-    "size": [4.0, 4.0, 2.0]
-  },
-  "PillarMiddle": {
-    "name": "Big Metal Pillar",
-    "size": [4.0, 4.0, 4.0]
-  },
-  "PillarMiddle_Concrete": {
-    "name": "Big Concrete Pillar",
-    "size": [4.0, 4.0, 4.0]
-  },
-  "PillarMiddle_Frame": {
-    "name": "Big Frame Pillar",
-    "size": [4.0, 4.0, 4.0]
-  },
-  "PillarTop": {
-    "name": "Pillar Top",
-    "size": [8.0, 8.0, 4.0]
-  },
-  "Pillar_Small_Concrete": {
-    "name": "Small Concrete Pillar",
-    "size": [2.0, 2.0, 4.0]
-  },
-  "Pillar_Small_Frame": {
-    "name": "Small Frame Pillar",
-    "size": [2.0, 2.0, 4.0]
-  },
-  "Pillar_Small_Metal": {
-    "name": "Small Metal Pillar",
-    "size": [2.0, 2.0, 4.0]
-  },
-  "PipeHyper": {
-    "name": "Hypertube"
-  },
-  "PipeHyperStart": {
-    "name": "Hypertube Entrance"
-  },
-  "PipeHyperSupport": {
-    "name": "Hypertube Support"
-  },
-  "PipeStorageTank": {
-    "name": "Fluid Buffer"
-  },
-  "PipeSupportStackable": {
-    "name": "Stackable Pipeline Support"
-  },
-  "Pipeline": {
-    "name": "Pipeline Mk.1"
-  },
-  "PipelineFlowIndicator": {},
-  "PipelineJunction_Cross": {
-    "name": "Pipeline Junction Cross"
-  },
-  "PipelineMK2": {
-    "name": "Pipeline Mk.2"
-  },
-  "PipelineMK2_NoIndicator": {
-    "name": "Pipeline Mk.2 (No Indicator)"
-  },
-  "PipelinePump": {
-    "name": "Pipeline Pump Mk.1"
-  },
-  "PipelinePumpMk2": {
-    "name": "Pipeline Pump Mk.2"
-  },
-  "PipelineSupport": {
-    "name": "Pipeline Support"
-  },
-  "PipelineSupportWall": {
-    "name": "Pipeline Wall Support"
-  },
-  "PipelineSupportWallHole": {
-    "name": "Pipeline Wall Hole"
-  },
-  "Pipeline_NoIndicator": {
-    "name": "Pipeline Mk.1 (No Indicator)"
-  },
-  "PowerLine": {
-    "name": "Power Line"
-  },
-  "PowerPoleMk1": {
-    "name": "Power Pole Mk.1"
-  },
-  "PowerPoleMk2": {
-    "name": "Power Pole Mk.2"
-  },
-  "PowerPoleMk3": {
-    "name": "Power Pole Mk.3"
-  },
-  "PowerPoleWall": {
-    "name": "Wall Outlet Mk.1"
-  },
-  "PowerPoleWallDouble": {
-    "name": "Double Wall Outlet Mk.1"
-  },
-  "PowerPoleWallDouble_Mk2": {
-    "name": "Double Wall Outlet Mk.2"
-  },
-  "PowerPoleWallDouble_Mk3": {
-    "name": "Double Wall Outlet Mk.3"
-  },
-  "PowerPoleWall_Mk2": {
-    "name": "Wall Outlet Mk.2"
-  },
-  "PowerPoleWall_Mk3": {
-    "name": "Wall Outlet Mk.3"
-  },
-  "PowerStorageMk1": {
-    "name": "Power Storage"
-  },
-  "PowerSwitch": {
-    "name": "Power Switch"
-  },
-  "PowerTower": {
-    "name": "Power Tower"
-  },
-  "PowerTowerPlatform": {
-    "name": "Power Tower Platform"
-  },
-  "PriorityPowerSwitch": {
-    "name": "Priority Power Switch"
-  },
-  "QuarterPipe": {
-    "h": 4.0,
-    "name": "Quarter Pipe"
-  },
-  "QuarterPipeCorner_01": {
-    "h": 4.0,
-    "name": "Inner Corner Quarter Pipe"
-  },
-  "QuarterPipeCorner_02": {
-    "h": 4.0,
-    "name": "Inverted Inner Corner Quarter Pipe"
-  },
-  "QuarterPipeCorner_03": {
-    "h": 4.0,
-    "name": "Outer Corner Quarter Pipe"
-  },
-  "QuarterPipeCorner_04": {
-    "h": 4.0,
-    "name": "Inverted Outer Corner Quarter Pipe"
-  },
-  "QuarterPipeInCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Quarter Pipe"
-  },
-  "QuarterPipeInCorner_ConcretePolished_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Quarter Pipe"
-  },
-  "QuarterPipeInCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Quarter Pipe"
-  },
-  "QuarterPipeInCorner_Grip_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Quarter Pipe"
-  },
-  "QuarterPipeMiddleInCorner_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Inner Corner Extension 1m"
-  },
-  "QuarterPipeMiddleInCorner_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Inner Corner Extension 2m"
-  },
-  "QuarterPipeMiddleInCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Extension 4m"
-  },
-  "QuarterPipeMiddleInCorner_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Inner Corner Extension 1m"
-  },
-  "QuarterPipeMiddleInCorner_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Inner Corner Extension 2m"
-  },
-  "QuarterPipeMiddleInCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Extension 4m"
-  },
-  "QuarterPipeMiddleInCorner_Ficsit_8x1": {
-    "h": 1.0,
-    "name": "Inner Corner Extension 1m"
-  },
-  "QuarterPipeMiddleInCorner_Ficsit_8x2": {
-    "h": 2.0,
-    "name": "Inner Corner Extension 2m"
-  },
-  "QuarterPipeMiddleInCorner_Ficsit_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Extension 4m"
-  },
-  "QuarterPipeMiddleInCorner_Grip_8x1": {
-    "h": 4.0,
-    "name": "Inner Corner Extension 1m"
-  },
-  "QuarterPipeMiddleInCorner_Grip_8x2": {
-    "h": 4.0,
-    "name": "Inner Corner Extension 2m"
-  },
-  "QuarterPipeMiddleInCorner_Grip_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Extension 4m"
-  },
-  "QuarterPipeMiddleInCorner_PolishedConcrete_8x1": {
-    "h": 1.0,
-    "name": "Inner Corner Extension 1m"
-  },
-  "QuarterPipeMiddleInCorner_PolishedConcrete_8x2": {
-    "h": 2.0,
-    "name": "Inner Corner Extension 2m"
-  },
-  "QuarterPipeMiddleInCorner_PolishedConcrete_8x4": {
-    "h": 4.0,
-    "name": "Inner Corner Extension 4m"
-  },
-  "QuarterPipeMiddleOutCorner_Asphalt_4x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Outer Corner Extension 1m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Asphalt_4x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Outer Corner Extension 2m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Asphalt_4x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Outer Corner Extension 4m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Concrete_4x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Outer Corner Extension 1m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Concrete_4x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Outer Corner Extension 2m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Concrete_4x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Outer Corner Extension 4m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Ficsit_4x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Outer Corner Extension 1m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Ficsit_4x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Outer Corner Extension 2m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Ficsit_4x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Outer Corner Extension 4m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Grip_4x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Outer Corner Extension 1m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Grip_4x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Outer Corner Extension 2m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_Grip_4x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Outer Corner Extension 4m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_PolishedConcrete_4x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Outer Corner Extension 1m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_PolishedConcrete_4x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Outer Corner Extension 2m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddleOutCorner_PolishedConcrete_4x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Outer Corner Extension 4m",
-    "w": 4.0
-  },
-  "QuarterPipeMiddle_Asphalt_8x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Half 1m Foundation"
-  },
-  "QuarterPipeMiddle_Asphalt_8x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Half 2m Foundation"
-  },
-  "QuarterPipeMiddle_Asphalt_8x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Half 4m Foundation"
-  },
-  "QuarterPipeMiddle_Concrete_8x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Half 1m Foundation"
-  },
-  "QuarterPipeMiddle_Concrete_8x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Half 2m Foundation"
-  },
-  "QuarterPipeMiddle_Concrete_8x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Half 4m Foundation"
-  },
-  "QuarterPipeMiddle_Ficsit_8x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Half 1m Foundation"
-  },
-  "QuarterPipeMiddle_Ficsit_8x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Half 2m Foundation"
-  },
-  "QuarterPipeMiddle_Ficsit_8x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Half 4m Foundation"
-  },
-  "QuarterPipeMiddle_Grip_8x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Half 1m Foundation"
-  },
-  "QuarterPipeMiddle_Grip_8x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Half 2m Foundation"
-  },
-  "QuarterPipeMiddle_Grip_8x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Half 4m Foundation"
-  },
-  "QuarterPipeMiddle_PolishedConcrete_8x1": {
-    "d": 4.0,
-    "h": 1.0,
-    "name": "Half 1m Foundation"
-  },
-  "QuarterPipeMiddle_PolishedConcrete_8x2": {
-    "d": 4.0,
-    "h": 2.0,
-    "name": "Half 2m Foundation"
-  },
-  "QuarterPipeMiddle_PolishedConcrete_8x4": {
-    "d": 4.0,
-    "h": 4.0,
-    "name": "Half 4m Foundation"
-  },
-  "QuarterPipeOutCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Outer Corner Quarter Pipe"
-  },
-  "QuarterPipeOutCorner_ConcretePolished_8x4": {
-    "h": 4.0,
-    "name": "Outer Corner Quarter Pipe"
-  },
-  "QuarterPipeOutCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Outer Corner Quarter Pipe"
-  },
-  "QuarterPipeOutCorner_Grip_8x4": {
-    "h": 4.0,
-    "name": "Outer Corner Quarter Pipe"
-  },
-  "QuarterPipe_02": {
-    "h": 4.0,
-    "name": "Inverted Quarter Pipe"
-  },
-  "QuarterPipe_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Quarter Pipe"
-  },
-  "QuarterPipe_ConcretePolished_8x4": {
-    "h": 4.0,
-    "name": "Quarter Pipe"
-  },
-  "QuarterPipe_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Quarter Pipe"
-  },
-  "QuarterPipe_Grip_8x4": {
-    "h": 4.0,
-    "name": "Quarter Pipe"
-  },
-  "RadarTower": {
-    "name": "Radar Tower"
-  },
-  "Railing_01": {
-    "h": 1.0,
-    "name": "Modern Railing",
-    "w": 4.0
-  },
-  "RailroadBlockSignal": {
-    "name": "Block Signal"
-  },
-  "RailroadPathSignal": {
-    "name": "Path Signal"
-  },
-  "RailroadSwitchControl": {
-    "name": "Railroad Switch Control"
-  },
-  "RailroadTrack": {
-    "name": "Railway"
-  },
-  "RailroadTrackIntegrated": {
-    "name": "Integrated Platform Track"
-  },
-  "RampDouble": {
-    "h": 2.0,
-    "name": "Double Ramp 4m"
-  },
-  "RampDouble_8x1": {
-    "h": 1.0,
-    "name": "Double Ramp 2m"
-  },
-  "RampDouble_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Double Ramp 2m"
-  },
-  "RampDouble_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Double Ramp 4m"
-  },
-  "RampDouble_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Double Ramp 8m"
-  },
-  "RampDouble_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Double Ramp 2m"
-  },
-  "RampDouble_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Double Ramp 4m"
-  },
-  "RampDouble_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Double Ramp 8m"
-  },
-  "RampDouble_Metal_8x1": {
-    "h": 1.0,
-    "name": "Double Ramp 2m"
-  },
-  "RampDouble_Metal_8x2": {
-    "h": 2.0,
-    "name": "Double Ramp 4m"
-  },
-  "RampDouble_Metal_8x4": {
-    "h": 4.0,
-    "name": "Double Ramp 8m"
-  },
-  "RampDouble_Polished_8x1": {
-    "h": 1.0,
-    "name": "Double Ramp 2m"
-  },
-  "RampDouble_Polished_8x2": {
-    "h": 2.0,
-    "name": "Double Ramp 4m"
-  },
-  "RampDouble_Polished_8x4": {
-    "h": 4.0,
-    "name": "Double Ramp 8m"
-  },
-  "RampInverted_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp 1m"
-  },
-  "RampInverted_8x1_Corner_01": {
-    "h": 1.0,
-    "name": "Inv. Up Corner 1m"
-  },
-  "RampInverted_8x1_Corner_02": {
-    "h": 1.0,
-    "name": "Inv. Down Corner 1m"
-  },
-  "RampInverted_8x2_01": {
-    "h": 2.0,
-    "name": "Inv. Ramp 2m"
-  },
-  "RampInverted_8x2_Corner_01": {
-    "h": 2.0,
-    "name": "Inv. Up Corner 2m"
-  },
-  "RampInverted_8x2_Corner_02": {
-    "h": 2.0,
-    "name": "Inv. Down Corner 2m"
-  },
-  "RampInverted_8x4_Corner_01": {
-    "h": 4.0,
-    "name": "Inv. Up Corner 4m"
-  },
-  "RampInverted_8x4_Corner_02": {
-    "h": 4.0,
-    "name": "Inv. Down Corner 4m"
-  },
-  "Ramp_8x1_01": {
-    "h": 1.0,
-    "name": "Ramp 1m"
-  },
-  "Ramp_8x2_01": {
-    "h": 2.0,
-    "name": "Ramp 2m"
-  },
-  "Ramp_8x4_01": {
-    "h": 4.0,
-    "name": "Ramp 4m"
-  },
-  "Ramp_8x4_Inverted_01": {
-    "h": 4.0,
-    "name": "Inv. Ramp 4m"
-  },
-  "Ramp_8x8x8": {
-    "h": 4.0,
-    "name": "Double Ramp 8m"
-  },
-  "Ramp_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Ramp 1m"
-  },
-  "Ramp_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Ramp 2m"
-  },
-  "Ramp_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Ramp 4m"
-  },
-  "Ramp_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Ramp 1m"
-  },
-  "Ramp_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Ramp 2m"
-  },
-  "Ramp_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Ramp 4m"
-  },
-  "Ramp_Diagonal_8x1_01": {
-    "h": 1.0,
-    "name": "Down Corner Ramp 1m"
-  },
-  "Ramp_Diagonal_8x1_02": {
-    "h": 1.0,
-    "name": "Up Corner Ramp 1m"
-  },
-  "Ramp_Diagonal_8x2_01": {
-    "h": 2.0,
-    "name": "Down Corner Ramp 2m"
-  },
-  "Ramp_Diagonal_8x2_02": {
-    "h": 2.0,
-    "name": "Up Corner Ramp 2m"
-  },
-  "Ramp_Diagonal_8x4_01": {
-    "h": 4.0,
-    "name": "Down Corner Ramp 4m"
-  },
-  "Ramp_Diagonal_8x4_02": {
-    "h": 4.0,
-    "name": "Up Corner Ramp 4m"
-  },
-  "Ramp_DownCorner_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Down Corner Ramp 1m"
-  },
-  "Ramp_DownCorner_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Down Corner Ramp 2m"
-  },
-  "Ramp_DownCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Down Corner Ramp 4m"
-  },
-  "Ramp_DownCorner_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Down Corner Ramp 1m"
-  },
-  "Ramp_DownCorner_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Down Corner Ramp 2m"
-  },
-  "Ramp_DownCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Down Corner Ramp 4m"
-  },
-  "Ramp_DownCorner_Metal_8x1": {
-    "h": 1.0,
-    "name": "Down Corner Ramp 1m"
-  },
-  "Ramp_DownCorner_Metal_8x2": {
-    "h": 2.0,
-    "name": "Down Corner Ramp 2m"
-  },
-  "Ramp_DownCorner_Metal_8x4": {
-    "h": 4.0,
-    "name": "Down Corner Ramp 4m"
-  },
-  "Ramp_DownCorner_Polished_8x1": {
-    "h": 1.0,
-    "name": "Down Corner Ramp 1m"
-  },
-  "Ramp_DownCorner_Polished_8x2": {
-    "h": 2.0,
-    "name": "Down Corner Ramp 2m"
-  },
-  "Ramp_DownCorner_Polished_8x4": {
-    "h": 4.0,
-    "name": "Down Corner Ramp 4m"
-  },
-  "Ramp_Frame_01": {
-    "h": 4.0,
-    "name": "Frame Ramp"
-  },
-  "Ramp_Frame_Inverted_01": {
-    "h": 4.0,
-    "name": "Inverted Frame Ramp"
-  },
-  "Ramp_Metal_8x1": {
-    "h": 1.0,
-    "name": "Ramp 1m"
-  },
-  "Ramp_Metal_8x2": {
-    "h": 2.0,
-    "name": "Ramp 2m"
-  },
-  "Ramp_Metal_8x4": {
-    "h": 4.0,
-    "name": "Ramp 4m"
-  },
-  "Ramp_Polished_8x1": {
-    "h": 1.0,
-    "name": "Ramp 1m"
-  },
-  "Ramp_Polished_8x2": {
-    "h": 2.0,
-    "name": "Ramp 2m"
-  },
-  "Ramp_Polished_8x4": {
-    "h": 4.0,
-    "name": "Ramp 4m"
-  },
-  "Ramp_UpCorner_Asphalt_8x1": {
-    "h": 1.0,
-    "name": "Up Corner Ramp 1m"
-  },
-  "Ramp_UpCorner_Asphalt_8x2": {
-    "h": 2.0,
-    "name": "Up Corner Ramp 2m"
-  },
-  "Ramp_UpCorner_Asphalt_8x4": {
-    "h": 4.0,
-    "name": "Up Corner Ramp 4m"
-  },
-  "Ramp_UpCorner_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Up Corner Ramp 1m"
-  },
-  "Ramp_UpCorner_Concrete_8x2": {
-    "h": 2.0,
-    "name": "Up Corner Ramp 2m"
-  },
-  "Ramp_UpCorner_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Up Corner Ramp 4m"
-  },
-  "Ramp_UpCorner_Metal_8x1": {
-    "h": 1.0,
-    "name": "Up Corner Ramp 1m"
-  },
-  "Ramp_UpCorner_Metal_8x2": {
-    "h": 2.0,
-    "name": "Up Corner Ramp 2m"
-  },
-  "Ramp_UpCorner_Metal_8x4": {
-    "h": 4.0,
-    "name": "Up Corner Ramp 4m"
-  },
-  "Ramp_UpCorner_Polished_8x1": {
-    "h": 1.0,
-    "name": "Up Corner Ramp 1m"
-  },
-  "Ramp_UpCorner_Polished_8x2": {
-    "h": 2.0,
-    "name": "Up Corner Ramp 2m"
-  },
-  "Ramp_UpCorner_Polished_8x4": {
-    "h": 4.0,
-    "name": "Up Corner Ramp 4m"
-  },
-  "ResourceSink": {
-    "name": "AWESOME Sink"
-  },
-  "ResourceSinkShop": {
-    "name": "AWESOME Shop"
-  },
-  "Roof_A_01": {
-    "name": "Roof Flat"
-  },
-  "Roof_A_02": {
-    "h": 1.0,
-    "name": "Roof 1m"
-  },
-  "Roof_A_03": {
-    "h": 2.0,
-    "name": "Roof 2m"
-  },
-  "Roof_A_04": {
-    "h": 4.0,
-    "name": "Roof 4m"
-  },
-  "Roof_Metal_InCorner_01": {
-    "h": 1.0,
-    "name": "Inner Corner Roof 1m"
-  },
-  "Roof_Metal_InCorner_02": {
-    "h": 2.0,
-    "name": "Inner Corner Roof 2m"
-  },
-  "Roof_Metal_InCorner_03": {
-    "h": 4.0,
-    "name": "Inner Corner Roof 4m"
-  },
-  "Roof_Metal_OutCorner_01": {
-    "h": 1.0,
-    "name": "Outer Corner Roof 1m"
-  },
-  "Roof_Metal_OutCorner_02": {
-    "h": 2.0,
-    "name": "Outer Corner Roof 2m"
-  },
-  "Roof_Metal_OutCorner_03": {
-    "h": 4.0,
-    "name": "Outer Corner Roof 4m"
-  },
-  "Roof_Orange_01": {
-    "name": "Roof Flat"
-  },
-  "Roof_Orange_02": {
-    "h": 1.0,
-    "name": "Roof 1m"
-  },
-  "Roof_Orange_03": {
-    "h": 2.0,
-    "name": "Roof 2m"
-  },
-  "Roof_Orange_04": {
-    "h": 4.0,
-    "name": "Roof 4m"
-  },
-  "Roof_Orange_InCorner_01": {
-    "h": 1.0,
-    "name": "Inner Corner Roof 1m"
-  },
-  "Roof_Orange_InCorner_02": {
-    "h": 2.0,
-    "name": "Inner Corner Roof 2m"
-  },
-  "Roof_Orange_InCorner_03": {
-    "h": 4.0,
-    "name": "Inner Corner Roof 4m"
-  },
-  "Roof_Orange_OutCorner_01": {
-    "h": 1.0,
-    "name": "Outer Corner Roof 1m"
-  },
-  "Roof_Orange_OutCorner_02": {
-    "h": 2.0,
-    "name": "Outer Corner Roof 2m"
-  },
-  "Roof_Orange_OutCorner_03": {
-    "h": 4.0,
-    "name": "Outer Corner Roof 4m"
-  },
-  "Roof_Tar_01": {
-    "name": "Roof Flat"
-  },
-  "Roof_Tar_02": {
-    "h": 1.0,
-    "name": "Roof 1m"
-  },
-  "Roof_Tar_03": {
-    "h": 2.0,
-    "name": "Roof 2m"
-  },
-  "Roof_Tar_04": {
-    "h": 4.0,
-    "name": "Roof 4m"
-  },
-  "Roof_Tar_InCorner_01": {
-    "h": 1.0,
-    "name": "Inner Corner Roof 1m"
-  },
-  "Roof_Tar_InCorner_02": {
-    "h": 2.0,
-    "name": "Inner Corner Roof 2m"
-  },
-  "Roof_Tar_InCorner_03": {
-    "h": 4.0,
-    "name": "Inner Corner Roof 4m"
-  },
-  "Roof_Tar_OutCorner_01": {
-    "h": 1.0,
-    "name": "Outer Corner Roof 1m"
-  },
-  "Roof_Tar_OutCorner_02": {
-    "h": 2.0,
-    "name": "Outer Corner Roof 2m"
-  },
-  "Roof_Tar_OutCorner_03": {
-    "h": 4.0,
-    "name": "Outer Corner Roof 4m"
-  },
-  "Roof_Window_01": {
-    "name": "Roof Flat"
-  },
-  "Roof_Window_02": {
-    "h": 1.0,
-    "name": "Roof 1m"
-  },
-  "Roof_Window_03": {
-    "h": 2.0,
-    "name": "Roof 2m"
-  },
-  "Roof_Window_04": {
-    "h": 4.0,
-    "name": "Roof 4m"
-  },
-  "Roof_Window_InCorner_01": {
-    "h": 1.0,
-    "name": "Inner Corner Roof 1m"
-  },
-  "Roof_Window_InCorner_02": {
-    "h": 2.0,
-    "name": "Inner Corner Roof 2m"
-  },
-  "Roof_Window_InCorner_03": {
-    "h": 4.0,
-    "name": "Inner Corner Roof 4m"
-  },
-  "Roof_Window_OutCorner_01": {
-    "h": 1.0,
-    "name": "Outer Corner Roof 1m"
-  },
-  "Roof_Window_OutCorner_02": {
-    "h": 2.0,
-    "name": "Outer Corner Roof 2m"
-  },
-  "Roof_Window_OutCorner_03": {
-    "h": 4.0,
-    "name": "Outer Corner Roof 4m"
-  },
-  "SM_RailingRamp_8x1_01": {
-    "h": 1.0,
-    "w": 8.0
-  },
-  "SM_RailingRamp_8x2_01": {
-    "h": 1.0,
-    "w": 8.0
-  },
-  "SM_RailingRamp_8x4_01": {
-    "h": 1.0,
-    "w": 8.0
-  },
-  "SignPole": {},
-  "SmelterMk1": {
-    "name": "Smelter"
-  },
-  "SnowDispenser": {
-    "name": "FICSMAS Snow Dispenser"
-  },
-  "Snowman": {
-    "name": "Snowman"
-  },
-  "SpaceElevator": {
-    "name": "Space Elevator"
-  },
-  "Stairs_Left_01": {
-    "h": 2.0,
-    "name": "Stairs Left"
-  },
-  "Stairs_Right_01": {
-    "h": 2.0,
-    "name": "Stairs Right"
-  },
-  "StandaloneWidgetSign_Huge": {
-    "name": "Large Billboard"
-  },
-  "StandaloneWidgetSign_Large": {
-    "name": "Small Billboard"
-  },
-  "StandaloneWidgetSign_Medium": {
-    "name": "Display Sign"
-  },
-  "StandaloneWidgetSign_Portrait": {
-    "name": "Portrait Sign"
-  },
-  "StandaloneWidgetSign_Small": {
-    "name": "Label Sign 2m"
-  },
-  "StandaloneWidgetSign_SmallVeryWide": {
-    "name": "Label Sign 4m"
-  },
-  "StandaloneWidgetSign_SmallWide": {
-    "name": "Label Sign 3m"
-  },
-  "StandaloneWidgetSign_Square": {
-    "name": "Square Sign 2m"
-  },
-  "StandaloneWidgetSign_Square_Small": {
-    "name": "Square Sign 1m"
-  },
-  "StandaloneWidgetSign_Square_Tiny": {
-    "name": "Square Sign 0.5m"
-  },
-  "SteelWall_8x1": {
-    "h": 1.0,
-    "name": "Basic Wall 1m",
-    "w": 8.0
-  },
-  "SteelWall_8x4": {
-    "h": 4.0,
-    "name": "Tilted Wall 4m",
-    "w": 8.0
-  },
-  "SteelWall_8x4_DoorC_01": {
-    "h": 4.0,
-    "name": "Basic Steel Wall",
-    "w": 8.0
-  },
-  "SteelWall_8x4_DoorS_01": {
-    "h": 4.0,
-    "name": "Basic Steel Wall",
-    "w": 8.0
-  },
-  "SteelWall_8x4_Gate_01": {
-    "h": 4.0,
-    "name": "Gate Hole Wall",
-    "w": 8.0
-  },
-  "SteelWall_8x4_Window_01": {
-    "h": 4.0,
-    "name": "Single Window",
-    "w": 8.0
-  },
-  "SteelWall_8x4_Window_02": {
-    "h": 4.0,
-    "name": "Reinforced Window",
-    "w": 8.0
-  },
-  "SteelWall_8x4_Window_03": {
-    "h": 4.0,
-    "name": "Frame Window",
-    "w": 8.0
-  },
-  "SteelWall_8x4_Window_04": {
-    "h": 4.0,
-    "name": "Panel Window",
-    "w": 8.0
-  },
-  "SteelWall_FlipTris_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp Wall 1m",
-    "w": 8.0
-  },
-  "SteelWall_FlipTris_8x2": {
-    "h": 2.0,
-    "name": "Inv. Ramp Wall 2m",
-    "w": 8.0
-  },
-  "SteelWall_FlipTris_8x4": {
-    "h": 4.0,
-    "name": "Inv. Ramp Wall 4m",
-    "w": 8.0
-  },
-  "SteelWall_FlipTris_8x8": {
-    "h": 8.0,
-    "name": "Inv. Ramp Wall 8m",
-    "w": 8.0
-  },
-  "SteelWall_Tris_8x1": {
-    "h": 1.0,
-    "name": "Ramp Wall 1m",
-    "w": 8.0
-  },
-  "SteelWall_Tris_8x2": {
-    "h": 2.0,
-    "name": "Ramp Wall 2m",
-    "w": 8.0
-  },
-  "SteelWall_Tris_8x4": {
-    "h": 4.0,
-    "name": "Ramp Wall 4m",
-    "w": 8.0
-  },
-  "SteelWall_Tris_8x8": {
-    "h": 8.0,
-    "name": "Ramp Wall 8m",
-    "w": 8.0
-  },
-  "StorageBlueprint": {
-    "name": "Blueprint Storage Box"
-  },
-  "StorageContainerMk1": {
-    "name": "Storage Container"
-  },
-  "StorageContainerMk2": {
-    "name": "Industrial Storage Container"
-  },
-  "StorageHazard": {
-    "name": "Hazard Storage Box"
-  },
-  "StorageIntegrated": {
-    "name": "Personal Storage Box"
-  },
-  "StorageMedkit": {
-    "name": "Medical Storage Box"
-  },
-  "StoragePlayer": {
-    "name": "Personal Storage Box"
-  },
-  "StreetLight": {
-    "name": "Street Light"
-  },
-  "TetrominoGame_Computer": {
-    "name": "Productive Packer Deluxe"
-  },
-  "TradingPost": {
-    "name": "The HUB"
-  },
-  "TrainDockingStation": {
-    "name": "Freight Platform"
-  },
-  "TrainDockingStationLiquid": {
-    "name": "Fluid Freight Platform"
-  },
-  "TrainPlatformEmpty": {
-    "name": "Empty Platform"
-  },
-  "TrainPlatformEmpty_02": {
-    "name": "Empty Platform With Catwalk"
-  },
-  "TrainStation": {
-    "name": "Train Station"
-  },
-  "TreeGiftProducer": {
-    "name": "FICSMAS Gift Tree"
-  },
-  "TruckStation": {
-    "name": "Truck Station"
-  },
-  "Valve": {
-    "name": "Valve"
-  },
-  "WalkwayCross": {
-    "name": "Walkway Crossing",
-    "w": 4.0
-  },
-  "WalkwayRamp": {
-    "name": "Walkway Ramp",
-    "w": 4.0
-  },
-  "WalkwayStraight": {
-    "name": "Walkway Straight",
-    "w": 4.0
-  },
-  "WalkwayT": {
-    "name": "Walkway T-Crossing",
-    "w": 4.0
-  },
-  "WalkwayTrun": {
-    "name": "Walkway Turn",
-    "w": 4.0
-  },
-  "WallSet_Steel_Angular_8x4": {
-    "h": 4.0,
-    "name": "Tilted Wall 4m",
-    "w": 8.0
-  },
-  "WallSet_Steel_Angular_8x8": {
-    "h": 8.0,
-    "name": "Tilted Wall 8m",
-    "w": 8.0
-  },
-  "Wall_8x4_01": {
-    "h": 4.0,
-    "name": "Basic Wall 4m",
-    "w": 8.0
-  },
-  "Wall_8x4_02": {
-    "h": 4.0,
-    "name": "Basic Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x1": {
-    "h": 1.0,
-    "name": "Basic Wall 1m",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4": {
-    "h": 4.0,
-    "name": "Basic Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4_ConveyorHole_01": {
-    "h": 4.0,
-    "name": "Conveyor Wall x1",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4_ConveyorHole_02": {
-    "h": 4.0,
-    "name": "Conveyor Wall x2",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4_ConveyorHole_03": {
-    "h": 4.0,
-    "name": "Conveyor Wall x3",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4_Corner_01": {
-    "h": 4.0,
-    "name": "Tilted Corner Wall 4m"
-  },
-  "Wall_Concrete_8x4_Corner_2": {
-    "h": 4.0,
-    "name": "Tilted Concave Wall 4m"
-  },
-  "Wall_Concrete_8x4_Window_01": {
-    "h": 4.0,
-    "name": "Single Window",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4_Window_02": {
-    "h": 4.0,
-    "name": "Frame Window",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4_Window_03": {
-    "h": 4.0,
-    "name": "Panel Window",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x4_Window_04": {
-    "h": 4.0,
-    "name": "Reinforced Window",
-    "w": 8.0
-  },
-  "Wall_Concrete_8x8_Corner_01": {
-    "h": 8.0,
-    "name": "Tilted Corner Wall 8m"
-  },
-  "Wall_Concrete_8x8_Corner_2": {
-    "h": 8.0,
-    "name": "Tilted Concave Wall 8m"
-  },
-  "Wall_Concrete_Angular_8x4": {
-    "h": 4.0,
-    "name": "Tilted Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Concrete_Angular_8x8": {
-    "h": 8.0,
-    "name": "Tilted Wall 8m",
-    "w": 8.0
-  },
-  "Wall_Concrete_CDoor_8x4": {
-    "h": 4.0,
-    "name": "Center Door Wall",
-    "w": 8.0
-  },
-  "Wall_Concrete_FlipTris_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp Wall 1m",
-    "w": 8.0
-  },
-  "Wall_Concrete_FlipTris_8x2": {
-    "h": 2.0,
-    "name": "Inv. Ramp Wall 2m",
-    "w": 8.0
-  },
-  "Wall_Concrete_FlipTris_8x4": {
-    "h": 4.0,
-    "name": "Inv. Ramp Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Concrete_FlipTris_8x8": {
-    "h": 8.0,
-    "name": "Inv. Ramp Wall 8m",
-    "w": 8.0
-  },
-  "Wall_Concrete_Gate_8x4": {
-    "h": 4.0,
-    "name": "Gate Hole Wall",
-    "w": 8.0
-  },
-  "Wall_Concrete_SDoor_8x4": {
-    "h": 4.0,
-    "name": "Side Door Wall",
-    "w": 8.0
-  },
-  "Wall_Concrete_Tris_8x1": {
-    "h": 1.0,
-    "name": "Ramp Wall 1m",
-    "w": 8.0
-  },
-  "Wall_Concrete_Tris_8x2": {
-    "h": 2.0,
-    "name": "Ramp Wall 2m",
-    "w": 8.0
-  },
-  "Wall_Concrete_Tris_8x4": {
-    "h": 4.0,
-    "name": "Ramp Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Concrete_Tris_8x8": {
-    "h": 8.0,
-    "name": "Ramp Wall 8m",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_01": {
-    "h": 4.0,
-    "name": "Conveyor Wall x3",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_01_Steel": {
-    "h": 4.0,
-    "name": "Conveyor Wall x3",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_02": {
-    "h": 4.0,
-    "name": "Conveyor Wall x2",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_02_Steel": {
-    "h": 4.0,
-    "name": "Conveyor Wall x2",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_03": {
-    "h": 4.0,
-    "name": "Conveyor Wall x1",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_03_Steel": {
-    "h": 4.0,
-    "name": "Conveyor Wall x1",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_04": {
-    "h": 4.0,
-    "name": "Wall Conveyor Perpendicular",
-    "w": 8.0
-  },
-  "Wall_Conveyor_8x4_04_Steel": {
-    "h": 4.0,
-    "name": "Wall Conveyor Perpendicular",
-    "w": 8.0
-  },
-  "Wall_Door_8x4_01": {
-    "h": 4.0,
-    "name": "Center Door Wall",
-    "w": 8.0
-  },
-  "Wall_Door_8x4_01_Steel": {
-    "name": "Center Door Wall"
-  },
-  "Wall_Door_8x4_03": {
-    "h": 4.0,
-    "name": "Side Door Wall",
-    "w": 8.0
-  },
-  "Wall_Door_8x4_03_Steel": {
-    "name": "Side Door Wall"
-  },
-  "Wall_Frame_01": {
-    "h": 4.0,
-    "name": "Frame Wall",
-    "w": 8.0
-  },
-  "Wall_Gate_8x4_01": {
-    "h": 4.0,
-    "name": "Gate Hole Wall",
-    "w": 8.0
-  },
-  "Wall_Orange_8x1": {
-    "h": 1.0,
-    "name": "Basic Wall 1m",
-    "w": 8.0
-  },
-  "Wall_Orange_8x4_Corner_01": {
-    "h": 4.0,
-    "name": "Tilted Corner Wall 4m"
-  },
-  "Wall_Orange_8x4_Corner_02": {
-    "h": 4.0,
-    "name": "Tilted Concave Wall 4m"
-  },
-  "Wall_Orange_8x8_Corner_01": {
-    "h": 8.0,
-    "name": "Tilted Corner Wall 8m"
-  },
-  "Wall_Orange_8x8_Corner_02": {
-    "h": 8.0,
-    "name": "Tilted Concave Wall 8m"
-  },
-  "Wall_Orange_Angular_8x4": {
-    "h": 4.0,
-    "name": "Tilted Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Orange_Angular_8x8": {
-    "h": 8.0,
-    "name": "Tilted Wall 8m",
-    "w": 8.0
-  },
-  "Wall_Orange_FlipTris_8x1": {
-    "h": 1.0,
-    "name": "Inv. Ramp Wall 1m",
-    "w": 8.0
-  },
-  "Wall_Orange_FlipTris_8x2": {
-    "h": 2.0,
-    "name": "Inv. Ramp Wall 2m",
-    "w": 8.0
-  },
-  "Wall_Orange_FlipTris_8x4": {
-    "h": 4.0,
-    "name": "Inv. Ramp Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Orange_FlipTris_8x8": {
-    "h": 8.0,
-    "name": "Inv. Ramp Wall 8m",
-    "w": 8.0
-  },
-  "Wall_Orange_Tris_8x1": {
-    "h": 1.0,
-    "name": "Ramp Wall 1m",
-    "w": 8.0
-  },
-  "Wall_Orange_Tris_8x2": {
-    "h": 2.0,
-    "name": "Ramp Wall 2m",
-    "w": 8.0
-  },
-  "Wall_Orange_Tris_8x4": {
-    "h": 4.0,
-    "name": "Ramp Wall 4m",
-    "w": 8.0
-  },
-  "Wall_Orange_Tris_8x8": {
-    "h": 8.0,
-    "name": "Ramp Wall 8m",
-    "w": 8.0
-  },
-  "Wall_Steel_8x4_Corner_01": {
-    "h": 4.0,
-    "name": "Tilted Corner Wall 4m"
-  },
-  "Wall_Steel_8x4_Corner_2": {
-    "h": 4.0,
-    "name": "Tilted Concave Wall 4m"
-  },
-  "Wall_Steel_8x8_Corner_01": {
-    "h": 8.0,
-    "name": "Tilted Corner Wall 8m"
-  },
-  "Wall_Steel_8x8_Corner_2": {
-    "h": 8.0,
-    "name": "Tilted Concave Wall 8m"
-  },
-  "Wall_Window_8x4_01": {
-    "h": 4.0,
-    "name": "Single Window",
-    "w": 8.0
-  },
-  "Wall_Window_8x4_02": {
-    "h": 4.0,
-    "name": "Frame Window",
-    "w": 8.0
-  },
-  "Wall_Window_8x4_03": {
-    "h": 4.0,
-    "name": "Panel Window",
-    "w": 8.0
-  },
-  "Wall_Window_8x4_04": {
-    "h": 4.0,
-    "name": "Reinforced Window",
-    "w": 8.0
-  },
-  "Wall_Window_Thin_8x4_01": {
-    "h": 4.0,
-    "name": "Full Frame Window",
-    "w": 8.0
-  },
-  "Wall_Window_Thin_8x4_02": {
-    "h": 4.0,
-    "name": "Hex Frame Window",
-    "w": 8.0
-  },
-  "WaterPump": {
-    "name": "Water Extractor"
-  },
-  "WorkBench": {
-    "name": "Craft Bench"
-  },
-  "WorkBenchIntegrated": {
-    "name": "Craft Bench"
-  },
-  "Workshop": {
-    "name": "Equipment Workshop"
-  },
-  "WreathDecor": {
-    "name": "FICSMAS Wreath"
-  },
-  "XmassLightsLine": {
-    "name": "FICSMAS Power Light"
-  },
-  "XmassTree": {
-    "name": "Giant FICSMAS Tree"
-  }
+"AssemblerMk1": {
+"name": "Assembler"
+},
+"AutomatedWorkBench": {
+"name": "Automated Work bench"
+},
+"Beam": {
+"name": "Metal Beam",
+"w": 1.0
+},
+"Beam_Connector": {
+"name": "Beam Connector"
+},
+"Beam_Connector_Double": {
+"name": "Beam Connector Double"
+},
+"Beam_Painted": {
+"name": "Painted Beam",
+"w": 1.0
+},
+"Beam_Support": {
+"name": "Beam Support"
+},
+"Blender": {
+"name": "Blender"
+},
+"Blueprint": {
+"name": "Factory Blueprint"
+},
+"BlueprintDesigner": {
+"name": "Blueprint Designer"
+},
+"CandyCaneDecor": {
+"name": "Candy Cane"
+},
+"CatwalkCorner": {
+"name": "Catwalk Corner",
+"w": 4.0
+},
+"CatwalkCross": {
+"name": "Catwalk Crossing",
+"w": 4.0
+},
+"CatwalkRamp": {
+"name": "Catwalk Ramp",
+"w": 4.0
+},
+"CatwalkStairs": {
+"name": "Catwalk Stairs",
+"w": 4.0
+},
+"CatwalkStraight": {
+"name": "Catwalk Straight",
+"w": 4.0
+},
+"CatwalkT": {
+"name": "Catwalk T-Crossing",
+"w": 4.0
+},
+"CeilingLight": {
+"name": "Ceiling Light"
+},
+"Concrete_Barrier_01": {
+"h": 1.0,
+"name": "Road Barrier",
+"w": 4.0
+},
+"ConstructorMk1": {
+"name": "Constructor"
+},
+"ConveyorAttachmentMerger": {
+"name": "Conveyor Merger"
+},
+"ConveyorAttachmentSplitter": {
+"name": "Conveyor Splitter"
+},
+"ConveyorAttachmentSplitterProgrammable": {
+"name": "Programmable Splitter"
+},
+"ConveyorAttachmentSplitterSmart": {
+"name": "Smart Splitter"
+},
+"ConveyorBeltMk1": {
+"name": "Conveyor Belt Mk.1"
+},
+"ConveyorBeltMk2": {
+"name": "Conveyor Belt Mk.2"
+},
+"ConveyorBeltMk3": {
+"name": "Conveyor Belt Mk.3"
+},
+"ConveyorBeltMk4": {
+"name": "Conveyor Belt Mk.4"
+},
+"ConveyorBeltMk5": {
+"name": "Conveyor Belt Mk.5"
+},
+"ConveyorCeilingAttachment": {
+"name": "Conveyor Ceiling Mount"
+},
+"ConveyorLiftMk1": {
+"name": "Conveyor Lift Mk.1"
+},
+"ConveyorLiftMk2": {
+"name": "Conveyor Lift Mk.2"
+},
+"ConveyorLiftMk3": {
+"name": "Conveyor Lift Mk.3"
+},
+"ConveyorLiftMk4": {
+"name": "Conveyor Lift Mk.4"
+},
+"ConveyorLiftMk5": {
+"name": "Conveyor Lift Mk.5"
+},
+"ConveyorPole": {
+"name": "Conveyor Pole"
+},
+"ConveyorPoleStackable": {
+"name": "Stackable Conveyor Pole"
+},
+"ConveyorPoleWall": {
+"name": "Conveyor Wall Mount"
+},
+"DoorMiddle": {},
+"DownQuarterPipeInCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inverted Inner Corner Quarter Pipe"
+},
+"DownQuarterPipeInCorner_ConcretePolished_8x4": {
+"h": 4.0,
+"name": "Inverted Inner Corner Quarter Pipe"
+},
+"DownQuarterPipeInCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Inverted Inner Corner Quarter Pipe"
+},
+"DownQuarterPipeInCorner_Grip_8x4": {
+"h": 4.0,
+"name": "Inverted Inner Corner Quarter Pipe"
+},
+"DownQuarterPipeOutCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inverted Outer Corner Quarter Pipe"
+},
+"DownQuarterPipeOutCorner_ConcretePolished_8x4": {
+"h": 4.0,
+"name": "Inverted Outer Corner Quarter Pipe"
+},
+"DownQuarterPipeOutCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Inverted Outer Corner Quarter Pipe"
+},
+"DownQuarterPipeOutCorner_Grip_8x4": {
+"h": 4.0,
+"name": "Inverted Outer Corner Quarter Pipe"
+},
+"DownQuarterPipe_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inverted Quarter Pipe"
+},
+"DownQuarterPipe_ConcretePolished_8x4": {
+"h": 4.0,
+"name": "Inverted Quarter Pipe"
+},
+"DownQuarterPipe_Concrete_8x4": {
+"h": 4.0,
+"name": "Inverted Quarter Pipe"
+},
+"DownQuarterPipe_Grip_8x4": {
+"h": 4.0,
+"name": "Inverted Quarter Pipe"
+},
+"DroneStation": {
+"name": "Drone Port"
+},
+"Fence_01": {
+"h": 1.0,
+"name": "Industrial Railing",
+"w": 8.0
+},
+"Flat_Frame_01": {
+"h": 0.4,
+"name": "Frame Floor"
+},
+"FloodlightPole": {
+"name": "Flood Light Tower"
+},
+"FloodlightWall": {
+"name": "Wall Mounted Flood Light"
+},
+"FoundationGlass_01": {
+"h": 1.0,
+"name": "Glass Frame Foundation"
+},
+"FoundationPassthrough_Hypertube": {
+"name": "Hypertube Floor Hole"
+},
+"FoundationPassthrough_Lift": {
+"name": "Conveyor Lift Floor Hole"
+},
+"FoundationPassthrough_Pipe": {
+"name": "Pipeline Floor Hole"
+},
+"Foundation_8x1_01": {
+"h": 1.0,
+"name": "Foundation 1m"
+},
+"Foundation_8x2_01": {
+"h": 2.0,
+"name": "Foundation 2m"
+},
+"Foundation_8x4_01": {
+"h": 4.0,
+"name": "Foundation 4m"
+},
+"Foundation_Asphalt_8x1": {
+"h": 1.0,
+"name": "Foundation 1m"
+},
+"Foundation_Asphalt_8x2": {
+"h": 2.0,
+"name": "Foundation 2m"
+},
+"Foundation_Asphalt_8x4": {
+"h": 4.0,
+"name": "Foundation 4m"
+},
+"Foundation_ConcretePolished_8x1": {
+"h": 1.0,
+"name": "Foundation 1m"
+},
+"Foundation_ConcretePolished_8x2_2": {
+"h": 2.0,
+"name": "Foundation 2m"
+},
+"Foundation_ConcretePolished_8x4": {
+"h": 4.0,
+"name": "Foundation 4m"
+},
+"Foundation_Concrete_8x1": {
+"h": 1.0,
+"name": "Foundation 1m"
+},
+"Foundation_Concrete_8x2": {
+"h": 2.0,
+"name": "Foundation 2m"
+},
+"Foundation_Concrete_8x4": {
+"h": 4.0,
+"name": "Foundation 4m"
+},
+"Foundation_Frame_01": {
+"h": 4.0,
+"name": "Frame Foundation"
+},
+"Foundation_Metal_8x1": {
+"h": 1.0,
+"name": "Foundation 1m"
+},
+"Foundation_Metal_8x2": {
+"h": 2.0,
+"name": "Foundation 2m"
+},
+"Foundation_Metal_8x4": {
+"h": 4.0,
+"name": "Foundation 4m"
+},
+"FoundryMk1": {
+"name": "Foundry"
+},
+"FrackingExtractor": {
+"name": "Resource Well Extractor"
+},
+"FrackingSmasher": {
+"name": "Resource Well Pressurizer"
+},
+"Gate_Automated_8x4": {
+"h": 4.0,
+"name": "Automated Gate",
+"w": 8.0
+},
+"GeneratorBiomass": {
+"name": "Biomass Burner"
+},
+"GeneratorCoal": {
+"name": "Coal Generator"
+},
+"GeneratorFuel": {
+"name": "Fuel Generator"
+},
+"GeneratorGeoThermal": {
+"name": "Geothermal Generator"
+},
+"GeneratorIntegratedBiomass": {
+"name": "Biomass Burner"
+},
+"GeneratorNuclear": {
+"name": "Nuclear Power Plant"
+},
+"HadronCollider": {
+"name": "Particle Accelerator"
+},
+"HubTerminal": {
+"name": "HUB Terminal"
+},
+"HyperPoleStackable": {
+"name": "Stackable Hypertube Support"
+},
+"HyperTubeWallHole": {
+"name": "Hypertube Wall Hole"
+},
+"HyperTubeWallSupport": {
+"name": "Hypertube Wall Support"
+},
+"IndustrialTank": {
+"name": "Industrial Fluid Buffer"
+},
+"InvertedRamp_Asphalt_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp 1m"
+},
+"InvertedRamp_Asphalt_8x2": {
+"h": 2.0,
+"name": "Inv. Ramp 2m"
+},
+"InvertedRamp_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inv. Ramp 4m"
+},
+"InvertedRamp_Concrete_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp 1m"
+},
+"InvertedRamp_Concrete_8x2": {
+"h": 2.0,
+"name": "Inv. Ramp 2m"
+},
+"InvertedRamp_Concrete_8x4": {
+"h": 4.0,
+"name": "Inv. Ramp 4m"
+},
+"InvertedRamp_DCorner_Asphalt_8x1": {
+"h": 1.0,
+"name": "Inv. Down Corner 1m"
+},
+"InvertedRamp_DCorner_Asphalt_8x2": {
+"h": 2.0,
+"name": "Inv. Down Corner 2m"
+},
+"InvertedRamp_DCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inv. Down Corner 4m"
+},
+"InvertedRamp_DCorner_Concrete_8x1": {
+"h": 1.0,
+"name": "Inv. Down Corner 1m"
+},
+"InvertedRamp_DCorner_Concrete_8x2": {
+"h": 2.0,
+"name": "Inv. Down Corner 2m"
+},
+"InvertedRamp_DCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Inv. Down Corner 4m"
+},
+"InvertedRamp_DCorner_Metal_8x1": {
+"h": 1.0,
+"name": "Inv. Down Corner 1m"
+},
+"InvertedRamp_DCorner_Metal_8x2": {
+"h": 2.0,
+"name": "Inv. Down Corner 2m"
+},
+"InvertedRamp_DCorner_Metal_8x4": {
+"h": 4.0,
+"name": "Inv. Down Corner 4m"
+},
+"InvertedRamp_DCorner_Polished_8x1": {
+"h": 1.0,
+"name": "Inv. Down Corner 1m"
+},
+"InvertedRamp_DCorner_Polished_8x2": {
+"h": 2.0,
+"name": "Inv. Down Corner 2m"
+},
+"InvertedRamp_DCorner_Polished_8x4": {
+"h": 4.0,
+"name": "Inv. Down Corner 4m"
+},
+"InvertedRamp_Metal_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp 1m"
+},
+"InvertedRamp_Metal_8x2": {
+"h": 2.0,
+"name": "Inv. Ramp 2m"
+},
+"InvertedRamp_Metal_8x4": {
+"h": 4.0,
+"name": "Inv. Ramp 4m"
+},
+"InvertedRamp_Polished_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp 1m"
+},
+"InvertedRamp_Polished_8x2": {
+"h": 2.0,
+"name": "Inv. Ramp 2m"
+},
+"InvertedRamp_Polished_8x4": {
+"h": 4.0,
+"name": "Inv. Ramp 4m"
+},
+"InvertedRamp_UCorner_Asphalt_8x1": {
+"h": 1.0,
+"name": "Inv. Up Corner 1m"
+},
+"InvertedRamp_UCorner_Asphalt_8x2": {
+"h": 2.0,
+"name": "Inv. Up Corner 2m"
+},
+"InvertedRamp_UCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inv. Up Corner 4m"
+},
+"InvertedRamp_UCorner_Concrete_8x1": {
+"h": 1.0,
+"name": "Inv. Up Corner 1m"
+},
+"InvertedRamp_UCorner_Concrete_8x2": {
+"h": 2.0,
+"name": "Inv. Up Corner 2m"
+},
+"InvertedRamp_UCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Inv. Up Corner 4m"
+},
+"InvertedRamp_UCorner_Metal_8x1": {
+"h": 1.0,
+"name": "Inv. Up Corner 1m"
+},
+"InvertedRamp_UCorner_Metal_8x2": {
+"h": 2.0,
+"name": "Inv. Up Corner 2m"
+},
+"InvertedRamp_UCorner_Metal_8x4": {
+"h": 4.0,
+"name": "Inv. Up Corner 4m"
+},
+"InvertedRamp_UCorner_Polished_8x1": {
+"h": 1.0,
+"name": "Inv. Up Corner 1m"
+},
+"InvertedRamp_UCorner_Polished_8x2": {
+"h": 2.0,
+"name": "Inv. Up Corner 2m"
+},
+"InvertedRamp_UCorner_Polished_8x4": {
+"h": 4.0,
+"name": "Inv. Up Corner 4m"
+},
+"JumpPad": {
+"name": "Old Jump Pad"
+},
+"JumpPadAdjustable": {
+"name": "Jump Pad"
+},
+"JumpPadTilted": {
+"name": "Old Tilted Jump Pad"
+},
+"Ladder": {
+"name": "Ladder",
+"w": 0.8
+},
+"LandingPad": {
+"name": "U-Jelly Landing Pad"
+},
+"LightsControlPanel": {
+"name": "Lights Control Panel"
+},
+"LookoutTower": {
+"name": "Lookout Tower"
+},
+"Mam": {
+"name": "MAM"
+},
+"ManufacturerMk1": {
+"name": "Manufacturer"
+},
+"MinerMk1": {
+"name": "Miner Mk.1"
+},
+"MinerMk2": {
+"name": "Miner Mk.2"
+},
+"MinerMk3": {
+"name": "Miner Mk.3"
+},
+"OilPump": {
+"name": "Oil Extractor"
+},
+"OilRefinery": {
+"name": "Refinery"
+},
+"Packager": {
+"name": "Packager"
+},
+"PillarBase": {
+"name": "Big Pillar Support",
+"size": [
+8.0,
+8.0,
+4.0
+]
+},
+"PillarBase_Small": {
+"name": "Small Pillar Support",
+"size": [
+4.0,
+4.0,
+2.0
+]
+},
+"PillarMiddle": {
+"name": "Big Metal Pillar",
+"size": [
+4.0,
+4.0,
+4.0
+]
+},
+"PillarMiddle_Concrete": {
+"name": "Big Concrete Pillar",
+"size": [
+4.0,
+4.0,
+4.0
+]
+},
+"PillarMiddle_Frame": {
+"name": "Big Frame Pillar",
+"size": [
+4.0,
+4.0,
+4.0
+]
+},
+"PillarTop": {
+"name": "Pillar Top",
+"size": [
+8.0,
+8.0,
+4.0
+]
+},
+"Pillar_Small_Concrete": {
+"name": "Small Concrete Pillar",
+"size": [
+2.0,
+2.0,
+4.0
+]
+},
+"Pillar_Small_Frame": {
+"name": "Small Frame Pillar",
+"size": [
+2.0,
+2.0,
+4.0
+]
+},
+"Pillar_Small_Metal": {
+"name": "Small Metal Pillar",
+"size": [
+2.0,
+2.0,
+4.0
+]
+},
+"PipeHyper": {
+"name": "Hypertube"
+},
+"PipeHyperStart": {
+"name": "Hypertube Entrance"
+},
+"PipeHyperSupport": {
+"name": "Hypertube Support"
+},
+"PipeStorageTank": {
+"name": "Fluid Buffer"
+},
+"PipeSupportStackable": {
+"name": "Stackable Pipeline Support"
+},
+"Pipeline": {
+"name": "Pipeline Mk.1"
+},
+"PipelineFlowIndicator": {},
+"PipelineJunction_Cross": {
+"name": "Pipeline Junction Cross"
+},
+"PipelineMK2": {
+"name": "Pipeline Mk.2"
+},
+"PipelineMK2_NoIndicator": {
+"name": "Pipeline Mk.2 (No Indicator)"
+},
+"PipelinePump": {
+"name": "Pipeline Pump Mk.1"
+},
+"PipelinePumpMk2": {
+"name": "Pipeline Pump Mk.2"
+},
+"PipelineSupport": {
+"name": "Pipeline Support"
+},
+"PipelineSupportWall": {
+"name": "Pipeline Wall Support"
+},
+"PipelineSupportWallHole": {
+"name": "Pipeline Wall Hole"
+},
+"Pipeline_NoIndicator": {
+"name": "Pipeline Mk.1 (No Indicator)"
+},
+"PowerLine": {
+"name": "Power Line"
+},
+"PowerPoleMk1": {
+"name": "Power Pole Mk.1"
+},
+"PowerPoleMk2": {
+"name": "Power Pole Mk.2"
+},
+"PowerPoleMk3": {
+"name": "Power Pole Mk.3"
+},
+"PowerPoleWall": {
+"name": "Wall Outlet Mk.1"
+},
+"PowerPoleWallDouble": {
+"name": "Double Wall Outlet Mk.1"
+},
+"PowerPoleWallDouble_Mk2": {
+"name": "Double Wall Outlet Mk.2"
+},
+"PowerPoleWallDouble_Mk3": {
+"name": "Double Wall Outlet Mk.3"
+},
+"PowerPoleWall_Mk2": {
+"name": "Wall Outlet Mk.2"
+},
+"PowerPoleWall_Mk3": {
+"name": "Wall Outlet Mk.3"
+},
+"PowerStorageMk1": {
+"name": "Power Storage"
+},
+"PowerSwitch": {
+"name": "Power Switch"
+},
+"PowerTower": {
+"name": "Power Tower"
+},
+"PowerTowerPlatform": {
+"name": "Power Tower Platform"
+},
+"PriorityPowerSwitch": {
+"name": "Priority Power Switch"
+},
+"QuarterPipe": {
+"h": 4.0,
+"name": "Quarter Pipe"
+},
+"QuarterPipeCorner_01": {
+"h": 4.0,
+"name": "Inner Corner Quarter Pipe"
+},
+"QuarterPipeCorner_02": {
+"h": 4.0,
+"name": "Inverted Inner Corner Quarter Pipe"
+},
+"QuarterPipeCorner_03": {
+"h": 4.0,
+"name": "Outer Corner Quarter Pipe"
+},
+"QuarterPipeCorner_04": {
+"h": 4.0,
+"name": "Inverted Outer Corner Quarter Pipe"
+},
+"QuarterPipeInCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inner Corner Quarter Pipe"
+},
+"QuarterPipeInCorner_ConcretePolished_8x4": {
+"h": 4.0,
+"name": "Inner Corner Quarter Pipe"
+},
+"QuarterPipeInCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Inner Corner Quarter Pipe"
+},
+"QuarterPipeInCorner_Grip_8x4": {
+"h": 4.0,
+"name": "Inner Corner Quarter Pipe"
+},
+"QuarterPipeMiddleInCorner_Asphalt_8x1": {
+"h": 1.0,
+"name": "Inner Corner Extension 1m"
+},
+"QuarterPipeMiddleInCorner_Asphalt_8x2": {
+"h": 2.0,
+"name": "Inner Corner Extension 2m"
+},
+"QuarterPipeMiddleInCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Inner Corner Extension 4m"
+},
+"QuarterPipeMiddleInCorner_Concrete_8x1": {
+"h": 1.0,
+"name": "Inner Corner Extension 1m"
+},
+"QuarterPipeMiddleInCorner_Concrete_8x2": {
+"h": 2.0,
+"name": "Inner Corner Extension 2m"
+},
+"QuarterPipeMiddleInCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Inner Corner Extension 4m"
+},
+"QuarterPipeMiddleInCorner_Ficsit_8x1": {
+"h": 1.0,
+"name": "Inner Corner Extension 1m"
+},
+"QuarterPipeMiddleInCorner_Ficsit_8x2": {
+"h": 2.0,
+"name": "Inner Corner Extension 2m"
+},
+"QuarterPipeMiddleInCorner_Ficsit_8x4": {
+"h": 4.0,
+"name": "Inner Corner Extension 4m"
+},
+"QuarterPipeMiddleInCorner_Grip_8x1": {
+"h": 4.0,
+"name": "Inner Corner Extension 1m"
+},
+"QuarterPipeMiddleInCorner_Grip_8x2": {
+"h": 4.0,
+"name": "Inner Corner Extension 2m"
+},
+"QuarterPipeMiddleInCorner_Grip_8x4": {
+"h": 4.0,
+"name": "Inner Corner Extension 4m"
+},
+"QuarterPipeMiddleInCorner_PolishedConcrete_8x1": {
+"h": 1.0,
+"name": "Inner Corner Extension 1m"
+},
+"QuarterPipeMiddleInCorner_PolishedConcrete_8x2": {
+"h": 2.0,
+"name": "Inner Corner Extension 2m"
+},
+"QuarterPipeMiddleInCorner_PolishedConcrete_8x4": {
+"h": 4.0,
+"name": "Inner Corner Extension 4m"
+},
+"QuarterPipeMiddleOutCorner_Asphalt_4x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Outer Corner Extension 1m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Asphalt_4x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Outer Corner Extension 2m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Asphalt_4x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Outer Corner Extension 4m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Concrete_4x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Outer Corner Extension 1m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Concrete_4x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Outer Corner Extension 2m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Concrete_4x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Outer Corner Extension 4m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Ficsit_4x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Outer Corner Extension 1m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Ficsit_4x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Outer Corner Extension 2m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Ficsit_4x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Outer Corner Extension 4m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Grip_4x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Outer Corner Extension 1m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Grip_4x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Outer Corner Extension 2m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_Grip_4x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Outer Corner Extension 4m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_PolishedConcrete_4x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Outer Corner Extension 1m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_PolishedConcrete_4x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Outer Corner Extension 2m",
+"w": 4.0
+},
+"QuarterPipeMiddleOutCorner_PolishedConcrete_4x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Outer Corner Extension 4m",
+"w": 4.0
+},
+"QuarterPipeMiddle_Asphalt_8x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Half 1m Foundation"
+},
+"QuarterPipeMiddle_Asphalt_8x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Half 2m Foundation"
+},
+"QuarterPipeMiddle_Asphalt_8x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Half 4m Foundation"
+},
+"QuarterPipeMiddle_Concrete_8x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Half 1m Foundation"
+},
+"QuarterPipeMiddle_Concrete_8x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Half 2m Foundation"
+},
+"QuarterPipeMiddle_Concrete_8x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Half 4m Foundation"
+},
+"QuarterPipeMiddle_Ficsit_8x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Half 1m Foundation"
+},
+"QuarterPipeMiddle_Ficsit_8x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Half 2m Foundation"
+},
+"QuarterPipeMiddle_Ficsit_8x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Half 4m Foundation"
+},
+"QuarterPipeMiddle_Grip_8x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Half 1m Foundation"
+},
+"QuarterPipeMiddle_Grip_8x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Half 2m Foundation"
+},
+"QuarterPipeMiddle_Grip_8x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Half 4m Foundation"
+},
+"QuarterPipeMiddle_PolishedConcrete_8x1": {
+"d": 4.0,
+"h": 1.0,
+"name": "Half 1m Foundation"
+},
+"QuarterPipeMiddle_PolishedConcrete_8x2": {
+"d": 4.0,
+"h": 2.0,
+"name": "Half 2m Foundation"
+},
+"QuarterPipeMiddle_PolishedConcrete_8x4": {
+"d": 4.0,
+"h": 4.0,
+"name": "Half 4m Foundation"
+},
+"QuarterPipeOutCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Outer Corner Quarter Pipe"
+},
+"QuarterPipeOutCorner_ConcretePolished_8x4": {
+"h": 4.0,
+"name": "Outer Corner Quarter Pipe"
+},
+"QuarterPipeOutCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Outer Corner Quarter Pipe"
+},
+"QuarterPipeOutCorner_Grip_8x4": {
+"h": 4.0,
+"name": "Outer Corner Quarter Pipe"
+},
+"QuarterPipe_02": {
+"h": 4.0,
+"name": "Inverted Quarter Pipe"
+},
+"QuarterPipe_Asphalt_8x4": {
+"h": 4.0,
+"name": "Quarter Pipe"
+},
+"QuarterPipe_ConcretePolished_8x4": {
+"h": 4.0,
+"name": "Quarter Pipe"
+},
+"QuarterPipe_Concrete_8x4": {
+"h": 4.0,
+"name": "Quarter Pipe"
+},
+"QuarterPipe_Grip_8x4": {
+"h": 4.0,
+"name": "Quarter Pipe"
+},
+"RadarTower": {
+"name": "Radar Tower"
+},
+"Railing_01": {
+"h": 1.0,
+"name": "Modern Railing",
+"w": 4.0
+},
+"RailroadBlockSignal": {
+"name": "Block Signal"
+},
+"RailroadPathSignal": {
+"name": "Path Signal"
+},
+"RailroadSwitchControl": {
+"name": "Railroad Switch Control"
+},
+"RailroadTrack": {
+"name": "Railway"
+},
+"RailroadTrackIntegrated": {
+"name": "Integrated Platform Track"
+},
+"RampDouble": {
+"h": 2.0,
+"name": "Double Ramp 4m"
+},
+"RampDouble_8x1": {
+"h": 1.0,
+"name": "Double Ramp 2m"
+},
+"RampDouble_Asphalt_8x1": {
+"h": 1.0,
+"name": "Double Ramp 2m"
+},
+"RampDouble_Asphalt_8x2": {
+"h": 2.0,
+"name": "Double Ramp 4m"
+},
+"RampDouble_Asphalt_8x4": {
+"h": 4.0,
+"name": "Double Ramp 8m"
+},
+"RampDouble_Concrete_8x1": {
+"h": 1.0,
+"name": "Double Ramp 2m"
+},
+"RampDouble_Concrete_8x2": {
+"h": 2.0,
+"name": "Double Ramp 4m"
+},
+"RampDouble_Concrete_8x4": {
+"h": 4.0,
+"name": "Double Ramp 8m"
+},
+"RampDouble_Metal_8x1": {
+"h": 1.0,
+"name": "Double Ramp 2m"
+},
+"RampDouble_Metal_8x2": {
+"h": 2.0,
+"name": "Double Ramp 4m"
+},
+"RampDouble_Metal_8x4": {
+"h": 4.0,
+"name": "Double Ramp 8m"
+},
+"RampDouble_Polished_8x1": {
+"h": 1.0,
+"name": "Double Ramp 2m"
+},
+"RampDouble_Polished_8x2": {
+"h": 2.0,
+"name": "Double Ramp 4m"
+},
+"RampDouble_Polished_8x4": {
+"h": 4.0,
+"name": "Double Ramp 8m"
+},
+"RampInverted_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp 1m"
+},
+"RampInverted_8x1_Corner_01": {
+"h": 1.0,
+"name": "Inv. Up Corner 1m"
+},
+"RampInverted_8x1_Corner_02": {
+"h": 1.0,
+"name": "Inv. Down Corner 1m"
+},
+"RampInverted_8x2_01": {
+"h": 2.0,
+"name": "Inv. Ramp 2m"
+},
+"RampInverted_8x2_Corner_01": {
+"h": 2.0,
+"name": "Inv. Up Corner 2m"
+},
+"RampInverted_8x2_Corner_02": {
+"h": 2.0,
+"name": "Inv. Down Corner 2m"
+},
+"RampInverted_8x4_Corner_01": {
+"h": 4.0,
+"name": "Inv. Up Corner 4m"
+},
+"RampInverted_8x4_Corner_02": {
+"h": 4.0,
+"name": "Inv. Down Corner 4m"
+},
+"Ramp_8x1_01": {
+"h": 1.0,
+"name": "Ramp 1m"
+},
+"Ramp_8x2_01": {
+"h": 2.0,
+"name": "Ramp 2m"
+},
+"Ramp_8x4_01": {
+"h": 4.0,
+"name": "Ramp 4m"
+},
+"Ramp_8x4_Inverted_01": {
+"h": 4.0,
+"name": "Inv. Ramp 4m"
+},
+"Ramp_8x8x8": {
+"h": 4.0,
+"name": "Double Ramp 8m"
+},
+"Ramp_Asphalt_8x1": {
+"h": 1.0,
+"name": "Ramp 1m"
+},
+"Ramp_Asphalt_8x2": {
+"h": 2.0,
+"name": "Ramp 2m"
+},
+"Ramp_Asphalt_8x4": {
+"h": 4.0,
+"name": "Ramp 4m"
+},
+"Ramp_Concrete_8x1": {
+"h": 1.0,
+"name": "Ramp 1m"
+},
+"Ramp_Concrete_8x2": {
+"h": 2.0,
+"name": "Ramp 2m"
+},
+"Ramp_Concrete_8x4": {
+"h": 4.0,
+"name": "Ramp 4m"
+},
+"Ramp_Diagonal_8x1_01": {
+"h": 1.0,
+"name": "Down Corner Ramp 1m"
+},
+"Ramp_Diagonal_8x1_02": {
+"h": 1.0,
+"name": "Up Corner Ramp 1m"
+},
+"Ramp_Diagonal_8x2_01": {
+"h": 2.0,
+"name": "Down Corner Ramp 2m"
+},
+"Ramp_Diagonal_8x2_02": {
+"h": 2.0,
+"name": "Up Corner Ramp 2m"
+},
+"Ramp_Diagonal_8x4_01": {
+"h": 4.0,
+"name": "Down Corner Ramp 4m"
+},
+"Ramp_Diagonal_8x4_02": {
+"h": 4.0,
+"name": "Up Corner Ramp 4m"
+},
+"Ramp_DownCorner_Asphalt_8x1": {
+"h": 1.0,
+"name": "Down Corner Ramp 1m"
+},
+"Ramp_DownCorner_Asphalt_8x2": {
+"h": 2.0,
+"name": "Down Corner Ramp 2m"
+},
+"Ramp_DownCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Down Corner Ramp 4m"
+},
+"Ramp_DownCorner_Concrete_8x1": {
+"h": 1.0,
+"name": "Down Corner Ramp 1m"
+},
+"Ramp_DownCorner_Concrete_8x2": {
+"h": 2.0,
+"name": "Down Corner Ramp 2m"
+},
+"Ramp_DownCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Down Corner Ramp 4m"
+},
+"Ramp_DownCorner_Metal_8x1": {
+"h": 1.0,
+"name": "Down Corner Ramp 1m"
+},
+"Ramp_DownCorner_Metal_8x2": {
+"h": 2.0,
+"name": "Down Corner Ramp 2m"
+},
+"Ramp_DownCorner_Metal_8x4": {
+"h": 4.0,
+"name": "Down Corner Ramp 4m"
+},
+"Ramp_DownCorner_Polished_8x1": {
+"h": 1.0,
+"name": "Down Corner Ramp 1m"
+},
+"Ramp_DownCorner_Polished_8x2": {
+"h": 2.0,
+"name": "Down Corner Ramp 2m"
+},
+"Ramp_DownCorner_Polished_8x4": {
+"h": 4.0,
+"name": "Down Corner Ramp 4m"
+},
+"Ramp_Frame_01": {
+"h": 4.0,
+"name": "Frame Ramp"
+},
+"Ramp_Frame_Inverted_01": {
+"h": 4.0,
+"name": "Inverted Frame Ramp"
+},
+"Ramp_Metal_8x1": {
+"h": 1.0,
+"name": "Ramp 1m"
+},
+"Ramp_Metal_8x2": {
+"h": 2.0,
+"name": "Ramp 2m"
+},
+"Ramp_Metal_8x4": {
+"h": 4.0,
+"name": "Ramp 4m"
+},
+"Ramp_Polished_8x1": {
+"h": 1.0,
+"name": "Ramp 1m"
+},
+"Ramp_Polished_8x2": {
+"h": 2.0,
+"name": "Ramp 2m"
+},
+"Ramp_Polished_8x4": {
+"h": 4.0,
+"name": "Ramp 4m"
+},
+"Ramp_UpCorner_Asphalt_8x1": {
+"h": 1.0,
+"name": "Up Corner Ramp 1m"
+},
+"Ramp_UpCorner_Asphalt_8x2": {
+"h": 2.0,
+"name": "Up Corner Ramp 2m"
+},
+"Ramp_UpCorner_Asphalt_8x4": {
+"h": 4.0,
+"name": "Up Corner Ramp 4m"
+},
+"Ramp_UpCorner_Concrete_8x1": {
+"h": 1.0,
+"name": "Up Corner Ramp 1m"
+},
+"Ramp_UpCorner_Concrete_8x2": {
+"h": 2.0,
+"name": "Up Corner Ramp 2m"
+},
+"Ramp_UpCorner_Concrete_8x4": {
+"h": 4.0,
+"name": "Up Corner Ramp 4m"
+},
+"Ramp_UpCorner_Metal_8x1": {
+"h": 1.0,
+"name": "Up Corner Ramp 1m"
+},
+"Ramp_UpCorner_Metal_8x2": {
+"h": 2.0,
+"name": "Up Corner Ramp 2m"
+},
+"Ramp_UpCorner_Metal_8x4": {
+"h": 4.0,
+"name": "Up Corner Ramp 4m"
+},
+"Ramp_UpCorner_Polished_8x1": {
+"h": 1.0,
+"name": "Up Corner Ramp 1m"
+},
+"Ramp_UpCorner_Polished_8x2": {
+"h": 2.0,
+"name": "Up Corner Ramp 2m"
+},
+"Ramp_UpCorner_Polished_8x4": {
+"h": 4.0,
+"name": "Up Corner Ramp 4m"
+},
+"ResourceSink": {
+"name": "AWESOME Sink"
+},
+"ResourceSinkShop": {
+"name": "AWESOME Shop"
+},
+"Roof_A_01": {
+"name": "Roof Flat"
+},
+"Roof_A_02": {
+"h": 1.0,
+"name": "Roof 1m"
+},
+"Roof_A_03": {
+"h": 2.0,
+"name": "Roof 2m"
+},
+"Roof_A_04": {
+"h": 4.0,
+"name": "Roof 4m"
+},
+"Roof_Metal_InCorner_01": {
+"h": 1.0,
+"name": "Inner Corner Roof 1m"
+},
+"Roof_Metal_InCorner_02": {
+"h": 2.0,
+"name": "Inner Corner Roof 2m"
+},
+"Roof_Metal_InCorner_03": {
+"h": 4.0,
+"name": "Inner Corner Roof 4m"
+},
+"Roof_Metal_OutCorner_01": {
+"h": 1.0,
+"name": "Outer Corner Roof 1m"
+},
+"Roof_Metal_OutCorner_02": {
+"h": 2.0,
+"name": "Outer Corner Roof 2m"
+},
+"Roof_Metal_OutCorner_03": {
+"h": 4.0,
+"name": "Outer Corner Roof 4m"
+},
+"Roof_Orange_01": {
+"name": "Roof Flat"
+},
+"Roof_Orange_02": {
+"h": 1.0,
+"name": "Roof 1m"
+},
+"Roof_Orange_03": {
+"h": 2.0,
+"name": "Roof 2m"
+},
+"Roof_Orange_04": {
+"h": 4.0,
+"name": "Roof 4m"
+},
+"Roof_Orange_InCorner_01": {
+"h": 1.0,
+"name": "Inner Corner Roof 1m"
+},
+"Roof_Orange_InCorner_02": {
+"h": 2.0,
+"name": "Inner Corner Roof 2m"
+},
+"Roof_Orange_InCorner_03": {
+"h": 4.0,
+"name": "Inner Corner Roof 4m"
+},
+"Roof_Orange_OutCorner_01": {
+"h": 1.0,
+"name": "Outer Corner Roof 1m"
+},
+"Roof_Orange_OutCorner_02": {
+"h": 2.0,
+"name": "Outer Corner Roof 2m"
+},
+"Roof_Orange_OutCorner_03": {
+"h": 4.0,
+"name": "Outer Corner Roof 4m"
+},
+"Roof_Tar_01": {
+"name": "Roof Flat"
+},
+"Roof_Tar_02": {
+"h": 1.0,
+"name": "Roof 1m"
+},
+"Roof_Tar_03": {
+"h": 2.0,
+"name": "Roof 2m"
+},
+"Roof_Tar_04": {
+"h": 4.0,
+"name": "Roof 4m"
+},
+"Roof_Tar_InCorner_01": {
+"h": 1.0,
+"name": "Inner Corner Roof 1m"
+},
+"Roof_Tar_InCorner_02": {
+"h": 2.0,
+"name": "Inner Corner Roof 2m"
+},
+"Roof_Tar_InCorner_03": {
+"h": 4.0,
+"name": "Inner Corner Roof 4m"
+},
+"Roof_Tar_OutCorner_01": {
+"h": 1.0,
+"name": "Outer Corner Roof 1m"
+},
+"Roof_Tar_OutCorner_02": {
+"h": 2.0,
+"name": "Outer Corner Roof 2m"
+},
+"Roof_Tar_OutCorner_03": {
+"h": 4.0,
+"name": "Outer Corner Roof 4m"
+},
+"Roof_Window_01": {
+"name": "Roof Flat"
+},
+"Roof_Window_02": {
+"h": 1.0,
+"name": "Roof 1m"
+},
+"Roof_Window_03": {
+"h": 2.0,
+"name": "Roof 2m"
+},
+"Roof_Window_04": {
+"h": 4.0,
+"name": "Roof 4m"
+},
+"Roof_Window_InCorner_01": {
+"h": 1.0,
+"name": "Inner Corner Roof 1m"
+},
+"Roof_Window_InCorner_02": {
+"h": 2.0,
+"name": "Inner Corner Roof 2m"
+},
+"Roof_Window_InCorner_03": {
+"h": 4.0,
+"name": "Inner Corner Roof 4m"
+},
+"Roof_Window_OutCorner_01": {
+"h": 1.0,
+"name": "Outer Corner Roof 1m"
+},
+"Roof_Window_OutCorner_02": {
+"h": 2.0,
+"name": "Outer Corner Roof 2m"
+},
+"Roof_Window_OutCorner_03": {
+"h": 4.0,
+"name": "Outer Corner Roof 4m"
+},
+"SM_RailingRamp_8x1_01": {
+"h": 1.0,
+"w": 8.0
+},
+"SM_RailingRamp_8x2_01": {
+"h": 1.0,
+"w": 8.0
+},
+"SM_RailingRamp_8x4_01": {
+"h": 1.0,
+"w": 8.0
+},
+"SignPole": {},
+"SmelterMk1": {
+"name": "Smelter"
+},
+"SnowDispenser": {
+"name": "FICSMAS Snow Dispenser"
+},
+"Snowman": {
+"name": "Snowman"
+},
+"SpaceElevator": {
+"name": "Space Elevator"
+},
+"Stairs_Left_01": {
+"h": 2.0,
+"name": "Stairs Left"
+},
+"Stairs_Right_01": {
+"h": 2.0,
+"name": "Stairs Right"
+},
+"StandaloneWidgetSign_Huge": {
+"name": "Large Billboard"
+},
+"StandaloneWidgetSign_Large": {
+"name": "Small Billboard"
+},
+"StandaloneWidgetSign_Medium": {
+"name": "Display Sign"
+},
+"StandaloneWidgetSign_Portrait": {
+"name": "Portrait Sign"
+},
+"StandaloneWidgetSign_Small": {
+"name": "Label Sign 2m"
+},
+"StandaloneWidgetSign_SmallVeryWide": {
+"name": "Label Sign 4m"
+},
+"StandaloneWidgetSign_SmallWide": {
+"name": "Label Sign 3m"
+},
+"StandaloneWidgetSign_Square": {
+"name": "Square Sign 2m"
+},
+"StandaloneWidgetSign_Square_Small": {
+"name": "Square Sign 1m"
+},
+"StandaloneWidgetSign_Square_Tiny": {
+"name": "Square Sign 0.5m"
+},
+"SteelWall_8x1": {
+"h": 1.0,
+"name": "Basic Wall 1m",
+"w": 8.0
+},
+"SteelWall_8x4": {
+"h": 4.0,
+"name": "Tilted Wall 4m",
+"w": 8.0
+},
+"SteelWall_8x4_DoorC_01": {
+"h": 4.0,
+"name": "Basic Steel Wall",
+"w": 8.0
+},
+"SteelWall_8x4_DoorS_01": {
+"h": 4.0,
+"name": "Basic Steel Wall",
+"w": 8.0
+},
+"SteelWall_8x4_Gate_01": {
+"h": 4.0,
+"name": "Gate Hole Wall",
+"w": 8.0
+},
+"SteelWall_8x4_Window_01": {
+"h": 4.0,
+"name": "Single Window",
+"w": 8.0
+},
+"SteelWall_8x4_Window_02": {
+"h": 4.0,
+"name": "Reinforced Window",
+"w": 8.0
+},
+"SteelWall_8x4_Window_03": {
+"h": 4.0,
+"name": "Frame Window",
+"w": 8.0
+},
+"SteelWall_8x4_Window_04": {
+"h": 4.0,
+"name": "Panel Window",
+"w": 8.0
+},
+"SteelWall_FlipTris_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp Wall 1m",
+"w": 8.0
+},
+"SteelWall_FlipTris_8x2": {
+"h": 2.0,
+"name": "Inv. Ramp Wall 2m",
+"w": 8.0
+},
+"SteelWall_FlipTris_8x4": {
+"h": 4.0,
+"name": "Inv. Ramp Wall 4m",
+"w": 8.0
+},
+"SteelWall_FlipTris_8x8": {
+"h": 8.0,
+"name": "Inv. Ramp Wall 8m",
+"w": 8.0
+},
+"SteelWall_Tris_8x1": {
+"h": 1.0,
+"name": "Ramp Wall 1m",
+"w": 8.0
+},
+"SteelWall_Tris_8x2": {
+"h": 2.0,
+"name": "Ramp Wall 2m",
+"w": 8.0
+},
+"SteelWall_Tris_8x4": {
+"h": 4.0,
+"name": "Ramp Wall 4m",
+"w": 8.0
+},
+"SteelWall_Tris_8x8": {
+"h": 8.0,
+"name": "Ramp Wall 8m",
+"w": 8.0
+},
+"StorageBlueprint": {
+"name": "Blueprint Storage Box"
+},
+"StorageContainerMk1": {
+"name": "Storage Container"
+},
+"StorageContainerMk2": {
+"name": "Industrial Storage Container"
+},
+"StorageHazard": {
+"name": "Hazard Storage Box"
+},
+"StorageIntegrated": {
+"name": "Personal Storage Box"
+},
+"StorageMedkit": {
+"name": "Medical Storage Box"
+},
+"StoragePlayer": {
+"name": "Personal Storage Box"
+},
+"StreetLight": {
+"name": "Street Light"
+},
+"TetrominoGame_Computer": {
+"name": "Productive Packer Deluxe"
+},
+"TradingPost": {
+"name": "The HUB"
+},
+"TrainDockingStation": {
+"name": "Freight Platform"
+},
+"TrainDockingStationLiquid": {
+"name": "Fluid Freight Platform"
+},
+"TrainPlatformEmpty": {
+"name": "Empty Platform"
+},
+"TrainPlatformEmpty_02": {
+"name": "Empty Platform With Catwalk"
+},
+"TrainStation": {
+"name": "Train Station"
+},
+"TreeGiftProducer": {
+"name": "FICSMAS Gift Tree"
+},
+"TruckStation": {
+"name": "Truck Station"
+},
+"Valve": {
+"name": "Valve"
+},
+"WalkwayCross": {
+"name": "Walkway Crossing",
+"w": 4.0
+},
+"WalkwayRamp": {
+"name": "Walkway Ramp",
+"w": 4.0
+},
+"WalkwayStraight": {
+"name": "Walkway Straight",
+"w": 4.0
+},
+"WalkwayT": {
+"name": "Walkway T-Crossing",
+"w": 4.0
+},
+"WalkwayTrun": {
+"name": "Walkway Turn",
+"w": 4.0
+},
+"WallSet_Steel_Angular_8x4": {
+"h": 4.0,
+"name": "Tilted Wall 4m",
+"w": 8.0
+},
+"WallSet_Steel_Angular_8x8": {
+"h": 8.0,
+"name": "Tilted Wall 8m",
+"w": 8.0
+},
+"Wall_8x4_01": {
+"h": 4.0,
+"name": "Basic Wall 4m",
+"w": 8.0
+},
+"Wall_8x4_02": {
+"h": 4.0,
+"name": "Basic Wall 4m",
+"w": 8.0
+},
+"Wall_Concrete_8x1": {
+"h": 1.0,
+"name": "Basic Wall 1m",
+"w": 8.0
+},
+"Wall_Concrete_8x4": {
+"h": 4.0,
+"name": "Basic Wall 4m",
+"w": 8.0
+},
+"Wall_Concrete_8x4_ConveyorHole_01": {
+"h": 4.0,
+"name": "Conveyor Wall x1",
+"w": 8.0
+},
+"Wall_Concrete_8x4_ConveyorHole_02": {
+"h": 4.0,
+"name": "Conveyor Wall x2",
+"w": 8.0
+},
+"Wall_Concrete_8x4_ConveyorHole_03": {
+"h": 4.0,
+"name": "Conveyor Wall x3",
+"w": 8.0
+},
+"Wall_Concrete_8x4_Corner_01": {
+"h": 4.0,
+"name": "Tilted Corner Wall 4m"
+},
+"Wall_Concrete_8x4_Corner_2": {
+"h": 4.0,
+"name": "Tilted Concave Wall 4m"
+},
+"Wall_Concrete_8x4_Window_01": {
+"h": 4.0,
+"name": "Single Window",
+"w": 8.0
+},
+"Wall_Concrete_8x4_Window_02": {
+"h": 4.0,
+"name": "Frame Window",
+"w": 8.0
+},
+"Wall_Concrete_8x4_Window_03": {
+"h": 4.0,
+"name": "Panel Window",
+"w": 8.0
+},
+"Wall_Concrete_8x4_Window_04": {
+"h": 4.0,
+"name": "Reinforced Window",
+"w": 8.0
+},
+"Wall_Concrete_8x8_Corner_01": {
+"h": 8.0,
+"name": "Tilted Corner Wall 8m"
+},
+"Wall_Concrete_8x8_Corner_2": {
+"h": 8.0,
+"name": "Tilted Concave Wall 8m"
+},
+"Wall_Concrete_Angular_8x4": {
+"h": 4.0,
+"name": "Tilted Wall 4m",
+"w": 8.0
+},
+"Wall_Concrete_Angular_8x8": {
+"h": 8.0,
+"name": "Tilted Wall 8m",
+"w": 8.0
+},
+"Wall_Concrete_CDoor_8x4": {
+"h": 4.0,
+"name": "Center Door Wall",
+"w": 8.0
+},
+"Wall_Concrete_FlipTris_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp Wall 1m",
+"w": 8.0
+},
+"Wall_Concrete_FlipTris_8x2": {
+"h": 2.0,
+"name": "Inv. Ramp Wall 2m",
+"w": 8.0
+},
+"Wall_Concrete_FlipTris_8x4": {
+"h": 4.0,
+"name": "Inv. Ramp Wall 4m",
+"w": 8.0
+},
+"Wall_Concrete_FlipTris_8x8": {
+"h": 8.0,
+"name": "Inv. Ramp Wall 8m",
+"w": 8.0
+},
+"Wall_Concrete_Gate_8x4": {
+"h": 4.0,
+"name": "Gate Hole Wall",
+"w": 8.0
+},
+"Wall_Concrete_SDoor_8x4": {
+"h": 4.0,
+"name": "Side Door Wall",
+"w": 8.0
+},
+"Wall_Concrete_Tris_8x1": {
+"h": 1.0,
+"name": "Ramp Wall 1m",
+"w": 8.0
+},
+"Wall_Concrete_Tris_8x2": {
+"h": 2.0,
+"name": "Ramp Wall 2m",
+"w": 8.0
+},
+"Wall_Concrete_Tris_8x4": {
+"h": 4.0,
+"name": "Ramp Wall 4m",
+"w": 8.0
+},
+"Wall_Concrete_Tris_8x8": {
+"h": 8.0,
+"name": "Ramp Wall 8m",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_01": {
+"h": 4.0,
+"name": "Conveyor Wall x3",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_01_Steel": {
+"h": 4.0,
+"name": "Conveyor Wall x3",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_02": {
+"h": 4.0,
+"name": "Conveyor Wall x2",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_02_Steel": {
+"h": 4.0,
+"name": "Conveyor Wall x2",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_03": {
+"h": 4.0,
+"name": "Conveyor Wall x1",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_03_Steel": {
+"h": 4.0,
+"name": "Conveyor Wall x1",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_04": {
+"h": 4.0,
+"name": "Wall Conveyor Perpendicular",
+"w": 8.0
+},
+"Wall_Conveyor_8x4_04_Steel": {
+"h": 4.0,
+"name": "Wall Conveyor Perpendicular",
+"w": 8.0
+},
+"Wall_Door_8x4_01": {
+"h": 4.0,
+"name": "Center Door Wall",
+"w": 8.0
+},
+"Wall_Door_8x4_01_Steel": {
+"name": "Center Door Wall"
+},
+"Wall_Door_8x4_03": {
+"h": 4.0,
+"name": "Side Door Wall",
+"w": 8.0
+},
+"Wall_Door_8x4_03_Steel": {
+"name": "Side Door Wall"
+},
+"Wall_Frame_01": {
+"h": 4.0,
+"name": "Frame Wall",
+"w": 8.0
+},
+"Wall_Gate_8x4_01": {
+"h": 4.0,
+"name": "Gate Hole Wall",
+"w": 8.0
+},
+"Wall_Orange_8x1": {
+"h": 1.0,
+"name": "Basic Wall 1m",
+"w": 8.0
+},
+"Wall_Orange_8x4_Corner_01": {
+"h": 4.0,
+"name": "Tilted Corner Wall 4m"
+},
+"Wall_Orange_8x4_Corner_02": {
+"h": 4.0,
+"name": "Tilted Concave Wall 4m"
+},
+"Wall_Orange_8x8_Corner_01": {
+"h": 8.0,
+"name": "Tilted Corner Wall 8m"
+},
+"Wall_Orange_8x8_Corner_02": {
+"h": 8.0,
+"name": "Tilted Concave Wall 8m"
+},
+"Wall_Orange_Angular_8x4": {
+"h": 4.0,
+"name": "Tilted Wall 4m",
+"w": 8.0
+},
+"Wall_Orange_Angular_8x8": {
+"h": 8.0,
+"name": "Tilted Wall 8m",
+"w": 8.0
+},
+"Wall_Orange_FlipTris_8x1": {
+"h": 1.0,
+"name": "Inv. Ramp Wall 1m",
+"w": 8.0
+},
+"Wall_Orange_FlipTris_8x2": {
+"h": 2.0,
+"name": "Inv. Ramp Wall 2m",
+"w": 8.0
+},
+"Wall_Orange_FlipTris_8x4": {
+"h": 4.0,
+"name": "Inv. Ramp Wall 4m",
+"w": 8.0
+},
+"Wall_Orange_FlipTris_8x8": {
+"h": 8.0,
+"name": "Inv. Ramp Wall 8m",
+"w": 8.0
+},
+"Wall_Orange_Tris_8x1": {
+"h": 1.0,
+"name": "Ramp Wall 1m",
+"w": 8.0
+},
+"Wall_Orange_Tris_8x2": {
+"h": 2.0,
+"name": "Ramp Wall 2m",
+"w": 8.0
+},
+"Wall_Orange_Tris_8x4": {
+"h": 4.0,
+"name": "Ramp Wall 4m",
+"w": 8.0
+},
+"Wall_Orange_Tris_8x8": {
+"h": 8.0,
+"name": "Ramp Wall 8m",
+"w": 8.0
+},
+"Wall_Steel_8x4_Corner_01": {
+"h": 4.0,
+"name": "Tilted Corner Wall 4m"
+},
+"Wall_Steel_8x4_Corner_2": {
+"h": 4.0,
+"name": "Tilted Concave Wall 4m"
+},
+"Wall_Steel_8x8_Corner_01": {
+"h": 8.0,
+"name": "Tilted Corner Wall 8m"
+},
+"Wall_Steel_8x8_Corner_2": {
+"h": 8.0,
+"name": "Tilted Concave Wall 8m"
+},
+"Wall_Window_8x4_01": {
+"h": 4.0,
+"name": "Single Window",
+"w": 8.0
+},
+"Wall_Window_8x4_02": {
+"h": 4.0,
+"name": "Frame Window",
+"w": 8.0
+},
+"Wall_Window_8x4_03": {
+"h": 4.0,
+"name": "Panel Window",
+"w": 8.0
+},
+"Wall_Window_8x4_04": {
+"h": 4.0,
+"name": "Reinforced Window",
+"w": 8.0
+},
+"Wall_Window_Thin_8x4_01": {
+"h": 4.0,
+"name": "Full Frame Window",
+"w": 8.0
+},
+"Wall_Window_Thin_8x4_02": {
+"h": 4.0,
+"name": "Hex Frame Window",
+"w": 8.0
+},
+"WaterPump": {
+"name": "Water Extractor"
+},
+"WorkBench": {
+"name": "Craft Bench"
+},
+"WorkBenchIntegrated": {
+"name": "Craft Bench"
+},
+"Workshop": {
+"name": "Equipment Workshop"
+},
+"WreathDecor": {
+"name": "FICSMAS Wreath"
+},
+"XmassLightsLine": {
+"name": "FICSMAS Power Light"
+},
+"XmassTree": {
+"name": "Giant FICSMAS Tree"
+}
 }
