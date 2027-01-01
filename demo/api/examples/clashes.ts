@@ -9,7 +9,7 @@ export default function (model: Model, { height }: { height: number }) {
   ];
   const factory = new Factory({ buildings });
   factory.draw(model);
-  const { clashes } = factory.analysis;
+  const { clashes } = factory.layout;
   for (const { what, at } of clashes) {
     box(model.root, { size: [3, 3, 3], at, material: MARK.chosen });
     model.label(what, at, { color: "#e0452f" });

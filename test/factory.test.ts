@@ -36,23 +36,27 @@ const row = (n: number, factory = rods) => new Factory({ parts: Array.from({ len
 test.each(FILES)("%s: a factory gives the same as the functions", (file) => {
   const blueprint = read(file),
     factory = new Factory(blueprint),
-    { analysis } = factory,
+    { analysis, layout } = factory,
     piece = pieceOf(blueprint),
     numbers = numbersOf(blueprint);
   expect(factory.toData()).toEqual(blueprint);
   expect(factory.flat).toBe(factory);
   expect(analysis.piece).toEqual(piece);
-  expect([analysis.flows, analysis.branches, analysis.power, analysis.notes]).toEqual([numbers.flows, numbers.branches, numbers.power, numbers.notes]);
-  expect(analysis.routes).toEqual(routesOf(blueprint));
-  expect(analysis.lanes).toEqual(lanesOf(blueprint, piece.ports));
-  expect(analysis.lanesAt(piece.ports.slice(0, 1))).toEqual(lanesOf(blueprint, piece.ports.slice(0, 1)));
+  for (const b of factory.buildings) {
+    const { flow, branches, efficiency } = analysis.of(b);
+    expect([flow, branches.length, efficiency]).toEqual([numbers.flows.get(b.id), numbers.branches.get(b.id)?.length ?? 0, piece.works.get(b.id)?.efficiency ?? 0]);
+  }
+  expect([analysis.power, analysis.problems.map(({ text }) => text)]).toEqual([numbers.power, numbers.problems.map(({ text }) => text)]);
+  expect(analysis.routes.map(({ from, to, item }) => ({ ...(from && { from: from.id }), ...(to && { to: to.id }), item }))).toEqual(routesOf(blueprint));
+  expect(layout.lanes).toEqual(lanesOf(blueprint, piece.ports));
+  expect(layout.lanesAt(piece.ports.slice(0, 1))).toEqual(lanesOf(blueprint, piece.ports.slice(0, 1)));
   const itemAt = ({ items }: { items: Item[] }) => items[0];
-  for (const at of [() => undefined, itemAt]) expect(new Map([...analysis.flowsWith(at)].map(([id, f]) => [id, f.perMinute]))).toEqual(flowsOf(blueprint, at));
-  const turning = analysis.lanes.filter(({ port }) => port.turns);
+  for (const at of [() => undefined, itemAt]) expect(new Map([...layout.flowsWith(at)].map(([id, f]) => [id, f.perMinute]))).toEqual(flowsOf(blueprint, at));
+  const turning = layout.lanes.filter(({ port }) => port.turns);
   expect(factory.withTurnedLanes(turning).toData().buildings).toEqual(turning.length ? turnLanes(blueprint, turning).buildings : blueprint.buildings);
-  expect(analysis.plates).toEqual(platesOf(blueprint, numbers));
-  expect(analysis.clashes).toEqual(clashes(linesIn(blueprint.buildings)));
-  expect(analysis.mostSpeed).toBe(mostSpeed(blueprint));
+  expect(layout.plates).toEqual(platesOf(blueprint, numbers));
+  expect(layout.clashes).toEqual(clashes(linesIn(blueprint.buildings)));
+  expect(analysis.mostSpeed()).toBe(mostSpeed(blueprint));
   // Iron Ingots of the demo is not from the game, and stands beside the middle.
   if (!file.includes("Iron Ingots")) expect(factory.outside(blueprint.designer)).toEqual([]);
   // Each part of the analysis is worked out one time.
@@ -66,10 +70,10 @@ test("a part has the same numbers wherever it stands", () => {
   const net = rods.analysis.net;
   for (const turns of [0, 1, 2, 3]) {
     const factory = new Factory({ parts: [{ id: "a", factory: rods, at: [400, 16, -80], turns }] }),
-      { analysis } = factory;
+      { analysis, layout } = factory;
     expect(analysis.net).toEqual(net);
     expect(analysis.power).toEqual(rods.analysis.power);
-    expect(analysis.clashes).toEqual([]);
+    expect(layout.clashes).toEqual([]);
     expect(factory.flat.power.links.length).toBe(rods.power.links.length);
     // The size of the part, turned with it.
     const size = ({ min, max }: { min: number[]; max: number[] }) => min.map((v, i) => +(max[i] - v).toFixed(3)),
@@ -99,7 +103,7 @@ test("copies side by side join where their belts meet", () => {
   // The items of all three go through one opening at each end.
   expect([count(false), count(true)]).toEqual([count(false, rods.ports), count(true, rods.ports)]);
   expect(rateOf(analysis, "Desc_IronRod")).toBeCloseTo(3 * rateOf(rods.analysis, "Desc_IronRod"));
-  expect(Math.max(...[...analysis.flows.values()].map((f) => f.perMinute))).toBeCloseTo(3 * Math.max(...[...rods.analysis.flows.values()].map((f) => f.perMinute)));
+  expect(Math.max(...[...analysis.numbers.flows.values()].map((f) => f.perMinute))).toBeCloseTo(3 * Math.max(...[...rods.analysis.numbers.flows.values()].map((f) => f.perMinute)));
   // Apart from each other, nothing joins.
   const apart = new Factory({ parts: [0, 1].map((i) => ({ id: `${i}`, factory: rods, at: [i * PITCH * 2, 0, 0] as [number, number, number] })) });
   expect(count(false, apart.ports)).toBe(2 * count(false, rods.ports));
@@ -240,7 +244,7 @@ test("draws, lists and changes a factory, also with parts", () => {
   expect(plates.upperFloor).toBeGreaterThan(6);
   expect(plates.withChainedPower().toData().buildings).toEqual(chainPower(plates.toData()).buildings);
   expect(two.withChainedPower().buildings.some((b) => b.type.startsWith("PowerPole"))).toBe(false);
-  expect(plates.analysis.idle).toEqual(idleBelts([...plates.buildings]));
+  expect(plates.analysis.idle.map(({ id }) => id)).toEqual([...idleBelts([...plates.buildings])]);
 });
 
 test("two parts can't have the same id", () => {

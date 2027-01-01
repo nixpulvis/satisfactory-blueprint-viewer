@@ -18,7 +18,8 @@ it.each([
   [1, { Desc_OreIron: -60, Desc_IronPlateReinforced: 5 }],
   [2, { Desc_IronPlateReinforced: 5 }],
 ])("has an example that works at step %i", (step, net) => {
-  const { net: found, notes, clashes } = steps[step].analysis,
+  const { net: found, problems } = steps[step].analysis,
+    { clashes } = steps[step].layout,
     model = {
       root: new THREE.Group(),
       belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MATERIALS.path }),
@@ -27,7 +28,7 @@ it.each([
       flow: () => {},
     };
   expect(keys(found)).toEqual(net);
-  expect(notes).toEqual([]);
+  expect(problems).toEqual([]);
   expect(clashes).toEqual([]);
   expect(steps[step].draw(model as unknown as Model).crossings()).toEqual([]);
 });

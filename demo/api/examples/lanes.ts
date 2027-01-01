@@ -6,10 +6,10 @@ export default function (
   factory: Factory,
   { turned }: { turned: boolean },
 ) {
-  const inputs = factory.analysis.lanes.filter(({ port }) => !port.out && port.turns);
+  const inputs = factory.layout.lanes.filter(({ port }) => !port.out && port.turns);
   const shown = turned ? factory.withTurnedLanes(inputs) : factory;
   shown.draw(model);
-  const { lanes } = shown.analysis;
+  const { lanes } = shown.layout;
   for (const { port, at, next } of lanes) {
     model.label(port.out ? "Output" : "Input", at, { lane: true, out: port.out });
     if (!next) continue;

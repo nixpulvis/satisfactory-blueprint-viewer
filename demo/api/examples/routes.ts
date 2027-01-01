@@ -1,13 +1,10 @@
-import type { Factory } from "satisfactory-engine/factory";
+import type { Building, Factory } from "satisfactory-engine/factory";
 import { MATERIALS, bar, type Model, type Vec3 } from "satisfactory-engine/model";
 
 export default function (model: Model, factory: Factory) {
   const machines = factory.machines;
   factory.with({ buildings: machines }).draw(model);
-  const above = (id: string): Vec3 => {
-    const [x, y, z] = factory.buildings.find((b) => b.id === id)!.position;
-    return [x, y + 13, z];
-  };
+  const above = ({ position: [x, y, z] }: Building): Vec3 => [x, y + 13, z];
   // Belts, splitters and mergers are not in a route.
   const routes = factory.analysis.routes.filter((route) => route.from && route.to);
   for (const { from, to, item } of routes) {

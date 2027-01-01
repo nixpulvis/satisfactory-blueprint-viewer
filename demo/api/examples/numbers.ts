@@ -8,13 +8,13 @@ export default function (model: Model, factory: Factory, { clock }: { clock: num
   );
   changed.draw(model);
 
-  const { plates, net, power, notes } = changed.analysis;
-  for (const { lines, at, size, rank, wrong } of plates)
+  const { net, power, problems } = changed.analysis;
+  for (const { lines, at, size, rank, wrong } of changed.layout.plates)
     model.label(lines[0], at, {
       sub: lines.slice(1).join("\n"),
       color: wrong ? "#e0452f" : undefined,
       stamp: { size, n: 1, rank },
       dark: rank > 0,
     });
-  return { net, power, notes };
+  return { net, power, problems: problems.map(({ text }) => text) };
 }

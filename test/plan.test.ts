@@ -191,7 +191,7 @@ describe("mines", () => {
         building(id, "FrackingExtractor", 0, { item: "Desc_NitrogenGas", purity, ends: [end("FGPipeConnectionFactory", undefined, true)] }),
       p = pieceOf(print(building("well", "FrackingSmasher", 0), extractor("a", "impure"), extractor("b", "normal"), extractor("c", "pure")));
     expect(p.net).toEqual({ Desc_NitrogenGas: 30 + 60 + 120 });
-    expect(p.notes).toEqual([]);
+    expect(p.problems).toEqual([]);
     expect(piecePower(p)).toBe(150);
     // The numbers of the wiki.
     expect(piecePower(p, 0.5)).toBeCloseTo(60, 1);

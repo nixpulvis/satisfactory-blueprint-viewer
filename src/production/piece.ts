@@ -7,8 +7,9 @@ import { markOf } from "../factory/marks.js";
 import { balanceOf, type Limit } from "./balance.js";
 import { isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeOf } from "./joined.js";
 import { Item } from "../items/item.js";
+import { problemsIn, type Found } from "./problems.js";
 import { worksOf, type Work } from "./works.js";
-import { BELTS, PIPES, RECIPES, isFluid, isGenerator, isMachine, itemName, powerOf, shardsFor, SINK_POWER } from "../items/recipes.js";
+import { BELTS, PIPES, RECIPES, isFluid, isGenerator, isMachine, powerOf, ratesOf, shardsFor, SINK_POWER } from "../items/recipes.js";
 import type { Vec3 } from "../model/index.js";
 
 /** A place where a belt or a pipe comes into a factory or leaves it. */
@@ -51,6 +52,8 @@ export interface Piece {
   machines: MachineGroup[];
   /** Items per minute at the speed of the factory: above 0 is what it makes, and below 0 is what it needs. What it uses or sinks itself does not count. */
   net: Record<string, number>;
+  /** The same, but an item that is not in net because its machines stand still has its rate at full speed. Thus an opening stays what it is when they stop. */
+  trade: Record<string, number>;
   ports: FactoryPort[];
   /** The number of AWESOME Sinks. */
   sinks: number;
@@ -71,8 +74,8 @@ export interface Piece {
   tight: { min: Vec3; max: Vec3 };
   /** The thickness of the floor that its machines need below them, if it is not in the factory. If it is, this is 0. */
   slab: number;
-  /** What the plan leaves out, for the person. */
-  notes: string[];
+  /** What a person should know. */
+  problems: Found[];
 }
 
 const itemsAt = (keys: string[]) => keys.map(Item.of);
@@ -161,16 +164,16 @@ export function readPiece(factory: FactoryData): Piece {
         at = arm && !joined.has(keyOf(b.id, e.name)) ? place(arm.at, b) : undefined;
       return at && [0, 2].some((i) => Math.min(Math.abs(at[i] - min[i]), Math.abs(at[i] - max[i])) < 0.05) ? at : undefined;
     },
-    { limits, sunk } = balanceOf(buildings, (b, e) => !!armAt(b, e)),
+    { limits, sunk, wrong } = balanceOf(buildings, (b, e) => !!armAt(b, e)),
     works = worksOf(buildings, limits),
     byId = new Map(buildings.map((b) => [b.id, b])),
     groups = new Map<string, MachineGroup>(),
     net: Record<string, number> = {},
-    notes: string[] = [];
-  let idle = 0,
-    unknown = 0,
-    generators = 0,
-    production = 0,
+    full: Record<string, number> = {},
+    /** The items of the machines that do not stand still. */
+    moving = new Set<string>(),
+    [idle, unknown, generators]: string[][] = [[], [], []];
+  let production = 0,
     other = 0;
   for (const b of buildings) {
     const recipe = recipeOf(b),
@@ -178,14 +181,14 @@ export function readPiece(factory: FactoryData): Piece {
       own = works.get(b.id);
     if (isGenerator(b.type)) {
       production += own?.production ?? 0;
-      if (!r) generators++;
+      if (!r) generators.push(b.id);
     }
     if (!isWorker(b)) {
       if (!isSink(b) && !isMachine(b.type)) other += own?.consumption ?? 0;
       continue;
     }
     if (!r) {
-      recipe ? unknown++ : idle++;
+      (recipe ? unknown : idle).push(b.id);
       continue;
     }
     const clock = b.clock ?? 1,
@@ -197,25 +200,15 @@ export function readPiece(factory: FactoryData): Piece {
     groups.set(id, g);
     for (const [i, v] of own!.in) net[i.key] = (net[i.key] ?? 0) - v;
     for (const [i, v] of own!.out) net[i.key] = (net[i.key] ?? 0) + v;
+    const rates = ratesOf(r, clock, boost);
+    for (const [i, v] of rates.in) full[i] = (full[i] ?? 0) - v;
+    for (const [i, v] of rates.out) full[i] = (full[i] ?? 0) + v;
+    if (efficiency) for (const [i] of [...rates.in, ...rates.out]) moving.add(i);
   }
   for (const i in sunk) net[i] -= sunk[i];
   for (const i in net) if (Math.abs(net[i]) < 1e-4) delete net[i];
-  const say = (n: number, one: string, more: string) => n && notes.push(n === 1 ? "1 " + one : `${n} ${more}`);
-  say(idle, "machine has no recipe.", "machines have no recipe.");
-  say(unknown, "machine has a recipe that this page does not know.", "machines have a recipe that this page does not know.");
-  say(generators, "generator has no fuel in the numbers, because the file does not say which.", "generators have no fuel in the numbers, because the file does not say which.");
-  for (const waits of [true, false])
-    for (const item of new Set([...limits.values()].filter((l) => l.waits === waits).map((l) => l.item))) {
-      const n = [...limits.values()].filter((l) => l.waits === waits && l.item === item).length;
-      if (waits) say(n, `machine gets too little ${itemName(item)}, so it waits at times.`, `machines get too little ${itemName(item)}, so they wait at times.`);
-      else
-        say(
-          n,
-          `machine makes more ${itemName(item)} than the factory can use, so it stops at times.`,
-          `machines make more ${itemName(item)} than the factory can use, so they stop at times.`,
-        );
-    }
-
+  const trade = { ...net };
+  for (const i in full) if (!moving.has(i) && Math.abs(full[i]) > 1e-4) trade[i] = full[i];
   // Follow the belts from an end to all machines and sinks behind it. For a pipe, both directions are possible.
   const reach = (from: BuildingData, out: boolean, pipe: boolean) => {
     const seen = new Set<string>(),
@@ -248,25 +241,22 @@ export function readPiece(factory: FactoryData): Piece {
     return isWorker(next) ? next === to && !isOutAt(next, end) : reach(next, false, pipe).has(to);
   };
   // An item that the factory makes and also needs, but with no belt or pipe between the two. The person has to bring it back.
-  const around = new Set<string>(),
+  const around = new Map<string, string[]>(),
     makers = new Map<string, BuildingData[]>();
   for (const b of buildings) for (const [i] of RECIPES[isWorker(b) ? (recipeOf(b) ?? "") : ""]?.out ?? []) makers.set(i, [...(makers.get(i) ?? []), b]);
   for (const b of buildings)
     for (const [i] of RECIPES[isWorker(b) ? (recipeOf(b) ?? "") : ""]?.in ?? []) {
       const from = makers.get(i);
-      if (!from || around.has(i)) continue;
+      if (!from) continue;
       const pipe = isFluid(i),
         fed = from.some((m) => m.ends?.some((e) => e.pipe === pipe && e.to && isOut(m, e) && feeds(m, e, b, pipe)));
-      if (!fed) around.add(i);
+      if (!fed) around.set(i, [...(around.get(i) ?? []), b.id]);
     }
-  const names = [...around].map(itemName),
-    last = names.pop();
-  if (names.length) notes.push(`It makes ${names.join(", ")} and ${last}, and also needs them. The numbers are right if you bring those back to its inputs.`);
-  else if (last) notes.push(`It makes ${last} and also needs it. The numbers are right if you bring that back to its input.`);
+  const problems = problemsIn({ idle, unknown, generators, limits, wrong, around });
   const carries = (machines: Iterable<BuildingData>, out: boolean, pipe: boolean) => {
     const items = new Set<string>();
     for (const m of machines)
-      for (const [i] of RECIPES[recipeOf(m) ?? ""]?.[out ? "out" : "in"] ?? []) if (isFluid(i) === pipe && (around.has(i) || (out ? net[i] > 0 : net[i] < 0))) items.add(i);
+      for (const [i] of RECIPES[recipeOf(m) ?? ""]?.[out ? "out" : "in"] ?? []) if (isFluid(i) === pipe && (around.has(i) || (out ? trade[i] > 0 : trade[i] < 0))) items.add(i);
     return [...items];
   };
   const ports: FactoryPort[] = [],
@@ -377,7 +367,7 @@ export function readPiece(factory: FactoryData): Piece {
         { b, e, at } = portSide(one, out);
       if (items.length) add(b, e, { out, pipe: true, at, items: itemsAt(items), most: PIPES.at(-1)! });
     }
-  return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, production, other, min, max, tight, slab, notes };
+  return { machines: [...groups.values()], net, trade, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, production, other, min, max, tight, slab, problems };
 }
 
 /** The power that a piece needs in MW, without what its generators make. run is how fast it works: 1 is the speed of the factory. */

@@ -6,8 +6,7 @@ import type { Piece } from "./piece.js";
 import { Item } from "../items/item.js";
 import { RECIPES, isFluid, sinkPoints } from "../items/recipes.js";
 
-/** The route of an item from one machine to another. Belts, splitters, junctions and containers only pass items on, so a route does not list them. */
-export interface Route {
+export interface RouteIds {
   /** The id of the machine that makes it. Without one, it comes from outside the factory. */
   from?: string;
   /** The id of the machine or the AWESOME Sink that takes it. Without one, it leaves the factory. */
@@ -16,11 +15,11 @@ export interface Route {
 }
 
 /** The rules of Smart Splitters do not count, thus a route can be one that they stop. */
-export function routesOf(factory: FactoryData, { ports, net }: Pick<Piece, "ports" | "net"> = pieceOf(factory)): Route[] {
+export function routesOf(factory: FactoryData, { ports, trade }: Pick<Piece, "ports" | "trade"> = pieceOf(factory)): RouteIds[] {
   const byId = new Map(factory.buildings.map((b) => [b.id, b])),
     joined = joints(factory.buildings),
     leaving = new Set(ports.filter((p) => p.out).map((p) => keyOf(...p.end))),
-    routes = new Map<string, Route>(),
+    routes = new Map<string, RouteIds>(),
     recipe = (b: BuildingData) => (isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined),
     takes = (b: BuildingData, item: string) => (isSink(b) ? sinkPoints(item) > 0 : !!recipe(b)?.in.some(([i]) => i === item));
 
@@ -47,7 +46,7 @@ export function routesOf(factory: FactoryData, { ports, net }: Pick<Piece, "port
   }
   function add(from: BuildingData | undefined, item: string, to: Iterable<BuildingData | undefined>) {
     for (const b of to) {
-      if (b === from || !(b ? takes(b, item) : net[item] > 0)) continue;
+      if (b === from || !(b ? takes(b, item) : trade[item] > 0)) continue;
       routes.set([from?.id, b?.id, item].join("\n"), { ...(from && { from: from.id }), ...(b && { to: b.id }), item: Item.of(item) });
     }
   }
@@ -55,7 +54,7 @@ export function routesOf(factory: FactoryData, { ports, net }: Pick<Piece, "port
   for (const p of ports) {
     if (p.out) continue;
     const to = reached(...p.end);
-    for (const [item, v] of Object.entries(net)) if (v < 0 && isFluid(item) === p.pipe && (!p.items.length || p.items.includes(Item.of(item)))) add(undefined, item, to);
+    for (const [item, v] of Object.entries(trade)) if (v < 0 && isFluid(item) === p.pipe && (!p.items.length || p.items.includes(Item.of(item)))) add(undefined, item, to);
   }
   for (const b of byId.values())
     for (const e of b.ends ?? []) {

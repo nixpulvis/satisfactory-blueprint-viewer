@@ -31,23 +31,24 @@ const screws = (rods: Partial<BuildingData> = {}, screws: Partial<BuildingData> 
     maker("screw", "Screw", "between ConveyorAny1", "out ConveyorAny0", screws),
     belt("out", "screw Output0"),
   );
+const textsIn = (problems: { text: string }[]) => problems.map(({ text }) => text);
 const flow = (b: FactoryData) => Object.fromEntries([...numbersOf(b).flows].map(([id, f]) => [id, f.perMinute]));
 
 describe("numbersOf", () => {
   it("slows a machine down if its product has no place to go", () => {
-    const { piece, notes, power } = numbersOf(screws());
+    const { piece, problems, power } = numbersOf(screws());
     expect(piece.net).toEqual({ Desc_IronIngot: expect.closeTo(-10), Desc_IronScrew: 40 });
     expect(piece.limits.get("rod")).toEqual({ efficiency: expect.closeTo(2 / 3), item: "Desc_IronRod", waits: false });
     expect(flow(screws())).toEqual({ in: 10, between: 10, out: 40 });
     expect([power.consumption, power.maxConsumption]).toEqual([expect.closeTo(4 + (4 * 2) / 3), 8]);
-    expect(notes).toEqual(["1 machine makes more Iron Rod than the factory can use, so it stops at times."]);
+    expect(textsIn(problems)).toEqual(["1 machine makes more Iron Rod than the factory can use, so it stops at times."]);
   });
   it("slows a machine down if it gets too few parts", () => {
     const b = screws({ clock: 0.5 }, { clock: 1.5 }),
-      { piece, notes } = numbersOf(b);
+      { piece, problems } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_IronIngot: -7.5, Desc_IronScrew: expect.closeTo(30) });
     expect(piece.limits.get("screw")).toEqual({ efficiency: expect.closeTo(0.5), item: "Desc_IronRod", waits: true });
-    expect(notes).toEqual(["1 machine gets too little Iron Rod, so it waits at times."]);
+    expect(textsIn(problems)).toEqual(["1 machine gets too little Iron Rod, so it waits at times."]);
     const about = describeBuilding(b.buildings[3], b, numbersOf(b));
     expect(about.numbers).toContainEqual(["Efficiency", "50%"]);
     expect(about.numbers).toContainEqual(["Waits for", "Iron Rod"]);
@@ -74,10 +75,10 @@ describe("numbersOf", () => {
   });
   it("tells what is on a belt, and if the belt is too slow", () => {
     const b = screws({ clock: 1 }, { clock: 1.5, boost: 2 }),
-      { flows, notes } = numbersOf(b);
+      { flows, problems } = numbersOf(b);
     expect(keys(flows.get("out"))).toEqual({ perMinute: 120, items: ["Desc_IronScrew"], most: 60 });
     expect(keys(flows.get("in")!.items)).toEqual(["Desc_IronIngot"]);
-    expect(notes).toEqual(["1 Mk.1 belt is too slow for the 120/min that it must carry."]);
+    expect(textsIn(problems)).toEqual(["1 Mk.1 belt is too slow for the 120/min that it must carry."]);
     expect(describeBuilding(b.buildings[4], b, numbersOf(b)).numbers).toContainEqual(["Carries", "120/min Screw"]);
   });
   it("passes through a container", () => {
@@ -103,18 +104,18 @@ describe("generators", () => {
   const generator = (more: Partial<BuildingData> = {}) =>
     blueprint(building("g", "GeneratorCoal", { ends: [end("Input0"), end("FGPipeConnectionFactory", undefined, true)], ...more }));
   it("make power without a known fuel", () => {
-    const { power, piece, notes } = numbersOf(generator({ clock: 2 }));
+    const { power, piece, problems } = numbersOf(generator({ clock: 2 }));
     expect(power).toEqual({ consumption: 0, maxConsumption: 0, production: 150 });
     expect(piece.net).toEqual({});
-    expect(notes.join()).toContain("no fuel");
+    expect(textsIn(problems).join()).toContain("no fuel");
   });
   it("burn what a person chooses", () => {
     const b = new Factory(generator()).withSettings(() => ({ fuel: Item.of("Desc_Coal"), clock: 2 })).toData(),
-      { power, piece, notes } = numbersOf(b);
+      { power, piece, problems } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_Coal: -30, Desc_Water: -90 });
     expect(power.production).toBe(150);
     expect(power.consumption).toBe(0);
-    expect(notes).toEqual([]);
+    expect(textsIn(problems)).toEqual([]);
     expect(piece.ports.map((p) => [p.out, p.items])).toEqual([[false, [Item.of("Desc_Coal")]], [false, [Item.of("Desc_Water")]]]); // prettier-ignore
   });
   it("leave the waste of the wiki", () => {

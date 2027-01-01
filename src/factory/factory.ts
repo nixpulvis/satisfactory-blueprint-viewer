@@ -13,13 +13,13 @@ import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, keyIn, type Place } from "../production/joined.js";
 import { placeOf, type Lane } from "../production/lanes.js";
-import { Item } from "../items/item.js";
-import type { ItemList } from "../items/recipe.js";
+import { Item, ItemMap } from "../items/item.js";
 import type { Setting } from "../production/numbers.js";
 import { outlineOf, type FactoryPort } from "../production/piece.js";
 import { BELTS, PIPES } from "../items/recipes.js";
 import { turnLanes } from "../production/turned.js";
 import { Analysis } from "./analysis.js";
+import { Layout } from "./layout.js";
 import { Belt, Building, Lift, Machine, Pipe, PowerLine, checkMark, itemsIn, place, type Size } from "./building.js";
 import { Network, type Link, type NetworkNode } from "./network.js";
 
@@ -212,6 +212,7 @@ export class Factory {
     flat?: Factory;
     whole?: FactoryData;
     analysis?: Analysis;
+    layout?: Layout;
     belts?: Network;
     pipes?: Network;
     power?: Network;
@@ -272,7 +273,7 @@ export class Factory {
     for (const line of lines) if (marks.has(line.id)) checkMark(line.name.replace(/ Mk\.\d$/, ""), marks.get(line.id)!, line instanceof Pipe ? PIPES : BELTS);
     return this.change(marks, (data, own) => upgraded(data, own, options));
   }
-  /** The factory with some of the lanes of its analysis the other way round, so that their items come in at the other end. All ids stay the same. */
+  /** The factory with some of the lanes of its layout the other way round, so that their items come in at the other end. All ids stay the same. */
   withTurnedLanes(lanes: Iterable<Pick<Lane, "lines" | "joints">>): Factory {
     const all = new Map([...lanes].flatMap(({ lines, joints }) => [...lines, ...joints].map((id) => [id, true] as const)));
     return this.change(all, (data, own) => turnLanes(data, [{ lines: new Set(own.keys()), joints: new Set() }]));
@@ -338,9 +339,13 @@ export class Factory {
     return Math.max(this.options.gameBuild ?? 0, ...this.parts.map((p) => p.factory.gameBuild));
   }
 
-  /** What it does: the flows, the efficiency, the power, and what is wrong. */
+  /** What it does: what goes in and out, what each building does, the power, and the problems. */
   get analysis(): Analysis {
     return (this.known.analysis ??= new Analysis(this));
+  }
+  /** Where its belts and pipes go: the lanes, the ways through it, and the clashes. */
+  get layout(): Layout {
+    return (this.known.layout ??= new Layout(this));
   }
   /** Which machine or part brings solid items to which. */
   get belts(): Network {
@@ -356,10 +361,11 @@ export class Factory {
   }
 
   private itemNetwork(fluid: boolean): Network {
-    const { routes, works } = this.analysis,
-      nodeOf = (id: string) => this.partOf(id)?.id ?? id,
+    const { analysis } = this,
+      { routes } = analysis,
+      nodeOf = ({ id }: Building) => this.partOf(id)?.id ?? id,
       mine = routes.filter((r) => r.item.isFluid === fluid),
-      used = new Set(mine.flatMap(({ from, to }) => [from, to].flatMap((id) => (id === undefined ? [] : nodeOf(id))))),
+      used = new Set(mine.flatMap(({ from, to }) => [from, to].flatMap((b) => (b ? nodeOf(b) : [])))),
       inputs = new Map<string, { to: string; item: Item }>(),
       outputs = new Map<string, { from: string; item: Item }>(),
       links = new Map<string, Link>(),
@@ -367,12 +373,12 @@ export class Factory {
     for (const building of this.buildings) {
       if (!isWorker(building) && !isSink(building)) continue;
       const net = new Map<Item, number>(),
-        work = works.get(building.id),
-        add = (list: ItemList = [], sign: number) => {
+        work = analysis.of(building),
+        add = (list: ItemMap, sign: number) => {
           for (const [item, rate] of list) if (item.isFluid === fluid) net.set(item, (net.get(item) ?? 0) + sign * rate);
         };
-      add(work?.out, 1);
-      add(work?.in, -1);
+      add(work.out, 1);
+      add(work.in, -1);
       if (used.has(building.id) || net.size) nodes.push({ id: building.id, net, building });
     }
     for (const { id, factory } of this.parts) {
@@ -380,7 +386,7 @@ export class Factory {
       if (used.has(id) || net.size) nodes.push({ id, net, ports: factory.ports.filter((p) => p.pipe === fluid), factory });
     }
     for (const { from, to, item } of mine) {
-      const [a, b] = [from, to].map((id) => (id === undefined ? undefined : nodeOf(id)));
+      const [a, b] = [from, to].map((b) => b && nodeOf(b));
       if (a !== undefined && b !== undefined) {
         // What stays inside of a part is in the network of that part.
         const id = [a, b, item.key].join(" ");
@@ -392,8 +398,7 @@ export class Factory {
   }
 
   private powerNetwork(): Network {
-    const { works } = this.analysis,
-      lines = this.flat.buildings.flatMap((b): [id: string, from: string, to: string][] => [
+    const lines = this.flat.buildings.flatMap((b): [id: string, from: string, to: string][] => [
         ...(b instanceof PowerLine && b.wire ? [[b.id, ...b.wire] as [string, string, string]] : []),
         // The game joins the floors of an elevator inside of it.
         ...(b.stops ?? []).map((stop): [string, string, string] => [`${b.id} ${stop.id}`, b.id, stop.id]),
@@ -405,7 +410,7 @@ export class Factory {
       netOf = (made: number, needed: number) => new Map(made === needed ? [] : [[Item.power, made - needed]]),
       nodes: NetworkNode[] = [];
     for (const building of this.buildings) {
-      const { production = 0, consumption = 0 } = works.get(building.id) ?? {};
+      const { production, consumption } = this.analysis.of(building);
       if (used.has(building.id) || production || consumption) nodes.push({ id: building.id, net: netOf(production, consumption), building });
     }
     for (const { id, factory } of this.parts) {

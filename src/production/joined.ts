@@ -15,8 +15,17 @@ export const isSink = (b: BuildingData) => b.type === "ResourceSink";
 /** A belt, a lift or a pipe. */
 export const isLine = ({ type }: BuildingData) => /^(ConveyorBelt|ConveyorLift|Pipeline(MK2)?(_NoIndicator)?$)/.test(type);
 export const isJoint = ({ type }: BuildingData) => /^(ConveyorAttachment|PipelineJunction)/.test(type);
+export const isStore = ({ type }: BuildingData) => /^(StorageContainer|PipeStorageTank|IndustrialTank)/.test(type);
 /** What only passes on what it gets. A container does so when it is full. */
-export const passes = (b: BuildingData) => isLine(b) || isJoint(b) || /^(PipelinePump|Valve|StorageContainer|PipeStorageTank|IndustrialTank)/.test(b.type);
+export const passes = (b: BuildingData) => isLine(b) || isJoint(b) || isStore(b) || /^(PipelinePump|Valve)/.test(b.type);
+/**
+ * If something from outside can come in, or leave, at an end of such a building that joins nothing. The free arm of a pipeline junction is only an opening if
+ * isPort says so, and the free outputs of a splitter and the free inputs of a merger are not.
+ */
+export function isOpenEnd(b: BuildingData, e: End, isPort: (b: BuildingData, e: End) => boolean): boolean {
+  if (e.pipe) return /^PipelineJunction/.test(b.type) ? isPort(b, e) : /^Pipeline/.test(b.type);
+  return /^ConveyorBelt|^ConveyorLift/.test(b.type) || (isOut(b, e) ? /Merger/ : /Splitter/).test(b.type);
+}
 
 /** The key of a recipe or an item. Plain data has only the key, and a Machine has the object. */
 export const keyIn = (value: string | { readonly key: string } | undefined) => (typeof value === "object" ? value.key : value);

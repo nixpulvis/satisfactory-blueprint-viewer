@@ -574,8 +574,10 @@ export class Stack<P extends Opening = FactoryPort> {
   draw(model: Model): void {
     if (!(this.factory instanceof Factory)) throw new Error("Only a stack of a Factory can draw itself.");
     const factory: Factory = this.factory,
-      { analysis } = factory,
-      { flows, lanes, net } = analysis,
+      { layout, analysis } = factory,
+      { lanes } = layout,
+      { net, numbers } = analysis,
+      { flows } = numbers,
       // Its lanes have the openings of the factory itself.
       portOf = ({ port }: Lane) => port as Opening as P,
       own = new Map(lanes.flatMap((lane) => [...lane.lines].map((id) => [id, lane] as const))),
@@ -595,7 +597,7 @@ export class Stack<P extends Opening = FactoryPort> {
       const runs = new Map<string, PipeRun[]>();
       for (const lane of lanes) {
         const taps = lane.port.pipe ? this.taps(portOf(lane), copy) : [];
-        if (taps.length) for (const [id, run] of analysis.pipeRuns(lane, taps) ?? []) runs.set(id, run);
+        if (taps.length) for (const [id, run] of layout.pipeRuns(lane, taps) ?? []) runs.set(id, run);
       }
       factory.drawCopy(model, {
         group: groupAt(model.root, { at: this.toWorld([0, 0, 0], this.spot(copy)), turns: this.turns }),

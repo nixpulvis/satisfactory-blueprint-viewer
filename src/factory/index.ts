@@ -1,4 +1,4 @@
-export { Analysis, type Grid, type MachineGroup, type Power } from "./analysis.js";
+export { Analysis, type Branch, type BuildingAnalysis, type Grid, type MachineGroup, type Power, type Problem, type Route } from "./analysis.js";
 export {
   Beam,
   Belt,
@@ -44,6 +44,7 @@ export { type Cost } from "./cost.js";
 export { type About, type Rate } from "./describe.js";
 export { type Drawn } from "./draw.js";
 export { Factory, FitError, type DesignerName, type FactoryOptions, type FactoryPart, type WriteOptions } from "./factory.js";
+export { Layout } from "./layout.js";
 export {
   Network,
   NetworkSolution,
@@ -62,13 +63,11 @@ export { Item, ItemMap } from "../items/item.js";
 export { Phase } from "../items/phases.js";
 export { Recipe, type ItemList } from "../items/recipe.js";
 export { number, type ExtractorType, type GeneratorType, type MachineType, type Purity } from "../items/recipes.js";
-export { type Limit } from "../production/balance.js";
-export { type Branch, type Lane } from "../production/lanes.js";
+export { type Lane } from "../production/lanes.js";
 export { type Flow, type Setting } from "../production/numbers.js";
 export { type FactoryPort } from "../production/piece.js";
 export { type Plate } from "../production/plates.js";
-export { type Route } from "../production/routes.js";
+export { type ProblemKind } from "../production/problems.js";
 export { type Through } from "../production/through.js";
 export { type PipeRun } from "../production/ways.js";
-export { type Work } from "../production/works.js";
 export { Stack, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";

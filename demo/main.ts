@@ -327,7 +327,7 @@ function show(factory: Factory, isExample = false) {
 function plates() {
   if (!model || !shown) return;
   model.clearLabels();
-  for (const { layer, lines, at, size, rank, wrong } of shown.analysis.plates)
+  for (const { layer, lines, at, size, rank, wrong } of shown.layout.plates)
     if (drawn!.layers[layer]?.visible)
       model.label(lines[0], at, {
         ...(lines.length > 1 && { sub: lines.slice(1).join("\n") }),
@@ -358,7 +358,7 @@ function layers() {
 }
 
 /** What the factory needs and makes in a minute, its power, and its machines. */
-function works({ analysis: { piece, net: all, power, notes }, flat }: Factory): Node[] {
+function works({ analysis: { sunk, net: all, power, problems }, flat }: Factory): Node[] {
   const parts: Node[] = [],
     part = (name: string, list: [Item, number][]) => {
       if (list.length) parts.push(el("h3", name), rows(list.sort((p, q) => q[1] - p[1]).map(([i, v]): [string, string] => [i.name, i.rateText(v)])));
@@ -366,16 +366,13 @@ function works({ analysis: { piece, net: all, power, notes }, flat }: Factory): 
     net = [...all];
   part("Input", net.filter(([, v]) => v < 0).map(([i, v]) => [i, -v])); // prettier-ignore
   part("Output", net.filter(([, v]) => v > 0)); // prettier-ignore
-  part(
-    "Goes to the AWESOME Sink",
-    Object.entries(piece.sunk).map(([key, v]) => [Item.of(key), v]),
-  );
+  part("Goes to the AWESOME Sink", [...sunk]);
   const watts: [string, string][] = [];
   if (power.consumption) watts.push(["Consumption", megawatts(power.consumption)]);
   if (power.maxConsumption > power.consumption * 1.001) watts.push(["Maximum Consumption", megawatts(power.maxConsumption)]);
   if (power.production) watts.push(["Production", megawatts(power.production)]);
   if (watts.length) parts.push(el("h3", "Power"), rows(watts));
-  for (const n of notes) parts.push(el("p", n, { class: "note" }));
+  for (const { text } of problems) parts.push(el("p", text, { class: "note" }));
   if (settings.size) {
     const back = el("button", "Back to the file", { class: "close" });
     back.onclick = () => {

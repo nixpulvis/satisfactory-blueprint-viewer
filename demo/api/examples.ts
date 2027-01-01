@@ -22,6 +22,7 @@ import numbers from "./examples/numbers.js";
 import pick from "./examples/pick.js";
 import piece from "./examples/piece.js";
 import pipes from "./examples/pipes.js";
+import problems from "./examples/problems.js";
 import power from "./examples/power.js";
 import read from "./examples/read.js";
 import recipes from "./examples/recipes.js";
@@ -332,14 +333,22 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({
         id: "piece",
         title: "Find what goes in and out",
-        text: "The `analysis` of a factory follows its belts and pipes. `net` contains what goes in and out of the factory, and `flows` contains what each belt carries. To find the open ends of the belts and pipes, read `ports` of the factory.",
+        text: "The `analysis` of a factory follows its belts and pipes. `net` contains what goes in and out of the factory. Below 0 is what it needs, and above 0 is what it makes. To find the open ends of the belts and pipes, read `ports` of the factory.",
         files: ["Iron Rods"],
         draw: (model, _, files) => piece(model, files.factory("Iron Rods")),
       }),
       drawn({
+        id: "problems",
+        az: FRONT,
+        title: "Ask what one building does",
+        text: "`analysis.of` returns what one building does: what a machine takes and makes, its efficiency, or the flow on a belt. `problems` lists what is wrong in the whole factory. With Copper Ingots on the belt, the Constructor cannot make Iron Rods, so both machines stop.",
+        controls: { recipe: choice("Recipe of the Smelter", "Recipe_IngotCopper", recipeNames("Recipe_IngotCopper", "Recipe_IngotIron")) },
+        draw: problems,
+      }),
+      drawn({
         id: "numbers",
         title: "Find what holds a factory back",
-        text: "The `analysis` calculates the flow on each belt, the efficiency of each machine, and the power. Lower the clock speed of the Constructors that make rods, and see which machines then wait.",
+        text: "The `analysis` calculates the power and lists the `problems` of the factory, such as a machine that waits. `layout.plates` has the numbers for the model. Lower the clock speed of the Constructors that make rods, and see which machines then wait.",
         files: ["Reinforced Iron Plates"],
         controls: { clock: range("Clock speed of the rods", 1, 0.1, 2.5, { step: 0.05, text: percent }) },
         draw: (model, values, files) => numbers(model, files.factory("Reinforced Iron Plates"), values),

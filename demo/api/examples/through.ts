@@ -7,7 +7,7 @@ export default function (
   { floors, inside }: { floors: number; inside: boolean },
 ) {
   // Where a pipe can go straight on to the next row or floor.
-  const { through } = factory.analysis;
+  const { through } = factory.layout;
   const stack = new Stack(factory, {
     copies: floors,
     floors,
