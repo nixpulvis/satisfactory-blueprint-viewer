@@ -1,0 +1,58 @@
+// Which item each opening of a factory is for. The file does not say it for a machine with more than one belt, but the marks of the belts do:
+// the item that needs a fast belt goes where the player built one.
+import { markOf } from "../factory/marks.js";
+import type { FactoryData } from "../factory/building-data.js";
+import { isPipe } from "./joined.js";
+import { flowsOf, lanesOf } from "./lanes.js";
+import { readPiece, type Piece, type FactoryPort } from "./piece.js";
+import { markFor } from "../items/recipes.js";
+import { canTurn } from "./turned.js";
+
+/** The most ways to try. A machine has four belts at most, which is 24 ways. */
+const MOST = 120;
+
+/** What a factory needs and makes, and where. The first item of each opening is the one that its belts are made for. */
+export function pieceOf(factory: FactoryData): Piece {
+  const piece = readPiece(factory),
+    first = new Map<string, string | undefined>(piece.ports.map((p) => [p.id, p.items[0]?.key])),
+    byId = new Map(factory.buildings.map((b) => [b.id, b])),
+    /** How many belts or pipes are too slow for what they carry. */
+    slow = (items: Map<string, string | undefined>, pipe: boolean) =>
+      [...flowsOf(factory, (port) => items.get(port.id), piece)].filter(([id, v]) => {
+        const need = markFor(Math.abs(v), pipe);
+        return isPipe(byId.get(id)!) === pipe && (!need || need > markOf(byId.get(id)!));
+      }).length;
+  for (const pipe of [false, true]) {
+    const open = piece.ports.filter((p) => p.pipe === pipe && p.items.length > 1);
+    if (!open.length) continue;
+    const [best] = waysOf(open)
+      .map((way) => ({ way, slow: slow(new Map([...first, ...way]), pipe) }))
+      .reduce<{ way: Map<string, string>; slow: number }[]>(([a], b) => [a && a.slow <= b.slow ? a : b], []);
+    for (const [id, item] of best.way) first.set(id, item);
+  }
+  const turns = new Set(lanesOf(factory, piece.ports).flatMap((lane) => (canTurn(factory, piece, lane) ? [lane.port.id] : [])));
+  return {
+    ...piece,
+    ports: piece.ports.map((p) => ({
+      ...p,
+      items: [...p.items].sort((a, b) => +(b.key === first.get(p.id)) - +(a.key === first.get(p.id))),
+      ...(turns.has(p.id) && { turns: true }),
+    })),
+  };
+}
+
+/** The ways to give each opening one of its items. No two in the same direction have the same one, if there are enough. */
+function waysOf(ports: FactoryPort[]): Map<string, string>[] {
+  let ways: Map<string, string>[] = [new Map()];
+  for (const port of ports) {
+    const others = ports.filter((p) => p.out === port.out);
+    ways = ways.flatMap((way) => {
+      const taken = others.map((p) => way.get(p.id)),
+        all = port.items.map(({ key }) => key),
+        left = all.filter((i) => !taken.includes(i));
+      return (left.length ? left : all.slice(0, 1)).map((item) => new Map([...way, [port.id, item]]));
+    });
+    ways = ways.slice(0, MOST);
+  }
+  return ways;
+}

@@ -24,4 +24,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
-      - run: npx prettier --check src test demo
+      - run: npx prettier --check src test demo README.md CONTRIBUTING.md

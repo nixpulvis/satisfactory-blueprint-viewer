@@ -1,8 +1,7 @@
 // The factory that the page starts with: a blueprint, a second one that feeds it, and a miner that has no blueprint. The files of the two are in
 // public/blueprints, and tools/demo.mjs makes them. The items go along z, all places are in meters, and y is up.
-import { placed, roundedSpline, type Blueprint, type Building } from "../src/blueprint/index.js";
+import { Belt, Factory, Extractor, PowerLine, Item, type BuildingData } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { RECIPES, extraction, pieceOf } from "../src/plan/index.js";
 
 export const STEPS = [
   { name: "One blueprint", text: "It needs 60 Iron Ingots/min from outside." },
@@ -17,78 +16,48 @@ const GAP = 12;
 /** From the middle of a miner to its opening, at the height of a belt on the ground. It is the same as in Composer. */
 const MINER_OUT: Vec3 = [0, 1, 8];
 
-/** The free end of a belt: its place, its building and the name of the end. */
-interface Opening {
-  at: Vec3;
-  end: [id: string, name: string];
-}
-
-/** The blueprint at a different place along z. Two files can have the same ids, so each gets its name before them. */
-function moved({ name, buildings }: Blueprint, z: number): Building[] {
-  const idOf = (id: string) => `${name} ${id}`;
-  return buildings.map((b) => ({
-    ...b,
-    id: idOf(b.id),
-    position: [b.position[0], b.position[1], b.position[2] + z],
-    ...(b.ends && { ends: b.ends.map((e) => ({ ...e, ...(e.to && { to: [idOf(e.to[0]), e.to[1]] as [string, string] }) })) }),
-    ...(b.wire && { wire: [idOf(b.wire[0]), idOf(b.wire[1])] as [string, string] }),
-    ...(b.holes && { holes: b.holes.map((id) => id && idOf(id)) as Building["holes"] }),
-  }));
-}
-
-const opening = (buildings: Building[], name: string, out: boolean): Opening => {
-  const port = pieceOf({ name, description: "", designer: [0, 0, 0], cost: [], buildings, gameBuild: 0 }).ports.find((p) => p.out === out && !p.pipe);
-  if (!port) throw new Error(`${name} has no free belt`);
-  return port;
-};
-
-/** All the buildings, with a belt from one opening to another. */
-function connect(buildings: Building[], id: string, from: Opening, to: Opening): Building[] {
-  const spline = roundedSpline([[0, 0, 0], to.at.map((v, i) => v - from.at[i]) as Vec3]),
-    ends: [Opening, string][] = [
-      [from, "ConveyorAny0"],
-      [to, "ConveyorAny1"],
+const plus = (a: Vec3, b: Vec3) => a.map((v, i) => v + b[i]) as Vec3;
+/** A belt from one place to another. Where it meets the open belt of a part, the two join. from is the building where it starts, if that is not in a part. */
+const belt = (id: string, start: Vec3, end: Vec3, from?: [id: string, name: string]) =>
+  new Belt([start, end], {
+    id,
+    ends: [
+      { name: "ConveyorAny0", pipe: false, ...(from && { to: from }) },
+      { name: "ConveyorAny1", pipe: false },
     ],
-    belt: Building = {
-      ...part(id, "ConveyorBeltMk1", from.at),
-      spline,
-      path: spline.map((p) => p.at),
-      ends: ends.map(([{ end }, name]) => ({ name, pipe: false, to: end })),
-    };
-  return [
-    ...buildings.map((b) => {
-      const mine = ends.filter(([{ end }]) => end[0] === b.id);
-      if (!mine.length) return b;
-      const names = mine.map(([{ end }]) => end[1]);
-      return {
-        ...b,
-        ends: [...(b.ends ?? []).filter((e) => !names.includes(e.name)), ...mine.map(([{ end }, name]) => ({ name: end[1], pipe: false, to: [id, name] as [string, string] }))],
-      };
-    }),
-    belt,
-  ];
+  });
+/** The place where the items come in or go out. */
+function openingOf({ name, ports }: Factory, out: boolean): Vec3 {
+  const port = ports.find((p) => p.out === out && !p.pipe);
+  if (!port) throw new Error(`${name} has no free belt`);
+  return port.at;
 }
-const part = (id: string, type: string, position: Vec3): Building => ({ id, type, position, rotation: [0, 0, 0, 1], scale: [1, 1, 1] });
-const wire = (id: string, from: Building, to: Building): Building => ({ ...part(id, "PowerLine", from.position), wire: [from.id, to.id] });
-/** The first power pole. In both files, that is the one at the belt that comes in. */
-const poleOf = (buildings: Building[]) => buildings.find((b) => b.type.startsWith("PowerPole"))!;
+/** The first power pole, by its id in the whole factory. In both files, that is the one at the belt that comes in. */
+const poleOf = ({ name, buildings }: Factory) => `${name}/${buildings.find((b) => b.type.startsWith("PowerPole"))!.id}`;
+const wire = (id: string, from: string, to: string) => new PowerLine(from, to, { id });
 
-/** The factory at a step of STEPS, as one blueprint. A building has the same id at each step. */
-export function example(step: number, end: Blueprint, feed: Blueprint): Blueprint {
-  if (!step) return { ...end, buildings: moved(end, 0) };
-  const last = moved(end, 0),
-    into = opening(last, END, false),
-    out = opening(feed.buildings, FEED, true),
-    first = moved(feed, into.at[2] - GAP - out.at[2]);
-  let all = connect([...last, ...first], "belt for ingots", opening(first, FEED, true), into);
-  all.push(wire("power for ingots", poleOf(last), poleOf(first)));
+/** The factory at a step of STEPS. A building has the same id at each step. */
+export function example(step: number, end: Factory, feed: Factory): Factory {
+  if (!step) return new Factory({ name: end.name, description: end.description, designer: end.designer }).add({ id: end.name, factory: end });
+  const into = openingOf(end, false),
+    // It stands so that its output is in line with the belt.
+    at: Vec3 = [0, 0, into[2] - GAP - openingOf(feed, true)[2]],
+    buildings: BuildingData[] = [belt("belt for ingots", plus(openingOf(feed, true), at), into), wire("power for ingots", poleOf(end), poleOf(feed))];
   if (step > 1) {
-    const to = opening(first, FEED, false),
-      recipeClass = extraction("MinerMk1", "Desc_OreIron", "normal"),
+    const to = plus(openingOf(feed, false), at),
       // It stands on the ground, and the blueprints on their floor.
-      miner = { ...part("miner", "MinerMk1", [to.at[0], 0, to.at[2] - GAP - MINER_OUT[2]]), recipeClass, recipe: RECIPES[recipeClass].name, clock: 1, ends: [] };
-    all = connect([...all, miner], "belt for ore", { at: placed(miner, MINER_OUT), end: [miner.id, "Output0"] }, to);
-    all.push(wire("power for the miner", poleOf(first), miner));
+      place: Vec3 = [to[0], 0, to[2] - GAP - MINER_OUT[2]];
+    buildings.push(
+      new Extractor("MinerMk1", {
+        id: "miner",
+        at: place,
+        item: Item.of("Desc_OreIron"),
+        clock: 1,
+        ends: [{ name: "Output0", pipe: false, to: ["belt for ore", "ConveyorAny0"] }],
+      }),
+      belt("belt for ore", plus(place, MINER_OUT), to, ["miner", "Output0"]),
+      wire("power for the miner", poleOf(feed), "miner"),
+    );
   }
-  return { ...end, name: "Iron factory", description: "", cost: [], buildings: all };
+  return new Factory({ name: "Iron factory", buildings }).add({ id: end.name, factory: end }).add({ id: feed.name, factory: feed, at });
 }

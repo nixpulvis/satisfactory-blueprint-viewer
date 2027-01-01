@@ -1,4 +1,4 @@
-// Makes src/plan/data/recipes.json from the data of SatisfactoryTools (MIT license): https://github.com/greeny/SatisfactoryTools
+// Makes src/items/data/recipes.json from the data of SatisfactoryTools (MIT license): https://github.com/greeny/SatisfactoryTools
 //
 //   node tools/recipes.mjs data1.0.json
 import fs from "node:fs";
@@ -68,7 +68,7 @@ const lines = (o) =>
     .join(",\n") +
   "\n  }";
 fs.writeFileSync(
-  path.join(import.meta.dirname, "../src/plan/data/recipes.json"),
+  path.join(import.meta.dirname, "../src/items/data/recipes.json"),
   "{\n" +
     Object.entries(out)
       .map(([k, v]) => `  ${JSON.stringify(k)}: ${lines(v)}`)

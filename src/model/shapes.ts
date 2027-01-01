@@ -2,16 +2,15 @@
 import * as THREE from "three";
 import { LINE } from "./materials.js";
 
+/** A place, a size or a direction, in meters. y is up. */
 export type Vec3 = [x: number, y: number, z: number];
+/** A place on the ground, in meters. */
 export type Vec2 = [x: number, z: number];
-/** What a function adds its shapes to. */
+/** The group that a drawing function adds its shapes to. */
 export type Group = THREE.Object3D;
 /** The place 0, 0, 0. */
 export const ORIGIN: Vec3 = [0, 0, 0];
 
-interface Shape {
-  material: THREE.Material;
-}
 /** A place, and a turn around the vertical axis. */
 export interface Turned {
   /** The origin, if there is none. */
@@ -19,20 +18,26 @@ export interface Turned {
   /** Quarter turns. */
   turns?: number;
 }
-export interface Box extends Shape {
+/** What `box` takes. */
+export interface Box {
+  material: THREE.Material;
   size: [width: number, height: number, length: number];
   /** Its middle. */
   at: Vec3;
   /** Draw dark lines on its edges. */
   edges?: boolean;
 }
-export interface Cylinder extends Shape {
+/** What `cylinder` takes. */
+export interface Cylinder {
+  material: THREE.Material;
   radius: number;
   height: number;
   /** Its middle. */
   at: Vec3;
 }
-export interface Drum extends Shape {
+/** What `drum` takes: an upright cylinder from one height to another. */
+export interface Drum {
+  material: THREE.Material;
   radius: number;
   bottom: number;
   top: number;
@@ -41,12 +46,16 @@ export interface Drum extends Shape {
   /** The number of its flat sides. */
   sides?: number;
 }
-export interface Beam extends Shape {
+/** What `bar` takes: a straight piece from one place to another. */
+export interface Bar {
+  material: THREE.Material;
   from: Vec3;
   to: Vec3;
   width: number;
 }
-export interface Ramp extends Shape {
+/** What `ramp` takes. */
+export interface Ramp {
+  material: THREE.Material;
   /** The corner at which it starts. */
   at: Vec3;
   length: number;
@@ -55,7 +64,9 @@ export interface Ramp extends Shape {
   /** It goes down along x, and not up. */
   down?: boolean;
 }
-export interface Ribbon extends Shape {
+/** What `ribbon` takes: a flat band along some points. */
+export interface Ribbon {
+  material: THREE.Material;
   /** The points on its top. */
   points: Vec3[];
   width?: number;
@@ -96,8 +107,8 @@ export function drum(group: Group, { radius, bottom, top, at: [x, z], material, 
   withEdges(group, q, o, 30);
 }
 
-/** A square beam between two points. */
-export function beam(group: Group, { from, to, width, material }: Beam) {
+/** A square bar between two points. */
+export function bar(group: Group, { from, to, width, material }: Bar) {
   const A = new THREE.Vector3(...from),
     E = new THREE.Vector3(...to),
     q = new THREE.BoxGeometry(width, width, A.distanceTo(E)),
@@ -118,15 +129,18 @@ export function ramp(group: Group, { at, length, height, width, material, down =
   withEdges(group, q, o);
 }
 
-/** A flat shape in x and y that is as wide along z as its width. The middle of the width is at 0. */
-export function extrude(group: Group, { corners, width, material, edges = false }: Shape & { corners: [x: number, y: number][]; width: number; edges?: boolean }) {
+/** Extend a flat shape in x and y along the z axis by a width. The middle of the width is at 0. */
+export function extrude(
+  group: Group,
+  { corners, width, material, edges = false }: { corners: [x: number, y: number][]; width: number; material: THREE.Material; edges?: boolean },
+) {
   const q = new THREE.ExtrudeGeometry(new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y))), { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2),
     o = new THREE.Mesh(q, material);
   group.add(o);
   if (edges) withEdges(group, q, o);
 }
 
-/** A thin box of lines around a space. at is its middle. */
+/** A box of thin lines around a space. `at` is its middle. */
 export function frame(group: Group, { size, at }: Pick<Box, "size" | "at">) {
   const f = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)), LINE.frame);
   f.position.set(...at);
@@ -134,8 +148,8 @@ export function frame(group: Group, { size, at }: Pick<Box, "size" | "at">) {
   return f;
 }
 
-/** Make a group at a place, turned in quarter turns. */
-export function turned(group: Group, { at = ORIGIN, turns = 0 }: Turned = {}) {
+/** Create an empty group at a place, rotated in quarter turns. The shapes that you add move and turn with the group. */
+export function groupAt(group: Group, { at = ORIGIN, turns = 0 }: Turned = {}) {
   const h = new THREE.Group();
   h.position.set(...at);
   h.rotation.y = (turns * Math.PI) / 2;
@@ -151,7 +165,7 @@ export function chain(points: Vec3[]) {
   return path;
 }
 
-/** Make the corners of a path on the ground round, with a radius of 2 m at most. */
+/** Round the corners of a path on the ground, with a maximum radius of 2 m. */
 export function smooth(p: Vec2[]): Vec2[] {
   const o: Vec2[] = [p[0]];
   for (let i = 1; i < p.length; i++) {

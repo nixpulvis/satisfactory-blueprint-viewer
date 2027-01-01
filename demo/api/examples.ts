@@ -1,33 +1,35 @@
 // The examples of the API page. Each file in the folder examples is the code that the page shows, and the same code draws the model beside it.
-import type { Blueprint, Layer } from "../../src/blueprint/index.js";
-import type { Decks, Model } from "../../src/model/index.js";
-import { LAYERS } from "../../src/blueprint/index.js";
-import { RECIPES } from "../../src/plan/index.js";
+import { LAYERS, Extractor, Generator, Recipe, type Layer, type DesignerName, type Factory, type MachineType, type Purity } from "../../src/factory/index.js";
+import type { Floors, Model } from "../../src/model/index.js";
 import belt from "./examples/belt.js";
 import categories from "./examples/categories.js";
 import chain from "./examples/chain.js";
 import clashes from "./examples/clashes.js";
-import connectors from "./examples/connectors.js";
-import curve from "./examples/curve.js";
-import decks from "./examples/decks.js";
+import compose from "./examples/compose.js";
+import floors from "./examples/floors.js";
 import details from "./examples/details.js";
+import fuel from "./examples/fuel.js";
+import groups from "./examples/groups.js";
 import hypertubes from "./examples/hypertubes.js";
 import idle from "./examples/idle.js";
+import join from "./examples/join.js";
 import lanes from "./examples/lanes.js";
 import machines from "./examples/machines.js";
 import marks from "./examples/marks.js";
 import materials from "./examples/materials.js";
+import networks from "./examples/networks.js";
 import numbers from "./examples/numbers.js";
 import pick from "./examples/pick.js";
 import piece from "./examples/piece.js";
 import pipes from "./examples/pipes.js";
+import problems from "./examples/problems.js";
 import power from "./examples/power.js";
 import read from "./examples/read.js";
 import recipes from "./examples/recipes.js";
 import repeat from "./examples/repeat.js";
 import routes from "./examples/routes.js";
 import shapes from "./examples/shapes.js";
-import share from "./examples/share.js";
+import plan from "./examples/plan.js";
 import phases from "./examples/phases.js";
 import sink from "./examples/sink.js";
 import solve from "./examples/solve.js";
@@ -52,7 +54,7 @@ type Values<C> = { [K in keyof C]: C[K] extends { is: "range" } ? number : C[K] 
 export type FileName = "Iron Ingots" | "Reinforced Iron Plates" | "Iron Rods" | "Modular Frames" | "Plastic" | "My Factory";
 export interface Files {
   bytes(name: FileName): ArrayBuffer;
-  blueprint(name: FileName): Blueprint;
+  factory(name: FileName): Factory;
 }
 interface Base {
   /** The name of its file, and its address on the page. */
@@ -61,7 +63,7 @@ interface Base {
   text: string;
   files?: FileName[];
   /** The angle of the camera at the start. Without it, the camera is at a corner of the model. */
-  az?: number;
+  azimuth?: number;
 }
 /** An example draws a model, makes a viewer of its own, or only gives a result. What it returns shows below the code. */
 export type Example = Base & { controls: Record<string, Control> } & (
@@ -82,13 +84,14 @@ const range = (label: string, value: number, min: number, max: number, more: { s
   ({ is: "range", label, value, min, max, ...more }) as const;
 const choice = (label: string, value: string, options: Record<string, string>) => ({ is: "choice", label, value, options }) as const;
 const check = (label: string, value = false) => ({ is: "check", label, value }) as const;
-const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, RECIPES[key].name]));
+const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, Recipe.of(key).name]));
 
 /** What each entry point of the library is for. */
 export const MODULES = {
-  model: "Draws machines, belts, pipes and other parts, and has the viewer.",
-  blueprint: "Reads and writes the blueprint files of the game, and draws them.",
-  plan: "Does the math of a factory: rates, power, belts, and how many copies you need.",
+  factory: "Builds, reads, draws and analyzes factories of any size. It also provides the items, recipes and Space Elevator phases of the game. Start with this module.",
+  model: "Draws shapes, belts and pipes in 3D, and provides the viewer that shows them.",
+  blueprint:
+    "Collects the files that a person adds, reads the blueprint categories from a save, and defines the errors for bad files. To read or write a blueprint, call `Factory.readBlueprint` or `writeBlueprint` in the `factory` module.",
 };
 
 /** The examples, by what a person wants to do. One topic can use more than one entry point. */
@@ -96,56 +99,115 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "view",
     name: "View",
-    text: "Show a model, turn it, and find what a person clicks.",
+    text: "Show a model that a person can turn, and respond to clicks on it.",
     examples: [
       {
         id: "viewer",
         title: "Show a model",
-        text: "createViewer makes a view that a person can turn, move and zoom. In build, you add parts to an empty model.",
+        text: "A `Viewer` shows a model that a person can turn, move and zoom. `show` draws a `Factory`, a `Stack` or a single building, and sets the camera so that all of it fits. To show something else, pass an object with a `name` and a `draw` method, which gets an empty model to draw in.",
         controls: {},
         mount: viewer,
       },
       {
         id: "pick",
-        title: "Tell what a building is",
-        text: "Click a building. drawn.pick finds what is below the mouse, and describeBuilding tells what the game says about it and what it does.",
+        title: "Identify a building",
+        text: "Click a building to see its details. The viewer passes the building under the mouse to `onHover` and `onClick`, and `viewer.mark` highlights it. `factory.analysis.describe` returns the game's description of the building and what it does in this factory.",
         files: ["Iron Rods"],
         controls: {},
-        mount: (element, files, tell) => pick(element, files.blueprint("Iron Rods"), tell),
+        mount: (element, files, tell) => pick(element, files.factory("Iron Rods"), tell),
       },
       {
-        id: "decks",
+        id: "floors",
         title: "Look between two floors",
-        text: "drawCopy puts a blueprint in a larger model. If it has an upper floor, the viewer can move the floors apart.",
+        text: "`drawCopy` adds a factory to a larger model. If the factory has an upper floor, the viewer can move the floors apart.",
         files: ["Reinforced Iron Plates"],
-        controls: { decks: choice("Floors", "split", { split: "Apart", built: "As built", low: "Lower", up: "Upper" }) },
-        mount: (element, files) => decks(element, files.blueprint("Reinforced Iron Plates")) as (values: { decks: Decks }) => unknown,
+        controls: { floors: choice("Floors", "split", { split: "Apart", built: "As built", lower: "Lower", upper: "Upper" }) },
+        mount: (element, files) => floors(element, files.factory("Reinforced Iron Plates")) as (values: { floors: Floors }) => unknown,
       },
     ],
   },
   {
     id: "shapes-and-buildings",
     name: "Buildings and shapes",
-    text: "The parts that you can put in a model.",
+    text: "Create anything that you can build in the game with `new`. Draw all other parts of a model with functions.",
     examples: [
-      plain({ id: "shapes", az: FRONT, title: "Basic shapes", text: "All other parts are made of these. Sizes are in meters, and y is up.", draw: shapes }),
-      plain({ id: "materials", az: FRONT, title: "Colors", text: "The colors of machines, belts, pipes, other parts and mods.", draw: materials }),
-      plain({ id: "machines", az: FRONT, title: "Machines", text: "Each kind of machine has one shape, which takes the size that you give it.", draw: machines }),
-      plain({ id: "power", az: FRONT, title: "Generators and miners", text: "Generators, a miner, a water extractor and the parts that bring power.", draw: power }),
+      plain({ id: "shapes", azimuth: FRONT, title: "Basic shapes", text: "All other parts consist of these shapes. Sizes are in meters, and y points up.", draw: shapes }),
+      plain({
+        id: "materials",
+        azimuth: FRONT,
+        title: "Colors",
+        text: "The library exports the colors of machines, belts, pipes, other parts and mods. Use them to match your own shapes to the rest of a model.",
+        draw: materials,
+      }),
+      drawn({
+        id: "machines",
+        title: "Machines",
+        text: "A `Machine` knows its name, size, recipes and power, and where belts and pipes connect to it. Create a machine from its class name in the game. Then draw the machine or add it to a `Factory`.",
+        controls: {
+          type: choice("Machine", "OilRefinery", {
+            SmelterMk1: "Smelter",
+            ConstructorMk1: "Constructor",
+            AssemblerMk1: "Assembler",
+            FoundryMk1: "Foundry",
+            ManufacturerMk1: "Manufacturer",
+            OilRefinery: "Refinery",
+            Blender: "Blender",
+          }),
+        },
+        draw: (model, { type }) => machines(model, { type: type as MachineType }),
+      }),
+      drawn({
+        id: "fuel",
+        title: "Generators and miners",
+        text: "Generators and extractors are machines without a recipe. A `Generator` has a `fuel`. An `Extractor`, such as a miner or a pump, has the `item` and the `purity` of its node.",
+        controls: {
+          fuel: choice("Fuel", "Desc_Coal", Object.fromEntries(new Generator("GeneratorCoal").fuels.map(({ key, name }) => [key, name]))),
+          purity: choice("Purity", "normal", Object.fromEntries(Object.keys(Extractor.purities).map((purity) => [purity, purity[0].toUpperCase() + purity.slice(1)]))),
+        },
+        draw: (model, values) => fuel(model, { ...values, purity: values.purity as Purity }),
+      }),
+      plain({ id: "power", azimuth: FRONT, title: "Power lines", text: "A `PowerLine` connects two buildings at the same connectors as in the game.", draw: power }),
       plain({
         id: "storage",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Storage and special buildings",
-        text: "Containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.",
+        text: "This example draws containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.",
         draw: storage,
       }),
-      plain({ id: "trains", title: "Trains", text: "Stations, platforms, tracks, cars and signals.", draw: trains }),
-      plain({ id: "hypertubes", az: FRONT, title: "Hypertubes and elevators", text: "model.rider sends a person through the tube.", draw: hypertubes }),
-      plain({ id: "details", az: FRONT, title: "Lights, signs and small parts", text: "What else can stand on a floor.", draw: details }),
+      plain({ id: "trains", title: "Trains", text: "This example draws stations, platforms, tracks, cars and signals.", draw: trains }),
+      plain({
+        id: "hypertubes",
+        azimuth: FRONT,
+        title: "Hypertubes and elevators",
+        text: "Draw a `Hypertube` through a list of points. Then call `model.rider` to send a person through it.",
+        draw: hypertubes,
+      }),
+      plain({
+        id: "details",
+        azimuth: FRONT,
+        title: "Lights, signs, beams and railings",
+        text: "Everything that you build is a `Building`, which knows its name, size, cost and power. The last parts in this example are functions, because they explain a model and do not exist in the build menu.",
+        draw: details,
+      }),
+    ],
+  },
+  {
+    id: "groups-of-parts",
+    name: "Groups",
+    text: "A group holds parts so that you can place, turn and copy them together. The group itself draws nothing. Pass the group to a drawing function, and the function adds its shape to that group.",
+    examples: [
+      drawn({
+        id: "groups",
+        azimuth: FRONT,
+        title: "Parts that belong together",
+        text: "`groupAt` creates an empty group at a place and rotates it in quarter turns. All parts that you add to the group move and turn with it.",
+        controls: { count: range("Groups", 4, 1, 8), turns: range("Turn of each next one", 0.5, 0, 2, { step: 0.25 }) },
+        draw: groups,
+      }),
       drawn({
         id: "repeat",
         title: "Many copies",
-        text: "merge joins all parts with the same material, and repeat draws one shape at many places. Hundreds of copies are then as fast to draw as one.",
+        text: "To draw hundreds of copies as fast as one, combine two functions. `merge` joins all parts of a group that share a material, and `repeat` draws one shape at many places.",
         controls: { count: range("Copies", 100, 1, 400) },
         draw: repeat,
       }),
@@ -154,71 +216,61 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "belts-and-pipes",
     name: "Belts and pipes",
-    text: "Draw belts, lifts and pipes, choose their mark, and join them.",
+    text: "Draw belts, lifts and pipes, choose their mark, and connect them to machines.",
     examples: [
+      drawn({
+        id: "join",
+        title: "Join two machines",
+        text: "A `Belt` from an output to an input finds its own path, with turns of 90° as in the game. Each end can also be a point or a building. If an end is a building, the belt uses the opening with the shortest path. If the game does not allow the path, for example because it is too steep, the constructor throws an error.",
+        controls: {
+          x: range("To the side", 12, -24, 24, { text: (v) => `${v} m` }),
+          y: range("Up", 0, 0, 8, { text: (v) => `${v} m` }),
+          turns: range("Quarter turns", 0, 0, 3),
+          to: choice("The belt ends at", "input", { input: "the input", point: "a point" }),
+        },
+        draw: (model, { to, ...values }) => join(model, { ...values, to: to as "input" | "point" }),
+      }),
       drawn({
         id: "belt",
         title: "Belts and lifts",
-        text: "beltLine draws a belt through a list of points. Where it goes straight up or down, it becomes a lift.",
+        text: "To control the path of a `Belt`, pass a list of points. Items move from the first point to the last. A `Lift` carries items straight up or down.",
         controls: { mark: range("Mk.", 1, 1, 6), height: range("Lift", 8, 4, 16, { text: (v) => `${v} m` }) },
         draw: belt,
       }),
       drawn({
-        id: "curve",
-        title: "Belts with round corners",
-        text: "roundedSpline makes the points that the game saves for a belt, and curve gives the line through them. The posts show the points.",
-        controls: { radius: range("Radius", 2, 2, 10, { text: (v) => `${v} m` }) },
-        draw: curve,
-      }),
-      drawn({
         id: "pipes",
         title: "Pipes",
-        text: "The arrows show the way of the fluid. Each corner gets a pipeline junction, and so does each place where pipes meet.",
+        text: "A `Pipe` also finds its own path between two buildings, and it can go straight up. Where pipes meet, place a junction between them.",
         controls: { mark: range("Mk.", 1, 1, 2) },
         draw: pipes,
       }),
-      plain({
+      drawn({
         id: "splitters",
-        az: FRONT,
+        azimuth: 0.3,
         title: "Splitters and mergers",
-        text: "An orange arrow is an input, and a white one is an output. A Smart Splitter and a Priority Merger also show their settings.",
+        text: "Each splitter and merger in the game has its own class, which accepts only the settings that the game offers. You can change `center`, `left` and `right` until the building is in a factory. Orange arrows mark inputs, and white arrows mark outputs. The signs behind the arrows show the settings.",
+        controls: { turns: range("Quarter turns", 0, 0, 3) },
         draw: splitters,
       }),
       drawn({
-        id: "connectors",
-        title: "Where belts and pipes join",
-        text: "connectorsOf has the place and the direction of each input and output, measured in blueprints from the game.",
-        controls: {
-          type: choice("Building", "ManufacturerMk1", {
-            ManufacturerMk1: "Manufacturer",
-            Blender: "Blender",
-            OilRefinery: "Refinery",
-            AssemblerMk1: "Assembler",
-            GeneratorCoal: "Coal-Powered Generator",
-            ConveyorAttachmentSplitter: "Conveyor Splitter",
-          }),
-        },
-        draw: connectors,
-      }),
-      drawn({
         id: "speeds",
-        title: "Which belt is fast enough",
-        text: "markFor gives the lowest mark that carries a rate, on a belt or in a pipe.",
+        title: "Choose a belt that is fast enough",
+        text: "`Belt.markFor` and `Pipe.markFor` return the lowest mark that can carry a rate. `speeds` lists the rate that each mark carries.",
         controls: { rate: range("Rate", 100, 10, 1300, { step: 10, text: (v) => `${v} per minute` }) },
         draw: speeds,
       }),
       drawn({
         id: "marks",
-        title: "Faster belts",
-        text: "upgraded gives the blueprint with faster belts, lifts or pipes. The first blueprint stays as it is.",
+        title: "Upgrade belts",
+        text: "`withMarks` returns a new factory with faster belts, lifts or pipes. The original factory does not change.",
         files: ["Iron Rods"],
         controls: { mark: range("Mk.", 3, 1, 6) },
-        draw: (model, values, files) => marks(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => marks(model, files.factory("Iron Rods"), values),
       }),
       drawn({
         id: "clashes",
-        title: "What nobody can build",
-        text: "clashes finds belts, lifts, splitters and pipes that stand in each other. Move the upper belt until all is right.",
+        title: "Find parts that overlap",
+        text: "`clashes` finds belts, lifts, splitters and pipes that overlap, which nobody can build in the game. Move the upper belt until the list is empty.",
         controls: { height: range("Height of the belt", 3, 2, 8, { step: 0.5, text: (v) => `${v} m` }) },
         draw: clashes,
       }),
@@ -227,35 +279,35 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "files",
     name: "Blueprint files",
-    text: "Read, write and change the files of the game.",
+    text: "Read, change and write the blueprint files of the game.",
     examples: [
       drawn({
         id: "read",
         title: "Read and draw a file",
-        text: "readBlueprint reads a file of the game, and drawBlueprint draws it. Each layer is a group that you can hide.",
+        text: "`Factory.readBlueprint` reads a blueprint file, and `draw` adds the factory to a model. Each layer is a group that you can hide.",
         files: ["Reinforced Iron Plates"],
         controls: { layer: choice("Layer", "all", { all: "All", ...LAYERS }) },
         draw: (model, { layer }, files) => read(model, files.bytes("Reinforced Iron Plates"), { layer: layer as Layer | "all" }),
       }),
       drawn({
         id: "write",
-        title: "Make a blueprint in code",
-        text: "writeBlueprint makes the two files that the game reads. Here, readBlueprint reads them again and draws them.",
+        title: "Create a blueprint in code",
+        text: "`writeBlueprint` creates the two files that the game reads. This example then reads those files again with `Factory.readBlueprint`.",
         controls: { copies: range("Smelters", 3, 1, 4) },
         draw: write,
       }),
       drawn({
         id: "chain",
-        title: "Power without poles",
-        text: "chainPower lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",
+        title: "Connect power without poles",
+        text: "`withChainedPower` removes the power poles and runs the power lines from building to building. In the game, you must first research Upgraded Power Connectors.",
         files: ["Iron Rods"],
         controls: { chained: check("Without poles", true) },
-        draw: (model, values, files) => chain(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => chain(model, files.factory("Iron Rods"), values),
       }),
       {
         id: "categories",
-        title: "Groups of the build menu",
-        text: "The game keeps the categories of the blueprints in the save file. readCategories finds them, and groupBlueprints sorts your files into them.",
+        title: "Group blueprints as in the build menu",
+        text: "The game stores the blueprint categories in the save file. `Save.read` opens that file, and `group` sorts your blueprints into its categories.",
         files: ["My Factory"],
         controls: {},
         give: (files) => categories(files.bytes("My Factory")),
@@ -265,12 +317,12 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "rates",
     name: "Rates and power",
-    text: "The math of one machine or one blueprint.",
+    text: "Calculate what one machine or one factory takes, makes and consumes.",
     examples: [
       drawn({
         id: "recipes",
         title: "Recipes, power and speed",
-        text: "What one machine takes and makes in a minute, at a clock speed and with Somersloops.",
+        text: "Calculate what one machine takes and makes in a minute. Change the clock speed and the Somersloops to see how the rates and the power change.",
         controls: {
           recipe: choice("Recipe", "Recipe_IronPlateReinforced", recipeNames("Recipe_IronPlateReinforced", "Recipe_ModularFrame", "Recipe_Rotor", "Recipe_Motor")),
           clock: range("Clock speed", 1, 0.01, 2.5, { step: 0.01, text: percent }),
@@ -280,41 +332,55 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       }),
       plain({
         id: "piece",
-        title: "What goes in and out",
-        text: "pieceOf follows the belts and the pipes of a blueprint. It finds the free ends, and what the blueprint needs and makes.",
+        title: "Find what goes in and out",
+        text: "The `analysis` of a factory follows its belts and pipes. `net` contains what goes in and out of the factory. Below 0 is what it needs, and above 0 is what it makes. To find the open ends of the belts and pipes, read `ports` of the factory.",
         files: ["Iron Rods"],
-        draw: (model, _, files) => piece(model, files.blueprint("Iron Rods")),
+        draw: (model, _, files) => piece(model, files.factory("Iron Rods")),
+      }),
+      drawn({
+        id: "problems",
+        azimuth: FRONT,
+        title: "Ask what one building does",
+        text: "`analysis.of` returns what one building does: what a machine takes and makes, its efficiency, or the flow on a belt. `problems` lists what is wrong in the whole factory. With Copper Ingots on the belt, the Constructor cannot make Iron Rods, so both machines stop.",
+        controls: { recipe: choice("Recipe of the Smelter", "Recipe_IngotCopper", recipeNames("Recipe_IngotCopper", "Recipe_IngotIron")) },
+        draw: problems,
       }),
       drawn({
         id: "numbers",
-        title: "What each belt carries",
-        text: "numbersOf works out all belts, machines and the power. Give the rods a slower constructor, and see which machines then wait.",
+        title: "Find what holds a factory back",
+        text: "The `analysis` calculates the power and lists the `problems` of the factory, such as a machine that waits. `layout.plates` has the numbers for the model. Lower the clock speed of the Constructors that make rods, and see which machines then wait.",
         files: ["Reinforced Iron Plates"],
         controls: { clock: range("Clock speed of the rods", 1, 0.1, 2.5, { step: 0.05, text: percent }) },
-        draw: (model, values, files) => numbers(model, files.blueprint("Reinforced Iron Plates"), values),
+        draw: (model, values, files) => numbers(model, files.factory("Reinforced Iron Plates"), values),
       }),
       plain({
         id: "routes",
-        title: "Which machine feeds which",
-        text: "routesOf follows each item from one machine to the next, through all belts and splitters between them.",
+        title: "Find which machine feeds which",
+        text: "`routes` traces each item from one machine to the next, through all belts and splitters between them.",
         files: ["Reinforced Iron Plates"],
-        draw: (model, _, files) => routes(model, files.blueprint("Reinforced Iron Plates")),
+        draw: (model, _, files) => routes(model, files.factory("Reinforced Iron Plates")),
       }),
       drawn({
         id: "idle",
-        az: BACK,
-        title: "Belts that carry nothing",
-        text: "A Refinery that makes only a fluid needs no belt behind it. idleBelts finds such belts, and the model marks them.",
+        azimuth: BACK,
+        title: "Find belts that carry nothing",
+        text: "A Refinery that makes only a fluid needs no belt at its output. `idle` finds such belts, and this example marks them in the model.",
         files: ["Plastic"],
         controls: { recipe: choice("Recipe", "Recipe_ResidualFuel", recipeNames("Recipe_ResidualFuel", "Recipe_Plastic")) },
-        draw: (model, values, files) => idle(model, files.blueprint("Plastic"), values),
+        draw: (model, values, files) => idle(model, files.factory("Plastic"), values),
       }),
-      plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "sinkPoints gives the points for one item.", draw: sink }),
+      plain({
+        id: "sink",
+        azimuth: FRONT,
+        title: "Points in the AWESOME Sink",
+        text: "An `Item` knows its name, its unit, and the points that it earns in the AWESOME Sink.",
+        draw: sink,
+      }),
       drawn({
         id: "phases",
-        az: FRONT,
+        azimuth: FRONT,
         title: "Phases of the Space Elevator",
-        text: "PHASES has the parts of each phase, and minutesFor says how long they take.",
+        text: "`Phase.all` lists the phases in order. `needs` lists the parts of one phase, and `minutesFor` calculates how long those parts take at your rates.",
         controls: { phase: range("Phase", 2, 1, 5), rate: range("Rate of each part", 5, 1, 60, { text: (v) => `${v} per minute` }) },
         draw: (model, values) => phases(model, values),
       }),
@@ -323,50 +389,67 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "factories",
     name: "Factories",
-    text: "Put copies together, and find how many you need.",
+    text: "Combine factories, connect them, and calculate how many copies you need.",
     examples: [
       drawn({
+        id: "compose",
+        title: "Factories in factories",
+        text: "A `Factory` can contain buildings and other factories. Where the belts of two parts meet, the library joins them. A factory can have any size, but a Blueprint Designer cannot. This example marks the buildings that do not fit in the designer.",
+        files: ["Iron Rods"],
+        controls: { copies: range("Copies", 3, 1, 8), designer: choice("Designer", "Mk.1", { "Mk.1": "Mk.1", "Mk.2": "Mk.2", "Mk.3": "Mk.3" }) },
+        draw: (model, { copies, designer }, files) => compose(model, files.factory("Iron Rods"), { copies, designer: designer as DesignerName }),
+      }),
+      drawn({
+        id: "networks",
+        title: "Inspect the connections",
+        text: "A `Network` contains nodes and the connections between them. Each factory has one network for belts, one for pipes and one for power. A node is a machine, or a whole factory inside a larger one.",
+        files: ["Reinforced Iron Plates"],
+        controls: { kind: choice("Network", "belts", { belts: "Belts", power: "Power" }) },
+        draw: (model, { kind }, files) => networks(model, files.factory("Reinforced Iron Plates"), { kind: kind as "belts" | "power" }),
+      }),
+      drawn({
         id: "lanes",
-        title: "Lanes to the next copy",
-        text: "lanesOf finds the belts that go straight through a blueprint, so that copies side by side join. turnLanes lets the items come in at the other end.",
+        title: "Connect copies side by side",
+        text: "A lane is a belt that goes straight through a factory, so that copies side by side connect. `lanes` lists the lanes of a factory. To bring the items in at the other end, call `withTurnedLanes`.",
         files: ["Iron Rods"],
         controls: { turned: check("Turn the input") },
-        draw: (model, values, files) => lanes(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => lanes(model, files.factory("Iron Rods"), values),
       }),
       drawn({
         id: "stack",
         title: "Rows and floors",
-        text: "Stack places the copies, and finds the belts that join them. wiringSteps says how to build those belts.",
+        text: "A `Stack` arranges copies of a factory in rows and floors, and finds the belts that connect them. `draw` adds the copies and the belts to a model. `wiringSteps` returns instructions for building those belts in the game.",
         files: ["Iron Rods"],
         controls: { copies: range("Copies", 8, 1, 16), rows: range("Rows", 2, 1, 4), floors: range("Floors", 2, 1, 3) },
-        draw: (model, values, files) => stack(model, files.blueprint("Iron Rods"), values),
+        draw: (model, values, files) => stack(model, files.factory("Iron Rods"), values),
       }),
       drawn({
         id: "through",
-        title: "Pipes through the floors",
-        text: "throughOf finds where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
+        title: "Run pipes through the floors",
+        text: "`through` finds where a pipe can go straight up to the next floor. If you do not pass it to the `Stack`, the pipe goes around the copies.",
         files: ["Plastic"],
-        controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the blueprints", true) },
-        draw: (model, values, files) => through(model, files.blueprint("Plastic"), values),
+        controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the copies", true) },
+        draw: (model, values, files) => through(model, files.factory("Plastic"), values),
       }),
       drawn({
         id: "solve",
-        title: "A whole factory",
-        text: "solve finds how much of each blueprint a goal needs, and copiesOf how many copies that is. If a limit holds the goal back, shortfalls says which one.",
+        title: "Calculate how many copies you need",
+        text: "Set the output that you want, and call `solve` on a `Network`. In the solution, `copies` returns how many copies of each factory you need. If a limit prevents that output, `shortfalls` reports which one.",
         files: ["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"],
         controls: {
           rate: range("Modular Frames", 6, 2, 12, { text: (v) => `${v}/min` }),
           limit: range("Most copies of Iron Ingots", 0, 0, 4, { text: (v) => (v ? String(v) : "No limit") }),
         },
         draw: (model, values, files) =>
-          solve(model, (["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"] as const).map(files.blueprint), values), // prettier-ignore
+          solve(model, (["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"] as const).map(files.factory), values), // prettier-ignore
       }),
       {
-        id: "share",
-        title: "A plan in a link",
-        text: "linkTo makes a link to Composer that has a whole plan in it, and planIn reads it.",
+        id: "plan",
+        title: "Share a plan as a link",
+        text: "A `Plan` describes what a person wants to build: the factories and their places, the connections, and how much to make. `linkTo` stores the whole plan in a link that opens in Satisfactory Composer. To save the plan as a file, call `write`.",
+        files: ["Iron Ingots", "Iron Rods"],
         controls: {},
-        give: () => share(),
+        give: (files) => plan(files.factory("Iron Ingots"), files.factory("Iron Rods")),
       },
     ],
   },

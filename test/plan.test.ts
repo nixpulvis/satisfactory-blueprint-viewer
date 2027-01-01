@@ -1,14 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readBlueprint, type Blueprint, type Building, type End } from "../src/blueprint/index.js";
-import { PHASES, RECIPES, copiesOf, extraction, isFluid, minutesFor, pieceOf, piecePower, pieceShards, shortfalls, sinkPoints, solve, throughCap } from "../src/plan/index.js";
+import { Item, Phase, type FactoryData, type BuildingData, type End } from "../src/factory/index.js";
+import { readBlueprint } from "../src/blueprint/read.js";
+import { piecePower, pieceShards } from "../src/production/piece.js";
+import { RECIPES, extraction } from "../src/items/recipes.js";
+import { pieceOf } from "../src/production/openings.js";
+import { copiesOf, solve, shortfalls, throughCap } from "../src/production/solve.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
-const building = (id: string, type: string, x: number, more: Partial<Building> = {}): Building => ({
+const building = (id: string, type: string, x: number, more: Partial<BuildingData> = {}): BuildingData => ({
   id,
   type,
   position: [x, 0, 0],
@@ -17,7 +21,7 @@ const building = (id: string, type: string, x: number, more: Partial<Building> =
   ...more,
 });
 const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
-const print = (...buildings: Building[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const print = (...buildings: BuildingData[]): FactoryData => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
 const belt = (id: string, x: number, from?: [string, string], to?: [string, string]) =>
   building(id, "ConveyorBeltMk1", x, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("ConveyorAny0", from), end("ConveyorAny1", to)] }); // prettier-ignore
 
@@ -39,7 +43,7 @@ describe("pieceOf", () => {
       print(
         belt("in", 0, undefined, ["c", "Input0"]),
         building("c", "ConstructorMk1", 8, {
-          recipeClass: "Recipe_IronPlate",
+          recipe: "Recipe_IronPlate",
           clock: 0.5,
           ends: [end("Input0", ["in", "ConveyorAny1"]), end("Output0", ["out", "ConveyorAny0"])],
         }),
@@ -48,8 +52,8 @@ describe("pieceOf", () => {
     );
     expect(p.net).toEqual({ Desc_IronIngot: -15, Desc_IronPlate: 10 });
     expect(p.ports.map(({ out, items, at }) => [out, items, at])).toEqual([
-      [false, ["Desc_IronIngot"], [0, 0, 0]],
-      [true, ["Desc_IronPlate"], [16, 0, 0]],
+      [false, [Item.of("Desc_IronIngot")], [0, 0, 0]],
+      [true, [Item.of("Desc_IronPlate")], [16, 0, 0]],
     ]);
     expect(piecePower(p)).toBeCloseTo(4 * 0.5 ** 1.321929);
   });
@@ -57,15 +61,15 @@ describe("pieceOf", () => {
   it("does not count what a blueprint uses itself, and finds machines without a belt", () => {
     const p = pieceOf(
       print(
-        building("a", "ConstructorMk1", 0, { recipeClass: "Recipe_IronRod", ends: [end("Input0"), end("Output0", ["b", "ConveyorAny0"])] }),
+        building("a", "ConstructorMk1", 0, { recipe: "Recipe_IronRod", ends: [end("Input0"), end("Output0", ["b", "ConveyorAny0"])] }),
         belt("b", 4, ["a", "Output0"], ["c", "Input0"]),
-        building("c", "ConstructorMk1", 12, { recipeClass: "Recipe_Screw", clock: 1.5, ends: [end("Input0", ["b", "ConveyorAny1"]), end("Output0")] }),
+        building("c", "ConstructorMk1", 12, { recipe: "Recipe_Screw", clock: 1.5, ends: [end("Input0", ["b", "ConveyorAny1"]), end("Output0")] }),
       ),
     );
     expect(p.net).toEqual({ Desc_IronIngot: -15, Desc_IronScrew: 60 });
     expect(p.ports.map(({ out, items, bare }) => [out, items, bare])).toEqual([
-      [false, ["Desc_IronIngot"], true],
-      [true, ["Desc_IronScrew"], true],
+      [false, [Item.of("Desc_IronIngot")], true],
+      [true, [Item.of("Desc_IronScrew")], true],
     ]);
   });
 
@@ -77,39 +81,62 @@ describe("pieceOf", () => {
           pipe("p", ["r", "PipeInputFactory"]),
           pipe("q", ["r", "PipeOutputFactory"]),
           building("r", "OilRefinery", 0, {
-            recipeClass: "Recipe_Plastic",
+            recipe: "Recipe_Plastic",
             ends: [end("Output0"), end("Input0"), end("PipeInputFactory", ["p", "PipelineConnection1"], true), end("PipeOutputFactory", ["q", "PipelineConnection1"], true)],
           }),
         ),
       );
     expect(p.ports.map(({ out, items, most }) => [out, items, most])).toEqual([
-      [false, ["Desc_LiquidOil"], 600],
-      [true, ["Desc_HeavyOilResidue"], 600],
-      [true, ["Desc_Plastic"], 1200],
+      [false, [Item.of("Desc_LiquidOil")], 600],
+      [true, [Item.of("Desc_HeavyOilResidue")], 600],
+      [true, [Item.of("Desc_Plastic")], 1200],
     ]);
   });
 });
 
 describe("phases of the Space Elevator", () => {
   it("knows parts that a machine makes", () => {
-    const made = new Set(Object.values(RECIPES).flatMap((r) => r.out.map(([i]) => i)));
-    expect(PHASES.map((p) => p.needs.length)).toEqual([1, 3, 3, 4, 4]);
-    for (const [item, count] of PHASES.flatMap((p) => p.needs)) expect([made.has(item), isFluid(item), count > 0]).toEqual([true, false, true]);
+    const made = new Set(Object.values(RECIPES).flatMap((r) => r.out.map(([i]) => Item.of(i))));
+    expect(Phase.all.map((p) => p.needs.length)).toEqual([1, 3, 3, 4, 4]);
+    for (const [item, count] of Phase.all.flatMap((p) => p.needs)) expect([made.has(item), item.isFluid, count > 0]).toEqual([true, false, true]);
   });
   it("takes as long as the slowest part", () => {
-    const [plating, framework, wiring] = PHASES[1].needs.map(([i]) => i);
-    expect(minutesFor(PHASES[0], { [plating]: 2 })).toBe(25);
-    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5, [wiring]: 2.5 })).toBe(200);
-    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5 })).toBe(Infinity);
-    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5, [wiring]: 0 })).toBe(Infinity);
+    const [plating, framework, wiring] = Phase.all[1].needs.map(([i]) => i);
+    expect(Phase.all[0].minutesFor(new Map([[plating, 2]]))).toBe(25);
+    expect(
+      Phase.all[1].minutesFor(
+        new Map([
+          [plating, 10],
+          [framework, 5],
+          [wiring, 2.5],
+        ]),
+      ),
+    ).toBe(200);
+    expect(
+      Phase.all[1].minutesFor(
+        new Map([
+          [plating, 10],
+          [framework, 5],
+        ]),
+      ),
+    ).toBe(Infinity);
+    expect(
+      Phase.all[1].minutesFor(
+        new Map([
+          [plating, 10],
+          [framework, 5],
+          [wiring, 0],
+        ]),
+      ),
+    ).toBe(Infinity);
   });
 });
 
 describe("sinks", () => {
   const sink = pieceOf(print(belt("in", 0, undefined, ["s", "Input0"]), building("s", "ResourceSink", 8, { ends: [end("Input0", ["in", "ConveyorAny1"])] })));
   it("knows what an AWESOME Sink takes", () => {
-    expect(sinkPoints("Desc_IronPlate")).toBe(6);
-    for (const i of ["Desc_Water", "Desc_NuclearWaste", "Desc_CrystalShard"]) expect(sinkPoints(i)).toBe(0);
+    expect(Item.of("Desc_IronPlate").sinkPoints).toBe(6);
+    for (const i of ["Desc_Water", "Desc_NuclearWaste", "Desc_CrystalShard"]) expect(Item.of(i).sinkPoints).toBe(0);
     expect(sink.ports.map(({ out, items, sink }) => [out, items, sink])).toEqual([[false, [], true]]);
     expect([piecePower(sink), piecePower(sink, 0)]).toEqual([30, 0]);
   });
@@ -123,8 +150,8 @@ describe("sinks", () => {
   });
   it("gets only what is left, and nothing that it does not take", () => {
     const stops = [
-        { id: "a", piece: { net: { Desc_Silica: 50, Desc_Water: 20, Desc_AluminaSolution: 120 } }, goal: { item: "Desc_AluminaSolution", rate: 120 } },
-        { id: "b", piece: { net: { Desc_Silica: -10, Desc_AluminumIngot: 1 } }, limit: 2, goal: { item: "Desc_AluminumIngot", rate: 2 } },
+        { id: "a", piece: { net: { Desc_Silica: 50, Desc_Water: 20, Desc_AluminaSolution: 120 } }, output: { item: "Desc_AluminaSolution", rate: 120 } },
+        { id: "b", piece: { net: { Desc_Silica: -10, Desc_AluminumIngot: 1 } }, limit: 2, output: { item: "Desc_AluminumIngot", rate: 2 } },
         { id: "s", piece: sink },
         { id: "t", piece: sink },
       ],
@@ -137,7 +164,7 @@ describe("sinks", () => {
   });
   it("can store parts without points, but no fluids", () => {
     const store = { ...sink, ports: sink.ports.map((q) => ({ ...q, stores: true })) },
-      from = { id: "a", piece: { net: { Desc_NuclearWaste: 50, Desc_Water: 20 } }, limit: 1, goal: { item: "Desc_NuclearWaste", rate: 50 } },
+      from = { id: "a", piece: { net: { Desc_NuclearWaste: 50, Desc_Water: 20 } }, limit: 1, output: { item: "Desc_NuclearWaste", rate: 50 } },
       flows = (piece: typeof sink) =>
         solve(
           [from, { id: "s", piece }],
@@ -153,18 +180,18 @@ describe("sinks", () => {
 
 describe("mines", () => {
   it("takes ore from a node", () => {
-    const p = pieceOf(print(building("miner", "MinerMk2", 0, { recipeClass: extraction("MinerMk2", "Desc_OreIron", "pure"), ends: [end("Output0")] })));
+    const p = pieceOf(print(building("miner", "MinerMk2", 0, { item: "Desc_OreIron", purity: "pure", ends: [end("Output0")] })));
     expect(p.net).toEqual({ Desc_OreIron: 240 });
-    expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, ["Desc_OreIron"]]]);
+    expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, [Item.of("Desc_OreIron")]]]);
     expect(piecePower(p)).toBe(15);
   });
 
   it("takes a gas from a resource well, with the power and the Power Shards of the pressurizer alone", () => {
     const extractor = (id: string, purity: "impure" | "normal" | "pure") =>
-        building(id, "FrackingExtractor", 0, { recipeClass: extraction("FrackingExtractor", "Desc_NitrogenGas", purity), ends: [end("FGPipeConnectionFactory", undefined, true)] }),
+        building(id, "FrackingExtractor", 0, { item: "Desc_NitrogenGas", purity, ends: [end("FGPipeConnectionFactory", undefined, true)] }),
       p = pieceOf(print(building("well", "FrackingSmasher", 0), extractor("a", "impure"), extractor("b", "normal"), extractor("c", "pure")));
     expect(p.net).toEqual({ Desc_NitrogenGas: 30 + 60 + 120 });
-    expect(p.notes).toEqual([]);
+    expect(p.problems).toEqual([]);
     expect(piecePower(p)).toBe(150);
     // The numbers of the wiki.
     expect(piecePower(p, 0.5)).toBeCloseTo(60, 1);
@@ -196,32 +223,32 @@ describe("solve", () => {
     ];
 
   it("works out the machines for reinforced iron plates", () => {
-    const s = solve(stops({ goal: { item: "Desc_IronPlateReinforced", rate: 10 } }), links);
+    const s = solve(stops({ output: { item: "Desc_IronPlateReinforced", rate: 10 } }), links);
     for (const [id, n] of Object.entries({ ingot: 4, plate: 3, rod: 2, screw: 3, rip: 2 })) expect(s.runs[id]).toBeCloseTo(n);
     expect(s.needs.ingot.Desc_OreIron).toBeCloseTo(120);
     expect(s.reached.rip).toBeCloseTo(1);
   });
 
   it("makes less if there is a limit, and says how much", () => {
-    const s = solve(stops({ goal: { item: "Desc_IronPlateReinforced", rate: 10 } }, { limit: 1 }), links);
+    const s = solve(stops({ output: { item: "Desc_IronPlateReinforced", rate: 10 } }, { limit: 1 }), links);
     expect(s.reached.rip).toBeCloseTo(1 / 3);
     expect(s.runs.plate).toBeCloseTo(1);
   });
 
-  it("runs copies with a limit as fast as possible if there is no goal", () => {
+  it("runs copies with a limit as fast as possible if there is no output", () => {
     const s = solve(stops({ limit: 4 }), links);
     expect(s.runs.rip).toBeCloseTo(4);
     expect(s.spare.rip.Desc_IronPlateReinforced).toBeCloseTo(20);
     expect(s.runs.ingot).toBeCloseTo(8);
   });
 
-  it("shares a limited item between two goals", () => {
+  it("shares a limited item between two outputs", () => {
     const s = solve(
       [
         { id: "ingots", piece: { net: { ingot: 60 } }, limit: 1 },
-        { id: "rods", piece: { net: { ingot: -60, rod: 60 } }, goal: { item: "rod", rate: 60 } },
-        { id: "plates", piece: { net: { ingot: -60, plate: 40 } }, goal: { item: "plate", rate: 40 } },
-        { id: "alone", piece: { net: { cable: 30 } }, goal: { item: "cable", rate: 30 } },
+        { id: "rods", piece: { net: { ingot: -60, rod: 60 } }, output: { item: "rod", rate: 60 } },
+        { id: "plates", piece: { net: { ingot: -60, plate: 40 } }, output: { item: "plate", rate: 40 } },
+        { id: "alone", piece: { net: { cable: 30 } }, output: { item: "cable", rate: 30 } },
       ],
       [link("ingots", "rods", "ingot"), link("ingots", "plates", "ingot")],
     );
@@ -234,7 +261,7 @@ describe("solve", () => {
     const s = solve(
       [
         { id: "a", piece: { net: { water: -200, bauxite: -200, solution: 240 } } },
-        { id: "b", piece: { net: { solution: -240, scrap: 360, water: 120 } }, goal: { item: "scrap", rate: 360 } },
+        { id: "b", piece: { net: { solution: -240, scrap: 360, water: 120 } }, output: { item: "scrap", rate: 360 } },
         { id: "well", piece: { net: { water: 60 } } },
       ],
       [link("a", "b", "solution"), link("b", "a", "water"), link("well", "a", "water")],
@@ -246,7 +273,7 @@ describe("solve", () => {
 
   it("takes the rest from outside if the item is open", () => {
     const a = { id: "a", piece: { net: { water: -200, solution: 240 } }, open: ["water"] },
-      b = { id: "b", piece: { net: { solution: -240, scrap: 360, water: 120 } }, goal: { item: "scrap", rate: 720 } },
+      b = { id: "b", piece: { net: { solution: -240, scrap: 360, water: 120 } }, output: { item: "scrap", rate: 720 } },
       s = solve([a, b], [link("a", "b", "solution"), link("b", "a", "water")]);
     expect(s.flows.ba).toBeCloseTo(240);
     expect(s.needs.a.water).toBeCloseTo(160);
@@ -256,8 +283,8 @@ describe("solve", () => {
     const s = solve(
       [
         { id: "use", piece: { net: { water: -100, solution: 100 } } },
-        { id: "end", piece: { net: { solution: -100, scrap: 100, water: 40 } }, goal: { item: "scrap", rate: 100 } },
-        { id: "side", piece: { net: { water: 200, fuel: 10 } }, goal: { item: "fuel", rate: 10 } },
+        { id: "end", piece: { net: { solution: -100, scrap: 100, water: 40 } }, output: { item: "scrap", rate: 100 } },
+        { id: "side", piece: { net: { water: 200, fuel: 10 } }, output: { item: "fuel", rate: 10 } },
       ],
       [link("side", "use", "water"), link("use", "end", "solution"), { ...link("end", "use", "water"), first: true }],
     );
@@ -281,33 +308,33 @@ describe("solve", () => {
     expect(copiesOf(0, { clock: 2 })).toEqual({ copies: 0, speed: 0 });
   });
 
-  it("makes as much as the limits permit, after the other goals", () => {
+  it("makes as much as the limits permit, after the other outputs", () => {
     const item = "Desc_IronPlateReinforced",
-      goal = { item, rate: 5, most: true },
-      free = solve(stops({ goal }), links);
+      output = { item, rate: 5, most: true },
+      free = solve(stops({ output }), links);
     // Without a limit, there is no most.
     expect([free.most, free.runs.rip]).toEqual([{}, expect.closeTo(1)]);
-    const held = solve(stops({ goal }, { limit: 6 }), links);
+    const held = solve(stops({ output }, { limit: 6 }), links);
     expect([held.most.rip, held.runs.rip, held.reached.rip]).toEqual([expect.closeTo(20), expect.closeTo(4), 1]);
-    expect(solve(stops({ goal, limit: 0 }), links).most.rip).toBeCloseTo(0);
+    expect(solve(stops({ output, limit: 0 }), links).most.rip).toBeCloseTo(0);
     // Two ends share the plates: the one with a rate gets all of it, and two with most get the same.
     const two = (a: object, b: object) => {
       const { most, runs } = solve(
-        [...stops({ goal, ...a }, { limit: 6 }), { id: "other", piece: net("Recipe_IronPlateReinforced"), goal, ...b }],
+        [...stops({ output, ...a }, { limit: 6 }), { id: "other", piece: net("Recipe_IronPlateReinforced"), output, ...b }],
         [...links, link("plate", "other", "Desc_IronPlate"), link("screw", "other", "Desc_IronScrew")],
       );
       return [most.rip, most.other, runs.rip, runs.other].map((v) => v && +v.toFixed(6));
     };
     expect(two({}, {})).toEqual([10, 10, 2, 2]);
-    expect(two({}, { goal: { item, rate: 15 } })).toEqual([5, undefined, 1, 3]);
+    expect(two({}, { output: { item, rate: 15 } })).toEqual([5, undefined, 1, 3]);
     expect(two({}, { limit: 1 })).toEqual([15, 5, 3, 1]);
   });
 
   it("grows an open end until a stop with a clock speed of its own is full", () => {
-    const goal = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
-      usual = solve(stops({ goal }), links),
+    const output = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
+      usual = solve(stops({ output }), links),
       of = (rip: object, plate: object) => {
-        const { runs, grown } = solve(stops({ goal, ...rip }, plate), links);
+        const { runs, grown } = solve(stops({ output, ...rip }, plate), links);
         return [+runs.rip.toFixed(6), +runs.plate.toFixed(6), grown];
       };
     expect(usual.runs.plate).toBeCloseTo(1.5);
@@ -318,16 +345,16 @@ describe("solve", () => {
     // One copy is nearer to 105% than two, thus the plan gets a little smaller, and not twice as large.
     expect(of({}, { full: 1.4 })).toEqual([0.933333, 1.4, { rip: "plate" }]);
     // A rate of the person and a limit come first.
-    expect(of({ goal: { ...goal, most: false } }, { full: 2 })).toEqual([1, 1.5, {}]);
+    expect(of({ output: { ...output, most: false } }, { full: 2 })).toEqual([1, 1.5, {}]);
     expect(of({ limit: 0.5 }, { full: 2 })).toEqual([0.5, 0.75, {}]);
     // The one that needs the most decides.
     expect(of({ full: 2 }, { full: 2 })).toEqual([2, 3, { rip: "rip" }]);
   });
 
   it("uses all of a limit, also if another stop could make the rest", () => {
-    const goal = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
+    const output = { item: "Desc_IronPlateReinforced", rate: 5, most: true },
       of = (limit: number) => {
-        const { runs, most, grown } = solve([...stops({ goal }, { limit }), { id: "other", piece: net("Recipe_IronPlate") }], [...links, link("other", "rip", "Desc_IronPlate")]);
+        const { runs, most, grown } = solve([...stops({ output }, { limit }), { id: "other", piece: net("Recipe_IronPlate") }], [...links, link("other", "rip", "Desc_IronPlate")]);
         return { ...runs, most, grown };
       },
       { plate, rip, most, grown } = of(6) as unknown as { plate: number; rip: number; most: object; grown: object };
@@ -340,7 +367,7 @@ describe("solve", () => {
       stops = (stuck?: string[]) => [
         stop("refinery", { Desc_AluminumScrap: 60, Desc_Silica: 50 }, { stuck }),
         stop("quartz", { Desc_Silica: 10 }),
-        stop("end", { Desc_AluminumScrap: -60, Desc_Silica: -100, Desc_AluminumIngot: 60 }, { goal: { item: "Desc_AluminumIngot", rate: 60 } }),
+        stop("end", { Desc_AluminumScrap: -60, Desc_Silica: -100, Desc_AluminumIngot: 60 }, { output: { item: "Desc_AluminumIngot", rate: 60 } }),
       ],
       links = [link("refinery", "end", "Desc_AluminumScrap"), link("refinery", "end", "Desc_Silica"), link("quartz", "end", "Desc_Silica")],
       runs = (stuck?: string[]) => Object.values(solve(stops(stuck), links).runs).map((v) => +v.toFixed(4));
@@ -354,7 +381,7 @@ describe("solve", () => {
         { id: "a", piece: ore, limit: 1 },
         { id: "b", piece: ore, limit: 1 },
         { id: "c", piece: ore },
-        { id: "end", piece: { net: { Desc_OreIron: -30, Desc_IronIngot: 30 } } as unknown as Piece, goal: { item: "Desc_IronIngot", rate } },
+        { id: "end", piece: { net: { Desc_OreIron: -30, Desc_IronIngot: 30 } } as unknown as Piece, output: { item: "Desc_IronIngot", rate } },
       ],
       links = ["a", "b", "c"].map((id) => link(id, "end", "Desc_OreIron")),
       [a, b, c] = links.map((l) => l.id),
@@ -367,14 +394,14 @@ describe("solve", () => {
     expect(flows(90, [[c], [a]])).toEqual([30, 60, 0]);
     expect(flows(150, [[c], [a]])).toEqual([60, 60, 30]);
     // An end without a size grows as before, and only then this counts.
-    const free = ends(30).map((s) => (s.goal ? { ...s, goal: { ...s.goal, most: true } } : s)),
+    const free = ends(30).map((s) => (s.output ? { ...s, output: { ...s.output, most: true } } : s)),
       sum = (l: number[]) => l.reduce((x, y) => x + y, 0);
     expect(sum(flows(30, [[a]], free))).toBeCloseTo(sum(flows(30, undefined, free)));
   });
-  it("names the limits that hold a goal back, and what they would have to be", () => {
-    const goal = { item: "Desc_IronPlateReinforced", rate: 10 },
+  it("names the limits that hold an output back, and what they would have to be", () => {
+    const output = { item: "Desc_IronPlateReinforced", rate: 10 },
       short = (rip: object, plate: object) => {
-        const all = stops({ goal, ...rip }, plate);
+        const all = stops({ output, ...rip }, plate);
         return shortfalls(all, links, solve(all, links)).map(({ id, by }) => [id, ...by.map((b) => [b.id, +b.run.toFixed(6)])]);
       };
     expect(short({}, {})).toEqual([]);
@@ -384,14 +411,14 @@ describe("solve", () => {
   });
 
   it("keeps to what some connections carry together", () => {
-    const goal = { item: "Desc_IronPlateReinforced", rate: 1, most: true },
-      all = stops({ goal }, {}),
+    const output = { item: "Desc_IronPlateReinforced", rate: 1, most: true },
+      all = stops({ output }, {}),
       plates = links.find((l) => l.to === "rip" && l.item === "Desc_IronPlate")!,
       cap = (rate: number) => [{ id: "cap", rate, links: [plates.id] }],
       free = solve(all, links).flows[plates.id];
     // It uses all of it, also if that is more than what it needs without it.
     for (const rate of [free / 2, free * 7]) expect(solve(all, links, cap(rate)).flows[plates.id]).toBeCloseTo(rate, 4);
-    const fixed = stops({ goal: { item: "Desc_IronPlateReinforced", rate: 10 } }, {}),
+    const fixed = stops({ output: { item: "Desc_IronPlateReinforced", rate: 10 } }, {}),
       need = solve(fixed, links).flows[plates.id],
       low = solve(fixed, links, cap(need / 4));
     expect(low.reached.rip).toBeCloseTo(1 / 4);
@@ -405,8 +432,8 @@ describe("solve", () => {
   });
 
   it("keeps to what a stop takes from outside", () => {
-    const all = [{ id: "a", piece: { net: { Desc_OreIron: -30, Desc_IronIngot: 30 } }, goal: { item: "Desc_IronIngot", rate: 30, most: true } }],
-      cap = [{ id: "cap", rate: 75, links: [], rest: [{ stop: "a", item: "Desc_OreIron" }] }],
+    const all = [{ id: "a", piece: { net: { Desc_OreIron: -30, Desc_IronIngot: 30 } }, output: { item: "Desc_IronIngot", rate: 30, most: true } }],
+      cap = [{ id: "cap", rate: 75, links: [], rest: [{ node: "a", item: "Desc_OreIron" }] }],
       s = solve(all, [], cap);
     expect(s.needs.a.Desc_OreIron).toBeCloseTo(75);
     expect(throughCap(cap[0], s)).toBeCloseTo(75);
@@ -414,10 +441,10 @@ describe("solve", () => {
 
   it("keeps the shares of several sources", () => {
     // Biomass from wood and from leaves. Wood needs fewer machines.
-    const all = (leaves: object, goal: object) => [
+    const all = (leaves: object, output: object) => [
         { id: "wood", piece: { net: { Desc_Wood: -60, Desc_GenericBiomass: 300 } } },
         { id: "leaves", piece: { net: { Desc_Leaves: -120, Desc_GenericBiomass: 60 } }, ...leaves },
-        { id: "fuel", piece: { net: { Desc_GenericBiomass: -120, Desc_Biofuel: 60 } }, goal: { item: "Desc_Biofuel", rate: 100, ...goal } },
+        { id: "fuel", piece: { net: { Desc_GenericBiomass: -120, Desc_Biofuel: 60 } }, output: { item: "Desc_Biofuel", rate: 100, ...output } },
       ],
       two = ["wood", "leaves"].map((from) => ({ id: from, from, to: "fuel", item: "Desc_GenericBiomass" })),
       mix = (share: number) => [
@@ -428,8 +455,8 @@ describe("solve", () => {
           ],
         },
       ],
-      flows = (share: number, leaves = {}, goal = {}) => {
-        const s = solve(all(leaves, goal), two, [], mix(share));
+      flows = (share: number, leaves = {}, output = {}) => {
+        const s = solve(all(leaves, output), two, [], mix(share));
         return [s.flows.wood, s.flows.leaves, s.runs.fuel * 60];
       };
     expect(solve(all({}, {}), two).flows.leaves).toBeCloseTo(0);
@@ -441,11 +468,11 @@ describe("solve", () => {
     expect(shortfalls(low, two, solve(low, two, [], mix(0.5)), [], mix(0.5))).toEqual([{ id: "fuel", by: [{ id: "leaves", run: expect.closeTo(100 / 60, 4) }] }]);
   });
 
-  it("does at least what a stop or a cap must, and leaves the rest over", () => {
+  it("does at least what a node or a cap must, and leaves the rest over", () => {
     const mine = (more = {}) => ({ id: "mine", piece: { net: { ore: 120 } }, ...more }),
-      smelter = (more = {}) => ({ id: "smelter", piece: { net: { ore: -30, ingot: 30 } }, goal: { item: "ingot", rate: 30 }, ...more }),
+      smelter = (more = {}) => ({ id: "smelter", piece: { net: { ore: -30, ingot: 30 } }, output: { item: "ingot", rate: 30 }, ...more }),
       ore = [link("mine", "smelter", "ore")],
-      free = { goal: { item: "ingot", rate: 30, most: true } };
+      free = { output: { item: "ingot", rate: 30, most: true } };
     const half = solve([mine({ least: 0.5 }), smelter()], ore);
     expect(half.runs).toEqual({ mine: expect.closeTo(0.5), smelter: expect.closeTo(1) });
     expect(half.spare.mine.ore).toBeCloseTo(30);
@@ -464,8 +491,65 @@ describe("solve", () => {
     expect(solve([mine(), smelter(free)], ore, cap({ least: 60 })).runs.smelter).toBeCloseTo(2);
   });
 
+  it("uses the one with a clock speed if two bring the same, in any order", () => {
+    const nodes = [
+        { id: "a", piece: { net: { ore: 1 } } },
+        { id: "b", piece: { net: { ore: 1 } }, full: 2 },
+        { id: "c", piece: { net: { ore: 1 } }, full: 0.5 },
+        { id: "end", piece: { net: { ore: -1, bar: 1 } }, output: { item: "bar", rate: 1, most: true } },
+      ],
+      links = ["a", "b", "c"].map((from) => ({ id: from, from, to: "end", item: "ore" }));
+    for (const [n, l] of [
+      [nodes, links],
+      [[...nodes].reverse(), [...links].reverse()],
+    ])
+      expect(solve(n, l).runs).toEqual({ a: 0, b: expect.closeTo(2), c: 0, end: expect.closeTo(2) });
+  });
+  it("finds the size of an end where a second source comes in later", () => {
+    // The first source is enough until the end is at 3. From then on, the one with a clock speed brings the rest, and it also works for another output.
+    const { runs, grown } = solve(
+      [
+        { id: "first", piece: { net: { ore: 1 } }, limit: 3 },
+        { id: "second", piece: { net: { ore: 1 } }, full: 5 },
+        { id: "other", piece: { net: { ore: -1, wire: 1 } }, output: { item: "wire", rate: 1 } },
+        { id: "end", piece: { net: { ore: -1, bar: 1 } }, output: { item: "bar", rate: 2, most: true } },
+      ],
+      [
+        { id: "1", from: "first", to: "end", item: "ore" },
+        { id: "2", from: "second", to: "end", item: "ore" },
+        { id: "3", from: "second", to: "other", item: "ore" },
+      ],
+    );
+    expect(runs).toEqual({ first: expect.closeTo(3), second: expect.closeTo(5), other: expect.closeTo(1), end: expect.closeTo(7) });
+    expect(grown).toEqual({ end: "second" });
+  });
+  it("shares between two outputs, also if a third one is not possible", () => {
+    for (const most of [true, false]) {
+      const output = { item: "bar", rate: 1, most },
+        net = { ore: -1, bar: 1 },
+        { runs } = solve(
+          [
+            { id: "mine", piece: { net: { ore: 1 } }, limit: 1 },
+            { id: "a", piece: { net }, output },
+            { id: "b", piece: { net }, output },
+            // Nothing starts this loop.
+            { id: "loop", piece: { net: { egg: -1, hen: 1 } } },
+            { id: "back", piece: { net: { hen: -1, egg: 1 } } },
+            { id: "c", piece: { net: { hen: -1, bar: 1 } }, output },
+          ],
+          [
+            { id: "1", from: "mine", to: "a", item: "ore" },
+            { id: "2", from: "mine", to: "b", item: "ore" },
+            { id: "3", from: "loop", to: "back", item: "hen" },
+            { id: "4", from: "back", to: "loop", item: "egg" },
+            { id: "5", from: "loop", to: "c", item: "hen" },
+          ],
+        );
+      expect(runs).toMatchObject({ a: expect.closeTo(0.5), b: expect.closeTo(0.5), c: 0 });
+    }
+  });
   it("is quick for a large plan", () => {
-    const S = Array.from({ length: 80 }, (_, i) => ({ id: "s" + i, piece: { net: { ["i" + i]: -30, ["i" + (i + 1)]: 30 } }, ...(i === 79 && { goal: { item: "i80", rate: 5 } }) })),
+    const S = Array.from({ length: 80 }, (_, i) => ({ id: "s" + i, piece: { net: { ["i" + i]: -30, ["i" + (i + 1)]: 30 } }, ...(i === 79 && { output: { item: "i80", rate: 5 } }) })),
       t = performance.now(),
       s = solve(S, S.slice(1).map((q, i) => link("s" + i, q.id, "i" + (i + 1)))); // prettier-ignore
     expect(s.runs.s0).toBeCloseTo(1 / 6);

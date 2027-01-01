@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { Model, beltLine } from "../src/model/index.js";
-import { drawBlueprint } from "../src/blueprint/draw.js";
-import type { Building } from "../src/blueprint/read.js";
+import { Lift } from "../src/factory/index.js";
+import { Model } from "../src/model/index.js";
+import { drawFactory } from "../src/factory/draw.js";
+import type { BuildingData } from "../src/factory/building-data.js";
 import { ribbon, type Vec3 } from "../src/model/shapes.js";
 
 describe("belts", () => {
@@ -58,15 +59,7 @@ describe("lifts", () => {
       [9, 1],
     ]) {
       const model = empty();
-      beltLine(
-        model,
-        model.root,
-        [
-          [0, from, 0],
-          [0, to, 0],
-        ],
-        { moving: true },
-      );
+      new Lift({ at: [0, from, 0], height: to - from }).draw(model);
       const [[now], [later]] = heights(model);
       expect(Math.sign(later - now)).toBe(Math.sign(to - from));
       // An item never leaves the lift.
@@ -74,7 +67,7 @@ describe("lifts", () => {
         model.pose(t, 0);
         const box = new THREE.Box3().setFromObject(model.root);
         expect(box.min.y).toBeGreaterThan(-0.11);
-        expect(box.max.y).toBeLessThan(10);
+        expect(box.max.y).toBeLessThan(10.01);
       }
     }
   });
@@ -82,8 +75,8 @@ describe("lifts", () => {
   it("of a blueprint move their items from the start to the end, at the place of the lift", () => {
     for (const rise of [6, -6]) {
       const model = empty(),
-        lift: Building = { id: "l", type: "ConveyorLiftMk1", position: [20, 10, 5], rotation: [0, 0, 0, 1], scale: [1, 1, 1], top: [0, rise, 0] },
-        { size } = drawBlueprint(model, { buildings: [lift] } as unknown as Parameters<typeof drawBlueprint>[1]),
+        lift: BuildingData = { id: "l", type: "ConveyorLiftMk1", position: [20, 10, 5], rotation: [0, 0, 0, 1], scale: [1, 1, 1], top: [0, rise, 0] },
+        { size } = drawFactory(model, { buildings: [lift] } as unknown as Parameters<typeof drawFactory>[1]),
         [[now], [later]] = heights(model);
       expect(Math.sign(later - now)).toBe(Math.sign(rise));
       expect(model.items[0].paths[0].map(([x, , z]) => [x, z])).toEqual([

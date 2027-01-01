@@ -5,7 +5,7 @@ import { place, takeOver, type LineLayer } from "../src/model/plates.js";
 
 const label = (text: string, p: Label["p"]) =>
   ({
-    ...{ e: { style: {} }, text, p, deck: 0, lane: false, out: false, tall: false, stamp: { size: 10, n: 1 } },
+    ...{ e: { style: {} }, text, p, floor: 0, lane: false, out: false, tall: false, stamp: { size: 10, n: 1 } },
     ...{ v: new THREE.Vector3(), w: 120, h: 22, x: 0, y: 0, tx: 0, ty: 0, Y: 0, off: 0, on: false, lead: false },
   }) as unknown as Label;
 /** Many plates in a small space, and what each shows from an angle. */

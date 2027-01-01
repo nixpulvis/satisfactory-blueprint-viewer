@@ -27,8 +27,8 @@ const matricesOf = (o: THREE.InstancedMesh) =>
   });
 
 /**
- * Draw a shape at many places, without a copy for each one. Hundreds of blueprints are then as fast to draw as one.
- * Nothing in the shape may move. The new parts use the geometry of the shape.
+ * Draw a shape at many places without a copy for each place. Hundreds of factories then draw as fast as one.
+ * The parts of the shape must not move. The new parts share the geometry of the shape.
  */
 export function repeat(group: THREE.Object3D, shape: THREE.Object3D, places: Vec3[]) {
   if (!places.length) return;

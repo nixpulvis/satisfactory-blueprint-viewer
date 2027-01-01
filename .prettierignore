@@ -1,7 +1,7 @@
 dist/
 package-lock.json
-src/blueprint/data/
-src/plan/data/
+src/factory/data/
+src/items/data/
 site/
 demo/public/
 demo/index.html

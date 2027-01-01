@@ -1,33 +1,28 @@
-import {
-  coalGenerator,
-  fuelGenerator,
-  miner,
-  powerPole,
-  wallOutlet,
-  waterExtractor,
-  wire,
-  type Model,
-  type Vec3,
-} from "satisfactory-engine/model";
+import { Building, Extractor, Generator, PowerLine } from "satisfactory-engine/factory";
+import type { Model } from "satisfactory-engine/model";
 
 export default function (model: Model) {
-  const { root } = model;
-  coalGenerator(root, { at: [0, 0, 0] });
-  model.label("coalGenerator", [0, 9, -6]);
-  fuelGenerator(root, { at: [22, 0, 0] });
-  model.label("fuelGenerator", [22, 11, 0]);
-  waterExtractor(root, { at: [50, 0, -4] });
-  model.label("waterExtractor", [50, 11, 0]);
-  miner(root, { at: [70, 0, 0], mark: 2 });
-  model.label("miner", [70, 17, 0]);
-
-  // prettier-ignore
-  const poles: Vec3[] = [[8, 7, 16], [35, 7, 16], [62, 7, 16]];
-  for (const [x, height, z] of poles) powerPole(root, { at: [x, 0, z], height });
-  model.label("powerPole", poles[0]);
-  wire(root, { from: poles[0], to: poles[1] });
-  wire(root, { from: poles[1], to: poles[2] });
-  model.label("wire", [21.5, 5, 16]);
-  wallOutlet(root, { at: [70, 5, 9.4], axis: "z" });
-  model.label("wallOutlet", [70, 5, 9.4]);
+  const [coal, fuel, pump, miner] = [
+    new Generator("GeneratorCoal"),
+    new Generator("GeneratorFuel", { at: [22, 0, 0] }),
+    new Extractor("WaterPump", { at: [50, 0, -4] }),
+    new Extractor("MinerMk2", { at: [70, 0, 0] }),
+  ];
+  const [mk1, mk2, mk3] = [
+    new Building("PowerPoleMk1", { at: [8, 0, 18] }),
+    new Building("PowerPoleMk2", { at: [35, 0, 18] }),
+    new Building("PowerPoleMk3", { at: [62, 0, 18] }),
+  ];
+  // A power line finds the connectors of its two buildings.
+  const lines = [
+    new PowerLine(mk1, mk2),
+    new PowerLine(mk2, mk3),
+    new PowerLine(coal, mk1),
+    new PowerLine(fuel, mk2),
+    new PowerLine(pump, mk3),
+    new PowerLine(miner, mk3),
+  ];
+  const buildings = [coal, fuel, pump, miner, mk1, mk2, mk3];
+  for (const building of [...buildings, ...lines]) building.draw(model);
+  for (const { name, tip } of buildings) model.label(name, tip);
 }

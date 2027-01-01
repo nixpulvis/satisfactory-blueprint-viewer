@@ -1,26 +1,20 @@
-import { drawBlueprint, type Blueprint } from "satisfactory-engine/blueprint";
+import type { Factory } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { canSet, numbersOf, platesOf, withSettings } from "satisfactory-engine/plan";
 
-export default function (
-  model: Model,
-  blueprint: Blueprint,
-  { clock }: { clock: number },
-) {
+export default function (model: Model, factory: Factory, { clock }: { clock: number }) {
   // The constructor for the Iron Rods gets another clock speed.
-  const rods = blueprint.buildings.find(
-    (b) => canSet(b) && b.recipeClass === "Recipe_IronRod",
-  )!;
-  const changed = withSettings(blueprint, new Map([[rods.id, { clock }]]));
-  drawBlueprint(model, changed);
+  const changed = factory.withSettings(
+    (machine) => machine.recipe?.name === "Iron Rod" && { clock },
+  );
+  changed.draw(model);
 
-  const numbers = numbersOf(changed);
-  for (const { lines, at, size, rank, wrong } of platesOf(changed, numbers))
+  const { net, power, problems } = changed.analysis;
+  for (const { lines, at, size, rank, wrong } of changed.layout.plates)
     model.label(lines[0], at, {
       sub: lines.slice(1).join("\n"),
       color: wrong ? "#e0452f" : undefined,
       stamp: { size, n: 1, rank },
       dark: rank > 0,
     });
-  return { net: numbers.piece.net, power: numbers.power, notes: numbers.notes };
+  return { net, power, problems: problems.map(({ text }) => text) };
 }

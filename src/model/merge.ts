@@ -3,8 +3,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { itemShape } from "./model.js";
 
 /**
- * Join all the parts of a group that have the same material into one part. A model with hundreds of buildings then draws fast.
- * Use it only for a group in which nothing moves.
+ * Join all parts of a group that share a material into one part. This lets a model with hundreds of buildings draw fast.
+ * Use this function only for a group in which nothing moves.
  */
 export function merge(group: THREE.Object3D) {
   group.updateMatrixWorld(true);

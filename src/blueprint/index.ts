@@ -1,12 +1,5 @@
-export { SaveError, groupBlueprints, readCategories, readSaveInfo, type Category, type SaveInfo, type Subcategory } from "./categories.js";
-export { BlueprintError, curve, placed, readBlueprint, type Blueprint, type Building, type ElevatorStop, type End, type OutputRule, type Quat, type SplinePoint } from "./read.js";
-export { LAYERS, kindOf, type Kind, type Layer, type PortName, type Shape, type Side } from "./catalog.js";
-export { describeBuilding, type About, type Rate } from "./describe.js";
-export { countBuildings, countRecipes, drawBlueprint, type Drawn } from "./draw.js";
-export { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "./copy.js";
-export { idleBelts } from "./idle.js";
-export { chainPower } from "./chain.js";
-export { connectorsOf, type Connector } from "./connectors.js";
-export { canWrite, iconOf, roundedSpline, usualPaint, writeBlueprint, type BlueprintFiles } from "./write.js";
-export { markOf, upgraded, withMark } from "./marks.js";
+// The files that the game saves: blueprints and saves. A Factory reads and writes a blueprint file, and all that is in it belongs to satisfactory-engine/factory.
+export { Save, SaveError, type Category, type Subcategory } from "./categories.js";
+export { BlueprintError } from "./read.js";
+export { type BlueprintFiles } from "./write.js";
 export { fromDrop, fromInput, type Added } from "./files.js";

@@ -1,8 +1,8 @@
 // All the blueprints that a person added, in the groups of the game. A blueprint file does not say which group it is in: the save
 // file of the session does (see categories.ts in the library).
-import { SaveError, groupBlueprints, readCategories, readSaveInfo, type Added, type Category } from "../src/blueprint/index.js";
+import { Save, SaveError, type Added, type Category } from "../src/blueprint/index.js";
 
-export interface Item {
+export interface OpenedFile {
   name: string;
   main?: File;
   config?: File;
@@ -13,27 +13,27 @@ export interface Session {
   /** If the groups come from a save. */
   grouped: boolean;
   count: number;
-  groups: ReturnType<typeof groupBlueprints<Item>>;
+  groups: Category<OpenedFile>[];
 }
-interface Save {
+interface SavedFile {
   file: File;
-  session: string;
-  saved: number;
+  save: Save;
 }
 
-const items = new Map<string, Map<string, Item>>(),
-  saves: Save[] = [],
-  /** The groups of a save that this page read before. */
-  known = new Map<Save, Category[]>();
+const items = new Map<string, Map<string, OpenedFile>>(),
+  saves: SavedFile[] = [],
+  /** The saves that this page read completely. undefined is one that it can't read. */
+  complete = new Map<SavedFile, Save | undefined>();
 
-async function info(file: File): Promise<Save> {
+/** Read the start of a save. It has the session and the time. */
+async function start(file: File): Promise<SavedFile> {
   const START = 1e6;
   try {
-    return { file, ...readSaveInfo(await file.slice(0, START).arrayBuffer()) };
+    return { file, save: Save.read(await file.slice(0, START).arrayBuffer()) };
   } catch (e) {
     if (file.size <= START) throw e;
     // The list of the mods is at the start, and it can be long.
-    return { file, ...readSaveInfo(await file.arrayBuffer()) };
+    return { file, save: Save.read(await file.arrayBuffer()) };
   }
 }
 
@@ -45,7 +45,7 @@ export async function add(files: Added[]): Promise<string[]> {
     if (!name) continue;
     if (/^sav$/i.test(end)) {
       try {
-        saves.push(await info(file));
+        saves.push(await start(file));
       } catch (e) {
         if (!(e instanceof SaveError)) throw e;
         problems.push(`${file.name}: ${e.message}`);
@@ -64,23 +64,26 @@ export async function add(files: Added[]): Promise<string[]> {
 /** The blueprints in their groups. The session that was saved last comes first. */
 export async function sessions(): Promise<{ list: Session[]; problems: string[] }> {
   const problems: string[] = [],
-    newest = [...saves].sort((a, b) => b.saved - a.saved),
+    newest = [...saves].sort((a, b) => b.save.saved - a.save.saved),
     list: (Session & { saved: number })[] = [];
   for (const [name, all] of items) {
     const blueprints = [...all.values()].filter((i) => i.main);
     if (!blueprints.length) continue;
     // Files without a folder can be from any session, thus take the newest save.
-    const save = newest.find((s) => !name || s.session === name);
-    if (save && !known.has(save))
+    const found = newest.find((s) => !name || s.save.session === name);
+    if (found && !complete.has(found))
       try {
-        known.set(save, readCategories(await save.file.arrayBuffer()));
+        const save = Save.read(await found.file.arrayBuffer());
+        // This throws if it can't read them.
+        void save.categories;
+        complete.set(found, save);
       } catch (e) {
         if (!(e instanceof SaveError)) throw e;
-        problems.push(`${save.file.name}: ${e.message}`);
-        known.set(save, []);
+        problems.push(`${found.file.name}: ${e.message}`);
+        complete.set(found, undefined);
       }
-    const categories = save ? known.get(save)! : [];
-    list.push({ name, grouped: categories.length > 0, count: blueprints.length, saved: save?.saved ?? 0, groups: groupBlueprints(blueprints, categories) });
+    const save = found && complete.get(found);
+    list.push({ name, grouped: !!save?.categories.length, count: blueprints.length, saved: found?.save.saved ?? 0, groups: save?.group(blueprints) ?? Save.ungrouped(blueprints) });
   }
   return { list: list.sort((a, b) => b.saved - a.saved || a.name.localeCompare(b.name)), problems };
 }

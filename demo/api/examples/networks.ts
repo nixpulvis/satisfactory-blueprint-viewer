@@ -1,0 +1,30 @@
+import type { Factory } from "satisfactory-engine/factory";
+import { MATERIALS, bar, type Model, type Vec3 } from "satisfactory-engine/model";
+
+export default function (
+  model: Model,
+  factory: Factory,
+  { kind }: { kind: "belts" | "power" },
+) {
+  const network = factory[kind]; // also: factory.pipes
+  // Draw only what is in the network.
+  const buildings = factory.buildings.filter((b) => network.nodes.has(b.id));
+  factory.with({ buildings }).draw(model);
+
+  const above = (id: string): Vec3 => {
+    const [x, y, z] = network.nodes.get(id)!.building!.position;
+    return [x, y + 11, z];
+  };
+  for (const { from, to } of network.links)
+    bar(model.root, {
+      from: above(from),
+      to: above(to),
+      width: 0.6,
+      material: MATERIALS.primary,
+    });
+  return {
+    nodes: network.nodes.size,
+    links: network.links.length,
+    groups: network.groups.map((nodes) => nodes.length), // for power, each is one grid
+  };
+}

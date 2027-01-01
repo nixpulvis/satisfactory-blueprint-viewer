@@ -81,6 +81,18 @@ code,
 pre {
   font-family: Consolas, Menlo, monospace;
 }
+p code,
+.first code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: light-dark(#e9eaee, #2f3139);
+  color: var(--ink);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+p code a {
+  color: inherit;
+}
 h2 code,
 h3 code {
   font-size: 0.8em;
@@ -127,6 +139,8 @@ h3 code {
 }
 .visual {
   background: var(--deep);
+  /* It is dark on a light page too. The browser then uses its dark colors for the list of a select. */
+  color-scheme: dark;
 }
 .view {
   flex: 1;
@@ -212,8 +226,6 @@ pre:focus-visible {
 .result {
   padding-top: 4px;
   min-height: 0;
-}
-.flat .result {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

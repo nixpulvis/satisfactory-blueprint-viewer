@@ -1,14 +1,19 @@
-import { junctionsOf, type Model, type Vec3 } from "satisfactory-engine/model";
+import { Building, Extractor, Generator, Pipe } from "satisfactory-engine/factory";
+import type { Model } from "satisfactory-engine/model";
 
 export default function (model: Model, { mark }: { mark: number }) {
-  // prettier-ignore
-  const pipes: Vec3[][] = [
-    [[0, 1, 0], [30, 1, 0]],
-    [[10, 1, 0], [10, 1, 12], [0, 1, 12]],
-    [[20, 1, 0], [20, 9, 0], [20, 9, 12]],
+  const pump = new Extractor("WaterPump", { turns: 2 });
+  const generators = [-1, 1].map(
+    (side) => new Generator("GeneratorCoal", { at: [side * 14, 0, 46], turns: 2 }),
+  );
+  // Pipes part here.
+  const junction = new Building("PipelineJunction_Cross", { at: [0, 2, 22] });
+  const pipes = [
+    new Pipe(pump.outputs[0], junction, { mark }),
+    ...generators.map((generator) => new Pipe(junction, generator, { mark })),
   ];
-  model.pipes(model.root, pipes, { mark, arrows: true });
-  const junctions = junctionsOf(pipes); // the model draws a junction at each of these
-  for (const at of junctions) model.label("junction", at);
-  return junctions;
+  const buildings = [pump, junction, ...generators];
+  for (const building of [...buildings, ...pipes]) building.draw(model);
+  for (const { name, tip } of buildings) model.label(name, tip);
+  return { speed: `${pipes[0].speed} m³/min` };
 }

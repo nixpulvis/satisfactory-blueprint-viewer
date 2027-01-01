@@ -1,8 +1,11 @@
 import * as THREE from "three";
-import { MAT, beltMaterial } from "./materials.js";
+import { MATERIALS, beltMaterial } from "./materials.js";
+import { branches, type Branches } from "./line.js";
 import { merge } from "./merge.js";
 import { pipelineJunction, wireShape } from "./parts.js";
+import { distance } from "./vectors.js";
 import { junctionsOf, straightPipe } from "./pipes.js";
+import { beltJoint, portsAt, type BeltPort, type PortLine } from "./splitter.js";
 import { box, chain, ribbon, type Group, type Vec2, type Vec3 } from "./shapes.js";
 
 const ITEM_HEIGHT = 0.7;
@@ -18,12 +21,13 @@ interface Track {
 }
 function trackOf(path: Vec3[]): Track {
   const far = [0];
-  for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(...path[i].map((v, k) => v - path[i - 1][k])));
+  for (let i = 1; i < path.length; i++) far.push(far[i - 1] + distance(path[i], path[i - 1]));
   const length = far.at(-1)!;
   // A long belt has fewer items, because each one costs time to draw.
   return { path, far, length, n: Math.max(1, Math.min(60, Math.round(length / 3))) };
 }
 
+/** How to draw a belt. */
 export interface BeltStyle {
   /** The mark of the belt, 1 to 6. It sets the color. */
   mark?: number;
@@ -31,6 +35,7 @@ export interface BeltStyle {
   moving?: boolean;
 }
 
+/** How to draw a pipe. */
 export interface PipeStyle {
   /** The mark of the pipe, 1 or 2. It sets the color. A function says it for each pipe of a list. */
   mark?: number | ((pipe: number) => number);
@@ -39,7 +44,7 @@ export interface PipeStyle {
 }
 
 /** A lift from one height to another, which does not change. */
-export interface Lift extends BeltStyle {
+export interface PlainLift extends BeltStyle {
   at: Vec2;
   bottom: number;
   top: number;
@@ -48,7 +53,7 @@ export interface Lift extends BeltStyle {
 }
 
 /** The way of the items in a lift, as `flow` takes it. An item stays between the two ends. */
-export function liftPath({ at: [x, z], bottom, top, down }: Lift): Vec3[] {
+export function liftPath({ at: [x, z], bottom, top, down }: PlainLift): Vec3[] {
   const path: Vec3[] = [
     [x, bottom, z],
     [x, top - ITEM_HEIGHT, z],
@@ -56,18 +61,18 @@ export function liftPath({ at: [x, z], bottom, top, down }: Lift): Vec3[] {
   return down ? path.reverse() : path;
 }
 
-/** A lift that ends on the upper deck. Its top moves with that deck. */
-export interface DeckLift extends BeltStyle {
+/** A lift that ends on the upper floor. Its top moves with that floor. */
+export interface FloorLift extends BeltStyle {
   at: Vec2;
-  /** The height of its lower end, in the lower part of the model. The usual one is the floor of the lower deck. */
+  /** The height of its lower end, in the lower part of the model. The usual one is on the lower floor. */
   bottom?: number;
-  /** The height of the upper deck, before it moves up. */
-  floor?: number;
+  /** The height of the upper floor, before it moves up. */
+  to?: number;
   /** The items go down. */
   down: boolean;
 }
 
-/** The plate with the name of a blueprint. */
+/** The plate with the name of a factory. */
 export interface NameStamp {
   name: string;
   /** The middle of its top, in its group. */
@@ -76,19 +81,19 @@ export interface NameStamp {
   size: number;
 }
 
-/** A plate with a text. It is a normal element on top of the picture, and the viewer puts it where it does not cover others. */
+/** A plate with a text. The plate is an HTML element on top of the picture, and the viewer places it where it does not cover other plates. */
 export interface Label {
   e: HTMLElement;
   text: string;
   /** The place that it points to. */
   p: Vec3;
-  /** The deck of that place: 1 moves up with the upper deck. */
-  deck: number;
+  /** The floor of that place: 1 moves up with the upper floor. */
+  floor: number;
   /** A plate beside the end of a lane. out is true if the lane goes out. */
   lane: boolean;
   out: boolean;
   /**
-   * The plate of a whole blueprint or of a building: its size on the ground, and how many the model has with this name. The plates with a lower rank
+   * The plate of a whole factory or of a building: its size on the ground, and how many the model has with this name. The plates with a lower rank
    * get their places before all the others. Without a rank, it is 0.
    */
   stamp?: { size: number; n: number; rank?: number };
@@ -112,9 +117,10 @@ export interface Label {
   spot?: number;
 }
 
+/** How to draw a label. */
 export interface LabelStyle {
   sub?: string;
-  deck?: number;
+  floor?: number;
   lane?: boolean;
   out?: boolean;
   color?: string;
@@ -125,22 +131,23 @@ export interface LabelStyle {
 }
 
 /**
- * One 3D model: its parts, its plates and what moves in it. A page gets an empty model from the viewer and draws in it.
- * A model can have two decks. Then the lower and the upper parts go in groups of their own (deck), and the viewer can move them apart.
+ * A 3D model, which holds the parts, the plates and everything that moves. The viewer passes an empty model to the `draw` method of what it shows.
+ * A model can have two floors. In that case, the lower and the upper parts go in separate groups (`lowerFloors` and `upperFloors`), and the viewer
+ * can move the floors apart.
  */
 export class Model {
   readonly root = new THREE.Group();
   readonly labels: Label[] = [];
   /** The parts for a legend: [name, the group that it is in]. */
   readonly parts: [name: string, group: THREE.Object3D][] = [];
-  /** The boxes of thin lines around the blueprints. */
+  /** The boxes of thin lines around the factories. */
   readonly frames: THREE.Object3D[] = [];
-  readonly lows: THREE.Object3D[] = [];
-  readonly ups: THREE.Object3D[] = [];
-  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean; bottom: number; floor: number }[] = [];
+  readonly lowerFloors: THREE.Object3D[] = [];
+  readonly upperFloors: THREE.Object3D[] = [];
+  readonly lifts: { group: THREE.Group; sides: THREE.Mesh[]; items: THREE.Mesh[]; down: boolean; bottom: number; to: number }[] = [];
   /** The items that move on belts. Each entry is one part, also if it is for many belts. */
   readonly items: { o: THREE.InstancedMesh; paths: Vec3[][]; belts: Track[] }[] = [];
-  /** The power lines from the lower deck to the upper one. y has the heights of the corners before the decks move. */
+  /** The power lines from the lower floor to the upper one. y has the heights of the corners before the floors move. */
   private readonly wires: { shape: THREE.TubeGeometry; y: Float32Array; gap: number }[] = [];
   readonly riders: { o: THREE.Mesh; path: THREE.CurvePath<THREE.Vector3>; length: number; start: number; once: boolean }[] = [];
   private readonly stamps: (NameStamp & { group: Group })[] = [];
@@ -183,6 +190,28 @@ export class Model {
     group.add(g);
   }
 
+  /** Lines that split or come together, with a splitter, a merger or a junction where they meet. */
+  branches(group: Group, lines: Branches) {
+    branches(this, group, lines);
+  }
+
+  /**
+   * The body of a splitter or a merger in a plan, with any ports, such as those of `Model.portsAt`. It does not check them. The classes of
+   * satisfactory-engine/factory, such as SmartSplitter, make only what the game has. at is the middle of its bottom.
+   */
+  beltJoint(group: Group, joint: { at?: Vec3; ports?: BeltPort[] } = {}) {
+    beltJoint(group, joint);
+  }
+
+  /**
+   * The ports of a splitter or a merger where lines meet, for `beltJoint`. A line that starts there with rules, or that ends there with a priority, gives them
+   * to its port. The sides without a line have their port too. merges says which of the two it is, because the lines alone do not: with one line in and one
+   * out, it can be both.
+   */
+  static portsAt(at: Vec3, lines: PortLine[], options: { merges: boolean }): BeltPort[] {
+    return portsAt(at, lines, options);
+  }
+
   /** The items of many belts or lifts as one part, which is much faster to draw than one part for each item. most is the limit for all belts together. */
   flow(group: Group, paths: Vec3[][], most = 2000) {
     const belts = paths.filter((p) => p.length > 1).map(trackOf),
@@ -192,7 +221,7 @@ export class Model {
     if (!belts.length) return;
     const o = new THREE.InstancedMesh(
       itemShape,
-      MAT.item,
+      MATERIALS.item,
       belts.reduce((sum, b) => sum + b.n, 0),
     );
     // The items move, thus the space that they took at first says nothing.
@@ -218,8 +247,8 @@ export class Model {
     o.instanceMatrix.needsUpdate = true;
   }
 
-  /** A lift to the upper deck. It gets longer when the decks move apart. */
-  deckLift(group: Group, { at: [x, z], down, bottom = 1, floor = 12, ...style }: DeckLift) {
+  /** A lift to the upper floor. It gets longer when the floors move apart. */
+  floorLift(group: Group, { at: [x, z], down, bottom = 1, to = 12, ...style }: FloorLift) {
     const lift = new THREE.Group();
     lift.position.set(x, 0, z);
     group.add(lift);
@@ -231,18 +260,18 @@ export class Model {
         return o;
       }),
       items = (style.moving ? [0, 1, 2, 3] : []).map(() => {
-        const o = new THREE.Mesh(itemShape, MAT.item);
+        const o = new THREE.Mesh(itemShape, MATERIALS.item);
         lift.add(o);
         return o;
       });
-    this.lifts.push({ group: lift, sides, items, down, bottom, floor });
+    this.lifts.push({ group: lift, sides, items, down, bottom, to });
   }
 
-  /** A power line from the lower deck to the upper one. It gets longer when the decks move apart. */
-  deckWire(group: Group, wire: { from: Vec3; to: Vec3 }) {
+  /** A power line from the lower floor to the upper one. It gets longer when the floors move apart. */
+  floorWire(group: Group, wire: { from: Vec3; to: Vec3 }) {
     const shape = wireShape(wire);
     if (!shape) return;
-    const o = new THREE.Mesh(shape, MAT.path),
+    const o = new THREE.Mesh(shape, MATERIALS.path),
       { array, count } = shape.attributes.position;
     // Its end moves after this, thus the space that it took at first says nothing.
     o.frustumCulled = false;
@@ -251,7 +280,7 @@ export class Model {
   }
 
   /** A lift that does not change. */
-  lift(group: Group, lift: Lift) {
+  lift(group: Group, lift: PlainLift) {
     const {
       at: [x, z],
       bottom,
@@ -266,28 +295,29 @@ export class Model {
   /** A person that rides through a tube. once is true if the person does not come back. */
   rider(group: Group, points: Vec3[], once = false) {
     const path = chain(points),
-      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MAT.orange);
+      o = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), MATERIALS.primary);
     o.scale.z = 1.8;
     group.add(o);
     this.riders.push({ o, path, length: path.getLength(), start: this.riders.length * 9, once });
   }
 
-  /** A box of thin lines around a blueprint. */
+  /** A box of thin lines around a factory. */
   addFrame(f: THREE.Object3D) {
     this.frames.push(f);
     this.note("box", f);
   }
 
-  label(text: string, p: Vec3, { sub, deck = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
+  /** A plate with a text that points to a place. `sub` is a second line in smaller letters. */
+  label(text: string, p: Vec3, { sub, floor = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
     const e = document.createElement("div");
-    // White is a blueprint, orange is what goes in or out, and dark is all the rest.
+    // White is a factory, orange is what goes in or out, and dark is all the rest.
     e.className = "lb" + (stamp && !dark ? "" : lane ? " lane" : " part") + (color ? " mc" : "");
     if (color) e.style.borderColor = color;
     e.textContent = text;
     for (const line of sub?.split("\n") ?? []) e.append(document.createElement("br"), line);
     this.plates.appendChild(e);
     this.labels.push({
-      ...{ e, text, p, deck, lane, out, stamp, tall },
+      ...{ e, text, p, floor, lane, out, stamp, tall },
       ...{ v: new THREE.Vector3(), w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, Y: 0, off: 0, on: false, lead: false },
     });
   }
@@ -298,7 +328,7 @@ export class Model {
     this.labels.length = 0;
   }
 
-  /** Give a blueprint in the model a plate with its name. */
+  /** Give a factory in the model a plate with its name. */
   nameStamp(group: Group, stamp: NameStamp) {
     this.stamps.push({ ...stamp, group });
   }
@@ -311,6 +341,7 @@ export class Model {
     this.stamps.forEach(({ name, group, at, size }) => this.label(name, group.localToWorld(new THREE.Vector3(...at)).toArray() as Vec3, { stamp: { size, n: n[name] } }));
   }
 
+  /** Free the memory of the graphics card. The viewer calls this when it shows something else. */
   dispose() {
     this.root.traverse((o) => {
       const { geometry, isInstancedMesh, dispose } = o as THREE.InstancedMesh;
@@ -320,11 +351,11 @@ export class Model {
     this.clearLabels();
   }
 
-  /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the decks. */
+  /** Move the items, the lifts and the riders to their places. time is in seconds, and gap is the space between the floors. */
   pose(time: number, gap: number) {
-    this.ups.forEach((group) => (group.position.y = gap));
+    this.upperFloors.forEach((group) => (group.position.y = gap));
     this.lifts.forEach((l) => {
-      const [lo, hi] = [l.bottom + 0.6, l.floor + 0.6 + gap];
+      const [lo, hi] = [l.bottom + 0.6, l.to + 0.6 + gap];
       l.sides.forEach((o) => {
         o.scale.y = hi - lo + 1;
         o.position.y = (hi + lo) / 2;

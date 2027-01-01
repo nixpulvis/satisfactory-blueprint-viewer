@@ -5,51 +5,49 @@
 // Iron Ingots feeds Reinforced Iron Plates: 60 ore/min become 60 ingots, and those become 5 plates. All places are in meters, y is up, and the
 // items go along z. demo/example.ts puts them in one line, so the belts between them have the same x.
 //
-// writeBlueprint cannot make a building that data/saved.json does not have yet, such as a wall with a window. Those stay as they are in the file,
+// The library cannot make a building that data/saved.json does not have yet, such as a wall with a window. Those stay as they are in the file,
 // thus a change to one of them here has no effect until saved.json has it.
 import fs from "node:fs";
 import path from "node:path";
-import { canWrite, connectorsOf, readBlueprint, roundedSpline, writeBlueprint } from "satisfactory-engine/blueprint";
+import { Belt, Building, Factory, Hypertube, Lift, Machine, Merger, PowerLine, Splitter, Recipe } from "satisfactory-engine/factory";
+import { canWrite } from "../dist/blueprint/write.js";
 
 const OUT = path.join(import.meta.dirname, "../demo/public/blueprints");
 /** The buildings of the blueprint that this script makes now. */
 let buildings = [];
 
 /** Put a building at a place. turns are quarter turns around the vertical axis. */
-function build(type, at, more = {}, { turns = 0 } = {}) {
-  const half = (turns * Math.PI) / 4,
-    b = { id: `${type} ${buildings.length}`, type, position: at, rotation: [0, Math.sin(half), 0, Math.cos(half)], scale: [1, 1, 1], ...more };
+const build = (type, at, more = {}, { turns = 0 } = {}) => add(new Building(type, { id: newId(type), at, turns, ...more }));
+function add(b) {
   buildings.push(b);
   return b;
 }
-const machine = (type, recipe, at, clock = 1, turns = 0) => build(type, at, { recipeClass: "Recipe_" + recipe, clock }, { turns });
-/** A belt or a tube along straight lines, with round corners. */
-function line(type, points, radius) {
-  const spline = roundedSpline(
-    points.map((p) => p.map((v, i) => v - points[0][i])),
-    radius,
-  );
-  return build(type, points[0], { spline, path: spline.map((p) => p.at) });
-}
-const belt = (...points) => line("ConveyorBeltMk1", points);
+const newId = (type) => `${type} ${buildings.length}`;
+const machine = (type, recipe, at, clock = 1, turns = 0) => add(new Machine(type, { id: newId(type), at, turns, recipe: Recipe.of("Recipe_" + recipe), clock }));
+// joinAll adds the ends of the belts and the lifts.
+const belt = (...points) => add(new Belt(points, { id: newId("ConveyorBeltMk1"), ends: [] }));
 /** A lift that is open to -z at both ends. It stops in the middle of the upper floor, at a floor hole, and a second lift goes on from there. */
 function lift(x, z, from, to) {
   const middle = HIGH - 0.5,
     hole = build("FoundationPassthrough_Lift", [x, middle, z], { length: 1 }),
-    above = build("ConveyorLiftMk1", [x, middle, z], { top: [0, to - middle, 0], holes: [hole.id] }, { turns: 1 });
-  build(
-    "ConveyorLiftMk1",
-    [x, from, z],
-    { top: [0, middle - from, 0], holes: [undefined, hole.id], ends: [{ name: "ConveyorAny1", pipe: false, to: [above.id, "ConveyorAny0"] }] },
-    { turns: 1 },
+    above = add(new Lift({ id: newId("ConveyorLiftMk1"), at: [x, middle, z], height: to - middle, turns: 1, holes: [hole.id], ends: [] }));
+  add(
+    new Lift({
+      id: newId("ConveyorLiftMk1"),
+      at: [x, from, z],
+      height: middle - from,
+      turns: 1,
+      holes: [undefined, hole.id],
+      ends: [{ name: "ConveyorAny1", pipe: false, to: [above.id, "ConveyorAny0"] }],
+    }),
   );
 }
 // The items go through them along +z, or along -z with way = -1.
-const splitter = (x, y, z, way = 1) => build("ConveyorAttachmentSplitter", [x, y, z], {}, { turns: -way });
-const merger = (x, y, z, way = 1) => build("ConveyorAttachmentMerger", [x, y, z], {}, { turns: -way });
+const splitter = (x, y, z, way = 1) => add(new Splitter({ id: newId("ConveyorAttachmentSplitter"), at: [x, y, z], turns: -way }));
+const merger = (x, y, z, way = 1) => add(new Merger({ id: newId("ConveyorAttachmentMerger"), at: [x, y, z], turns: -way }));
 
 /** A power line between two places on two buildings. */
-const wire = ([from, start], [to, end]) => build("PowerLine", [0, 0, 0], { wire: [from.id, to.id], line: [start, end] });
+const wire = ([from, start], [to, end]) => add(new PowerLine(from, to, { id: newId("PowerLine"), line: [start, end] }));
 const joins = (o, x, y, z) => [o, [x, y, z]];
 
 // The top of the lower floor is at 1 m, and the top of the upper one is at 13 m.
@@ -60,7 +58,7 @@ const LOW = 1,
 
 // No line goes through a building: test/example.test.ts looks at it.
 const pole = (x, floor, z) => joins(build("PowerPoleMk2", [x, floor, z]), x, floor + 7.6, z);
-// The connector of each machine, from src/blueprint/power.ts in the library. The two machines for screws have a half turn.
+// The connector of each machine, from src/factory/power.ts in the library. The two machines for screws have a half turn.
 const CONNECTOR = { smelter: [2.2, 4.8, -3.1], constructor: [2.1, 6.85, -4.7], assembler: [4.85, 6.75, 0.75], lamp: [0, 9.49, -1.73] };
 function at(o, kind, x, floor, z, turned = false) {
   const [dx, dy, dz] = CONNECTOR[kind],
@@ -154,16 +152,13 @@ function plates() {
 
   // A hypertube along the side, up to the upper floor.
   build("PipeHyperStart", [22, 2.5, -15]);
-  line(
-    "PipeHyper",
-    [
-      [22, 2.5, -15],
-      [22, 2.5, -9.5],
-      [22, 15, -9.5],
-      [22, 15, 1],
-    ],
-    3,
-  );
+  const tube = [
+    [22, 2.5, -15],
+    [22, 2.5, -9.5],
+    [22, 15, -9.5],
+    [22, 15, 1],
+  ];
+  add(new Hypertube(tube, { id: newId("PipeHyper"), radius: 3 }));
 
   // Railings at the open side of the upper floor and windows at the back.
   for (let x = -22; x <= 22; x += 4) build("Railing_01", [x, HIGH, -8], {}, { turns: 1 });
@@ -180,7 +175,7 @@ function joinAll() {
         place = (p) => turned(p).map((v, i) => v + b.position[i]),
         line = b.path ? [b.path[0], b.path.at(-1)] : b.top && [[0, 0, 0], b.top];
       if (line) return line.map((at, i) => ({ b, name: "ConveyorAny" + i, out: i === 1, at: place(at) }));
-      return connectorsOf(b.type).map(({ name, at, way }) => ({ b, name, out: name.startsWith("Out"), at: place(at), way: turned(way) }));
+      return b.ports.map(({ name, out, at, way }) => ({ b, name, out: !!out, at, way }));
     }),
     meet = (p, q) => {
       if (p.way && q.way) return false;
@@ -206,9 +201,9 @@ function save(name, make, { description, designer }) {
   const file = path.join(OUT, name + ".sbp"),
     original = fs.existsSync(file) ? new Uint8Array(fs.readFileSync(file)).buffer : undefined,
     isNew = (b) => canWrite(b.type),
-    kept = original ? readBlueprint(name, original).buildings.filter((b) => !isNew(b)) : [],
+    kept = original ? Factory.readBlueprint(name, original).buildings.filter((b) => !isNew(b)) : [],
     all = [...buildings.filter(isNew), ...kept],
-    { sbp, sbpcfg } = writeBlueprint({ name, description, designer, cost: [], buildings: all, gameBuild: 0 }, original);
+    { sbp, sbpcfg } = new Factory({ name, description, designer, buildings: all }).writeBlueprint({ original });
   fs.writeFileSync(file, sbp);
   fs.writeFileSync(file + "cfg", sbpcfg);
   console.log(`${name}: ${all.length} buildings, ${sbp.length} bytes`);

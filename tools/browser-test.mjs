@@ -69,7 +69,12 @@ await Promise.all([
     check("example: draws it, with the numbers", (await colors(page, "#view canvas")) > 20 && !(await bare()));
     check("example: feeds it", (await step("Feed it")).startsWith("Input Iron Ore 60/min Output Reinforced Iron Plate 5/min Power Consumption 49.9 MW"));
     check("example: adds a miner", (await step("Add a miner")).startsWith("Output Reinforced Iron Plate 5/min Power Consumption 54.9 MW"));
-    await page.waitForTimeout(300);
+    // The view draws the new plates a moment later.
+    await page
+      .locator(".lb:not(.part)", { hasText: "Iron Ore" })
+      .first()
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
     const plates = await page.locator(".lb:not(.part)").evaluateAll((l) => l.filter((e) => e.style.visibility === "visible").map((e) => e.innerText));
     check(
       `example: each kind of machine has its plate before the belts: ${plates.join(", ")}`,
@@ -137,7 +142,7 @@ await Promise.all([
     const text = await part.innerText();
     check(
       "details: a click tells what a machine makes",
-      ["Smelter", "Smelts ore into ingots", "8.5 m", "(width × depth × height)", "Iron Ore", "30/min", "4 MW"].every((t) => text.includes(t)),
+      ["Smelter", "Smelts ore into ingots", "8.5 m", "(width × length × height)", "Iron Ore", "30/min", "4 MW"].every((t) => text.includes(t)),
     );
     await page.keyboard.press("Escape");
     check("details: Escape closes them", !(await part.isVisible()));
@@ -279,6 +284,8 @@ await Promise.all([
     await until("marks", "after: 5");
     await set("#numbers input", 0.25);
     await until("numbers", "too little");
+    await set("#compose input", 1);
+    await until("compose", '"does not fit": 0');
     await set("#clashes input", 6);
     await until("clashes", "[]");
     check("API: a control changes the example", true);
@@ -314,7 +321,7 @@ await Promise.all([
     for (const id of ["machines", "stack", "files", "reference"]) check(`API: the contents lead to ${id}`, await jumps(id));
 
     // The list has what a person can import, and no more.
-    for (const module of ["model", "blueprint", "plan"]) {
+    for (const module of ["factory", "model", "blueprint"]) {
       const names = Object.keys(await import(`../dist/${module}/index.js`)),
         listed = await page
           .locator(`.name[id^="${module}."]`)
@@ -322,11 +329,11 @@ await Promise.all([
       check(`API: lists all names of ${module}`, names.sort().join() === listed.sort().join());
     }
     await page.fill("#search", "wiringSteps");
-    check("API: the search finds a name", (await page.locator(".name:visible").count()) === 1);
+    check("API: the search finds what is on a class", (await page.locator(".name:visible").evaluateAll((l) => l.map((e) => e.id))).join() === "factory.Stack");
     await page.fill("#search", "");
-    await page.locator("#stack .code a", { hasText: "pieceOf" }).first().click();
-    const name = page.locator("[id='plan.pieceOf']");
-    check("API: a name in the code leads to its types", (await name.locator(".code").innerText()).includes("function pieceOf(blueprint: Blueprint): Piece"));
+    await page.locator("#stack .code a", { hasText: "Stack" }).first().click();
+    const name = page.locator("[id='factory.Stack']");
+    check("API: a name in the code leads to its types", (await name.locator(".code").innerText()).includes("class Stack"));
     check("API: the types lead back to the examples", (await name.locator("a", { hasText: "Rows and floors" }).count()) === 1);
   }),
   visit("API on a phone", "api.html", { width: 390, height: 844, hasTouch: true, isMobile: true, colorScheme: "dark" }, async (page) => {

@@ -1,10 +1,10 @@
 // Splitters and mergers, with signs on the top that show where the items go in and out, and what the player set.
-import { MAT } from "./materials.js";
-import { ORIGIN, box, extrude, turned, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
+import { MATERIALS } from "./materials.js";
+import { ORIGIN, box, extrude, groupAt, type Group, type Turned, type Vec2, type Vec3 } from "./shapes.js";
 
-/** What an output of a Smart Splitter lets through. any is the usual one, and undefined is all that no other output has a rule for. */
+/** The items that an output of a Smart Splitter lets through. `any` is the usual rule. `undefined` lets through all items without a rule on another output. */
 export type SplitterRule = "any" | "none" | "undefined" | "overflow" | "item";
-/** A side of a splitter or a merger where a belt joins it. */
+/** A side of a splitter or a merger where a belt joins it, for beltJoint. */
 export interface BeltPort {
   /** The direction out of the building. */
   way: Vec2;
@@ -22,10 +22,10 @@ const SIGN = 0.04;
 function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: BeltPort, y: number) {
   if (out && rules.every((rule) => rule === "none")) return;
   // The port is at +x of this group.
-  const g = turned(group, { at: [0, y, 0], turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
-    flat = turned(g),
+  const g = groupAt(group, { at: [0, y, 0], turns: Math.atan2(-dz, dx) / (Math.PI / 2) }),
+    flat = groupAt(g),
     overflow = out && rules.includes("overflow"),
-    material = overflow ? MAT.overflow : out ? MAT.steel : MAT.orange,
+    material = overflow ? MATERIALS.overflow : out ? MATERIALS.steel : MATERIALS.primary,
     bar = (x: number, width: number, length: number) => box(g, { size: [width, SIGN, length], at: [x, 0, 0], material }),
     arrow = (base: number, tip: number) => extrude(flat, { corners: [[base, -0.35], [tip, 0], [base, 0.35]], width: SIGN, material }); // prettier-ignore
   flat.rotation.x = -Math.PI / 2;
@@ -38,11 +38,14 @@ function sign(group: Group, { way: [dx, dz], out, rules = ["any"], priority }: B
   else if (rules.includes("item")) bar(overflow ? 0.7 : 1.1, 0.24, 0.24);
 }
 
-/** A splitter or a merger, which have the same shape. Its ports get an arrow each. With them it is still 2 m high, so that another one fits on it. */
-export function splitter(group: Group, { at: [x, y, z] = ORIGIN, ports = [] }: Pick<Turned, "at"> & { ports?: BeltPort[] } = {}) {
+/**
+ * The body of a splitter or a merger, with any ports. It is for code that finds the ports somewhere else, such as portsAt, and it does not check them.
+ * The classes of satisfactory-engine/factory, such as SmartSplitter, make only what the game has. With its arrows it is still 2 m high, so that another one fits on it.
+ */
+export function beltJoint(group: Group, { at: [x, y, z] = ORIGIN, ports = [] }: Pick<Turned, "at"> & { ports?: BeltPort[] } = {}) {
   const body = 2 - (ports.length ? SIGN : 0),
-    top = turned(group, { at: [x, y + body, z] });
-  box(group, { size: [4, body, 4], at: [x, y + body / 2, z], material: MAT.splitter, edges: true });
+    top = groupAt(group, { at: [x, y + body, z] });
+  box(group, { size: [4, body, 4], at: [x, y + body / 2, z], material: MATERIALS.splitter, edges: true });
   for (const port of ports) sign(top, port, SIGN / 2);
 }
 

@@ -1,8 +1,7 @@
 // The API page: examples of what the library does, each with its code, and a list of all that it exports.
 import "../../src/model/viewer.css";
-import * as THREE from "three";
-import { readBlueprint } from "../../src/blueprint/index.js";
-import { createViewer, type Model } from "../../src/model/index.js";
+import { Factory } from "../../src/factory/index.js";
+import { Viewer } from "../../src/model/index.js";
 import api from "virtual:api";
 import { highlight, written } from "./code.js";
 import { MODULES, TOPICS, type Control, type Example, type FileName, type Files } from "./examples.js";
@@ -46,6 +45,13 @@ const linkOf = (name: string) => {
   const entry = byName.get(name);
   return entry && `#${place(entry)}`;
 };
+/** A text with its names of code, which are between backticks. */
+const prose = (text: string, link = linkOf) =>
+  text.split("`").map((part, i) => {
+    if (i % 2 === 0) return part;
+    const href = link(part.split(".")[0]);
+    return el("code", href ? [el("a", part, { href })] : part);
+  });
 /** What an example imports from the library. */
 const importsOf = (code: string) =>
   [...code.matchAll(/import (?:type )?\{([^}]*)\} from "satisfactory-engine\/(\w+)"/g)].flatMap(([, names, module]) =>
@@ -70,7 +76,7 @@ async function filesFor(names: FileName[]): Promise<Files> {
       }),
     ),
   );
-  return { bytes: (name) => bytes.get(name)!, blueprint: (name) => readBlueprint(name, bytes.get(name)!) };
+  return { bytes: (name) => bytes.get(name)!, factory: (name) => Factory.readBlueprint(name, bytes.get(name)!) };
 }
 
 /** The input for a value, and what reads it. */
@@ -96,19 +102,6 @@ function controlOf(control: Control, changed: () => void): { row: HTMLElement; r
     changed();
   };
   return { row: el("label", [control.label, input, output]), read: () => input.valueAsNumber };
-}
-
-/** How far the camera must be from the middle of a box to see all of it, with some space around it for the labels. */
-function distanceTo(size: THREE.Box3, { az, el, aspect }: { az: number; el: number; aspect: number }) {
-  const back = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)),
-    right = new THREE.Vector3(0, 1, 0).cross(back).normalize(),
-    up = back.clone().cross(right),
-    half = size.getSize(new THREE.Vector3()).divideScalar(2),
-    // The viewer has a lens of 35 degrees. In a narrow view, it moves the camera back by itself.
-    lens = Math.tan((35 * Math.PI) / 360),
-    ends = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => new THREE.Vector3(x, y, z).multiply(half)))),
-    far = Math.max(...ends.map((p) => p.dot(back) + Math.max(Math.abs(p.dot(right)) / (lens * aspect), Math.abs(p.dot(up)) / lens)));
-  return (far * 1.1) / Math.max(1, 1.15 / aspect);
 }
 
 /** The parts of the page for one example. start draws it. */
@@ -137,7 +130,7 @@ function cardOf(example: Example) {
       "article",
       [
         el("h3", [el("a", example.title, { href: "#" + example.id })]),
-        el("p", example.text),
+        el("p", prose(example.text)),
         el(
           "div",
           [...visual, el("div", [el("pre", [el("code", highlight(code, linkOf))], { class: "code", tabindex: "0", "aria-label": "Code" }), resultPart], { class: "text" })],
@@ -159,26 +152,10 @@ function cardOf(example: Example) {
       update = () => tell(show(values()));
       return update();
     }
-    const viewer = createViewer(view, { controls: tools });
+    const viewer = new Viewer(view, { controls: tools });
     view.classList.remove("bare");
-    const draw = () => {
-      let size = new THREE.Box3();
-      viewer.show({
-        key: example.id,
-        label: `3D model: ${example.title}`,
-        build(model: Model) {
-          tell(example.draw(model, values(), files));
-          size = new THREE.Box3().setFromObject(model.root);
-        },
-        camera() {
-          const { min, max } = size,
-            az = example.az ?? -2.45,
-            el = 0.5;
-          return { az, el, dist: distanceTo(size, { az, el, aspect: view.clientWidth / view.clientHeight }), cx: (min.x + max.x) / 2, cz: (min.z + max.z) / 2 };
-        },
-        height: () => (size.min.y + size.max.y) / 2,
-      });
-    };
+    const { title: name, azimuth } = example,
+      draw = () => viewer.show({ name, draw: (model) => tell(example.draw(model, values(), files)) }, { camera: { azimuth } });
     // A slider can change more than once before the next picture.
     let waits = false;
     update = () => {
@@ -219,7 +196,7 @@ for (const { id, name, text, examples } of TOPICS) {
     starts.set(card, start);
     return card;
   });
-  $("examples").append(el("section", [el("h2", name), el("p", text), ...cards], { id }));
+  $("examples").append(el("section", [el("h2", name), el("p", prose(text)), ...cards], { id }));
   $("toc").append(el("a", name, { href: "#" + id, class: "top" }), ...examples.map(({ id, title }) => el("a", title, { href: "#" + id })));
 }
 $("toc").append(el("a", "All names", { href: "#reference", class: "top" }));
@@ -229,12 +206,26 @@ const rows = api.map((entry) => {
   const { name, kind, text, code } = entry,
     examples = usedIn.get(place(entry)) ?? [],
     [first] = text.split(/(?<=[.])\s/),
-    row = el("details", [el("summary", [el("code", name), el("span", kind, { class: "kind" }), el("span", first, { class: "first" })])], { id: place(entry), class: "name" });
+    row = el(
+      "details",
+      [
+        el("summary", [
+          el("code", name),
+          el("span", kind, { class: "kind" }),
+          el(
+            "span",
+            prose(first, () => undefined),
+            { class: "first" },
+          ),
+        ]),
+      ],
+      { id: place(entry), class: "name" },
+    );
   // Most people open only a few.
   row.ontoggle = () => {
     if (row.childElementCount > 1) return;
     row.append(
-      ...(text ? [el("p", text)] : []),
+      ...(text ? [el("p", prose(text))] : []),
       el(
         "pre",
         [
@@ -252,12 +243,13 @@ const rows = api.map((entry) => {
 });
 const groups = Object.entries(MODULES).map(([name, text]) => {
   const own = rows.filter(({ entry }) => entry.module === name).map(({ row }) => row);
-  return el("div", [el("h3", [el("code", `satisfactory-engine/${name}`)]), el("p", text), ...own]);
+  return el("div", [el("h3", [el("code", `satisfactory-engine/${name}`)]), el("p", prose(text)), ...own]);
 });
 $("names").append(...groups);
 $<HTMLInputElement>("search").oninput = (e) => {
   const wanted = (e.target as HTMLInputElement).value.trim().toLowerCase();
-  for (const { entry, row } of rows) row.hidden = !`${entry.name} ${entry.text}`.toLowerCase().includes(wanted);
+  // The code has what is on a class.
+  for (const { entry, row } of rows) row.hidden = !`${entry.name} ${entry.text} ${entry.code}`.toLowerCase().includes(wanted);
   for (const group of groups) group.hidden = !group.querySelector("details:not([hidden])");
   $("nothing").hidden = groups.some((group) => !group.hidden);
 };

@@ -3,39 +3,34 @@
 import { SatisfactorySaveHeader, SaveReader } from "./parser.js";
 import { inflate } from "pako";
 
-export interface Subcategory {
+/** A subcategory of the build menu, with its blueprints in the order of the game. A save has their names, and `group` puts your own blueprints there. */
+export interface Subcategory<T = string> {
   name: string;
-  /** The names of the blueprints, in the order of the game. */
-  blueprints: string[];
+  blueprints: T[];
 }
-export interface Category {
+/** A category of the build menu. */
+export interface Category<T = string> {
   name: string;
   /** The category of the game for each blueprint that the player did not put in one. */
   none: boolean;
-  subcategories: Subcategory[];
-}
-export interface SaveInfo {
-  /** The name of the session. The game has a folder with this name for the blueprints. */
-  session: string;
-  /** When the game saved it, in milliseconds since 1970. */
-  saved: number;
+  subcategories: Subcategory<T>[];
 }
 
-/** The file is not a save, or this version can't read it. The message is for the person. */
+/** In the order of their names, with numbers by their value. */
+const byName = <T extends { name: string }>(blueprints: Iterable<T>) => [...blueprints].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+/** The error for a file that is not a save, or that this version cannot read. You can show the message to the person. */
 export class SaveError extends Error {}
 
 function header(file: ArrayBuffer) {
   try {
     const reader = new SaveReader(file),
       { sessionName, saveDateTime } = SatisfactorySaveHeader.Parse(reader);
-    return { info: { session: sessionName, saved: Number(saveDateTime) }, end: reader.getBufferPosition() };
+    return { session: sessionName, saved: Number(saveDateTime), end: reader.getBufferPosition() };
   } catch (cause) {
     throw new SaveError("This is not a save file, or it comes from a version of the game that this page can't read.", { cause });
   }
 }
-
-/** Read the start of a save: which session it is, and when the game saved it. The first megabyte of the file is enough, unless it has very many mods. */
-export const readSaveInfo = (start: ArrayBuffer): SaveInfo => header(start).info;
 
 /** The places of the compressed parts of a save, and a function that opens a range of them. */
 function parts(file: ArrayBuffer, from: number) {
@@ -177,42 +172,66 @@ function categories(d: Uint8Array): Category[] {
 }
 const int4 = (d: Uint8Array, at: number) => (at + 4 <= d.length ? int(d, at) : 0);
 
-/** Read the groups of the blueprints from a complete save file, in the order of the build menu. A save from before Update 7 has none. */
-export function readCategories(save: ArrayBuffer): Category[] {
-  const { end } = header(save);
-  try {
-    const data = categoryData(save, end);
-    return data ? categories(data) : [];
-  } catch (cause) {
-    throw new SaveError("The groups of the blueprints in this save can't be read.", { cause });
-  }
-}
+/** A save file of the game (`.sav`). It contains the name of the session and the blueprint categories of the build menu. */
+export class Save {
+  /** The name of the session. The game has a folder with this name for the blueprints. */
+  readonly session: string;
+  /** When the game saved it, in milliseconds since 1970. */
+  readonly saved: number;
+  /** Where the compressed parts start. */
+  private readonly end: number;
+  private known?: Category[];
 
-/**
- * Put a list of blueprints in the groups of a save. A group without a blueprint of the list is not in the result. A blueprint that
- * the save does not know goes at the end, in the same place where the game puts it.
- */
-export function groupBlueprints<T extends { name: string }>(
-  list: T[],
-  categories: Category[],
-): { name: string; none: boolean; subcategories: { name: string; blueprints: T[] }[] }[] {
-  const rest = new Map(list.map((b) => [b.name, b])),
-    groups = categories.map((c) => ({
-      name: c.name,
-      none: c.none,
-      subcategories: c.subcategories.map((s) => ({
-        name: s.name,
-        blueprints: s.blueprints.flatMap((n) => {
-          const b = rest.get(n);
-          return b && rest.delete(n) ? [b] : [];
-        }),
-      })),
-    }));
-  if (rest.size) {
-    let none = groups.find((c) => c.none);
-    if (!none) groups.push((none = { name: "Undefined", none: true, subcategories: [] }));
-    if (!none.subcategories.length) none.subcategories.push({ name: none.name, blueprints: [] });
-    none.subcategories[0].blueprints.push(...[...rest.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })));
+  private constructor(private readonly file: ArrayBuffer) {
+    ({ session: this.session, saved: this.saved, end: this.end } = header(file));
   }
-  return groups.map((c) => ({ ...c, subcategories: c.subcategories.filter((s) => s.blueprints.length) })).filter((c) => c.subcategories.length);
+  /**
+   * Read a save. It throws a SaveError if it is not one. For only the session and the time, the first megabyte of the file is enough, unless it has very many
+   * mods.
+   */
+  static read(file: ArrayBuffer): Save {
+    return new Save(file);
+  }
+  /**
+   * The categories of the blueprints, in the order of the build menu. A save from before Update 7 has none. This needs the complete file, and throws a SaveError
+   * if it can't read them.
+   */
+  get categories(): Category[] {
+    if (this.known) return this.known;
+    try {
+      const data = categoryData(this.file, this.end);
+      return (this.known = data ? categories(data) : []);
+    } catch (cause) {
+      throw new SaveError("The groups of the blueprints in this save can't be read.", { cause });
+    }
+  }
+  /** Blueprints without a save: all of them in the category Undefined, in the order of their names, which is where the game puts them. */
+  static ungrouped<T extends { name: string }>(blueprints: T[]): Category<T>[] {
+    return [{ name: "Undefined", none: true, subcategories: [{ name: "Undefined", blueprints: byName(blueprints) }] }];
+  }
+  /**
+   * Put blueprints in the categories of the save, by their names. A category without one of them is not in the result. A blueprint that the save does not know
+   * goes at the end, in the same place where the game puts it.
+   */
+  group<T extends { name: string }>(blueprints: T[]): Category<T>[] {
+    const rest = new Map(blueprints.map((b) => [b.name, b])),
+      groups = this.categories.map((c) => ({
+        name: c.name,
+        none: c.none,
+        subcategories: c.subcategories.map((s) => ({
+          name: s.name,
+          blueprints: s.blueprints.flatMap((n) => {
+            const b = rest.get(n);
+            return b && rest.delete(n) ? [b] : [];
+          }),
+        })),
+      }));
+    if (rest.size) {
+      let none = groups.find((c) => c.none);
+      if (!none) groups.push((none = { name: "Undefined", none: true, subcategories: [] }));
+      if (!none.subcategories.length) none.subcategories.push({ name: none.name, blueprints: [] });
+      none.subcategories[0].blueprints.push(...byName(rest.values()));
+    }
+    return groups.map((c) => ({ ...c, subcategories: c.subcategories.filter((s) => s.blueprints.length) })).filter((c) => c.subcategories.length);
+  }
 }

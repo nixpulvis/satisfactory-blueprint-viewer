@@ -1,59 +1,37 @@
-import { machine, type Model } from "satisfactory-engine/model";
 import {
-  RECIPES,
-  boostOf,
-  powerOf,
-  rateText,
-  ratesOf,
-  itemName,
-  number,
-  shardsFor,
-  somersloopSlots,
-} from "satisfactory-engine/plan";
+  Belt,
+  Machine,
+  Recipe,
+  numberFormat,
+  type BuildingPort,
+  type ItemList,
+} from "satisfactory-engine/factory";
+import type { Model, Vec3 } from "satisfactory-engine/model";
 
 export default function (
   model: Model,
   { recipe, clock, somersloops }: { recipe: string; clock: number; somersloops: number },
 ) {
-  const r = RECIPES[recipe],
-    slots = somersloopSlots(r.machine),
-    boost = boostOf(r.machine, Math.min(somersloops, slots)),
-    rates = ratesOf(r, clock, boost);
-  machine(model.root, {
-    kind: "assembler",
-    at: [0, 0, 0],
-    width: 9,
-    length: 16,
-    height: 11,
-  });
-  const side = (list: [item: string, perMinute: number][], z: number, out: boolean) =>
-    list.forEach(([item, rate], i) => {
-      const x = (i - (list.length - 1) / 2) * 5;
-      model.belt(
-        model.root,
-        out
-          ? [
-              [x, 1, z],
-              [x, 1, z + 10],
-            ]
-          : [
-              [x, 1, z - 10],
-              [x, 1, z],
-            ],
-        { moving: true },
-      );
-      model.label(itemName(item), [x, 1, z + (out ? 9 : -9)], {
-        sub: rateText(item, rate),
-        lane: true,
-        out,
-      });
+  const assembler = new Machine("AssemblerMk1");
+  assembler.recipe = Recipe.of(recipe); // one of assembler.recipes
+  assembler.clock = clock;
+  assembler.somersloops = somersloops;
+  assembler.draw(model);
+
+  const { inputs, outputs, rates } = assembler;
+  const show = (ports: BuildingPort[], items: ItemList) =>
+    items.forEach(([item, perMinute], i) => {
+      const { at, way, out } = ports[i];
+      const end = at.map((v, k) => v + 10 * way[k]) as Vec3;
+      new Belt(out ? [ports[i], end] : [end, ports[i]]).draw(model);
+      const sub = item.rateText(perMinute);
+      model.label(item.name, end, { sub, lane: true, out });
     });
-  side(rates.in, -8, false);
-  side(rates.out, 8, true);
+  show(inputs, rates.in);
+  show(outputs, rates.out);
   return {
-    power: `${number(powerOf(r, clock, boost))} MW`,
-    shards: shardsFor(clock),
-    slots,
-    boost,
+    power: `${numberFormat(assembler.consumption)} MW`,
+    powerShards: assembler.powerShards,
+    somersloopSlots: assembler.somersloopSlots,
   };
 }

@@ -1,27 +1,39 @@
-import {
-  machine,
-  machineTip,
-  type Machine,
-  type MachineKind,
-  type Model,
-} from "satisfactory-engine/model";
+import { Belt, Machine, Pipe, type MachineType } from "satisfactory-engine/factory";
+import { bar, type Model, type Vec3 } from "satisfactory-engine/model";
 
-const SIZES: [kind: MachineKind, width: number, length: number, height: number][] = [
-  ["smelter", 5, 10, 8.5],
-  ["constructor", 8, 10, 8.5],
-  ["foundry", 10, 10, 9],
-  ["assembler", 9, 16, 11],
-  ["manufacturer", 18, 20, 12],
-  ["blender", 18, 16, 15],
-  ["refinery", 10, 22, 30],
-];
+export default function (model: Model, { type }: { type: MachineType }) {
+  const machine = new Machine(type);
+  machine.recipe = machine.recipes[0];
+  machine.clock = 1.5;
+  machine.draw(model);
 
-export default function (model: Model) {
-  let x = 0;
-  for (const [kind, width, length, height] of SIZES) {
-    const m: Machine = { kind, at: [x + width / 2, 0, 0], width, length, height };
-    machine(model.root, m);
-    model.label(kind, machineTip(m)); // the place on the machine where a label points
-    x += width + 4;
+  const { rates } = machine;
+  const shown = new Set<object>();
+  model.label(machine.name, machine.tip);
+  for (const { at, way, out, pipe, items } of machine.ports) {
+    const end = at.map((v, i) => v + 4 * way[i]) as Vec3;
+    const material = pipe ? Pipe.materialFor(1) : Belt.materialFor(1);
+    bar(model.root, { from: at, to: end, width: 0.5, material });
+    // Each input takes any of its items. Here, each item gets an input of its own.
+    const next = (out ? rates.out : rates.in).find(
+      (rate) => items.includes(rate[0]) && !shown.has(rate),
+    );
+    if (next) shown.add(next);
+    const [item, perMinute] = next ?? [];
+    model.label(item?.name ?? "Not used", end, {
+      sub: item?.rateText(perMinute!),
+      lane: true,
+      out,
+    });
   }
+  const { size, consumption, powerShards, somersloopSlots, recipes, description } =
+    machine;
+  return {
+    description,
+    size,
+    consumption, // in MW
+    powerShards,
+    somersloopSlots,
+    recipes: recipes.length,
+  };
 }

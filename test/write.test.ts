@@ -2,20 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
-import {
-  BlueprintError,
-  canWrite,
-  connectorsOf,
-  curve,
-  iconOf,
-  kindOf,
-  readBlueprint,
-  roundedSpline,
-  usualPaint,
-  writeBlueprint,
-  type Blueprint,
-  type Building,
-} from "../src/blueprint/index.js";
+import { BlueprintError } from "../src/blueprint/index.js";
+import { kindOf, Belt, Building, Factory, Item, type FactoryData, type BuildingData } from "../src/factory/index.js";
+import { curve } from "../src/factory/spline.js";
+import { readBlueprint } from "../src/blueprint/read.js";
+import { iconOf } from "../src/factory/icons.js";
+import { canWrite, writeBlueprint } from "../src/blueprint/write.js";
+import { roundedSpline } from "../src/factory/spline.js";
+import { usualPaint } from "../src/factory/saved.js";
+import { connectorsOf } from "../src/factory/connectors.js";
+import type { Vec3 } from "../src/model/index.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -27,13 +23,28 @@ const parse = (sbp: ArrayBuffer, sbpcfg: ArrayBuffer) => {
   const { header, config, objects } = Parser.ParseBlueprintFiles("x", sbp, sbpcfg);
   return { header, config, objects: Object.fromEntries(objects.map((o) => [o.instanceName, o])) };
 };
-const again = (b: Blueprint) => {
+const again = (b: FactoryData) => {
   const { sbp, sbpcfg } = writeBlueprint(b);
   return readBlueprint(b.name, sbp.buffer, sbpcfg.buffer);
 };
 
-const building = (id: string, type: string, more: Partial<Building> = {}): Building => ({ id, type, position: [0, 1, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...more });
-const blueprint = (...buildings: Building[]): Blueprint => ({ name: "Test", description: "A test.", color: "#6db0ff", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const building = (id: string, type: string, more: Partial<BuildingData> = {}): BuildingData => ({
+  id,
+  type,
+  position: [0, 1, 0],
+  rotation: [0, 0, 0, 1],
+  scale: [1, 1, 1],
+  ...more,
+});
+const blueprint = (...buildings: BuildingData[]): FactoryData => ({
+  name: "Test",
+  description: "A test.",
+  color: "#6db0ff",
+  designer: [4, 4, 4],
+  cost: [],
+  buildings,
+  gameBuild: 0,
+});
 
 describe("writeBlueprint", () => {
   it.each(["container-and-belts", "two-foundations-1-2", "mod-circuitry"])("keeps all that the game saved in %s", (name) => {
@@ -51,7 +62,7 @@ describe("writeBlueprint", () => {
       now = again(before),
       // The game's own ids stay only with the file.
       ids = new Map(before.buildings.map((b, i) => [now.buildings[i].id, b.id])),
-      ends = (b: Blueprint) => b.buildings.map((q) => q.ends?.map(({ name, to }) => [name, to && [ids.get(to[0]) ?? to[0], to[1]]]).sort());
+      ends = (b: FactoryData) => b.buildings.map((q) => q.ends?.map(({ name, to }) => [name, to && [ids.get(to[0]) ?? to[0], to[1]]]).sort());
     expect(ends(now)).toEqual(ends(before));
     expect(now.buildings.map((b) => b.type)).toEqual(before.buildings.map((b) => b.type));
     now.buildings.forEach((b, i) => {
@@ -62,18 +73,18 @@ describe("writeBlueprint", () => {
   });
 
   it("counts the cost of parts by their length, because the game gives that back", () => {
-    const costOf = (type: string, more: Partial<Building>) => again(blueprint(building("a", type, more))).cost,
+    const costOf = (type: string, more: Partial<BuildingData>) => again(blueprint(building("a", type, more))).cost,
       beam = (length: number) => costOf("Beam_Painted", { length })[0][1];
     // 9 m and 12.08 m are from the saves of a player.
     expect([1, 4, 5, 8, 9, 12.08, 15, 23].map(beam)).toEqual([1, 1, 2, 2, 3, 3, 4, 6]);
-    expect(costOf("Elevator", { length: 18 })).toEqual(expect.arrayContaining([["Steel Beam", 5], ["Silica", 5]])); // prettier-ignore
-    expect(costOf("Ladder", { length: 16 })).toEqual([["Iron Rod", 16]]);
+    expect(costOf("Elevator", { length: 18 })).toEqual(expect.arrayContaining([["Desc_SteelPlate", 5], ["Desc_Silica", 5]])); // prettier-ignore
+    expect(costOf("Ladder", { length: 16 })).toEqual([["Desc_IronRod", 16]]);
     // prettier-ignore
-    expect(costOf("PipeHyper", { path: [[0, 0, 0], [16, 0, 0]] })).toEqual([["Copper Sheet", 4], ["Steel Pipe", 4]]);
+    expect(costOf("PipeHyper", { path: [[0, 0, 0], [16, 0, 0]] })).toEqual([["Desc_CopperSheet", 4], ["Desc_SteelPipe", 4]]);
   });
 
   it("knows what each building costs, because a part without a cost is free", () => {
-    const { buildings } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../src/blueprint/data/saved.json"), "utf8")) as {
+    const { buildings } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../src/factory/data/saved.json"), "utf8")) as {
       buildings: Record<string, { cost?: unknown[] }>;
     };
     // The game adds these by itself, with a switch, a station and a sign.
@@ -137,19 +148,19 @@ describe("writeBlueprint", () => {
     const b = open("two-foundations-1-2"),
       [first] = b.buildings;
     first.position = [8, 0.5, 8];
-    b.buildings = [first, building("new", "ConstructorMk1", { recipeClass: "Recipe_IronPlate" })];
+    b.buildings = [first, building("new", "ConstructorMk1", { recipe: "Recipe_IronPlate" })];
     const { sbp } = writeBlueprint(b, file("two-foundations-1-2.sbp")),
       now = readBlueprint("x", sbp.buffer);
     expect(now.buildings).toHaveLength(2);
     expect(now.buildings[0]).toMatchObject({ id: first.id, position: [8, 0.5, 8] });
-    expect(now.buildings[1]).toMatchObject({ type: "ConstructorMk1", recipe: "Iron Plate" });
+    expect(now.buildings[1]).toMatchObject({ type: "ConstructorMk1", recipe: "Recipe_IronPlate" });
     expect(now.gameBuild).toBe(b.gameBuild);
   });
 
   it("changes a recipe, a speed and a belt in a file, and keeps the rest", () => {
     const made = writeBlueprint(
         blueprint(
-          building("machine", "ConstructorMk1", { recipeClass: "Recipe_IronPlate", paint: "Concrete" }),
+          building("machine", "ConstructorMk1", { recipe: "Recipe_IronPlate", paint: "Concrete" }),
           building("belt", "ConveyorBeltMk1", {
             position: [0, 2, 3],
             path: [
@@ -164,12 +175,12 @@ describe("writeBlueprint", () => {
       ).sbp.buffer,
       b = readBlueprint("Test", made),
       [machine, belt] = b.buildings;
-    Object.assign(machine, { recipeClass: "Recipe_Wire", clock: 0.5 });
+    Object.assign(machine, { recipe: "Recipe_Wire", clock: 0.5 });
     belt.type = "ConveyorBeltMk3";
     const { sbp, sbpcfg } = writeBlueprint(b, made),
       now = readBlueprint("Test", sbp.buffer),
       [machine2, belt2, pole2, wire2] = now.buildings;
-    expect(machine2).toMatchObject({ id: machine.id, recipe: "Wire", clock: 0.5, paint: "Concrete" });
+    expect(machine2).toMatchObject({ id: machine.id, recipe: "Recipe_Wire", clock: 0.5, paint: "Concrete" });
     expect(belt2).toMatchObject({ type: "ConveyorBeltMk3", path: belt.path });
     expect(belt2.id).toContain("Mk3");
     expect(machine2.ends!.find((e) => e.to)!.to).toEqual([belt2.id, "ConveyorAny0"]);
@@ -181,7 +192,7 @@ describe("writeBlueprint", () => {
   it("writes a machine with its recipe, clock speed, belt, lift and wire", () => {
     const now = again(
       blueprint(
-        building("machine", "ConstructorMk1", { recipeClass: "Recipe_IronPlate", clock: 1.6, boost: 2 }),
+        building("machine", "ConstructorMk1", { recipe: "Recipe_IronPlate", clock: 1.6, boost: 2 }),
         building("belt", "ConveyorBeltMk2", {
           position: [0, 2, 3],
           path: [
@@ -199,19 +210,19 @@ describe("writeBlueprint", () => {
       ),
     );
     const [machine, belt, lift, pole, wire] = now.buildings;
-    expect(machine).toMatchObject({ recipe: "Iron Plate", clock: 1.6000000238418579, boost: 2 });
+    expect(machine).toMatchObject({ recipe: "Recipe_IronPlate", clock: 1.6000000238418579, boost: 2 });
     expect(machine.ends!.find((e) => e.name === "Output0")!.to).toEqual([belt.id, "ConveyorAny0"]);
     expect(lift.ends!.find((e) => e.name === "ConveyorAny0")!.to).toEqual([belt.id, "ConveyorAny1"]);
     expect(lift.top).toEqual([0, 6, 0]);
     expect(lift.topTurn!.map(Math.abs)).toEqual([0, 1, 0, 0]);
     expect(wire.wire).toEqual([pole.id, machine.id]);
     // Two shards for 160%, and one Somersloop.
-    expect(now.cost).toEqual(expect.arrayContaining([["Power Shard", 2], ["Somersloop", 1]])); // prettier-ignore
+    expect(now.cost).toEqual(expect.arrayContaining([["Desc_CrystalShard", 2], ["Desc_WAT1", 1]])); // prettier-ignore
     expect(now).toMatchObject({ description: "A test.", color: "#6db0ff", designer: [4, 4, 4] });
   });
 
   it("writes a hypertube on two supports", () => {
-    const path: Building["path"] = [
+    const path: BuildingData["path"] = [
         [0, 0, 0],
         [24, 0, 0],
       ],
@@ -228,7 +239,7 @@ describe("writeBlueprint", () => {
   });
 
   it("gives each slot of a machine its item, and room for a fluid", () => {
-    const { sbp, sbpcfg } = writeBlueprint(blueprint(building("r", "OilRefinery", { recipeClass: "Recipe_Plastic" }))),
+    const { sbp, sbpcfg } = writeBlueprint(blueprint(building("r", "OilRefinery", { recipe: "Recipe_Plastic" }))),
       { objects } = parse(sbp.buffer, sbpcfg.buffer),
       inventory = Object.entries(objects).find(([name]) => name.endsWith(".OutputInventory"))![1].properties as unknown as Record<string, { values: unknown[] }>;
     expect(inventory.mArbitrarySlotSizes.values).toEqual([0, 50000, 0]);
@@ -240,8 +251,8 @@ describe("writeBlueprint", () => {
   });
 
   it("says what it can't write", () => {
-    const to = (id: string, name: string): Building["ends"] => [{ name: "ConveyorAny0", pipe: false, to: [id, name] }],
-      path: Building["path"] = [
+    const to = (id: string, name: string): BuildingData["ends"] => [{ name: "ConveyorAny0", pipe: false, to: [id, name] }],
+      path: BuildingData["path"] = [
         [0, 0, 0],
         [0, 0, 4],
       ],
@@ -253,7 +264,7 @@ describe("writeBlueprint", () => {
       [[machine, machine], /same id/],
       [[machine, building("b", "ConveyorBeltMk1", { path, ends: to("m", "Output9") })], /no connection/],
       [[machine, building("b", "ConveyorBeltMk1", { path, ends: to("m", "Output0") }), building("c", "ConveyorBeltMk1", { path, ends: to("m", "Output0") })], /same end/],
-    ] as [Building[], RegExp][]) {
+    ] as [BuildingData[], RegExp][]) {
       expect(() => writeBlueprint(blueprint(...bad))).toThrow(BlueprintError);
       expect(() => writeBlueprint(blueprint(...bad))).toThrow(why);
     }
@@ -289,9 +300,26 @@ describe("roundedSpline", () => {
   });
 });
 
-describe("iconOf", () => {
+it("makes a belt from its corners, with the length of its curve", () => {
+  const belt = new Belt([[1, 1, 1], [9, 1, 1], [9, 1, 9]]); // prettier-ignore
+  expect(belt.position).toEqual([1, 1, 1]);
+  expect(belt.path.at(-1)).toEqual([8, 0, 8]);
+  const length = belt.path.reduce((sum, p, i, all) => sum + (i ? Math.hypot(...p.map((v, k) => v - all[i - 1][k])) : 0), 0);
+  expect(length).toBeCloseTo(12 + Math.PI, 1);
+});
+
+it("counts the round corners in the cost, also if the path has only the points of the curve", () => {
+  const corners: Vec3[] = [[0, 1, 0], [6, 1, 0], [6, 1, 6], [12, 1, 6], [12, 1, 12]]; // prettier-ignore
+  const belt = new Belt(corners),
+    costOf = (b: BuildingData) => Factory.readBlueprint("Belt", new Factory({ buildings: [b] }).writeBlueprint().sbp.buffer).cost;
+  // 24 m of straight lines are 21.4 m with their three corners, but only 20.5 m if a corner counts as a straight line.
+  expect(costOf({ ...belt, path: belt.spline!.map((p) => p.at) })).toEqual(costOf(belt));
+});
+
+describe("an icon", () => {
   it("has the number of the game for an item", () => {
     expect(iconOf("Desc_IronPlate")).toBeGreaterThan(0);
+    expect(Item.of("Desc_IronPlate").icon).toBe(iconOf("Desc_IronPlate"));
     expect(iconOf("NoSuchItem")).toBeUndefined();
     const { sbp, sbpcfg } = writeBlueprint({ ...blueprint(building("m", "ConstructorMk1")), icon: iconOf("Desc_IronPlate") });
     expect(readBlueprint("x", sbp.buffer, sbpcfg.buffer).icon).toBe(iconOf("Desc_IronPlate"));
@@ -316,6 +344,7 @@ describe("iconOf", () => {
   });
 
   it("knows the icons of buildings too", () => {
+    expect(new Building("StreetLight").icon).toBe(iconOf("Build_StreetLight"));
     expect(iconOf("Build_StreetLight")).toBeGreaterThan(0);
     // The numbers 61 to 64 were the walkways once. Now the game shows other things there.
     expect(["Straight", "Cross", "T", "Ramp", "Trun"].map((t) => iconOf("Build_Walkway" + t))).toEqual([379, 380, 381, 382, 790]);
@@ -334,14 +363,15 @@ describe("iconOf", () => {
       Beam_Painted: "Slot0",
     };
     expect(Object.fromEntries(Object.keys(paints).map((t) => [t, usualPaint(t)]))).toEqual(paints);
+    expect(new Building("Foundation_8x1_01").usualPaint).toBe("Slot16");
     const [floor, chosen] = again(blueprint(building("a", "Foundation_8x1_01"), building("b", "Foundation_8x1_01", { position: [8, 1, 0], paint: "Concrete" }))).buildings;
     expect([floor.paint, chosen.paint]).toEqual(["Slot16", "Concrete"]);
   });
 });
 
 describe("railways, stations and hypertubes", () => {
-  const track = (id: string, x: number, more: Partial<Building> = {}) => building(id, "RailroadTrack", { position: [x, 1, 0], path: [[0, 0, 0], [20, 0, 0]], ...more }); // prettier-ignore
-  const objects = (...buildings: Building[]) => {
+  const track = (id: string, x: number, more: Partial<BuildingData> = {}) => building(id, "RailroadTrack", { position: [x, 1, 0], path: [[0, 0, 0], [20, 0, 0]], ...more }); // prettier-ignore
+  const objects = (...buildings: BuildingData[]) => {
       const { sbp, sbpcfg } = writeBlueprint(blueprint(...buildings));
       return Parser.ParseBlueprintFiles("x", sbp.buffer, sbpcfg.buffer).objects;
     },
@@ -380,7 +410,7 @@ describe("railways, stations and hypertubes", () => {
   });
 
   it("gives a platform its own track and the next platform", () => {
-    const platform = (id: string, type: string, more: Partial<Building> = {}, ends: Building["ends"] = []) =>
+    const platform = (id: string, type: string, more: Partial<BuildingData> = {}, ends: BuildingData["ends"] = []) =>
         building(id, type, {
           ...more,
           ends: [...[0, 1].map((i) => ({ name: `PlatformConnection${i}`, pipe: false, to: [`${id} track`, `TrackConnection${i}`] as [string, string] })), ...ends],
@@ -399,7 +429,7 @@ describe("railways, stations and hypertubes", () => {
   });
 
   it("writes the rules of a Smart Splitter", () => {
-    const rules: Building["rules"] = [
+    const rules: BuildingData["rules"] = [
       { output: "Output1", rule: "any" },
       { output: "Output2", rule: "overflow" },
       { output: "Output3", rule: "item", item: "Desc_IronPlate" },

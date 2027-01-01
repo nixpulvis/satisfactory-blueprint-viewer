@@ -1,12 +1,13 @@
 // The files that a person adds: single files, or folders with all that is in them.
 
+/** A file that a person added, with its path. */
 export interface Added {
   /** The folders and the name, such as blueprints/My Factory/Smelter.sbp. */
   path: string;
   file: File;
 }
 
-/** The files that a person chose in a file input, one by one or as a whole folder. */
+/** Collect the files that a person chose in a file input, as single files or as a whole folder. */
 export const fromInput = (list: FileList): Added[] => [...list].map((file) => ({ path: file.webkitRelativePath || file.name, file }));
 
 const isFile = (e: FileSystemEntry): e is FileSystemFileEntry => e.isFile;
@@ -26,7 +27,7 @@ async function inside(entry: FileSystemEntry): Promise<Added[]> {
   }
   return (await Promise.all(all.map(inside))).flat();
 }
-/** The files of a drop. Call it in the event itself, because the browser takes the list away after it. */
+/** Collect the files that a person dropped on the page. Call this function inside the `drop` event, because the browser clears the list after the event. */
 export function fromDrop(data: DataTransfer): Promise<Added[]> {
   const entries = [...data.items].flatMap((i) => i.webkitGetAsEntry?.() ?? []);
   if (!entries.length) return Promise.resolve(fromInput(data.files));

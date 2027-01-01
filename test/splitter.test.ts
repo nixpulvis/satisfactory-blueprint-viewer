@@ -2,11 +2,28 @@ import fs from "node:fs";
 import path from "node:path";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import { describe, expect, it } from "vitest";
-import { kindOf, readBlueprint, writeBlueprint, type Blueprint, type Building } from "../src/blueprint/index.js";
-import { portsOf } from "../src/blueprint/draw.js";
-import { portsAt, type Vec3 } from "../src/model/index.js";
+import {
+  kindOf,
+  Belt,
+  Building,
+  Extractor,
+  Factory,
+  Merger,
+  Pipe,
+  PriorityMerger,
+  ProgrammableSplitter,
+  SmartSplitter,
+  Splitter,
+  Item,
+  type FactoryData,
+  type BuildingData,
+} from "../src/factory/index.js";
+import { readBlueprint } from "../src/blueprint/read.js";
+import { writeBlueprint } from "../src/blueprint/write.js";
+import { portsOf } from "../src/factory/draw.js";
+import { Model, type Vec3 } from "../src/model/index.js";
 
-const ports = (b: Pick<Building, "type" | "rules" | "priorities">) => {
+const ports = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => {
   const { shape } = kindOf(b.type);
   return shape.is === "box" && shape.ports ? portsOf(b, shape.ports) : [];
 };
@@ -23,7 +40,7 @@ describe("the ports of splitters and mergers", () => {
   });
 
   it("have the rules of a Smart Splitter, and those of a new one if the file has none", () => {
-    const rules = (b: Pick<Building, "rules">) => ports({ type: "ConveyorAttachmentSplitterSmart", ...b }).map((p) => p.rules);
+    const rules = (b: Pick<BuildingData, "rules">) => ports({ type: "ConveyorAttachmentSplitterSmart", ...b }).map((p) => p.rules);
     expect(rules({})).toEqual([undefined, ["any"], ["none"], ["none"]]);
     expect(
       rules({
@@ -37,9 +54,52 @@ describe("the ports of splitters and mergers", () => {
   });
 
   it("have the priorities of a Priority Merger, which are all low in a new one", () => {
-    const priorities = (b: Pick<Building, "priorities">) => ports({ type: "ConveyorAttachmentMergerPriority", ...b }).map((p) => p.priority);
+    const priorities = (b: Pick<BuildingData, "priorities">) => ports({ type: "ConveyorAttachmentMergerPriority", ...b }).map((p) => p.priority);
     expect(priorities({})).toEqual([0, 0, 0, undefined]);
     expect(priorities({ priorities: [0, 2, 1] })).toEqual([0, 2, 1, undefined]);
+  });
+
+  it("have the settings of each class, on the side that a person sees", () => {
+    expect(ports(new Splitter())).toEqual(ports({ type: "ConveyorAttachmentSplitter" }));
+    expect(ports(new Merger())).toEqual(ports({ type: "ConveyorAttachmentMerger" }));
+    // Without a setting, they are as the new ones of the game.
+    expect(ports(new SmartSplitter())).toEqual(ports({ type: "ConveyorAttachmentSplitterSmart" }));
+    expect(ports(new ProgrammableSplitter())).toEqual(ports({ type: "ConveyorAttachmentSplitterProgrammable" }));
+    expect(ports(new PriorityMerger())).toEqual(ports({ type: "ConveyorAttachmentMergerPriority" }));
+    // Output2 and Input2 are on the right, and Output3 and Input3 on the left.
+    expect(new SmartSplitter({ left: Item.of("Desc_IronPlate"), right: "overflow" }).rules).toEqual([
+      { output: "Output1", rule: "any" },
+      { output: "Output2", rule: "overflow" },
+      { output: "Output3", rule: "item", item: "Desc_IronPlate" },
+    ]);
+    expect(new ProgrammableSplitter({ center: [Item.of("Desc_Wire"), Item.of("Desc_Cable")], left: ["overflow"] }).rules).toEqual([
+      { output: "Output1", rule: "item", item: "Desc_Wire" },
+      { output: "Output1", rule: "item", item: "Desc_Cable" },
+      { output: "Output3", rule: "overflow" },
+    ]);
+    expect(new PriorityMerger({ center: "high", right: "medium" }).priorities).toEqual([2, 1, 0]);
+  });
+
+  it("can change their settings until they are in a factory", () => {
+    const smart = new SmartSplitter({ left: "overflow" }),
+      programmable = new ProgrammableSplitter(),
+      merger = new PriorityMerger({ right: "medium" });
+    smart.center = Item.of("Desc_Wire");
+    smart.right = "undefined";
+    programmable.left = [Item.of("Desc_Wire"), "overflow"];
+    merger.left = "high";
+    expect([smart.center, smart.left, smart.right]).toEqual([Item.of("Desc_Wire"), "overflow", "undefined"]);
+    expect([programmable.center, programmable.left, programmable.right]).toEqual([["any"], [Item.of("Desc_Wire"), "overflow"], ["none"]]);
+    expect([merger.center, merger.left, merger.right]).toEqual(["low", "high", "medium"]);
+    expect(() => (smart.left = "nothing" as never)).toThrow("no setting nothing");
+    new Factory({ buildings: [smart, merger] });
+    expect(() => (smart.left = "any")).toThrow("is in a factory");
+    expect(() => (merger.left = "low")).toThrow("is in a factory");
+  });
+
+  it("can't have a setting that the game does not have", () => {
+    expect(() => new SmartSplitter({ left: "Desc_Nothing" })).toThrow("no setting Desc_Nothing");
+    expect(() => new Building("ConveyorAttachmentSplitterSmart")).toThrow("new SmartSplitter");
   });
 
   it("come from the lines that meet there", () => {
@@ -47,7 +107,7 @@ describe("the ports of splitters and mergers", () => {
       through = { path: [[-8, 2, 0], [8, 2, 0]] as Vec3[] }, // prettier-ignore
       aside = { path: [[0, 2, 0], [0, 2, 5], [0, 9, 5]] as Vec3[], rules: ["overflow" as const] }, // prettier-ignore
       elsewhere = { path: [[-8, 6, 0], [8, 6, 0]] as Vec3[] }; // prettier-ignore
-    expect(portsAt(at, [through, aside, elsewhere], { merges: false })).toEqual([
+    expect(Model.portsAt(at, [through, aside, elsewhere], { merges: false })).toEqual([
       { way: [-1, 0], out: false },
       { way: [1, 0], out: true },
       { way: [0, 1], out: true, rules: ["overflow"] },
@@ -59,7 +119,7 @@ describe("the ports of splitters and mergers", () => {
   it("are also at the sides without a line, out of a splitter and into a merger", () => {
     const at: Vec3 = [0, 2, 0],
       line = (...path: Vec3[]) => ({ path }),
-      outs = (merges: boolean, ...lines: { path: Vec3[] }[]) => portsAt(at, lines, { merges }).map((p) => p.out);
+      outs = (merges: boolean, ...lines: { path: Vec3[] }[]) => Model.portsAt(at, lines, { merges }).map((p) => p.out);
     expect(outs(false, line([-8, 2, 0], [8, 2, 0]), line(at, [0, 2, 5]))).toEqual([false, true, true, true]);
     expect(outs(true, line([-8, 2, 0], [8, 2, 0]), line([0, 2, 5], at))).toEqual([false, true, false, false]);
     // With one line, only the plan knows which of the two it is.
@@ -69,8 +129,8 @@ describe("the ports of splitters and mergers", () => {
 });
 
 it("reads the rules and the priorities of a file", () => {
-  const building = (type: string, x: number): Building => ({ id: type, type, position: [x, 2, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
-    blueprint: Blueprint = {
+  const building = (type: string, x: number): BuildingData => ({ id: type, type, position: [x, 2, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
+    blueprint: FactoryData = {
       ...readBlueprint("x", new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "fixtures/container-and-belts.sbp"))).buffer),
       buildings: [building("ConveyorAttachmentSplitterSmart", 0), building("ConveyorAttachmentMergerPriority", 8)],
     },
@@ -121,4 +181,22 @@ it("reads the rules and the priorities of a file", () => {
     { output: "Output3", rule: "item", item: "Desc_IronPlate" },
   ]);
   expect(merger.priorities).toEqual([0, 2, 1]);
+});
+
+it("has an opening for each belt, also where no saved file shows it", () => {
+  expect(new PriorityMerger().inputs.map((p) => p.name).sort()).toEqual(["Input1", "Input2", "Input3"]);
+});
+it("joins both ends of a belt in a factory", () => {
+  const splitter = new Splitter({ id: "s", at: [0, 1, 0] }),
+    belt = new Belt([[-4, 1, 0], splitter.inputs[0]], { id: "b" }),
+    factory = new Factory({ buildings: [splitter, belt] }),
+    end = (f: Factory) => f.buildings.find((b) => b.id === "s")!.ends!.find((e) => e.name === "Input1")!.to;
+  expect(end(factory)).toEqual(["b", "ConveyorAny1"]);
+  // Another belt in its place joins it too.
+  expect(end(factory.with({ buildings: [factory.buildings[0], new Belt([[-4, 1, 0], splitter.inputs[0]], { id: "c" })] }))).toEqual(["c", "ConveyorAny1"]);
+  // An extractor has no openings in the data, but it knows what joins it.
+  const well = new Extractor("FrackingExtractor", { id: "w", item: Item.of("Desc_Water") }),
+    opening = { building: well, name: "Out", pipe: true, at: [0, 2, 2] as [number, number, number], way: [0, 0, 1] as [number, number, number], items: [] };
+  expect(new Factory({ buildings: [well, new Pipe([opening, [0, 2, 9]])] }).analysis.net.get(Item.of("Desc_Water"))).toBe(60);
+  expect(() => new Belt([well.outputs[0], [0, 2, 9]])).toThrow("an opening that the building does not have");
 });

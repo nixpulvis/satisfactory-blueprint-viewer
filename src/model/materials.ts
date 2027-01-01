@@ -11,8 +11,7 @@ const glow = (color: number) => new THREE.MeshBasicMaterial({ color });
 /** The kinds of machines that have a shape and a color of their own. */
 export type MachineKind = "smelter" | "foundry" | "constructor" | "assembler" | "manufacturer" | "refinery" | "blender";
 
-/** The color of each machine. */
-export const MACHINE_COLORS: Record<MachineKind, number> = {
+const MACHINE_COLORS: Record<MachineKind, number> = {
   smelter: 0xc04a30,
   foundry: 0x8e4560,
   constructor: 0xfa9549,
@@ -24,11 +23,14 @@ export const MACHINE_COLORS: Record<MachineKind, number> = {
 /** The material of each kind of machine, in its color. */
 export const machineMaterial = Object.fromEntries(Object.entries(MACHINE_COLORS).map(([k, c]) => [k, flat(c)])) as Record<MachineKind, THREE.MeshLambertMaterial>;
 
-/** A color as the text that a page uses, such as #c04a30. */
+/** Convert a color to CSS text, such as `#c04a30`. */
 export const cssColor = (color: number) => "#" + color.toString(16).padStart(6, "0");
 
 /** The materials of all other parts. */
-export const MAT = {
+export const MATERIALS = {
+  /** The Primary Color and the Secondary Color of the FICSIT Factory swatch, which most buildings have before a player paints them. */
+  primary: flat(0xfa9549),
+  secondary: flat(0x5f668c),
   /** Splitters and mergers. */
   splitter: flat(0x464852),
   /** The sign of an output that takes only what the others leave over. */
@@ -36,18 +38,16 @@ export const MAT = {
   /** Power poles and wall outlets. */
   power: flat(0x6fcf7f),
   dark: flat(0x2b2c31),
-  /** The floor of a blueprint, and its upper floor, which you can see through. */
+  /** The floor of a factory, and its upper floor, which you can see through. */
   slab: flat(0x55565d),
   slabUpper: flat(0xc3c4c9, 0.35),
   /** The items on a belt. */
   item: flat(0x26272c),
   concrete: flat(0x74757f),
   path: flat(0xa9abb5),
-  slate: flat(0x5f668c),
   // The FICSIT Foundation swatch, which a Painted Beam has when it is built.
   iron: flat(0x6b6b6e),
   post: flat(0x8f97c4),
-  orange: flat(0xfa9549),
   soil: flat(0x57503f),
   roof: flat(0x565d85),
   light: glow(0xffe9c4),
@@ -63,7 +63,8 @@ export const MAT = {
   platform: flat(0x7d84ad),
   steel: flat(0xc9ccd8),
 };
-export type MaterialName = keyof typeof MAT;
+/** The name of a material in `MATERIALS`. */
+export type MaterialName = keyof typeof MATERIALS;
 
 const BELTS = [0xb9bbc4, 0x4f9dff, 0xb866f5, 0xff6f61, 0x4cff3a, 0x3fe6f5].map((c) => flat(c));
 /** The color of a belt or a lift: each mark has its own. Mk.6 is cyan in the game too. */
@@ -73,14 +74,14 @@ const PIPES = [0xd9a066, 0xffe04d].map((c) => flat(c));
 /** The color of a pipe: each mark has its own, and no belt has one of these. */
 export const pipeMaterial = (mark: number) => PIPES[Math.min(Math.max(mark, 1), PIPES.length) - 1];
 
-/** The dark lines on the edges of the parts, and the thin light lines of a box around a blueprint. */
+/** The dark lines on the edges of the parts, and the thin light lines of a box around a factory. */
 export const LINE = {
   edge: new THREE.LineBasicMaterial({ color: 0x1b1c20, transparent: true, opacity: 0.5 }),
   frame: new THREE.LineBasicMaterial({ color: 0xf0f1f5, transparent: true, opacity: 0.85 }),
 };
 
 const mods: Record<string, THREE.Material> = {};
-/** The color of the buildings of a mod, from its name. It is between teal and pink, because the usual buildings are orange, yellow, green or gray. */
+/** Choose a color for the buildings of a mod from its name. The color is between teal and pink, because the usual buildings are orange, yellow, green or gray. */
 export function modColor(mod: string): number {
   let n = 0;
   for (const c of mod) n = (n * 31 + c.charCodeAt(0)) >>> 0;
@@ -89,7 +90,7 @@ export function modColor(mod: string): number {
 /** The material of the buildings of a mod, in the color of `modColor`. */
 export const modMaterial = (mod: string) => (mods[mod] ??= flat(modColor(mod)));
 
-/** What lies over a building that a person points at or chose. */
+/** The materials that highlight a building when a person points at it or selects it. */
 export const MARK = {
   hover: new THREE.MeshBasicMaterial({
     color: 0xffffff,
@@ -116,7 +117,7 @@ export const MARK = {
 };
 
 const signs: Record<string, THREE.Material> = {};
-/** A material with a text on it, for a sign. aspect is the width of the sign for a height of 1. */
+/** Create a material that shows a text, for a sign. `aspect` is the width of the sign divided by its height. */
 export function signMaterial(text: string, aspect = 3.2): THREE.Material {
   const name = `${text} ${aspect}`;
   if (signs[name]) return signs[name];

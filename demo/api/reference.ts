@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 export interface Entry {
-  module: "model" | "blueprint" | "plan";
+  module: "factory" | "model" | "blueprint";
   name: string;
   kind: "function" | "const" | "class" | "interface" | "type";
   /** Its comment in the code, as plain text. */
@@ -33,18 +33,23 @@ function declarations(file: string): Map<string, Found> {
     const [, kind, name] = DECLARED.exec(lines[i]) ?? [];
     if (name) {
       const code = [lines[i]];
-      for (let open = depth(lines[i]); (open > 0 || !/[;}]$/.test(lines[i])) && i + 1 < lines.length;) {
+      // A type with more than one form goes on after a bracket closes, up to its semicolon.
+      const last = kind === "type" ? /;$/ : /[;}]$/;
+      for (let open = depth(lines[i]); (open > 0 || !last.test(lines[i])) && i + 1 < lines.length;) {
         code.push(lines[++i]);
         open += depth(lines[i]);
       }
-      // Without what is private, and its comments.
-      const own = code.join("\n").replace(/^( {4}\/\*\*(?:(?!\*\/)[\s\S])*\*\/\n)? {4}private .*\n/gm, ""),
+      // Without what is private or protected, with its comments, and without the paths of the files inside the package.
+      const own = code
+          .join("\n")
+          .replace(/^( {4}\/\*\*(?:(?!\*\/)[\s\S])*\*\/\n)? {4}(private|protected) (?:[^\n{]*\{\n(?: {8}.*\n)* {4}\}.*|.*)\n/gm, "")
+          .replace(/import\("[^"]+"\)\./g, ""),
         before = found.get(name);
       // A function can have more than one declaration.
       found.set(name, {
         name,
         kind: kind as Found["kind"],
-        text: comment.map((line) => line.replace(/^\s*(\/\*\*|\*\/|\*(?!\/))\s?|\s*\*\/\s*$/g, "").trim()).join("\n").trim(), // prettier-ignore
+        text: comment.map((line) => line.replace(/^\s*(\/\*\*|\*\/|\*(?!\/))\s?|\s*\*\/\s*$/g, "").trim()).join("\n").replace("@deprecated ", "Older: ").trim(), // prettier-ignore
         code: (before ? before.code + "\n" : "") + own.replace(/^export (declare )?/, ""),
       });
     }
@@ -72,6 +77,10 @@ function entries(index: string): Found[] {
   return list;
 }
 
-/** All that a person can import from the package. dist is its folder with the built files. */
-export const referenceOf = (dist: string): Entry[] =>
-  (["model", "blueprint", "plan"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry })));
+/** All that a person can import from the package. dist is its folder with the built files. It fails if an export has no comment. */
+export function referenceOf(dist: string): Entry[] {
+  const all = (["factory", "model", "blueprint"] as const).flatMap((module) => entries(path.join(dist, module, "index.d.ts")).map((entry) => ({ module, ...entry }))),
+    bare = all.filter(({ text }) => !text).map(({ name }) => name);
+  if (bare.length) throw new Error(`These exports need a comment: ${bare.join(", ")}`);
+  return all;
+}

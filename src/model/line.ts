@@ -1,13 +1,13 @@
 // A line from one place to another: a belt with its lifts, or a pipe.
 import type { BeltStyle, Model, PipeStyle } from "./model.js";
 import { floorHole, liftHead } from "./parts.js";
-import { smooth, turned, type Group, type Vec2, type Vec3 } from "./shapes.js";
-import { portsAt, splitter } from "./splitter.js";
+import { smooth, groupAt, type Group, type Vec2, type Vec3 } from "./shapes.js";
+import { beltJoint, portsAt } from "./splitter.js";
 
 /** Two points or two lines that are closer than this are the same. */
 const SAME = 0.05;
 
-/** Only the ends, the corners and the lifts of a path whose parts go along x, y or z. */
+/** Reduce a path to its ends, its corners and its lifts. Each part of the path must follow the x, y or z axis. */
 export function cornersOf(path: Vec3[]): Vec3[] {
   const l = path.filter((p, i) => !i || p.some((v, k) => Math.abs(v - path[i - 1][k]) > SAME));
   return l.filter((p, i) => !i || i === l.length - 1 || [0, 1, 2].filter((k) => Math.abs(l[i - 1][k] - p[k]) < 0.01 && Math.abs(l[i + 1][k] - p[k]) < 0.01).length < 2);
@@ -33,7 +33,7 @@ const wayTo = (a: Vec3, b: Vec3): Vec2 => {
     return [x / n, z / n];
   },
   back = ([x, z]: Vec2 = [0, 1]): Vec2 => [-x, -z];
-/** The parts of a belt from all its points. Where it goes straight up or down, there is a lift. */
+/** Split the points of a belt into level parts and lifts. Each part that goes straight up or down becomes a lift. */
 export function beltParts(points: Vec3[]): BeltParts {
   const path = cornersOf(points),
     level: Vec3[][] = [[path[0]]],
@@ -69,7 +69,7 @@ export function beltLine(model: Model, group: Group, points: Vec3[], style: Belt
       style,
     );
   for (const { x, z, from, to, along, ways } of lifts) {
-    model.lift(turned(group, { at: [x, 0, z], turns: along === "x" ? 1 : 0 }), {
+    model.lift(groupAt(group, { at: [x, 0, z], turns: along === "x" ? 1 : 0 }), {
       at: [0, 0],
       bottom: Math.min(from, to) - 0.1,
       top: Math.max(from, to) - 0.1,
@@ -81,7 +81,7 @@ export function beltLine(model: Model, group: Group, points: Vec3[], style: Belt
   }
 }
 
-/** Lines that split or come together, as the feeds of a Stack do. */
+/** Lines that split or merge, such as the feeds of a `Stack`. */
 export interface Branches extends Pick<PipeStyle, "arrows"> {
   pipe: boolean;
   /** The lines come together, as those of an output do. Otherwise they split. */
@@ -99,5 +99,5 @@ export function branches(model: Model, group: Group, { pipe, merges, parts, join
   // The model finds the junctions of pipes.
   if (pipe) return model.pipes(group, parts.map((p) => p.path), { arrows, mark: (i) => style?.(parts[i].share).mark ?? 1 }); // prettier-ignore
   for (const { path, share } of parts) beltLine(model, group, path, style?.(share));
-  for (const at of joints) splitter(group, { at: [at[0], at[1] - 1.1, at[2]], ports: portsAt(at, parts, { merges }) });
+  for (const at of joints) beltJoint(group, { at: [at[0], at[1] - 1.1, at[2]], ports: portsAt(at, parts, { merges }) });
 }
