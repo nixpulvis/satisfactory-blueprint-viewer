@@ -2,15 +2,15 @@
 
 Build [Satisfactory](https://www.satisfactorygame.com) factories in code, and see them in your browser.
 
-![A Miner feeds two Smelters, and these feed a blueprint that makes Reinforced Iron Plates. Labels show what each machine and belt carries.](docs/pictures/factory.png)
+![A Miner feeds two Smelters, and these feed a factory that makes Reinforced Iron Plates. Labels show what each machine and belt carries.](docs/pictures/factory.png)
 
 Give it a blueprint from your game and it draws it in 3D, tells you what it makes, how much power it takes, and which machine is holding up the rest. Or start from nothing: put down a Smelter and a Constructor, join them with a belt, and save the result as a blueprint file.
 
 It knows the game's buildings, items and recipes, so you don't have to. It is a TypeScript library, it draws with [three.js](https://threejs.org), and everything happens in the browser. There is no server, and nobody's files leave their computer.
 
-|                                   ![Two floors of Constructors, joined by belts and a lift](docs/pictures/stack.png)                                    |                ![A Smelter and a Constructor with a belt between them](docs/pictures/belt.png)                |
-| :-----------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------: |
-| Ask for eight copies of a blueprint on two floors, and it works out the [belts between them](https://nixpulvis.com/satisfactory-engine/api.html#stack). | Name two machines, and the [belt finds its own way](https://nixpulvis.com/satisfactory-engine/api.html#join). |
+|                                  ![Two floors of Constructors, joined by belts and a lift](docs/pictures/stack.png)                                   |                ![A Smelter and a Constructor with a belt between them](docs/pictures/belt.png)                |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------: |
+| Ask for eight copies of a factory on two floors, and it works out the [belts between them](https://nixpulvis.com/satisfactory-engine/api.html#stack). | Name two machines, and the [belt finds its own way](https://nixpulvis.com/satisfactory-engine/api.html#join). |
 
 **[See everything that it can do on the API page](https://nixpulvis.com/satisfactory-engine/api.html)**, with live examples and the code of each. You can also [open your own blueprints in the demo](https://nixpulvis.com/satisfactory-engine/).
 
@@ -59,10 +59,10 @@ To start from a file of the game instead, use `Factory.read(name, await file.arr
 
 | Import                           | What is in it                                                                 |
 | -------------------------------- | ----------------------------------------------------------------------------- |
-| `satisfactory-engine/factory`    | Factories and all that you build in them: machines, belts, pipes. Start here. |
+| `satisfactory-engine/factory`    | Factories and all that you build in them, and how it looks. Start here.       |
 | `satisfactory-engine/plan`       | The items, the recipes and the phases of the Space Elevator.                  |
 | `satisfactory-engine/model`      | The 3D viewer, and the shapes to draw your own things in it.                  |
-| `satisfactory-engine/blueprint`  | The shape of each building, and the blueprint categories from a save.         |
+| `satisfactory-engine/blueprint`  | Only the files of the game: errors, and the blueprint categories from a save. |
 | `satisfactory-engine/viewer.css` | The styles of the viewer.                                                     |
 | `satisfactory-engine/theme.css`  | The colors and buttons that our own sites share. You don't need it.           |
 

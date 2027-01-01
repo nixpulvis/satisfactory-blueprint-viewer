@@ -1,6 +1,6 @@
-// All that a page can tell about how a blueprint works, and the same after a person changes the speed or the recipe of its machines.
-import { markOf } from "../blueprint/marks.js";
-import type { Blueprint } from "../blueprint/read.js";
+// All that a page can tell about how a factory works, and the same after a person changes the speed or the recipe of its machines.
+import { markOf } from "../factory/marks.js";
+import type { FactoryData } from "../factory/building-data.js";
 import { Item } from "./item.js";
 import { pieceOf } from "./items.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
@@ -32,7 +32,7 @@ export interface Numbers {
 }
 
 /** What each line carries, by its id, from its items (itemsOf) and its rate (flowsOf). */
-export function flowsFrom({ buildings }: Blueprint, items: Map<string, string[]>, rates: Map<string, number>): Map<string, Flow> {
+export function flowsFrom({ buildings }: FactoryData, items: Map<string, string[]>, rates: Map<string, number>): Map<string, Flow> {
   const byId = new Map(buildings.map((b) => [b.id, b]));
   return new Map(
     [...rates].map(([id, perMinute]) => {
@@ -42,13 +42,13 @@ export function flowsFrom({ buildings }: Blueprint, items: Map<string, string[]>
   );
 }
 
-/** All that a page can show about one blueprint: what goes in and out, what each line carries, the power, and what is wrong. */
-export function numbersOf(blueprint: Blueprint, piece = pieceOf(blueprint)): Numbers {
+/** All that a page can show about one factory: what goes in and out, what each line carries, the power, and what is wrong. */
+export function numbersOf(factory: FactoryData, piece = pieceOf(factory)): Numbers {
   const itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]?.key])),
-    items = itemsOf(blueprint, (p) => itemAt.get(p.id), piece),
-    trace = traceOf(blueprint, (p) => itemAt.get(p.id), piece),
-    byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
-    flows = flowsFrom(blueprint, items, trace.flows),
+    items = itemsOf(factory, (p) => itemAt.get(p.id), piece),
+    trace = traceOf(factory, (p) => itemAt.get(p.id), piece),
+    byId = new Map(factory.buildings.map((b) => [b.id, b])),
+    flows = flowsFrom(factory, items, trace.flows),
     /** For each speed, how many lines are too slow, and the most that one of them must carry. */
     slow = new Map<string, { count: number; rate: number }>();
   for (const [id, { perMinute: flow, most }] of flows) {
@@ -76,9 +76,9 @@ export function numbersOf(blueprint: Blueprint, piece = pieceOf(blueprint)): Num
   };
 }
 
-/** How much faster than now the whole blueprint can run, if all its machines get a higher clock speed: until one of them is at 250%, or until the fastest belt or pipe is full. */
-export function mostSpeed(blueprint: Blueprint, { piece, flows }: Pick<Numbers, "piece" | "flows"> = numbersOf(blueprint)): number {
-  const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
+/** How much faster than now the whole factory can run, if all its machines get a higher clock speed: until one of them is at 250%, or until the fastest belt or pipe is full. */
+export function mostSpeed(factory: FactoryData, { piece, flows }: Pick<Numbers, "piece" | "flows"> = numbersOf(factory)): number {
+  const byId = new Map(factory.buildings.map((b) => [b.id, b])),
     lines = [...flows].map(([id, f]) => (byId.get(id)!.type.startsWith("Pipeline") ? PIPES : BELTS).at(-1)! / Math.abs(f.perMinute));
   return Math.max(1, Math.min(MOST_CLOCK / Math.max(1, ...piece.machines.map((g) => g.clock)), ...lines));
 }

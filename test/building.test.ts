@@ -71,7 +71,7 @@ describe("Machine", () => {
         new Generator("GeneratorCoal", { id: "g", fuel: Item.of("Desc_Coal") }),
         new Extractor("MinerMk1", { id: "m", item: Item.of("Desc_OreIron"), purity: "pure" }),
       ],
-      data = new Factory({ buildings }).toBlueprint().buildings,
+      data = new Factory({ buildings }).toData().buildings,
       again = new Factory({ buildings: structuredClone(data) });
     expect(data).toMatchObject([{ fuel: "Desc_Coal" }, { item: "Desc_OreIron", purity: "pure" }]);
     expect(again.machines.map((m) => m.rates)).toEqual(buildings.map((m) => m.rates));
@@ -134,7 +134,7 @@ describe("the settings of a machine after new", () => {
     expect(() => (m.somersloops = 2)).toThrow("room for 1");
     // Nothing of that changed it, and a copy has all.
     expect({ ...m }).toMatchObject({ recipe: Recipe.of("Recipe_IronPlate"), clock: 2.5, boost: 2 });
-    expect(new Factory({ buildings: [Building.from({ ...m })] }).toBlueprint().buildings[0]).toMatchObject({ recipe: "Recipe_IronPlate", clock: 2.5, boost: 2 });
+    expect(new Factory({ buildings: [Building.from({ ...m })] }).toData().buildings[0]).toMatchObject({ recipe: "Recipe_IronPlate", clock: 2.5, boost: 2 });
     expect(structuredClone({ ...m })).toMatchObject({ recipe: { key: "Recipe_IronPlate" }, clock: 2.5 });
     m.recipe = undefined;
     expect(keys(m.rates.out)).toEqual([]);

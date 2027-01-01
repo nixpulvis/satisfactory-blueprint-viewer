@@ -1,6 +1,6 @@
 // The lane of an input the other way round. A splitter has only one input, thus a row can take its items at its other end only if a person
 // turns the splitters of the lane and builds its belts again in the other direction.
-import { placed, type Blueprint, type BuildingData } from "../blueprint/read.js";
+import { placed, type FactoryData, type BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
 import { isLine } from "./joined.js";
 import type { Lane } from "./lanes.js";
@@ -8,8 +8,8 @@ import type { Piece } from "./piece.js";
 
 const SAME = 0.05;
 
-/** If the items of an input can come in at the other end: only belts and usual splitters, straight from one side of the blueprint to the other. */
-export function canTurn({ buildings }: Blueprint, { min, max }: Pick<Piece, "min" | "max">, { port, at, next, lines, joints }: Lane): boolean {
+/** If the items of an input can come in at the other end: only belts and usual splitters, straight from one side of the factory to the other. */
+export function canTurn({ buildings }: FactoryData, { min, max }: Pick<Piece, "min" | "max">, { port, at, next, lines, joints }: Lane): boolean {
   if (port.out || port.pipe || !next || !joints.size) return false;
   const other = [min[0] + max[0] - at[0], at[1], at[2]];
   return (
@@ -35,13 +35,13 @@ function turned(b: BuildingData): BuildingData {
   const end = b.path!.at(-1)!;
   return { ...b, position: placed(b, end), path: b.path!.map((p) => p.map((v, i) => v - end[i]) as Vec3).reverse(), spline: undefined };
 }
-/** The blueprint with these lanes the other way round. All ids stay the same. */
-export function turnLanes(blueprint: Blueprint, lanes: Pick<Lane, "lines" | "joints">[]): Blueprint {
+/** The factory with these lanes the other way round. All ids stay the same. */
+export function turnLanes(factory: FactoryData, lanes: Pick<Lane, "lines" | "joints">[]): FactoryData {
   const own = new Set(lanes.flatMap(({ lines, joints }) => [...lines, ...joints])),
     nameAt = (id: string, name: string) => (own.has(id) ? OTHER[name] : name);
   return {
-    ...blueprint,
-    buildings: blueprint.buildings.map((b) => ({
+    ...factory,
+    buildings: factory.buildings.map((b) => ({
       ...(own.has(b.id) ? turned(b) : b),
       ends: b.ends?.map((e) => ({ ...e, name: nameAt(b.id, e.name), ...(e.to && { to: [e.to[0], nameAt(...e.to)] as [string, string] }) })),
     })),

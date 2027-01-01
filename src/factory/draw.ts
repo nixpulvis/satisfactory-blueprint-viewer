@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { LADDER_STEP, LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socket, wiring } from "./power.js";
-import type { Blueprint, BuildingData } from "./read.js";
+import type { FactoryData, BuildingData } from "./building-data.js";
 
 /** A lift of the game is open along its x, and the model draws one that is open along z. */
 export const LIFT_TURNS = 1;
@@ -65,7 +65,7 @@ function catwalk(g: THREE.Object3D, { rails, rise }: Extract<Shape, { is: "catwa
   g.add(deck);
 }
 
-/** The material for the paint of a floor or a beam. The colors that a player makes are not in a blueprint, thus those keep the usual one. */
+/** The material for the paint of a floor or a beam. The colors that a player makes are not in a factory, thus those keep the usual one. */
 const painted = (b: BuildingData, usual: MaterialName) => MATERIALS[b.paint === "Concrete" ? "path" : b.paint === "Slot0" ? "primary" : usual];
 
 /** The direction in which a tube leaves an entrance, as the entrance sees it. It is undefined if no tube is there. */
@@ -293,8 +293,8 @@ export function drawBuilding(model: Model, group: THREE.Object3D, b: BuildingDat
 /** The end of a power line is in the connector of its building, thus this much of it does not count as a crossing. */
 const IN_CONNECTOR = 0.6;
 
-/** Draw a blueprint in a model. */
-export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
+/** Draw a factory in a model. */
+export function drawFactory(model: Model, { buildings }: FactoryData): Drawn {
   const layers: Drawn["layers"] = {},
     still: Partial<Record<Layer, THREE.Object3D>> = {},
     layer = (name: Layer) => {
@@ -414,8 +414,8 @@ export function drawBlueprint(model: Model, { buildings }: Blueprint): Drawn {
   return { layers, size, pick, mark, crossings };
 }
 
-/** The buildings of a blueprint in groups, for a list: the name, how many, the layer, and if this package only guesses their shape. */
-export function countBuildings({ buildings }: Blueprint) {
+/** The buildings of a factory in groups, for a list: the name, how many, the layer, and if this package only guesses their shape. */
+export function countBuildings({ buildings }: FactoryData) {
   const groups = new Map<string, Kind & { count: number; mod?: string }>();
   for (const { type, mod } of buildings) {
     const kind = kindOf(type),

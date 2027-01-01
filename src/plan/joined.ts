@@ -1,5 +1,5 @@
-// How the belts and the pipes of a blueprint join its machines.
-import type { BuildingData, End } from "../blueprint/read.js";
+// How the belts and the pipes of a factory join its machines.
+import type { BuildingData, End } from "../factory/building-data.js";
 import { PRESSURIZE, burning, extraction, isGenerator, isMachine } from "./recipes.js";
 
 export type Place = [id: string, end: string];

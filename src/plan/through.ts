@@ -1,13 +1,13 @@
-// Where a pipe can go straight on to the next row or to the next floor inside a blueprint, so that the copies need no pipe outside.
-import { kindOf } from "../blueprint/catalog.js";
-import { connectorsOf } from "../blueprint/connectors.js";
-import type { Blueprint, BuildingData } from "../blueprint/read.js";
+// Where a pipe can go straight on to the next row or to the next floor inside a factory, so that the copies need no pipe outside.
+import { kindOf } from "../factory/catalog.js";
+import { connectorsOf } from "../factory/connectors.js";
+import type { FactoryData, BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
 import { joints, keyOf } from "./joined.js";
 import { lanesOf } from "./lanes.js";
 import { place, readPiece, type FactoryPort } from "./piece.js";
 
-/** The ways of one pipe through its blueprint. All places are those of the blueprint. */
+/** The ways of one pipe through its factory. All places are those of the factory. */
 export interface Through {
   /** To the next row, along z: from a junction of this copy to a junction of the next one, where both have a free arm. */
   row?: { from: Vec3; to: Vec3 };
@@ -60,10 +60,10 @@ function boxesOf(b: BuildingData): Box[] {
   ];
 }
 
-/** The ways of each pipe through a blueprint, by the id of its port. A pipe that has no room for one is not in it, or has only the other one. */
-export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).ports): Map<string, Through> {
-  const { buildings } = blueprint,
-    { min, max, slab } = readPiece(blueprint),
+/** The ways of each pipe through a factory, by the id of its port. A pipe that has no room for one is not in it, or has only the other one. */
+export function throughOf(factory: FactoryData, ports = readPiece(factory).ports): Map<string, Through> {
+  const { buildings } = factory,
+    { min, max, slab } = readPiece(factory),
     depth = max[2] - min[2],
     byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),
@@ -71,9 +71,9 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
     base = buildings.filter((b) => kindOf(b.type).shape.is === "floor" && Math.abs(boxesOf(b)[0].min[1] - min[1]) < NEAR),
     thickness = base.length ? boxesOf(base[0])[0].max[1] - min[1] : 0,
     found = new Map<string, Through>(),
-    // What is not in the blueprint, but can be there: the parts of the lanes that go on to the next copy of a row, and the ways that are already found.
+    // What is not in the factory, but can be there: the parts of the lanes that go on to the next copy of a row, and the ways that are already found.
     more: { port: FactoryPort; box: Box }[] = [];
-  for (const { port, at, next } of lanesOf(blueprint, ports))
+  for (const { port, at, next } of lanesOf(factory, ports))
     // A row takes all of its items at one end, so there only the lanes of the same way go on.
     if (next) more.push({ port, box: around(next, [at[0] < (min[0] + max[0]) / 2 ? max[0] : min[0], next[1], next[2]], port.pipe ? PIPE : 1) });
 

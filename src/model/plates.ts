@@ -143,8 +143,8 @@ export function place({ labels, lines, camera, W, H, gap, order, still, hidden }
       l.ty = a === null && b === null ? Math.max(2, Math.min(H - 2 - l.h, l.y + 10)) : far(a) <= far(b) ? a! : b!;
       used.push([X, l.ty, X + l.w, l.ty + l.h]);
     });
-  // The plates of the blueprints go directly above them. Each name shows one time first, and the names that are rare in the design go before the others.
-  // Then each other blueprint gets its plate too, if it is large enough on the screen and no other plate is there. Thus more of them come when a person zooms in.
+  // The plates of the factories go directly above them. Each name shows one time first, and the names that are rare in the design go before the others.
+  // Then each other factory gets its plate too, if it is large enough on the screen and no other plate is there. Thus more of them come when a person zooms in.
   {
     const lead: Record<string, Label> = {},
       eye = camera.position,

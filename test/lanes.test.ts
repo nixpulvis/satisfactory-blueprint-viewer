@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
-import { drawCopy, upperFloor } from "../src/blueprint/copy.js";
-import { upgraded } from "../src/blueprint/marks.js";
+import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
+import { drawCopy, upperFloor } from "../src/factory/copy.js";
+import { upgraded } from "../src/factory/marks.js";
 import { Model, type Vec3 } from "../src/model/index.js";
 import { Item } from "../src/plan/index.js";
 import { Stack } from "../src/factory/index.js";
@@ -20,7 +20,7 @@ const building = (id: string, type: string, position: Vec3, more: Partial<Buildi
   ...more,
 });
 const line = (id: string, type: string, position: Vec3, to: Vec3, ends: End[]) => building(id, type, position, { path: [[0, 0, 0], to], ends });
-const blueprint = (buildings: BuildingData[]): Blueprint => ({ name: "x", description: "", designer: [2, 2, 2], cost: [], buildings, gameBuild: 0 });
+const blueprint = (buildings: BuildingData[]): FactoryData => ({ name: "x", description: "", designer: [2, 2, 2], cost: [], buildings, gameBuild: 0 });
 const floor = (id: string, x: number, y: number, z: number, type = "Foundation_8x1_01") => building(id, type, [x, y, z]);
 
 /** An ingot lane with two splitters along x. Each feeds a constructor, and the second one runs at half speed. */
@@ -84,7 +84,7 @@ describe("a lane that goes on to the next copy", () => {
         }),
         belt,
       ]);
-    const waterAt = (b: Blueprint) =>
+    const waterAt = (b: FactoryData) =>
       pieceOf(b)
         .ports.filter((p) => p.pipe)
         .map((p) => p.at[0]);

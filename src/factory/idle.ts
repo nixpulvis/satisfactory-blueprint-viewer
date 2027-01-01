@@ -1,12 +1,12 @@
 import { isOut, isWorker, recipeOf } from "../plan/joined.js";
 import { RECIPES, isFluid } from "../plan/recipes.js";
-import type { BuildingData } from "./read.js";
+import type { BuildingData } from "./building-data.js";
 
 const isConveyor = (b: BuildingData) => b.type.startsWith("Conveyor");
 
 /**
  * The ids of the belts, the lifts, the splitters and the mergers that never carry an item, because of the recipes of the machines.
- * An example is the belt after a refinery that makes only a fluid. If the blueprint does not tell, such as for a machine without a
+ * An example is the belt after a refinery that makes only a fluid. If the factory does not tell, such as for a machine without a
  * recipe, the belt is not in the list.
  */
 export function idleBelts(buildings: BuildingData[]): Set<string> {

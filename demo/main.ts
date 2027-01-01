@@ -1,7 +1,8 @@
 // The demo page of the engine. It starts with an example that connects two blueprints and a machine. It also reads the files of a person in the
 // browser, draws them, and lists what is in them.
 import "../src/model/viewer.css";
-import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
+import { BlueprintError, fromDrop, fromInput, type Added } from "../src/blueprint/index.js";
+import { LAYERS, kindOf, type About, type Drawn, type Layer, type Rate } from "../src/factory/index.js";
 import { Building, Extractor, Generator, Machine, Factory } from "../src/factory/index.js";
 import { Item, number, type Purity, type Recipe, type Setting } from "../src/plan/index.js";
 import { MATERIALS, Viewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
@@ -128,7 +129,7 @@ function details() {
   }
   if (about.numbers.length) parts.push(el("div", [rows(about.numbers)], { class: "now" }));
   if (chosen instanceof Machine && b instanceof Machine) parts.push(el("h3", "Settings"), ...controls(chosen, b));
-  parts.push(el("h3", "Details"), rows([...about.facts, ["In this blueprint", count(about.count)]]));
+  parts.push(el("h3", "Details"), rows([...about.facts, ["In this factory", count(about.count)]]));
   if (about.description) parts.push(el("p", about.description, { class: "text" }));
   if (about.guess) parts.push(el("p", about.color ? "Its size and shape in the model are a guess." : "Its shape or its direction in the model is a guess.", { class: "note" }));
   if (about.mod) parts.push(link("Look for this mod on ficsit.app", "https://ficsit.app/mod/" + encodeURIComponent(about.mod)));
@@ -262,7 +263,7 @@ function show(factory: Factory, isExample = false) {
   const changes = isExample !== inExample;
   inExample = isExample;
   $("steps").hidden = !isExample;
-  // The whole factory is not one blueprint, so it has no designer.
+  // The whole factory is not from one file, so it has no designer.
   $("designer").hidden = isExample && factory.name !== END;
   choose(undefined);
   pointed = undefined;
@@ -270,7 +271,7 @@ function show(factory: Factory, isExample = false) {
   settings.clear();
   original = shown = factory;
   $("panel").hidden = false;
-  const { name, designer } = factory.toBlueprint(),
+  const { name, designer } = factory.toData(),
     { buildings } = factory.flat;
   $("name").textContent = name;
   const [x, z, up] = designer.map((n) => n * 8);
@@ -283,7 +284,7 @@ function show(factory: Factory, isExample = false) {
   viewer.show({
     // Each step of the example has more in it, so the camera starts again.
     key: isExample ? `${name}, ${buildings.length}` : name,
-    label: `3D model of the blueprint ${name}, ${buildings.length} buildings`,
+    label: `3D model of ${name}, ${buildings.length} buildings`,
     build(m) {
       drawn = factory.draw((model = m));
       plates();

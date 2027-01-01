@@ -2,13 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
-import { BlueprintError, kindOf, type Blueprint, type BuildingData } from "../src/blueprint/index.js";
-import { curve, readBlueprint } from "../src/blueprint/read.js";
-import { iconOf } from "../src/blueprint/icons.js";
-import { canWrite, roundedSpline, usualPaint, writeBlueprint } from "../src/blueprint/write.js";
+import { BlueprintError } from "../src/blueprint/index.js";
+import { kindOf, type FactoryData, type BuildingData } from "../src/factory/index.js";
+import { curve } from "../src/factory/spline.js";
+import { readBlueprint } from "../src/blueprint/read.js";
+import { iconOf } from "../src/factory/icons.js";
+import { canWrite, writeBlueprint } from "../src/blueprint/write.js";
+import { roundedSpline } from "../src/factory/spline.js";
+import { usualPaint } from "../src/factory/saved.js";
 import { Belt, Building, Factory } from "../src/factory/index.js";
 import { Item } from "../src/plan/index.js";
-import { connectorsOf } from "../src/blueprint/connectors.js";
+import { connectorsOf } from "../src/factory/connectors.js";
 import type { Vec3 } from "../src/model/index.js";
 
 const file = (name: string) => {
@@ -21,7 +25,7 @@ const parse = (sbp: ArrayBuffer, sbpcfg: ArrayBuffer) => {
   const { header, config, objects } = Parser.ParseBlueprintFiles("x", sbp, sbpcfg);
   return { header, config, objects: Object.fromEntries(objects.map((o) => [o.instanceName, o])) };
 };
-const again = (b: Blueprint) => {
+const again = (b: FactoryData) => {
   const { sbp, sbpcfg } = writeBlueprint(b);
   return readBlueprint(b.name, sbp.buffer, sbpcfg.buffer);
 };
@@ -34,7 +38,15 @@ const building = (id: string, type: string, more: Partial<BuildingData> = {}): B
   scale: [1, 1, 1],
   ...more,
 });
-const blueprint = (...buildings: BuildingData[]): Blueprint => ({ name: "Test", description: "A test.", color: "#6db0ff", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const blueprint = (...buildings: BuildingData[]): FactoryData => ({
+  name: "Test",
+  description: "A test.",
+  color: "#6db0ff",
+  designer: [4, 4, 4],
+  cost: [],
+  buildings,
+  gameBuild: 0,
+});
 
 describe("writeBlueprint", () => {
   it.each(["container-and-belts", "two-foundations-1-2", "mod-circuitry"])("keeps all that the game saved in %s", (name) => {
@@ -52,7 +64,7 @@ describe("writeBlueprint", () => {
       now = again(before),
       // The game's own ids stay only with the file.
       ids = new Map(before.buildings.map((b, i) => [now.buildings[i].id, b.id])),
-      ends = (b: Blueprint) => b.buildings.map((q) => q.ends?.map(({ name, to }) => [name, to && [ids.get(to[0]) ?? to[0], to[1]]]).sort());
+      ends = (b: FactoryData) => b.buildings.map((q) => q.ends?.map(({ name, to }) => [name, to && [ids.get(to[0]) ?? to[0], to[1]]]).sort());
     expect(ends(now)).toEqual(ends(before));
     expect(now.buildings.map((b) => b.type)).toEqual(before.buildings.map((b) => b.type));
     now.buildings.forEach((b, i) => {
@@ -74,7 +86,7 @@ describe("writeBlueprint", () => {
   });
 
   it("knows what each building costs, because a part without a cost is free", () => {
-    const { buildings } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../src/blueprint/data/saved.json"), "utf8")) as {
+    const { buildings } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../src/factory/data/saved.json"), "utf8")) as {
       buildings: Record<string, { cost?: unknown[] }>;
     };
     // The game adds these by itself, with a switch, a station and a sign.

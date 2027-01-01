@@ -1,5 +1,5 @@
-// What the machines of a blueprint really do. A machine waits if it gets too few parts, and it stops at times if its product has no place to go.
-import type { BuildingData, End } from "../blueprint/read.js";
+// What the machines of a factory really do. A machine waits if it gets too few parts, and it stops at times if its product has no place to go.
+import type { BuildingData, End } from "../factory/building-data.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
 import { RECIPES, isFluid, isGenerator, ratesOf, sinkPoints } from "./recipes.js";
 
@@ -13,7 +13,7 @@ export interface Limit {
 export interface Balance {
   /** The machines that work less than their clock speed permits, by their id. */
   limits: Map<string, Limit>;
-  /** What goes to the AWESOME Sinks of the blueprint in a minute. */
+  /** What goes to the AWESOME Sinks of the factory in a minute. */
   sunk: Record<string, number>;
 }
 
@@ -35,10 +35,10 @@ interface Side {
 }
 
 /**
- * Only an item that the blueprint makes and also uses or sinks can limit a machine: what comes from outside is always enough, and what leaves always
+ * Only an item that the factory makes and also uses or sinks can limit a machine: what comes from outside is always enough, and what leaves always
  * has a place. Machines that wait for the same item share it.
  *
- * isPort tells if the free arm of a pipeline junction is an opening of the blueprint.
+ * isPort tells if the free arm of a pipeline junction is an opening of the factory.
  */
 export function balanceOf(buildings: BuildingData[], isPort: (b: BuildingData, e: End) => boolean): Balance {
   const byId = new Map(buildings.map((b) => [b.id, b])),

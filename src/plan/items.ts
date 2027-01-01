@@ -1,7 +1,7 @@
-// Which item each opening of a blueprint is for. The file does not say it for a machine with more than one belt, but the marks of the belts do:
+// Which item each opening of a factory is for. The file does not say it for a machine with more than one belt, but the marks of the belts do:
 // the item that needs a fast belt goes where the player built one.
-import { markOf } from "../blueprint/marks.js";
-import type { Blueprint } from "../blueprint/read.js";
+import { markOf } from "../factory/marks.js";
+import type { FactoryData } from "../factory/building-data.js";
 import { flowsOf, lanesOf } from "./lanes.js";
 import { readPiece, type Piece, type FactoryPort } from "./piece.js";
 import { markFor } from "./recipes.js";
@@ -10,18 +10,18 @@ import { canTurn } from "./turned.js";
 /** The most ways to try. A machine has four belts at most, which is 24 ways. */
 const MOST = 120;
 
-/** What a blueprint needs and makes, and where. The first item of each opening is the one that its belts are made for. */
-export function pieceOf(blueprint: Blueprint): Piece {
-  const piece = readPiece(blueprint),
+/** What a factory needs and makes, and where. The first item of each opening is the one that its belts are made for. */
+export function pieceOf(factory: FactoryData): Piece {
+  const piece = readPiece(factory),
     first = new Map<string, string | undefined>(piece.ports.map((p) => [p.id, p.items[0]?.key])),
-    marks = new Map(blueprint.buildings.map((b) => [b.id, markOf(b)])),
+    marks = new Map(factory.buildings.map((b) => [b.id, markOf(b)])),
     /** How many belts or pipes are too slow for what they carry. */
     slow = (items: Map<string, string | undefined>, pipe: boolean) =>
-      [...flowsOf(blueprint, (port) => items.get(port.id), piece)].filter(([id, v]) => {
+      [...flowsOf(factory, (port) => items.get(port.id), piece)].filter(([id, v]) => {
         const need = markFor(Math.abs(v), pipe);
         return /^Pipeline/.test(typeOf.get(id)!) === pipe && (!need || need > marks.get(id)!);
       }).length,
-    typeOf = new Map(blueprint.buildings.map((b) => [b.id, b.type]));
+    typeOf = new Map(factory.buildings.map((b) => [b.id, b.type]));
   for (const pipe of [false, true]) {
     const open = piece.ports.filter((p) => p.pipe === pipe && p.items.length > 1);
     if (!open.length) continue;
@@ -30,7 +30,7 @@ export function pieceOf(blueprint: Blueprint): Piece {
       .reduce<{ way: Map<string, string>; slow: number }[]>(([a], b) => [a && a.slow <= b.slow ? a : b], []);
     for (const [id, item] of best.way) first.set(id, item);
   }
-  const turns = new Set(lanesOf(blueprint, piece.ports).flatMap((lane) => (canTurn(blueprint, piece, lane) ? [lane.port.id] : [])));
+  const turns = new Set(lanesOf(factory, piece.ports).flatMap((lane) => (canTurn(factory, piece, lane) ? [lane.port.id] : [])));
   return {
     ...piece,
     ports: piece.ports.map((p) => ({

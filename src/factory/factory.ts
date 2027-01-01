@@ -1,12 +1,15 @@
 // A factory of any size: buildings, and other factories. A blueprint is only the form that the game saves, and the designer is a limit of that.
-import { kindOf } from "../blueprint/catalog.js";
-import { chainPower } from "../blueprint/chain.js";
-import { connectorsOf } from "../blueprint/connectors.js";
-import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "../blueprint/copy.js";
-import { countBuildings, drawBlueprint, type Drawn } from "../blueprint/draw.js";
-import { upgraded } from "../blueprint/marks.js";
-import { BlueprintError, placed, readBlueprint, type Blueprint, type BuildingData, type End, type Quat } from "../blueprint/read.js";
-import { costOf, hung, isRailway, sortedCost, sumCosts, writeBlueprint, type BlueprintFiles, type Cost } from "../blueprint/write.js";
+import { kindOf } from "./catalog.js";
+import { chainPower } from "./chain.js";
+import { connectorsOf } from "./connectors.js";
+import { drawCopy, upperFloor, type CopyOptions, type DrawnCopy } from "./copy.js";
+import { countBuildings, drawFactory, type Drawn } from "./draw.js";
+import { upgraded } from "./marks.js";
+import { BlueprintError, readBlueprint } from "../blueprint/read.js";
+import { placed, type FactoryData, type BuildingData, type End, type Quat } from "./building-data.js";
+import { costOf, hung, sortedCost, sumCosts, type Cost } from "./cost.js";
+import { isRailway } from "./building-data.js";
+import { writeBlueprint, type BlueprintFiles } from "../blueprint/write.js";
 import type { Model, Vec3 } from "../model/index.js";
 import { isLine, isOut, isSink, isWorker, joints, keyOf, keyIn, type Place } from "../plan/joined.js";
 import { placeOf, type Lane } from "../plan/lanes.js";
@@ -51,15 +54,17 @@ export interface FactoryOptions {
   /** Buildings and machines, or their plain data. */
   buildings?: readonly BuildingData[];
   parts?: readonly FactoryPart[];
-  /** The designer that its blueprint is from. A new factory has none. */
+  /** The Blueprint Designer of its file. A new factory has none. */
   designer?: Vec3;
   /** What its own buildings cost as its file says, without the parts. Without it, the factory adds up what they cost. */
   cost?: Cost;
   gameBuild?: number;
 }
-export interface ToBlueprint {
-  /** Check that it fits in this designer. Without it, the blueprint can have any size. */
+export interface WriteOptions {
+  /** Check that it fits in this designer. Without it, the factory can have any size. */
   designer?: DesignerName | Vec3;
+  /** The content of the .sbp file that the factory is from. */
+  original?: ArrayBuffer;
 }
 
 /** The factory does not fit in the designer. The message is for the person. */
@@ -205,7 +210,7 @@ export class Factory {
     all?: BuildingData[];
     cost?: Cost;
     flat?: Factory;
-    blueprint?: Blueprint;
+    whole?: FactoryData;
     analysis?: Analysis;
     belts?: Network;
     pipes?: Network;
@@ -249,9 +254,9 @@ export class Factory {
    * not have throws an error, as on a machine.
    */
   withSettings(settingOf: (machine: Machine) => Setting | Nothing): Factory {
-    return this.change(chosen(this.flat.machines, settingOf), (blueprint, own) => ({
-      ...blueprint,
-      buildings: blueprint.buildings.map((b) => {
+    return this.change(chosen(this.flat.machines, settingOf), (data, own) => ({
+      ...data,
+      buildings: data.buildings.map((b) => {
         const setting = own.get(b.id);
         return setting ? changedMachine(b, setting) : b;
       }),
@@ -265,12 +270,12 @@ export class Factory {
     const lines = this.flat.buildings.filter((b) => b instanceof Belt || b instanceof Lift || b instanceof Pipe),
       marks = chosen(lines, markOf);
     for (const line of lines) if (marks.has(line.id)) checkMark(line.name.replace(/ Mk\.\d$/, ""), marks.get(line.id)!, line instanceof Pipe ? PIPES : BELTS);
-    return this.change(marks, (blueprint, own) => upgraded(blueprint, own, options));
+    return this.change(marks, (data, own) => upgraded(data, own, options));
   }
   /** The factory with some of the lanes of its analysis the other way round, so that their items come in at the other end. All ids stay the same. */
   withTurnedLanes(lanes: Iterable<Pick<Lane, "lines" | "joints">>): Factory {
     const all = new Map([...lanes].flatMap(({ lines, joints }) => [...lines, ...joints].map((id) => [id, true] as const)));
-    return this.change(all, (blueprint, own) => turnLanes(blueprint, [{ lines: new Set(own.keys()), joints: new Set() }]));
+    return this.change(all, (data, own) => turnLanes(data, [{ lines: new Set(own.keys()), joints: new Set() }]));
   }
   /**
    * The factory without its power poles: the power lines go from building to building. In the game this needs the research Upgraded Power Connectors.
@@ -280,10 +285,10 @@ export class Factory {
     return this.flat.with({ buildings: chainPower(this.whole).buildings });
   }
   /** Change the own buildings, and those of the parts with the ids that they have there. */
-  private change<T>(all: ReadonlyMap<string, T>, change: (blueprint: Blueprint, own: Map<string, T>) => Blueprint): Factory {
+  private change<T>(all: ReadonlyMap<string, T>, change: (data: FactoryData, own: Map<string, T>) => FactoryData): Factory {
     if (!all.size) return this;
     return this.with({
-      buildings: change(this.blueprintOf(this.buildings), new Map(all)).buildings,
+      buildings: change(this.dataOf(this.buildings), new Map(all)).buildings,
       parts: this.parts.map((part) => {
         const start = part.id + "/";
         return { ...part, factory: part.factory.change(new Map([...all].flatMap(([id, v]) => (id.startsWith(start) ? [[id.slice(start.length), v] as const] : []))), change) };
@@ -413,7 +418,7 @@ export class Factory {
   /** Draw it in a model, with a group for each layer. The result finds the building that a person points at. */
   draw(model: Model): Drawn<Building> {
     // What it finds is what it got, and those are the buildings of this factory.
-    return drawBlueprint(model, this.whole) as Drawn<Building>;
+    return drawFactory(model, this.whole) as Drawn<Building>;
   }
   /** Draw it as one of many copies, such as in a row. If it has an upper floor, the viewer can move that away from the lower one. */
   drawCopy(model: Model, { group = model.root, ...options }: CopyOptions = {}): DrawnCopy {
@@ -469,11 +474,26 @@ export class Factory {
     });
   }
   /**
-   * The factory as one blueprint, which is what a file of the game has: all buildings, also those of its parts. With a designer, it throws a FitError if something sticks out, and
-   * the error has a list of it. Without one, any size is right, and the blueprint has the smallest designer that is large enough.
+   * The factory as plain data, without classes: all buildings, also those of its parts. A factory without a designer gets the smallest one that is large
+   * enough, or as many foundations as it needs.
    */
-  toBlueprint({ designer }: ToBlueprint = {}): Blueprint {
-    if (designer === undefined) return { ...this.whole, buildings: this.whole.buildings.map(plain) };
+  toData(): FactoryData {
+    return { ...this.whole, buildings: this.whole.buildings.map(plain) };
+  }
+  /**
+   * The same data, with the buildings as objects.
+   * @internal
+   */
+  get whole(): FactoryData {
+    return (this.known.whole ??= this.dataOf(this.flat.buildings));
+  }
+  /**
+   * The two files of a blueprint for the game. With a designer, it throws a FitError if something sticks out of it, and the error has a list of that. Without
+   * one, the factory can have any size. original is the .sbp file that the factory is from: what this library does not know stays as it is there.
+   */
+  write({ designer, original }: WriteOptions = {}): BlueprintFiles {
+    const data = this.toData();
+    if (designer === undefined) return writeBlueprint(data, original);
     const outside = this.outside(designer);
     if (outside.length) {
       const [width, length, height] = sizeOf(designer).map((n) => n * TILE);
@@ -482,21 +502,10 @@ export class Factory {
         outside,
       );
     }
-    return { ...this.toBlueprint(), designer: [...sizeOf(designer)] };
-  }
-  /**
-   * The same blueprint, with the buildings as objects and not as plain data.
-   * @internal
-   */
-  get whole(): Blueprint {
-    return (this.known.blueprint ??= this.blueprintOf(this.flat.buildings));
-  }
-  /** The two files for the game. original is the .sbp file that the factory is from: what this library does not know stays as it is there. */
-  write({ original, ...options }: ToBlueprint & { original?: ArrayBuffer } = {}): BlueprintFiles {
-    return writeBlueprint(this.toBlueprint(options), original);
+    return writeBlueprint({ ...data, designer: [...sizeOf(designer)] }, original);
   }
 
-  private blueprintOf(buildings: readonly Building[]): Blueprint {
+  private dataOf(buildings: readonly Building[]): FactoryData {
     const { name, description, color, icon, costKeys: cost, gameBuild } = this;
     return { name, description, color, icon, designer: this.designerFor(buildings), cost, buildings: [...buildings], gameBuild };
   }

@@ -1,6 +1,6 @@
-// What each building of a blueprint does in a minute, and its power.
-import type { BuildingData } from "../blueprint/read.js";
-import { textOf } from "../blueprint/texts.js";
+// What each building of a factory does in a minute, and its power.
+import type { BuildingData } from "../factory/building-data.js";
+import { textOf } from "../factory/texts.js";
 import type { Limit } from "./balance.js";
 import type { Item } from "./item.js";
 import { isWorker, recipeOf } from "./joined.js";

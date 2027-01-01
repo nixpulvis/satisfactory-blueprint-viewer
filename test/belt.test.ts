@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { Lift } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
-import { drawBlueprint } from "../src/blueprint/draw.js";
-import type { BuildingData } from "../src/blueprint/read.js";
+import { drawFactory } from "../src/factory/draw.js";
+import type { BuildingData } from "../src/factory/building-data.js";
 import { ribbon, type Vec3 } from "../src/model/shapes.js";
 
 describe("belts", () => {
@@ -76,7 +76,7 @@ describe("lifts", () => {
     for (const rise of [6, -6]) {
       const model = empty(),
         lift: BuildingData = { id: "l", type: "ConveyorLiftMk1", position: [20, 10, 5], rotation: [0, 0, 0, 1], scale: [1, 1, 1], top: [0, rise, 0] },
-        { size } = drawBlueprint(model, { buildings: [lift] } as unknown as Parameters<typeof drawBlueprint>[1]),
+        { size } = drawFactory(model, { buildings: [lift] } as unknown as Parameters<typeof drawFactory>[1]),
         [[now], [later]] = heights(model);
       expect(Math.sign(later - now)).toBe(Math.sign(rise));
       expect(model.items[0].paths[0].map(([x, , z]) => [x, z])).toEqual([

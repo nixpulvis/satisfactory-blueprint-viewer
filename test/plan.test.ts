@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
+import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { Item, Phase } from "../src/plan/index.js";
 import { piecePower, pieceShards } from "../src/plan/piece.js";
@@ -22,7 +22,7 @@ const building = (id: string, type: string, x: number, more: Partial<BuildingDat
   ...more,
 });
 const end = (name: string, to?: [string, string], pipe = false): End => ({ name, pipe, ...(to && { to }) });
-const print = (...buildings: BuildingData[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const print = (...buildings: BuildingData[]): FactoryData => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
 const belt = (id: string, x: number, from?: [string, string], to?: [string, string]) =>
   building(id, "ConveyorBeltMk1", x, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("ConveyorAny0", from), end("ConveyorAny1", to)] }); // prettier-ignore
 

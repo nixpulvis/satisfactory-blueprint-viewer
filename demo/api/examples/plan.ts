@@ -10,7 +10,7 @@ export default async function (ingots: Factory, rods: Factory) {
   });
   plan.connect(smelters, constructors); // the item that one makes and the other needs
 
-  // The whole plan is in the link, with the files of both blueprints.
+  // The whole plan is in the link, with the blueprint files of both factories.
   const link = await plan.linkTo("https://nixpulvis.com/satisfactory-composer/");
   const same = await Plan.fromLink(link);
   return {

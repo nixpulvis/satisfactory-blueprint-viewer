@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { type BuildingData } from "../src/blueprint/index.js";
-import { describeBuilding } from "../src/blueprint/describe.js";
-import { drawBlueprint } from "../src/blueprint/draw.js";
+import type { BuildingData } from "../src/factory/index.js";
+import { describeBuilding } from "../src/factory/describe.js";
+import { drawFactory } from "../src/factory/draw.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { modOf } from "../src/blueprint/read.js";
 import { Model } from "../src/model/index.js";
@@ -26,7 +26,7 @@ const make = (type: string, more: Partial<BuildingData> = {}): BuildingData => (
 const tell = (b: BuildingData, buildings = [b]) => describeBuilding(b, { buildings });
 const draw = (buildings: BuildingData[]) => {
   const model = new Model(undefined as unknown as HTMLElement);
-  return { model, ...drawBlueprint(model, { buildings } as Parameters<typeof drawBlueprint>[1]) };
+  return { model, ...drawFactory(model, { buildings } as Parameters<typeof drawFactory>[1]) };
 };
 const down = (x: number, z: number) => new THREE.Ray(new THREE.Vector3(x, 100, z), new THREE.Vector3(0, -1, 0));
 

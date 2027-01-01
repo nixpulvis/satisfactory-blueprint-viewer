@@ -36,7 +36,13 @@ export {
   type SplitterFilter,
   type SplitterOptions,
 } from "./building.js";
-export { Factory, FitError, type DesignerName, type FactoryOptions, type FactoryPart, type ToBlueprint } from "./factory.js";
+export { type BuildingData, type ElevatorStop, type End, type FactoryData, type OutputRule, type Quat, type SplinePoint } from "./building-data.js";
+export { LAYERS, kindOf, type BuildingType, type Kind, type Layer, type PortName, type Shape, type Side, type SignSize } from "./catalog.js";
+export { type CopyOptions, type DrawnCopy } from "./copy.js";
+export { type Cost } from "./cost.js";
+export { type About, type Rate } from "./describe.js";
+export { type Drawn } from "./draw.js";
+export { Factory, FitError, type DesignerName, type FactoryOptions, type FactoryPart, type WriteOptions } from "./factory.js";
 export {
   Network,
   NetworkSolution,

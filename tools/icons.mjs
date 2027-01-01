@@ -1,4 +1,4 @@
-// Makes src/blueprint/data/icons.json: the number that the game has for the icon of each item and building. A blueprint and a sign save that number.
+// Makes src/factory/data/icons.json: the number that the game has for the icon of each item and building. A blueprint and a sign save that number.
 // The list is from Satisfactory-Icons (MIT license): https://github.com/SyBozz/Satisfactory-Icons
 //
 //   curl -o icons.lua https://raw.githubusercontent.com/SyBozz/Satisfactory-Icons/main/icons/all-icons.lua
@@ -31,14 +31,14 @@ const ON_SIGNS = {
 };
 const plain = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, ""),
   byName = new Map([...icons].map(([name, id]) => [plain(name), id])),
-  buildings = JSON.parse(fs.readFileSync(path.join(DATA, "blueprint/data/buildings.json"), "utf8")),
+  buildings = JSON.parse(fs.readFileSync(path.join(DATA, "factory/data/buildings.json"), "utf8")),
   list = [
     ...Object.entries(items).map(([type, item]) => [type, icons.get(item[0])]),
     ...Object.entries(buildings).map(([type, { name }]) => [`Build_${type}`, name && byName.get(plain(ON_SIGNS[type] ?? name))]),
   ]
     .filter(([, id]) => id !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : 1));
-fs.writeFileSync(path.join(DATA, "blueprint/data/icons.json"), "{\n" + list.map(([type, id]) => `  ${JSON.stringify(type)}: ${id}`).join(",\n") + "\n}\n");
+fs.writeFileSync(path.join(DATA, "factory/data/icons.json"), "{\n" + list.map(([type, id]) => `  ${JSON.stringify(type)}: ${id}`).join(",\n") + "\n}\n");
 console.log(
   `${list.filter(([type]) => items[type]).length} of ${Object.keys(items).length} items and ${list.filter(([type]) => !items[type]).length} of ${Object.keys(buildings).length} buildings have an icon`,
 );

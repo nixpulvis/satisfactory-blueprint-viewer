@@ -69,7 +69,7 @@ export interface FloorLift extends BeltStyle {
   down: boolean;
 }
 
-/** The plate with the name of a blueprint. */
+/** The plate with the name of a factory. */
 export interface NameStamp {
   name: string;
   /** The middle of its top, in its group. */
@@ -90,7 +90,7 @@ export interface Label {
   lane: boolean;
   out: boolean;
   /**
-   * The plate of a whole blueprint or of a building: its size on the ground, and how many the model has with this name. The plates with a lower rank
+   * The plate of a whole factory or of a building: its size on the ground, and how many the model has with this name. The plates with a lower rank
    * get their places before all the others. Without a rank, it is 0.
    */
   stamp?: { size: number; n: number; rank?: number };
@@ -135,7 +135,7 @@ export class Model {
   readonly labels: Label[] = [];
   /** The parts for a legend: [name, the group that it is in]. */
   readonly parts: [name: string, group: THREE.Object3D][] = [];
-  /** The boxes of thin lines around the blueprints. */
+  /** The boxes of thin lines around the factories. */
   readonly frames: THREE.Object3D[] = [];
   readonly lowerFloors: THREE.Object3D[] = [];
   readonly upperFloors: THREE.Object3D[] = [];
@@ -296,7 +296,7 @@ export class Model {
     this.riders.push({ o, path, length: path.getLength(), start: this.riders.length * 9, once });
   }
 
-  /** A box of thin lines around a blueprint. */
+  /** A box of thin lines around a factory. */
   addFrame(f: THREE.Object3D) {
     this.frames.push(f);
     this.note("box", f);
@@ -304,7 +304,7 @@ export class Model {
 
   label(text: string, p: Vec3, { sub, floor = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
     const e = document.createElement("div");
-    // White is a blueprint, orange is what goes in or out, and dark is all the rest.
+    // White is a factory, orange is what goes in or out, and dark is all the rest.
     e.className = "lb" + (stamp && !dark ? "" : lane ? " lane" : " part") + (color ? " mc" : "");
     if (color) e.style.borderColor = color;
     e.textContent = text;
@@ -322,7 +322,7 @@ export class Model {
     this.labels.length = 0;
   }
 
-  /** Give a blueprint in the model a plate with its name. */
+  /** Give a factory in the model a plate with its name. */
   nameStamp(group: Group, stamp: NameStamp) {
     this.stamps.push({ ...stamp, group });
   }

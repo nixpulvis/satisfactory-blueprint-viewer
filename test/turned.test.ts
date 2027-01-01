@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Blueprint, BuildingData, End } from "../src/blueprint/index.js";
+import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
 import { Stack } from "../src/factory/index.js";
 import { linesIn } from "../src/plan/clashes.js";
@@ -19,7 +19,7 @@ const end = (name: string, to?: [string, string]): End => ({ name, pipe: false, 
   }),
   belt = (id: string, position: Vec3, to: Vec3, ends: End[]) => building(id, "ConveyorBeltMk1", position, { path: [[0, 0, 0], to], ends }),
   /** A constructor with a splitter in its input lane, which goes from one side to the other. */
-  plate = (type = "ConveyorAttachmentSplitter", long = 3): Blueprint => ({
+  plate = (type = "ConveyorAttachmentSplitter", long = 3): FactoryData => ({
     name: "x",
     description: "",
     designer: [1, 2, 2],
@@ -35,7 +35,7 @@ const end = (name: string, to?: [string, string]): End => ({ name, pipe: false, 
       building("c", "ConstructorMk1", [0, 1, 2], { recipe: "Recipe_IronPlate", ends: [end("Input0"), end("Output0")] }),
     ],
   }),
-  input = (b: Blueprint) => pieceOf(b).ports.find((p) => !p.out)!;
+  input = (b: FactoryData) => pieceOf(b).ports.find((p) => !p.out)!;
 
 describe("turnLanes", () => {
   const blueprint = plate(),
@@ -54,7 +54,7 @@ describe("turnLanes", () => {
     expect(at).toEqual([4, 2, -6]);
     expect(items).toEqual(lane.port.items);
     expect(pieceOf(back).net).toEqual(piece.net);
-    const places = (b: Blueprint) => linesIn(b.buildings).belts.map((l) => l.map((p) => p.join()).sort().join(" ")).sort(); // prettier-ignore
+    const places = (b: FactoryData) => linesIn(b.buildings).belts.map((l) => l.map((p) => p.join()).sort().join(" ")).sort(); // prettier-ignore
     expect(places(back)).toEqual(places(blueprint));
     expect(back.buildings.find((b) => b.id === "a")!.ends![0].to).toEqual(["s", "Output3"]);
   });

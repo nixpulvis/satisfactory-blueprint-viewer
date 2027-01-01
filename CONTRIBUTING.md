@@ -4,11 +4,11 @@ The [README](README.md) says how to install it and run the tests. `npm run forma
 
 ## Add a building
 
-`src/blueprint/catalog.ts` says which shape each building has. A building that is not there appears as a box with `guess: true`. One line in `KNOWN` fixes that.
+`src/factory/catalog.ts` says which shape each building has. A building that is not there appears as a box with `guess: true`. One line in `KNOWN` fixes that.
 
-`src/blueprint/power.ts` has the places where a power line can join each building. `tools/joints.mjs` measures them in blueprints that the game saved.
+`src/factory/power.ts` has the places where a power line can join each building. `tools/joints.mjs` measures them in blueprints that the game saved.
 
-`src/blueprint/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game, and in saves for what no blueprint there has.
+`src/factory/data/saved.json` has what the game saves for each building. `tools/saved.mjs` measures that in blueprints from the game, and in saves for what no blueprint there has.
 
 Not done yet: the paint colors of a building do not show, and the directions of some buildings, such as corner ramps, are not checked against the game.
 
@@ -22,12 +22,12 @@ The list of all names at the end of the page comes from the comments in the code
 
 Do not edit these files by hand. Run the tools again after an update of the game.
 
-| File                                   | Tool                     | Where it comes from                                                                    |
-| -------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------- |
-| `src/plan/data/recipes.json`           | `tools/recipes.mjs`      | [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools), for game version 1.0 |
-| `src/blueprint/data/descriptions.json` | `tools/descriptions.mjs` | The texts of the game                                                                  |
-| `src/blueprint/data/icons.json`        | `tools/icons.mjs`        | The numbers of the icons in the game                                                   |
-| `src/blueprint/data/saved.json`        | `tools/saved.mjs`        | Blueprints and saves from the game                                                     |
+| File                                 | Tool                     | Where it comes from                                                                    |
+| ------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------- |
+| `src/plan/data/recipes.json`         | `tools/recipes.mjs`      | [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools), for game version 1.0 |
+| `src/factory/data/descriptions.json` | `tools/descriptions.mjs` | The texts of the game                                                                  |
+| `src/factory/data/icons.json`        | `tools/icons.mjs`        | The numbers of the icons in the game                                                   |
+| `src/factory/data/saved.json`        | `tools/saved.mjs`        | Blueprints and saves from the game                                                     |
 
 The names and the sizes come from the documentation file of game Update 8. Newer buildings are in `catalog.ts`. Blueprint files are written in the form of game version 1.1, which later versions read too.
 

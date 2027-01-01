@@ -1,5 +1,5 @@
 // The recipes of the game, as the apps see them.
-import { nameOf } from "../blueprint/names.js";
+import { nameOf } from "../factory/names.js";
 import { Item } from "./item.js";
 import { RECIPES, isRecipe, powerOf, ratesOf, type MachineType, type RecipeData } from "./recipes.js";
 

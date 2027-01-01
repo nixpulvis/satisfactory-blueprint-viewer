@@ -1,10 +1,10 @@
-// Draws a blueprint as one of many copies in a model: at a place, with two floors that the viewer can move apart, and with belts that show
-// what they carry there. drawBlueprint is for a page that shows a single file, with its layers.
+// Draws a factory as one of many copies in a model: at a place, with two floors that the viewer can move apart, and with belts that show
+// what they carry there. drawFactory is for a page that shows a single file, with its layers.
 import { BELT_TOP, LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
 import { kindOf } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socketAt, wiring } from "./power.js";
-import { placed, type Blueprint, type BuildingData } from "./read.js";
+import { placed, type FactoryData, type BuildingData } from "./building-data.js";
 import { liftHead, wire, type LiftHead } from "../model/parts.js";
 import * as THREE from "three";
 import { MATERIALS, box, merge, groupAt, type BeltStyle, type Group, type Model, type Vec3 } from "../model/index.js";
@@ -40,13 +40,13 @@ const floorOf = (b: BuildingData) => {
   return s.is === "floor" ? s : undefined;
 };
 
-/** The height of the top of the upper floor, or nothing if the blueprint has only one floor. */
-export function upperFloor({ buildings }: Blueprint): number | undefined {
+/** The height of the top of the upper floor, or nothing if the factory has only one floor. */
+export function upperFloor({ buildings }: FactoryData): number | undefined {
   const tops = buildings.flatMap((b) => {
       const s = floorOf(b);
       return s ? [b.position[1] + s.h / 2] : [];
     }),
-    // The machines of a blueprint can stand on a floor that is not in it.
+    // The machines of a factory can stand on a floor that is not in it.
     low = Math.min(...tops, ...buildings.flatMap((b) => (kindOf(b.type).shape.is === "machine" ? [b.position[1]] : []))),
     high = tops.filter((y) => y > low + APART);
   return high.length ? Math.min(...high) : undefined;
@@ -105,15 +105,15 @@ function socketOf(g: Group, type: string, joint: THREE.Vector3) {
   return SOCKETS.get(key)!.clone();
 }
 
-/** Draw a blueprint in a group. at is the place of its middle on the ground. */
-export function drawCopy(model: Model, parent: Group, blueprint: Blueprint, { at, style, against, runs, nameOf }: CopyOptions = {}): DrawnCopy {
+/** Draw a factory in a group. at is the place of its middle on the ground. */
+export function drawCopy(model: Model, parent: Group, factory: FactoryData, { at, style, against, runs, nameOf }: CopyOptions = {}): DrawnCopy {
   // The usual paint of the game is not a choice of the player.
-  const buildings = blueprint.buildings.map((b) => (b.paint === "Slot0" ? { ...b, paint: undefined } : b)),
+  const buildings = factory.buildings.map((b) => (b.paint === "Slot0" ? { ...b, paint: undefined } : b)),
     byId = new Map(buildings.map((b) => [b.id, b])),
     whole = groupAt(parent, { at }),
     [low, up] = [groupAt(whole), groupAt(whole)],
     still = new Map([whole, low, up].map((g) => [g, groupAt(g)])),
-    floor = upperFloor(blueprint),
+    floor = upperFloor(factory),
     near = nearOf(buildings),
     moving = { belts: true, idle: style ? new Set<string>() : idleBelts(buildings) },
     /** If a height is on the upper floor. The bottom of its floor belongs to it. */

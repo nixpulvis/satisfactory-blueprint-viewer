@@ -1,5 +1,4 @@
-import type { Layer } from "satisfactory-engine/blueprint";
-import { Factory } from "satisfactory-engine/factory";
+import { Factory, type Layer } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
 
 /** file is the content of a .sbp file, such as from file.arrayBuffer(). */

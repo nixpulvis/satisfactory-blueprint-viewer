@@ -38,7 +38,7 @@ export const MATERIALS = {
   /** Power poles and wall outlets. */
   power: flat(0x6fcf7f),
   dark: flat(0x2b2c31),
-  /** The floor of a blueprint, and its upper floor, which you can see through. */
+  /** The floor of a factory, and its upper floor, which you can see through. */
   slab: flat(0x55565d),
   slabUpper: flat(0xc3c4c9, 0.35),
   /** The items on a belt. */
@@ -73,7 +73,7 @@ const PIPES = [0xd9a066, 0xffe04d].map((c) => flat(c));
 /** The color of a pipe: each mark has its own, and no belt has one of these. */
 export const pipeMaterial = (mark: number) => PIPES[Math.min(Math.max(mark, 1), PIPES.length) - 1];
 
-/** The dark lines on the edges of the parts, and the thin light lines of a box around a blueprint. */
+/** The dark lines on the edges of the parts, and the thin light lines of a box around a factory. */
 export const LINE = {
   edge: new THREE.LineBasicMaterial({ color: 0x1b1c20, transparent: true, opacity: 0.5 }),
   frame: new THREE.LineBasicMaterial({ color: 0xf0f1f5, transparent: true, opacity: 0.85 }),

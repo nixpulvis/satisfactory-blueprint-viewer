@@ -1,13 +1,13 @@
 // Power without poles: lines that go from building to building.
 import * as THREE from "three";
 import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../model/index.js";
-import { drawBlueprint } from "./draw.js";
+import { drawFactory } from "./draw.js";
 import { jointsOf } from "./power.js";
-import { placed, type Blueprint, type BuildingData } from "./read.js";
+import { placed, type FactoryData, type BuildingData } from "./building-data.js";
 
 const isPole = ({ type }: BuildingData) => /^PowerPoleMk\d$/.test(type),
   isSwitch = ({ type }: BuildingData) => /PowerSwitch$/.test(type),
-  /** A line that goes through a building counts as much longer than any line in a blueprint. */
+  /** A line that goes through a building counts as much longer than any line in a factory. */
   CROSSING = 1000;
 
 /** A power line between two buildings, from joint to joint. */
@@ -16,8 +16,8 @@ function lineOf(a: BuildingData, b: BuildingData): BuildingData {
   return { id: `PowerLine ${a.id} ${b.id}`, type: "PowerLine", position: line[1], rotation: [0, 0, 0, 1], scale: [1, 1, 1], wire: [a.id, b.id], line };
 }
 
-/** The power lines that go through a building, if they are all in the blueprint at once. */
-function crossed(blueprint: Blueprint, lines: BuildingData[]) {
+/** The power lines that go through a building, if they are all in the factory at once. */
+function crossed(factory: FactoryData, lines: BuildingData[]) {
   const model = {
     root: new THREE.Group(),
     belt: (group: THREE.Object3D, points: Vec3[]) => ribbon(group, { points, material: MATERIALS.path }),
@@ -26,7 +26,7 @@ function crossed(blueprint: Blueprint, lines: BuildingData[]) {
     flow: () => {},
   } as unknown as Model;
   return new Set(
-    drawBlueprint(model, { ...blueprint, buildings: [...blueprint.buildings, ...lines] })
+    drawFactory(model, { ...factory, buildings: [...factory.buildings, ...lines] })
       .crossings()
       .map(({ wire }) => wire),
   );
@@ -61,14 +61,14 @@ function shortest(n: number, cost: (i: number, j: number) => number): number[] {
 }
 
 /**
- * The blueprint without its power poles: the power lines go from building to building instead. In the game this needs the research
+ * The factory without its power poles: the power lines go from building to building instead. In the game this needs the research
  * Upgraded Power Connectors, which gives each building two connections. The buildings that were on the same poles become one line, with a
  * free connection at each of its two ends, for the next copy. Of all orders it takes one where the fewest power lines go through a building.
  *
  * Buildings that were not on a pole stay as they are, and so do the poles that also power something else, such as a switch.
  */
-export function chainPower<B extends Blueprint>(blueprint: B): B {
-  const { buildings } = blueprint,
+export function chainPower<B extends FactoryData>(factory: B): B {
+  const { buildings } = factory,
     byId = new Map(buildings.map((b) => [b.id, b])),
     wires = buildings.filter((b) => b.wire?.every((id) => byId.has(id))),
     near = new Map<string, string[]>();
@@ -91,8 +91,8 @@ export function chainPower<B extends Blueprint>(blueprint: B): B {
     groups.push(powered);
     for (const b of [...all.filter(isPole), ...wires.filter((w) => ids.has(w.wire![0]))]) gone.add(b);
   }
-  if (!groups.length) return blueprint;
-  const rest = { ...blueprint, buildings: buildings.filter((b) => !gone.has(b)) },
+  if (!groups.length) return factory;
+  const rest = { ...factory, buildings: buildings.filter((b) => !gone.has(b)) },
     // All lines that are possible, to see once which of them go through a building.
     possible = groups.map((g) => g.map((a, i) => g.map((b, j) => (i < j ? lineOf(a, b) : undefined)))),
     bad = crossed(

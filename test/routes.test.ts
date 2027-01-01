@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Blueprint, BuildingData, End } from "../src/blueprint/index.js";
+import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
 import { routesOf } from "../src/plan/routes.js";
 import { keys } from "./keys.js";
 
@@ -15,7 +15,7 @@ const building = (id: string, type: string, ends: End[], more: Partial<BuildingD
 });
 const belt = (id: string, from?: string, to?: string) => building(id, "ConveyorBeltMk1", [end("ConveyorAny0", from), end("ConveyorAny1", to)], { path: [[0, 0, 0], [4, 0, 0]] }); // prettier-ignore
 const maker = (id: string, recipe: string) => building(id, "ConstructorMk1", [end("Input0"), end("Output0")], { recipe: "Recipe_" + recipe });
-const blueprint = (...buildings: BuildingData[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const blueprint = (...buildings: BuildingData[]): FactoryData => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
 
 describe("routesOf", () => {
   it("follows the items through belts and splitters", () => {

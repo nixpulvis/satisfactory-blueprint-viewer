@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { MATERIALS, type Vec3 } from "../model/index.js";
 import { kindOf, type Kind } from "./catalog.js";
-import type { BuildingData } from "./read.js";
+import type { BuildingData } from "./building-data.js";
 
 /**
  * The places where a wire can join each type of building, as the building sees them, in meters.

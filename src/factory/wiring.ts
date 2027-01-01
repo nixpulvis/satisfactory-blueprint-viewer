@@ -27,12 +27,12 @@ export function wiringSteps(feeds: Pick<Feed<Opening>, "port" | "line">[], stack
     up = lines.some((l) => l.up);
   return [
     "Make the floor 8 m longer in front of the openings.",
-    `Build one line at a time. Put ${part} in front of each ${stack.rows > 1 ? "row" : "floor"}, with its middle 4 m from the blueprints. The last one needs none, because the line ends there.`,
+    `Build one line at a time. Put ${part} in front of each ${stack.rows > 1 ? "row" : "floor"}, with its middle 4 m from the copies. The last one needs none, because the line ends there.`,
     ...(lines.some((l) => l.raise && !l.pipe) ? ["If the line is above the openings, start with the lift at the opening, and put the splitter or the merger on its end."] : []),
     ...(stack.rows > 1 ? ["Join them along the rows."] : []),
     ...(up
       ? [
-          `${stack.rows > 1 ? "At the last row, go" : "Go"} up to the next floor on the side away from the blueprints${stack.rows > 1 ? ", and back along its rows" : ""}.` +
+          `${stack.rows > 1 ? "At the last row, go" : "Go"} up to the next floor on the side away from the copies${stack.rows > 1 ? ", and back along its rows" : ""}.` +
             (stack.floors > 2 ? " The next way up is beside this one, so that no two are in one place." : ""),
         ]
       : []),

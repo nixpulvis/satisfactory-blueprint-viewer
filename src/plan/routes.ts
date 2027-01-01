@@ -1,5 +1,5 @@
 // Which machine brings items to which. It follows the same ends as the flows, thus it agrees with what moves on the belts of the model.
-import type { Blueprint, BuildingData } from "../blueprint/read.js";
+import type { FactoryData, BuildingData } from "../factory/building-data.js";
 import { pieceOf } from "./items.js";
 import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
 import type { Piece } from "./piece.js";
@@ -8,17 +8,17 @@ import { RECIPES, isFluid, sinkPoints } from "./recipes.js";
 
 /** The way of an item from one machine to another. Belts, splitters, junctions and containers only pass it on, so they are not in it. */
 export interface Route {
-  /** The id of the machine that makes it. Without one, it comes from outside the blueprint. */
+  /** The id of the machine that makes it. Without one, it comes from outside the factory. */
   from?: string;
-  /** The id of the machine or the AWESOME Sink that takes it. Without one, it leaves the blueprint. */
+  /** The id of the machine or the AWESOME Sink that takes it. Without one, it leaves the factory. */
   to?: string;
   item: Item;
 }
 
 /** The rules of Smart Splitters do not count, thus a route can be one that they stop. */
-export function routesOf(blueprint: Blueprint, { ports, net }: Pick<Piece, "ports" | "net"> = pieceOf(blueprint)): Route[] {
-  const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
-    joined = joints(blueprint.buildings),
+export function routesOf(factory: FactoryData, { ports, net }: Pick<Piece, "ports" | "net"> = pieceOf(factory)): Route[] {
+  const byId = new Map(factory.buildings.map((b) => [b.id, b])),
+    joined = joints(factory.buildings),
     leaving = new Set(ports.filter((p) => p.out).map((p) => keyOf(...p.end))),
     routes = new Map<string, Route>(),
     recipe = (b: BuildingData) => (isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined),

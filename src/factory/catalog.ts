@@ -9,7 +9,7 @@ import { words } from "./names.js";
 /** The height of one segment of a ladder. The game saves how many segments a ladder has. */
 export const LADDER_STEP = 2;
 
-/** The layers of a drawn blueprint, with their names for a page. */
+/** The layers of a drawn factory, with their names for a page. */
 export const LAYERS = {
   machines: "Machines",
   belts: "Belts",

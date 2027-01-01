@@ -1,4 +1,4 @@
-import type { Blueprint, BuildingData } from "./read.js";
+import type { FactoryData, BuildingData } from "./building-data.js";
 
 /** The mark of a belt, a lift or a pipe, from its type. */
 export const markOf = ({ type }: Pick<BuildingData, "type">) => +(type.match(/Mk(\d)/i)?.[1] ?? 1);
@@ -7,11 +7,11 @@ export const markOf = ({ type }: Pick<BuildingData, "type">) => +(type.match(/Mk
 export const withMark = (type: string, mark: number) =>
   type.replace(/^Pipeline(MK\d)?(?=$|_NoIndicator)/, mark > 1 ? "PipelineMK" + mark : "Pipeline").replace(/^(ConveyorBelt|ConveyorLift)Mk\d/, "$1Mk" + mark);
 
-/** The blueprint with faster belts, lifts and pipes: the least mark of each one, by its id. One that is faster in the file stays, unless they are exact. */
-export function upgraded(blueprint: Blueprint, marks: ReadonlyMap<string, number>, { exact = false } = {}): Blueprint {
+/** The factory with faster belts, lifts and pipes: the least mark of each one, by its id. One that is faster in the file stays, unless they are exact. */
+export function upgraded(factory: FactoryData, marks: ReadonlyMap<string, number>, { exact = false } = {}): FactoryData {
   return {
-    ...blueprint,
-    buildings: blueprint.buildings.map((b) => {
+    ...factory,
+    buildings: factory.buildings.map((b) => {
       const mark = marks.get(b.id) ?? 0;
       return mark > markOf(b) || (exact && mark) ? { ...b, type: withMark(b.type, mark) } : b;
     }),

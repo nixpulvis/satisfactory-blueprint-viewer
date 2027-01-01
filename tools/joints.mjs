@@ -1,4 +1,4 @@
-// Finds where the power lines join each type of building, from blueprints that the game saved. The result goes in src/blueprint/power.ts.
+// Finds where the power lines join each type of building, from blueprints that the game saved. The result goes in src/factory/power.ts.
 // Usage: npm run build && node tools/joints.mjs <folder with .sbp files>
 // It prints each type with its places, and how many wires end there. Files of older game versions can have other places, so it shows the game build too.
 import fs from "node:fs";

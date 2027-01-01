@@ -1,5 +1,5 @@
 // Finds belts, lifts, splitters and pipes that nobody can build, because one stands in another one.
-import { placed, type BuildingData } from "../blueprint/read.js";
+import { placed, type BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
 
 /** Lines in the world. The points of a belt are on its top, those of a pipe in its middle, and a splitter or a merger has its place 1 m above its foot. */
@@ -70,7 +70,7 @@ const along = (path: Vec3[]) =>
       return Array.from({ length: n + 1 }, (_, i) => p.map((v, k) => v + ((q[k] - v) * i) / n) as Vec3);
     });
 
-/** The belts, the lifts, the pipes, and the splitters and mergers of a blueprint. */
+/** The belts, the lifts, the pipes, and the splitters and mergers of a factory. */
 export function linesIn(buildings: BuildingData[]): Required<Lines> {
   const lines: Required<Lines> = { belts: [], pipes: [], splitters: [], junctions: [] };
   for (const b of buildings) {

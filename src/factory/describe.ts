@@ -7,7 +7,7 @@ import { BELTS, PIPES, RECIPES, generatorPower, isGenerator, itemName, markFor, 
 import { itemRates } from "../plan/recipe.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
 import { nameOf, words } from "./names.js";
-import type { Blueprint, BuildingData } from "./read.js";
+import type { FactoryData, BuildingData } from "./building-data.js";
 import { textOf } from "./texts.js";
 
 /** How much of an item goes through a machine in a minute. */
@@ -37,7 +37,7 @@ export interface About {
     items: string;
     /** The rate as text, if it is known. */
     rate?: string;
-    /** The building where its belts or pipes come from or lead to. Without it, they leave the blueprint. */
+    /** The building where its belts or pipes come from or lead to. Without it, they leave the factory. */
     to?: { id: string; name: string };
   }[];
   /** What its recipe takes and makes at its clock speed. If the machine waits at times, it is less than this. */
@@ -48,7 +48,7 @@ export interface About {
   color?: string;
   /** Its shape in the model is a guess. */
   guess: boolean;
-  /** How many the blueprint has, with this one. */
+  /** How many the factory has, with this one. */
   count: number;
 }
 
@@ -67,10 +67,10 @@ function sizeOf(s: Shape): string | undefined {
   if (s.is === "wall") return `${number(s.w)} × ${number(s.h)} m`;
 }
 
-/** What to tell a person about one building of a blueprint. With the numbers of the blueprint, it also tells what goes through a belt, and if a machine waits. */
+/** What to tell a person about one building of a factory. With the numbers of the factory, it also tells what goes through a belt, and if a machine waits. */
 export function describeBuilding(
   b: BuildingData,
-  { buildings }: Pick<Blueprint, "buildings">,
+  { buildings }: Pick<FactoryData, "buildings">,
   numbers?: Pick<Numbers, "piece" | "flows"> & Partial<Pick<Numbers, "branches">>,
 ): About {
   const kind = kindOf(b.type),

@@ -3,13 +3,15 @@ import path from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import * as THREE from "three";
-import { BlueprintError, kindOf, type BuildingData } from "../src/blueprint/index.js";
-import { chainPower } from "../src/blueprint/chain.js";
-import { countBuildings, drawBlueprint } from "../src/blueprint/draw.js";
-import { curve, readBlueprint } from "../src/blueprint/read.js";
+import { BlueprintError } from "../src/blueprint/index.js";
+import { kindOf, type BuildingData } from "../src/factory/index.js";
+import { chainPower } from "../src/factory/chain.js";
+import { countBuildings, drawFactory } from "../src/factory/draw.js";
+import { curve } from "../src/factory/spline.js";
+import { readBlueprint } from "../src/blueprint/read.js";
 import { Factory } from "../src/factory/index.js";
-import { socket, wiring } from "../src/blueprint/power.js";
-import { placed } from "../src/blueprint/read.js";
+import { socket, wiring } from "../src/factory/power.js";
+import { placed } from "../src/factory/building-data.js";
 import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../src/model/index.js";
 
 const file = (name: string) => {
@@ -146,11 +148,11 @@ it("gives a building that it does not know a name", () => {
   expect(kindOf("Something_New_Mk2")).toMatchObject({ layer: "other", guess: true });
 });
 
-describe("drawBlueprint", () => {
+describe("drawFactory", () => {
   // The space that some buildings take: its low corner and its high corner.
   const space = (...buildings: Partial<BuildingData>[]) => {
       const all = buildings.map((b, i) => ({ id: String(i), type: "", position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as BuildingData),
-        { size } = drawBlueprint({ root: new THREE.Group() } as unknown as Model, { buildings: all } as Parameters<typeof drawBlueprint>[1]);
+        { size } = drawFactory({ root: new THREE.Group() } as unknown as Model, { buildings: all } as Parameters<typeof drawFactory>[1]);
       return [size.min, size.max].map((v) => v.toArray().map((n) => Math.round(n * 100) / 100 + 0));
     },
     half = Math.SQRT1_2;
@@ -191,7 +193,7 @@ describe("drawBlueprint", () => {
         const plates: number[] = [],
           model = { root: new THREE.Group(), lift: (_: unknown, { bottom, top }: { bottom: number; top: number }) => plates.push(bottom, top), flow: () => {} },
           all = buildings.map((b, i) => ({ id: String(i), position: [0, 1, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as BuildingData);
-        return { plates, ...drawBlueprint(model as unknown as Model, { buildings: all } as Parameters<typeof drawBlueprint>[1]) };
+        return { plates, ...drawFactory(model as unknown as Model, { buildings: all } as Parameters<typeof drawFactory>[1]) };
       },
       // The mouth at the start is along +x, and the one at the end is along -z.
       lift: Partial<BuildingData> = { type: "ConveyorLiftMk1", top: [0, 8, 0], topTurn: [0, half, 0, half] },
@@ -221,7 +223,7 @@ describe("drawBlueprint", () => {
         make = (b: Partial<BuildingData>) => ({ position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as BuildingData,
         machine = make({ id: "m", type }),
         wire = make({ id: "w", type: "PowerLine", wire: ["m", "far"], position: [p[0], 40, p[2]] }),
-        drawn = drawBlueprint({ root } as unknown as Model, { buildings: [machine, wire] } as Parameters<typeof drawBlueprint>[1]);
+        drawn = drawFactory({ root } as unknown as Model, { buildings: [machine, wire] } as Parameters<typeof drawFactory>[1]);
       root.updateMatrixWorld(true);
       // Straight down beside the wire, the first thing is the disc or the building.
       expect(drawn.pick(new THREE.Ray(new THREE.Vector3(p[0], 60, p[2]), new THREE.Vector3(0, -1, 0)))).toBeDefined();
@@ -259,7 +261,7 @@ describe("drawBlueprint", () => {
         const buildings = [pole("a", -12), pole("b", 12), { id: "m", type: "ConstructorMk1", position: [0, 0, z] }, wire].map(
           (b) => ({ position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], ...b }) as BuildingData,
         );
-        return drawBlueprint({ root: new THREE.Group() } as unknown as Model, { buildings } as Parameters<typeof drawBlueprint>[1])
+        return drawFactory({ root: new THREE.Group() } as unknown as Model, { buildings } as Parameters<typeof drawFactory>[1])
           .crossings()
           .map(({ wire, building }) => [wire.id, building.id]);
       };
@@ -338,7 +340,7 @@ it("has a demo with power for each machine and lamp, and no power line goes thro
     },
     lines = blueprint.buildings.flatMap((q) => q.wire ?? []),
     count = (q: BuildingData) => lines.filter((id) => id === q.id).length;
-  expect(drawBlueprint(model as unknown as Model, blueprint).crossings()).toEqual([]);
+  expect(drawFactory(model as unknown as Model, blueprint).crossings()).toEqual([]);
   // It needs no upgrade: one line for each machine, and up to seven for a pole.
   for (const q of blueprint.buildings) {
     if (kindOf(q.type).shape.is === "machine" || q.type === "StreetLight") expect(count(q)).toBe(1);

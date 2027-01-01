@@ -1,8 +1,8 @@
 // The examples of the API page. Each file in the folder examples is the code that the page shows, and the same code draws the model beside it.
-import type { Layer } from "../../src/blueprint/index.js";
+import type { Layer } from "../../src/factory/index.js";
 import type { DesignerName, Factory } from "../../src/factory/index.js";
 import type { Floors, Model } from "../../src/model/index.js";
-import { LAYERS } from "../../src/blueprint/index.js";
+import { LAYERS } from "../../src/factory/index.js";
 import { Extractor, Generator } from "../../src/factory/index.js";
 import { Recipe, type MachineType, type Purity } from "../../src/plan/index.js";
 import belt from "./examples/belt.js";
@@ -91,9 +91,9 @@ const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => 
 
 /** What each entry point of the library is for. */
 export const MODULES = {
-  factory: "Reads, builds, draws and works out a factory of any size, and makes the files for the game. It is the best place to start.",
+  factory: "Everything that you build in the game, and factories of any size: reads, draws, joins and works them out. It is the best place to start.",
   model: "Draws machines, belts, pipes and other parts, and has the viewer.",
-  blueprint: "Reads and writes the files of the game. A `Factory` uses it, so you need it only for what a file has.",
+  blueprint: "Only the files of the game. `Factory.read` and `write` use it, so you need it only for the categories in a save, for errors, and for files that a person adds.",
   plan: "Does the math of a factory: rates, power, belts, and how many copies you need.",
 };
 
@@ -308,7 +308,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
   {
     id: "rates",
     name: "Rates and power",
-    text: "The math of one machine or one blueprint.",
+    text: "The math of one machine or one factory.",
     examples: [
       drawn({
         id: "recipes",
@@ -370,8 +370,8 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
     examples: [
       drawn({
         id: "compose",
-        title: "Any size, from blueprints",
-        text: "A `Factory` holds buildings and other factories. Where the belts of two parts meet, they join. Only a blueprint designer has a size, and the model marks what sticks out of it.",
+        title: "Factories in factories",
+        text: "A `Factory` holds buildings and other factories. Where the belts of two parts meet, they join. Only a Blueprint Designer has a size, and the model marks what sticks out of it.",
         files: ["Iron Rods"],
         controls: { copies: range("Copies", 3, 1, 8), designer: choice("Designer", "Mk.1", { "Mk.1": "Mk.1", "Mk.2": "Mk.2", "Mk.3": "Mk.3" }) },
         draw: (model, { copies, designer }, files) => compose(model, files.factory("Iron Rods"), { copies, designer: designer as DesignerName }),
@@ -387,7 +387,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "lanes",
         title: "Lanes to the next copy",
-        text: "`lanes` has the belts that go straight through a blueprint, so that copies side by side join. `withTurnedLanes` lets the items come in at the other end.",
+        text: "`lanes` has the belts that go straight through a factory, so that copies side by side join. `withTurnedLanes` lets the items come in at the other end.",
         files: ["Iron Rods"],
         controls: { turned: check("Turn the input") },
         draw: (model, values, files) => lanes(model, files.factory("Iron Rods"), values),
@@ -403,15 +403,15 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "through",
         title: "Pipes through the floors",
-        text: "`through` tells where a pipe can go straight up to the next floor. Without it, the pipe goes around the blueprints.",
+        text: "`through` tells where a pipe can go straight up to the next floor. Without it, the pipe goes around the copies.",
         files: ["Plastic"],
-        controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the blueprints", true) },
+        controls: { floors: range("Floors", 2, 1, 3), inside: check("Through the copies", true) },
         draw: (model, values, files) => through(model, files.factory("Plastic"), values),
       }),
       drawn({
         id: "solve",
         title: "A whole factory",
-        text: "`solve` of a `Network` finds how much of each blueprint an output needs, and `copies` how many copies that is. If a limit holds the output back, `shortfalls` says which one.",
+        text: "`solve` of a `Network` finds how much of each factory an output needs, and `copies` how many copies that is. If a limit holds the output back, `shortfalls` says which one.",
         files: ["Iron Ingots", "Iron Rods", "Reinforced Iron Plates", "Modular Frames"],
         controls: {
           rate: range("Modular Frames", 6, 2, 12, { text: (v) => `${v}/min` }),

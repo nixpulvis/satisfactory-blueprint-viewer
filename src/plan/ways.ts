@@ -1,7 +1,7 @@
-// Which way the fluid goes in each pipe of a copy in a stack. In a blueprint alone, it comes in or goes out at the opening. In a stack, a pipe
+// Which way the fluid goes in each pipe of a copy in a stack. In a factory alone, it comes in or goes out at the opening. In a stack, a pipe
 // can also join the copies inside, and then some of the pipes go the other way, and others have no flow.
-import { connectorsOf } from "../blueprint/connectors.js";
-import type { Blueprint, BuildingData } from "../blueprint/read.js";
+import { connectorsOf } from "../factory/connectors.js";
+import type { FactoryData, BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
 import type { Lane } from "./lanes.js";
 import { joints, keyOf } from "./joined.js";
@@ -25,10 +25,10 @@ const NEAR = 0.05,
   isPipe = ({ type }: BuildingData) => /^Pipeline(MK2)?(_NoIndicator)?$/.test(type);
 
 /**
- * The parts of each pipe of a lane, by the id of the pipe. flows is what flowsOf gives for the blueprint, and taps are the places where the
+ * The parts of each pipe of a lane, by the id of the pipe. flows is what flowsOf gives for the factory, and taps are the places where the
  * copy joins the others (Stack.taps). There is no answer for pipes in a loop.
  */
-export function pipeRuns({ buildings }: Blueprint, { port, at, next }: Lane, flows: Map<string, number>, taps: Tap[]): Map<string, PipeRun[]> | undefined {
+export function pipeRuns({ buildings }: FactoryData, { port, at, next }: Lane, flows: Map<string, number>, taps: Tap[]): Map<string, PipeRun[]> | undefined {
   const byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),
     /** What each place takes, for an input. For an output it is what each place gives, and all goes the other way. */

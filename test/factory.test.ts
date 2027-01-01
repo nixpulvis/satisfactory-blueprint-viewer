@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
-import { type Blueprint, type BuildingData } from "../src/blueprint/index.js";
-import { chainPower } from "../src/blueprint/chain.js";
-import { upperFloor } from "../src/blueprint/copy.js";
-import { idleBelts } from "../src/blueprint/idle.js";
+import type { FactoryData, BuildingData } from "../src/factory/index.js";
+import { chainPower } from "../src/factory/chain.js";
+import { upperFloor } from "../src/factory/copy.js";
+import { idleBelts } from "../src/factory/idle.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { type Building, Factory, FitError, Network } from "../src/factory/index.js";
 import { clashes, linesIn } from "../src/plan/clashes.js";
@@ -41,7 +41,7 @@ test.each(FILES)("%s: a factory gives the same as the functions", (file) => {
     { analysis } = factory,
     piece = pieceOf(blueprint),
     numbers = numbersOf(blueprint);
-  expect(factory.toBlueprint()).toEqual(blueprint);
+  expect(factory.toData()).toEqual(blueprint);
   expect(factory.flat).toBe(factory);
   expect(analysis.piece).toEqual(piece);
   expect([analysis.flows, analysis.branches, analysis.power, analysis.notes]).toEqual([numbers.flows, numbers.branches, numbers.power, numbers.notes]);
@@ -51,7 +51,7 @@ test.each(FILES)("%s: a factory gives the same as the functions", (file) => {
   const itemAt = ({ items }: { items: Item[] }) => items[0];
   for (const at of [() => undefined, itemAt]) expect(new Map([...analysis.flowsWith(at)].map(([id, f]) => [id, f.perMinute]))).toEqual(flowsOf(blueprint, at));
   const turning = analysis.lanes.filter(({ port }) => port.turns);
-  expect(factory.withTurnedLanes(turning).toBlueprint().buildings).toEqual(turning.length ? turnLanes(blueprint, turning).buildings : blueprint.buildings);
+  expect(factory.withTurnedLanes(turning).toData().buildings).toEqual(turning.length ? turnLanes(blueprint, turning).buildings : blueprint.buildings);
   expect(analysis.plates).toEqual(platesOf(blueprint, numbers));
   expect(analysis.clashes).toEqual(clashes(linesIn(blueprint.buildings)));
   expect(analysis.mostSpeed).toBe(mostSpeed(blueprint));
@@ -88,7 +88,7 @@ test("a part in a part has the same numbers, and all ids are its own", () => {
         { id: "b", factory: inner, at: [0, 0, 100], turns: 2 },
       ],
     });
-  const { buildings } = outer.toBlueprint();
+  const { buildings } = outer.toData();
   expect(new Set(buildings.map((b) => b.id)).size).toBe(4 * rods.buildings.length);
   expect(rateOf(outer.analysis, "Desc_IronRod")).toBeCloseTo(4 * rateOf(rods.analysis, "Desc_IronRod"));
   expect(outer.analysis.power.consumption).toBeCloseTo(4 * rods.analysis.power.consumption);
@@ -109,7 +109,7 @@ test("copies side by side join where their belts meet", () => {
 
 test("a factory of any size becomes a blueprint, and a file that reads the same", () => {
   const big = row(12),
-    blueprint = big.toBlueprint();
+    blueprint = big.toData();
   expect(blueprint.designer[0] * 8).toBeGreaterThanOrEqual(12 * PITCH);
   const again = Factory.read("again", big.write().sbp.buffer);
   expect(again.buildings.length).toBe(big.flat.buildings.length);
@@ -118,12 +118,12 @@ test("a factory of any size becomes a blueprint, and a file that reads the same"
 });
 
 test("only a designer limits the size", () => {
-  expect(rods.toBlueprint({ designer: "Mk.3" }).designer).toEqual(Factory.blueprintSizes["Mk.3"]);
+  expect(Factory.read("x", rods.write({ designer: "Mk.3" }).sbp.buffer).designer).toEqual(Factory.blueprintSizes["Mk.3"]);
   const wide = row(12);
-  expect(() => wide.toBlueprint()).not.toThrow();
+  expect(() => wide.toData()).not.toThrow();
   let error: unknown;
   try {
-    wide.toBlueprint({ designer: "Mk.1" });
+    wide.write({ designer: "Mk.1" });
   } catch (e) {
     error = e;
   }
@@ -200,7 +200,7 @@ test("a network solves as the functions do", () => {
     link = (from: Factory, to: Factory, item: string) => ({ id: `${from.name} ${to.name}`, from: from.name, to: to.name, item }),
     links = [link(ingots, rod, "Desc_IronIngot"), link(ingots, plate, "Desc_IronIngot"), link(rod, frame, "Desc_IronRod"), link(plate, frame, "Desc_IronPlateReinforced")],
     old = [ingots, rod, plate, frame].map((f) => ({
-      ...{ id: f.name, piece: pieceOf(f.toBlueprint()) },
+      ...{ id: f.name, piece: pieceOf(f.toData()) },
       ...(f === frame && { output: { item: frames.key, rate: 12 } }),
       ...(f === ingots && { limit: 1 }),
     })),
@@ -238,9 +238,9 @@ test("draws, lists and changes a factory, also with parts", () => {
   expect(count(two)).toBe(2 * count(rods));
   expect(two.analysis.machines[0].count).toBe(2 * rods.analysis.machines[0].count);
   const plates = Factory.read("Plates", bytes("demo/public/blueprints/Reinforced Iron Plates.sbp"));
-  expect([rods.upperFloor, plates.upperFloor]).toEqual([upperFloor(rods.toBlueprint()), upperFloor(plates.toBlueprint())]);
+  expect([rods.upperFloor, plates.upperFloor]).toEqual([upperFloor(rods.toData()), upperFloor(plates.toData())]);
   expect(plates.upperFloor).toBeGreaterThan(6);
-  expect(plates.withChainedPower().toBlueprint().buildings).toEqual(chainPower(plates.toBlueprint()).buildings);
+  expect(plates.withChainedPower().toData().buildings).toEqual(chainPower(plates.toData()).buildings);
   expect(two.withChainedPower().buildings.some((b) => b.type.startsWith("PowerPole"))).toBe(false);
   expect(plates.analysis.idle).toEqual(idleBelts([...plates.buildings]));
 });

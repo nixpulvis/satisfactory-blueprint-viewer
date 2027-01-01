@@ -1,4 +1,4 @@
-// Works out how many copies of each blueprint a plan needs, and what each connection carries.
+// Works out how many copies of each factory a plan needs, and what each connection carries.
 import type { Piece } from "./piece.js";
 import { isFluid, sinkPoints } from "./recipes.js";
 
@@ -62,13 +62,13 @@ export interface Mix {
   parts: { links: string[]; share: number }[];
 }
 export interface Solution {
-  /** How much of each blueprint works: 1.5 is one and a half copies. */
+  /** How much of each factory works: 1.5 is one and a half copies. */
   runs: Record<string, number>;
   /** What each connection carries in a minute. */
   flows: Record<string, number>;
-  /** What each blueprint takes from outside the plan. */
+  /** What each factory takes from outside the plan. */
   needs: Record<string, Record<string, number>>;
-  /** What is left of each item that a blueprint makes. */
+  /** What is left of each item that a factory makes. */
   spare: Record<string, Record<string, number>>;
   /** The part of each output that the plan makes: 1 is all of it. */
   reached: Record<string, number>;

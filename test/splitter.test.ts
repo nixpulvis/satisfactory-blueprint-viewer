@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { Parser } from "@etothepii/satisfactory-file-parser";
 import { describe, expect, it } from "vitest";
-import { kindOf, type Blueprint, type BuildingData } from "../src/blueprint/index.js";
+import { kindOf, type FactoryData, type BuildingData } from "../src/factory/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
 import { writeBlueprint } from "../src/blueprint/write.js";
-import { portsOf } from "../src/blueprint/draw.js";
+import { portsOf } from "../src/factory/draw.js";
 import { Belt, Building, Extractor, Factory, Merger, Pipe, PriorityMerger, ProgrammableSplitter, SmartSplitter, Splitter } from "../src/factory/index.js";
 import { Item } from "../src/plan/index.js";
 import { Model, type Vec3 } from "../src/model/index.js";
@@ -100,7 +100,7 @@ describe("the ports of splitters and mergers", () => {
 
 it("reads the rules and the priorities of a file", () => {
   const building = (type: string, x: number): BuildingData => ({ id: type, type, position: [x, 2, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }),
-    blueprint: Blueprint = {
+    blueprint: FactoryData = {
       ...readBlueprint("x", new Uint8Array(fs.readFileSync(path.join(import.meta.dirname, "fixtures/container-and-belts.sbp"))).buffer),
       buildings: [building("ConveyorAttachmentSplitterSmart", 0), building("ConveyorAttachmentMergerPriority", 8)],
     },

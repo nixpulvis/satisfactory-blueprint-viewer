@@ -1,0 +1,3006 @@
+{
+  "recipes": {
+    "Recipe_AILimiter": "/Game/FactoryGame/Recipes/Assembler/Recipe_AILimiter",
+    "Recipe_AlienDNACapsule": "/Game/FactoryGame/Recipes/Constructor/Recipe_AlienDNACapsule",
+    "Recipe_AlienPowerFuel": "/Game/FactoryGame/Recipes/QuantumEncoder/Recipe_AlienPowerFuel",
+    "Recipe_Alternate_AILimiter_Plastic": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9/Recipe_Alternate_AILimiter_Plastic",
+    "Recipe_Alternate_AdheredIronPlate": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_AdheredIronPlate",
+    "Recipe_Alternate_AlcladCasing": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_AlcladCasing",
+    "Recipe_Alternate_AluminumRod": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9/Recipe_Alternate_AluminumRod",
+    "Recipe_Alternate_AutomatedMiner": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_AutomatedMiner",
+    "Recipe_Alternate_BoltedFrame": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_BoltedFrame",
+    "Recipe_Alternate_Cable_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Cable_1",
+    "Recipe_Alternate_Cable_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Cable_2",
+    "Recipe_Alternate_CateriumIngot_Leached": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_CateriumIngot_Leached",
+    "Recipe_Alternate_CateriumIngot_Tempered": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_CateriumIngot_Tempered",
+    "Recipe_Alternate_CircuitBoard_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_CircuitBoard_1",
+    "Recipe_Alternate_CircuitBoard_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_CircuitBoard_2",
+    "Recipe_Alternate_ClassicBattery": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_ClassicBattery",
+    "Recipe_Alternate_Coal_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Coal_1",
+    "Recipe_Alternate_Coal_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Coal_2",
+    "Recipe_Alternate_CoatedCable": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_CoatedCable",
+    "Recipe_Alternate_CoatedIronCanister": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_CoatedIronCanister",
+    "Recipe_Alternate_CoatedIronPlate": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_CoatedIronPlate",
+    "Recipe_Alternate_CokeSteelIngot": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_CokeSteelIngot",
+    "Recipe_Alternate_Computer_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Computer_1",
+    "Recipe_Alternate_Computer_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Computer_2",
+    "Recipe_Alternate_Concrete": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Concrete",
+    "Recipe_Alternate_CoolingDevice": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_CoolingDevice",
+    "Recipe_Alternate_CopperAlloyIngot": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_CopperAlloyIngot",
+    "Recipe_Alternate_CopperIngot_Leached": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_CopperIngot_Leached",
+    "Recipe_Alternate_CopperIngot_Tempered": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_CopperIngot_Tempered",
+    "Recipe_Alternate_CopperRotor": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_CopperRotor",
+    "Recipe_Alternate_CrystalOscillator": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_CrystalOscillator",
+    "Recipe_Alternate_DarkMatter_Crystallization": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_DarkMatter_Crystallization",
+    "Recipe_Alternate_DarkMatter_Trap": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_DarkMatter_Trap",
+    "Recipe_Alternate_Diamond_Cloudy": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_Diamond_Cloudy",
+    "Recipe_Alternate_Diamond_OilBased": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_Diamond_OilBased",
+    "Recipe_Alternate_Diamond_Petroleum": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_Diamond_Petroleum",
+    "Recipe_Alternate_Diamond_Pink": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_Diamond_Pink",
+    "Recipe_Alternate_Diamond_Turbo": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_Diamond_Turbo",
+    "Recipe_Alternate_DilutedFuel": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_DilutedFuel",
+    "Recipe_Alternate_DilutedPackagedFuel": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_DilutedPackagedFuel",
+    "Recipe_Alternate_ElectricMotor": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_ElectricMotor",
+    "Recipe_Alternate_ElectroAluminumScrap": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_ElectroAluminumScrap",
+    "Recipe_Alternate_ElectrodeCircuitBoard": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_ElectrodeCircuitBoard",
+    "Recipe_Alternate_ElectromagneticControlRod_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_ElectromagneticControlRod_1",
+    "Recipe_Alternate_EncasedIndustrialBeam": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_EncasedIndustrialBeam",
+    "Recipe_Alternate_EnrichedCoal": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_EnrichedCoal",
+    "Recipe_Alternate_FertileUranium": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_FertileUranium",
+    "Recipe_Alternate_FlexibleFramework": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_FlexibleFramework",
+    "Recipe_Alternate_FusedWire": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_FusedWire",
+    "Recipe_Alternate_Gunpowder_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Gunpowder_1",
+    "Recipe_Alternate_HeatFusedFrame": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_HeatFusedFrame",
+    "Recipe_Alternate_HeatSink_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_HeatSink_1",
+    "Recipe_Alternate_HeavyFlexibleFrame": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_HeavyFlexibleFrame",
+    "Recipe_Alternate_HeavyOilResidue": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_HeavyOilResidue",
+    "Recipe_Alternate_HighSpeedConnector": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_HighSpeedConnector",
+    "Recipe_Alternate_HighSpeedWiring": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_HighSpeedWiring",
+    "Recipe_Alternate_IngotIron": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_IngotIron",
+    "Recipe_Alternate_IngotSteel_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_IngotSteel_1",
+    "Recipe_Alternate_IngotSteel_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_IngotSteel_2",
+    "Recipe_Alternate_InstantPlutoniumCell": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_InstantPlutoniumCell",
+    "Recipe_Alternate_InstantScrap": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_InstantScrap",
+    "Recipe_Alternate_IonizedFuel_Dark": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_IonizedFuel_Dark",
+    "Recipe_Alternate_IronIngot_Basic": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_IronIngot_Basic",
+    "Recipe_Alternate_IronIngot_Leached": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_IronIngot_Leached",
+    "Recipe_Alternate_ModularFrame": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_ModularFrame",
+    "Recipe_Alternate_ModularFrameHeavy": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_ModularFrameHeavy",
+    "Recipe_Alternate_Motor_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Motor_1",
+    "Recipe_Alternate_NuclearFuelRod_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_NuclearFuelRod_1",
+    "Recipe_Alternate_OCSupercomputer": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_OCSupercomputer",
+    "Recipe_Alternate_PlasticSmartPlating": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_PlasticSmartPlating",
+    "Recipe_Alternate_Plastic_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Plastic_1",
+    "Recipe_Alternate_PlutoniumFuelUnit": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_PlutoniumFuelUnit",
+    "Recipe_Alternate_PolyesterFabric": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_PolyesterFabric",
+    "Recipe_Alternate_PolymerResin": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_PolymerResin",
+    "Recipe_Alternate_PureCateriumIngot": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_PureCateriumIngot",
+    "Recipe_Alternate_PureCopperIngot": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_PureCopperIngot",
+    "Recipe_Alternate_PureIronIngot": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_PureIronIngot",
+    "Recipe_Alternate_PureQuartzCrystal": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_PureQuartzCrystal",
+    "Recipe_Alternate_Quartz_Fused": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_Quartz_Fused",
+    "Recipe_Alternate_Quartz_Purified": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_Quartz_Purified",
+    "Recipe_Alternate_Quickwire": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Quickwire",
+    "Recipe_Alternate_RadioControlSystem": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_RadioControlSystem",
+    "Recipe_Alternate_RadioControlUnit_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_RadioControlUnit_1",
+    "Recipe_Alternate_RecycledRubber": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_RecycledRubber",
+    "Recipe_Alternate_ReinforcedIronPlate_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_ReinforcedIronPlate_1",
+    "Recipe_Alternate_ReinforcedIronPlate_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_ReinforcedIronPlate_2",
+    "Recipe_Alternate_RocketFuel_Nitro": "/Game/FactoryGame/Recipes/AlternateRecipes/Alt_Tier9/Recipe_Alternate_RocketFuel_Nitro",
+    "Recipe_Alternate_Rotor": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Rotor",
+    "Recipe_Alternate_RubberConcrete": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_RubberConcrete",
+    "Recipe_Alternate_Screw": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Screw",
+    "Recipe_Alternate_Screw_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Screw_2",
+    "Recipe_Alternate_Silica": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Silica",
+    "Recipe_Alternate_Silica_Distilled": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9_Ingots/Recipe_Alternate_Silica_Distilled",
+    "Recipe_Alternate_SloppyAlumina": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_SloppyAlumina",
+    "Recipe_Alternate_Stator": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Stator",
+    "Recipe_Alternate_SteamedCopperSheet": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_SteamedCopperSheet",
+    "Recipe_Alternate_SteelBeam_Aluminum": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9/Recipe_Alternate_SteelBeam_Aluminum",
+    "Recipe_Alternate_SteelBeam_Molded": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9/Recipe_Alternate_SteelBeam_Molded",
+    "Recipe_Alternate_SteelCanister": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_SteelCanister",
+    "Recipe_Alternate_SteelCastedPlate": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9/Recipe_Alternate_SteelCastedPlate",
+    "Recipe_Alternate_SteelPipe_Iron": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9/Recipe_Alternate_SteelPipe_Iron",
+    "Recipe_Alternate_SteelPipe_Molded": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update9/Recipe_Alternate_SteelPipe_Molded",
+    "Recipe_Alternate_SteelRod": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_SteelRod",
+    "Recipe_Alternate_SuperStateComputer": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_SuperStateComputer",
+    "Recipe_Alternate_TurboBlendFuel": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_TurboBlendFuel",
+    "Recipe_Alternate_TurboHeavyFuel": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_TurboHeavyFuel",
+    "Recipe_Alternate_TurboMotor_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_TurboMotor_1",
+    "Recipe_Alternate_TurboPressureMotor": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update4/Recipe_Alternate_TurboPressureMotor",
+    "Recipe_Alternate_Turbofuel": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Turbofuel",
+    "Recipe_Alternate_UraniumCell_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_UraniumCell_1",
+    "Recipe_Alternate_WetConcrete": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_Alternate_WetConcrete",
+    "Recipe_Alternate_Wire_1": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Wire_1",
+    "Recipe_Alternate_Wire_2": "/Game/FactoryGame/Recipes/AlternateRecipes/Parts/Recipe_Alternate_Wire_2",
+    "Recipe_AluminaSolution": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_AluminaSolution",
+    "Recipe_AluminumCasing": "/Game/FactoryGame/Recipes/Constructor/Recipe_AluminumCasing",
+    "Recipe_AluminumScrap": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_AluminumScrap",
+    "Recipe_AluminumSheet": "/Game/FactoryGame/Recipes/Constructor/Recipe_AluminumSheet",
+    "Recipe_Battery": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_Battery",
+    "Recipe_Bauxite_Caterium": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Bauxite_Caterium",
+    "Recipe_Bauxite_Copper": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Bauxite_Copper",
+    "Recipe_Biofuel": "/Game/FactoryGame/Recipes/Constructor/Recipe_Biofuel",
+    "Recipe_Biomass_AlienProtein": "/Game/FactoryGame/Recipes/Constructor/Recipe_Biomass_AlienProtein",
+    "Recipe_Biomass_Leaves": "/Game/FactoryGame/Recipes/Constructor/Recipe_Biomass_Leaves",
+    "Recipe_Biomass_Mycelia": "/Game/FactoryGame/Recipes/Constructor/Recipe_Biomass_Mycelia",
+    "Recipe_Biomass_Wood": "/Game/FactoryGame/Recipes/Constructor/Recipe_Biomass_Wood",
+    "Recipe_Cable": "/Game/FactoryGame/Recipes/Constructor/Recipe_Cable",
+    "Recipe_Cartridge": "/Game/FactoryGame/Recipes/Equipment/Recipe_Cartridge",
+    "Recipe_CartridgeChaos": "/Game/FactoryGame/Equipment/Rifle/Ammo/Recipe_CartridgeChaos",
+    "Recipe_CartridgeChaos_Packaged": "/Game/FactoryGame/Equipment/Rifle/Ammo/Recipe_CartridgeChaos_Packaged",
+    "Recipe_CartridgeSmart": "/Game/FactoryGame/Equipment/Rifle/Ammo/Recipe_CartridgeSmart",
+    "Recipe_Caterium_Copper": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Caterium_Copper",
+    "Recipe_Caterium_Quartz": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Caterium_Quartz",
+    "Recipe_CircuitBoard": "/Game/FactoryGame/Recipes/Assembler/Recipe_CircuitBoard",
+    "Recipe_Coal_Iron": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Coal_Iron",
+    "Recipe_Coal_Limestone": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Coal_Limestone",
+    "Recipe_Computer": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_Computer",
+    "Recipe_ComputerSuper": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_ComputerSuper",
+    "Recipe_Concrete": "/Game/FactoryGame/Recipes/Constructor/Recipe_Concrete",
+    "Recipe_CoolingSystem": "/Game/FactoryGame/Recipes/Blender/Recipe_CoolingSystem",
+    "Recipe_CopperDust": "/Game/FactoryGame/Recipes/Constructor/Recipe_CopperDust",
+    "Recipe_CopperSheet": "/Game/FactoryGame/Recipes/Constructor/Recipe_CopperSheet",
+    "Recipe_Copper_Quartz": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Copper_Quartz",
+    "Recipe_Copper_Sulfur": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Copper_Sulfur",
+    "Recipe_CrystalOscillator": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_CrystalOscillator",
+    "Recipe_DarkEnergy": "/Game/FactoryGame/Recipes/Converter/Recipe_DarkEnergy",
+    "Recipe_DarkMatter": "/Game/FactoryGame/Recipes/HadronCollider/Recipe_DarkMatter",
+    "Recipe_Diamond": "/Game/FactoryGame/Recipes/HadronCollider/Recipe_Diamond",
+    "Recipe_ElectromagneticControlRod": "/Game/FactoryGame/Recipes/Assembler/Recipe_ElectromagneticControlRod",
+    "Recipe_EncasedIndustrialBeam": "/Game/FactoryGame/Recipes/Assembler/Recipe_EncasedIndustrialBeam",
+    "Recipe_Fabric": "/Game/FactoryGame/Recipes/Constructor/Recipe_Fabric",
+    "Recipe_FicsiteIngot_AL": "/Game/FactoryGame/Recipes/Converter/Recipe_FicsiteIngot_AL",
+    "Recipe_FicsiteIngot_CAT": "/Game/FactoryGame/Recipes/Converter/Recipe_FicsiteIngot_CAT",
+    "Recipe_FicsiteIngot_Iron": "/Game/FactoryGame/Recipes/Converter/Recipe_FicsiteIngot_Iron",
+    "Recipe_FicsiteMesh": "/Game/FactoryGame/Recipes/Constructor/Recipe_FicsiteMesh",
+    "Recipe_Ficsonium": "/Game/FactoryGame/Recipes/Converter/Recipe_Ficsonium",
+    "Recipe_FicsoniumFuelRod": "/Game/FactoryGame/Recipes/HadronCollider/Recipe_FicsoniumFuelRod",
+    "Recipe_FilterGasMask": "/Game/FactoryGame/Recipes/Equipment/Recipe_FilterGasMask",
+    "Recipe_FilterHazmat": "/Game/FactoryGame/Recipes/Equipment/Recipe_FilterHazmat",
+    "Recipe_FluidCanister": "/Game/FactoryGame/Recipes/Constructor/Recipe_FluidCanister",
+    "Recipe_Fuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_Fuel",
+    "Recipe_FusedModularFrame": "/Game/FactoryGame/Recipes/Blender/Recipe_FusedModularFrame",
+    "Recipe_GasTank": "/Game/FactoryGame/Recipes/Constructor/Recipe_GasTank",
+    "Recipe_Gunpowder": "/Game/FactoryGame/Recipes/Equipment/Recipe_Gunpowder",
+    "Recipe_GunpowderMK2": "/Game/FactoryGame/Recipes/Equipment/Recipe_GunpowderMK2",
+    "Recipe_HeatSink": "/Game/FactoryGame/Recipes/Assembler/Recipe_HeatSink",
+    "Recipe_HighSpeedConnector": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_HighSpeedConnector",
+    "Recipe_IngotAluminum": "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotAluminum",
+    "Recipe_IngotCaterium": "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotCaterium",
+    "Recipe_IngotCopper": "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotCopper",
+    "Recipe_IngotIron": "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotIron",
+    "Recipe_IngotSAM": "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotSAM",
+    "Recipe_IngotSteel": "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotSteel",
+    "Recipe_IonizedFuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_IonizedFuel",
+    "Recipe_IronPlate": "/Game/FactoryGame/Recipes/Constructor/Recipe_IronPlate",
+    "Recipe_IronPlateReinforced": "/Game/FactoryGame/Recipes/Assembler/Recipe_IronPlateReinforced",
+    "Recipe_IronRod": "/Game/FactoryGame/Recipes/Constructor/Recipe_IronRod",
+    "Recipe_Iron_Limestone": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Iron_Limestone",
+    "Recipe_Limestone_Sulfur": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Limestone_Sulfur",
+    "Recipe_LiquidBiofuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidBiofuel",
+    "Recipe_LiquidFuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidFuel",
+    "Recipe_ModularFrame": "/Game/FactoryGame/Recipes/Assembler/Recipe_ModularFrame",
+    "Recipe_ModularFrameHeavy": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_ModularFrameHeavy",
+    "Recipe_Motor": "/Game/FactoryGame/Recipes/Assembler/Recipe_Motor",
+    "Recipe_MotorTurbo": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_MotorTurbo",
+    "Recipe_NitricAcid": "/Game/FactoryGame/Recipes/Blender/Recipe_NitricAcid",
+    "Recipe_Nitrogen_Bauxite": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Nitrogen_Bauxite",
+    "Recipe_Nitrogen_Caterium": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Nitrogen_Caterium",
+    "Recipe_Nobelisk": "/Game/FactoryGame/Recipes/Equipment/Recipe_Nobelisk",
+    "Recipe_NobeliskCluster": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Recipe_NobeliskCluster",
+    "Recipe_NobeliskGas": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Recipe_NobeliskGas",
+    "Recipe_NobeliskNuke": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Recipe_NobeliskNuke",
+    "Recipe_NobeliskShockwave": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Recipe_NobeliskShockwave",
+    "Recipe_NonFissileUranium": "/Game/FactoryGame/Recipes/Blender/Recipe_NonFissileUranium",
+    "Recipe_NuclearFuelRod": "/Game/FactoryGame/Recipes/Constructor/Recipe_NuclearFuelRod",
+    "Recipe_PackagedAlumina": "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedAlumina",
+    "Recipe_PackagedBiofuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedBiofuel",
+    "Recipe_PackagedCrudeOil": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedCrudeOil",
+    "Recipe_PackagedIonizedFuel": "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedIonizedFuel",
+    "Recipe_PackagedNitricAcid": "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedNitricAcid",
+    "Recipe_PackagedNitrogen": "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedNitrogen",
+    "Recipe_PackagedOilResidue": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedOilResidue",
+    "Recipe_PackagedRocketFuel": "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedRocketFuel",
+    "Recipe_PackagedSulfuricAcid": "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedSulfuricAcid",
+    "Recipe_PackagedTurboFuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedTurboFuel",
+    "Recipe_PackagedWater": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedWater",
+    "Recipe_PetroleumCoke": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PetroleumCoke",
+    "Recipe_Plastic": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_Plastic",
+    "Recipe_Plutonium": "/Game/FactoryGame/Recipes/HadronCollider/Recipe_Plutonium",
+    "Recipe_PlutoniumCell": "/Game/FactoryGame/Recipes/Assembler/Recipe_PlutoniumCell",
+    "Recipe_PlutoniumFuelRod": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_PlutoniumFuelRod",
+    "Recipe_PowerCrystalShard_1": "/Game/FactoryGame/Recipes/Constructor/Recipe_PowerCrystalShard_1",
+    "Recipe_PowerCrystalShard_2": "/Game/FactoryGame/Recipes/Constructor/Recipe_PowerCrystalShard_2",
+    "Recipe_PowerCrystalShard_3": "/Game/FactoryGame/Recipes/Constructor/Recipe_PowerCrystalShard_3",
+    "Recipe_PressureConversionCube": "/Game/FactoryGame/Recipes/Assembler/Recipe_PressureConversionCube",
+    "Recipe_Protein_Crab": "/Game/FactoryGame/Recipes/Constructor/Recipe_Protein_Crab",
+    "Recipe_Protein_Hog": "/Game/FactoryGame/Recipes/Constructor/Recipe_Protein_Hog",
+    "Recipe_Protein_Spitter": "/Game/FactoryGame/Recipes/Constructor/Recipe_Protein_Spitter",
+    "Recipe_Protein_Stinger": "/Game/FactoryGame/Recipes/Constructor/Recipe_Protein_Stinger",
+    "Recipe_PureAluminumIngot": "/Game/FactoryGame/Recipes/AlternateRecipes/New_Update3/Recipe_PureAluminumIngot",
+    "Recipe_QuantumEnergy": "/Game/FactoryGame/Recipes/Converter/Recipe_QuantumEnergy",
+    "Recipe_QuartzCrystal": "/Game/FactoryGame/Recipes/Constructor/Recipe_QuartzCrystal",
+    "Recipe_Quartz_Bauxite": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Quartz_Bauxite",
+    "Recipe_Quartz_Coal": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Quartz_Coal",
+    "Recipe_Quickwire": "/Game/FactoryGame/Recipes/Constructor/Recipe_Quickwire",
+    "Recipe_RadioControlUnit": "/Game/FactoryGame/Recipes/Manufacturer/Recipe_RadioControlUnit",
+    "Recipe_Rebar_Explosive": "/Game/FactoryGame/Equipment/RebarGun/Ammo/Recipe_Rebar_Explosive",
+    "Recipe_Rebar_Spreadshot": "/Game/FactoryGame/Equipment/RebarGun/Ammo/Recipe_Rebar_Spreadshot",
+    "Recipe_Rebar_Stunshot": "/Game/FactoryGame/Equipment/RebarGun/Ammo/Recipe_Rebar_Stunshot",
+    "Recipe_ResidualFuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_ResidualFuel",
+    "Recipe_ResidualPlastic": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_ResidualPlastic",
+    "Recipe_ResidualRubber": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_ResidualRubber",
+    "Recipe_RocketFuel": "/Game/FactoryGame/Recipes/Blender/Recipe_RocketFuel",
+    "Recipe_Rotor": "/Game/FactoryGame/Recipes/Assembler/Recipe_Rotor",
+    "Recipe_Rubber": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_Rubber",
+    "Recipe_SAMFluctuator": "/Game/FactoryGame/Recipes/Assembler/Recipe_SAMFluctuator",
+    "Recipe_Screw": "/Game/FactoryGame/Recipes/Constructor/Recipe_Screw",
+    "Recipe_Silica": "/Game/FactoryGame/Recipes/Constructor/Recipe_Silica",
+    "Recipe_SingularityCell": "/Game/FactoryGame/Recipes/HadronCollider/Recipe_SingularityCell",
+    "Recipe_SpaceElevatorPart_1": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_1",
+    "Recipe_SpaceElevatorPart_10": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_10",
+    "Recipe_SpaceElevatorPart_11": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_11",
+    "Recipe_SpaceElevatorPart_12": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_12",
+    "Recipe_SpaceElevatorPart_2": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_2",
+    "Recipe_SpaceElevatorPart_3": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_3",
+    "Recipe_SpaceElevatorPart_4": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_4",
+    "Recipe_SpaceElevatorPart_5": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_5",
+    "Recipe_SpaceElevatorPart_6": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_6",
+    "Recipe_SpaceElevatorPart_7": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_7",
+    "Recipe_SpaceElevatorPart_8": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_8",
+    "Recipe_SpaceElevatorPart_9": "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_9",
+    "Recipe_SpikedRebar": "/Game/FactoryGame/Recipes/Equipment/Recipe_SpikedRebar",
+    "Recipe_Stator": "/Game/FactoryGame/Recipes/Assembler/Recipe_Stator",
+    "Recipe_SteelBeam": "/Game/FactoryGame/Recipes/Constructor/Recipe_SteelBeam",
+    "Recipe_SteelPipe": "/Game/FactoryGame/Recipes/Constructor/Recipe_SteelPipe",
+    "Recipe_Sulfur_Coal": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Sulfur_Coal",
+    "Recipe_Sulfur_Iron": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Sulfur_Iron",
+    "Recipe_SulfuricAcid": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_SulfuricAcid",
+    "Recipe_SuperpositionOscillator": "/Game/FactoryGame/Recipes/QuantumEncoder/Recipe_SuperpositionOscillator",
+    "Recipe_SyntheticPowerShard": "/Game/FactoryGame/Recipes/QuantumEncoder/Recipe_SyntheticPowerShard",
+    "Recipe_TemporalProcessor": "/Game/FactoryGame/Recipes/QuantumEncoder/Recipe_TemporalProcessor",
+    "Recipe_TimeCrystal": "/Game/FactoryGame/Recipes/Converter/Recipe_TimeCrystal",
+    "Recipe_UnpackageAlumina": "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageAlumina",
+    "Recipe_UnpackageBioFuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageBioFuel",
+    "Recipe_UnpackageFuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageFuel",
+    "Recipe_UnpackageIonizedFuel": "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageIonizedFuel",
+    "Recipe_UnpackageNitricAcid": "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageNitricAcid",
+    "Recipe_UnpackageNitrogen": "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageNitrogen",
+    "Recipe_UnpackageOil": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageOil",
+    "Recipe_UnpackageOilResidue": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageOilResidue",
+    "Recipe_UnpackageRocketFuel": "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageRocketFuel",
+    "Recipe_UnpackageSulfuricAcid": "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageSulfuricAcid",
+    "Recipe_UnpackageTurboFuel": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageTurboFuel",
+    "Recipe_UnpackageWater": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageWater",
+    "Recipe_UraniumCell": "/Game/FactoryGame/Recipes/Assembler/Recipe_UraniumCell",
+    "Recipe_Uranium_Bauxite": "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Uranium_Bauxite",
+    "Recipe_Wire": "/Game/FactoryGame/Recipes/Constructor/Recipe_Wire"
+  },
+  "items": {
+    "Desc_AlienDNACapsule": "/Game/FactoryGame/Resource/Parts/AlienDNACapsule/Desc_AlienDNACapsule",
+    "Desc_AlienPowerFuel": "/Game/FactoryGame/Resource/Parts/AlienPowerFuel/Desc_AlienPowerFuel",
+    "Desc_AlienProtein": "/Game/FactoryGame/Resource/Parts/AlienProtein/Desc_AlienProtein",
+    "Desc_AluminaSolution": "/Game/FactoryGame/Resource/Parts/Alumina/Desc_AluminaSolution",
+    "Desc_AluminumCasing": "/Game/FactoryGame/Resource/Parts/AluminumCasing/Desc_AluminumCasing",
+    "Desc_AluminumIngot": "/Game/FactoryGame/Resource/Parts/AluminumIngot/Desc_AluminumIngot",
+    "Desc_AluminumPlate": "/Game/FactoryGame/Resource/Parts/AluminumPlate/Desc_AluminumPlate",
+    "Desc_AluminumPlateReinforced": "/Game/FactoryGame/Resource/Parts/AluminumPlateReinforced/Desc_AluminumPlateReinforced",
+    "Desc_AluminumScrap": "/Game/FactoryGame/Resource/Parts/AluminumScrap/Desc_AluminumScrap",
+    "Desc_Battery": "/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery",
+    "Desc_Biofuel": "/Game/FactoryGame/Resource/Parts/BioFuel/Desc_Biofuel",
+    "Desc_Cable": "/Game/FactoryGame/Resource/Parts/Cable/Desc_Cable",
+    "Desc_CartridgeChaos": "/Game/FactoryGame/Equipment/Rifle/Ammo/Desc_CartridgeChaos",
+    "Desc_CartridgeSmartProjectile": "/Game/FactoryGame/Equipment/Rifle/Ammo/Desc_CartridgeSmartProjectile",
+    "Desc_CartridgeStandard": "/Game/FactoryGame/Resource/Parts/CartridgeStandard/Desc_CartridgeStandard",
+    "Desc_Cement": "/Game/FactoryGame/Resource/Parts/Cement/Desc_Cement",
+    "Desc_CircuitBoard": "/Game/FactoryGame/Resource/Parts/CircuitBoard/Desc_CircuitBoard",
+    "Desc_CircuitBoardHighSpeed": "/Game/FactoryGame/Resource/Parts/CircuitBoardHighSpeed/Desc_CircuitBoardHighSpeed",
+    "Desc_Coal": "/Game/FactoryGame/Resource/RawResources/Coal/Desc_Coal",
+    "Desc_CompactedCoal": "/Game/FactoryGame/Resource/Parts/CompactedCoal/Desc_CompactedCoal",
+    "Desc_Computer": "/Game/FactoryGame/Resource/Parts/Computer/Desc_Computer",
+    "Desc_ComputerSuper": "/Game/FactoryGame/Resource/Parts/ComputerSuper/Desc_ComputerSuper",
+    "Desc_CoolingSystem": "/Game/FactoryGame/Resource/Parts/CoolingSystem/Desc_CoolingSystem",
+    "Desc_CopperDust": "/Game/FactoryGame/Resource/Parts/CopperDust/Desc_CopperDust",
+    "Desc_CopperIngot": "/Game/FactoryGame/Resource/Parts/CopperIngot/Desc_CopperIngot",
+    "Desc_CopperSheet": "/Game/FactoryGame/Resource/Parts/CopperSheet/Desc_CopperSheet",
+    "Desc_Crystal": "/Game/FactoryGame/Resource/Environment/Crystal/Desc_Crystal",
+    "Desc_CrystalOscillator": "/Game/FactoryGame/Resource/Parts/CrystalOscillator/Desc_CrystalOscillator",
+    "Desc_CrystalShard": "/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard",
+    "Desc_Crystal_mk2": "/Game/FactoryGame/Resource/Environment/Crystal/Desc_Crystal_mk2",
+    "Desc_Crystal_mk3": "/Game/FactoryGame/Resource/Environment/Crystal/Desc_Crystal_mk3",
+    "Desc_DarkEnergy": "/Game/FactoryGame/Resource/Parts/DarkEnergy/Desc_DarkEnergy",
+    "Desc_DarkMatter": "/Game/FactoryGame/Resource/Parts/DarkMatter/Desc_DarkMatter",
+    "Desc_Diamond": "/Game/FactoryGame/Resource/Parts/Diamond/Desc_Diamond",
+    "Desc_DissolvedSilica": "/Game/FactoryGame/Resource/Parts/DissolvedSilica/Desc_DissolvedSilica",
+    "Desc_ElectromagneticControlRod": "/Game/FactoryGame/Resource/Parts/ElectromagneticControlRod/Desc_ElectromagneticControlRod",
+    "Desc_Fabric": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Fabric",
+    "Desc_FicsiteIngot": "/Game/FactoryGame/Resource/Parts/FicsiteIngot/Desc_FicsiteIngot",
+    "Desc_FicsiteMesh": "/Game/FactoryGame/Resource/Parts/FicsiteMesh/Desc_FicsiteMesh",
+    "Desc_Ficsonium": "/Game/FactoryGame/Resource/Parts/Ficsonium/Desc_Ficsonium",
+    "Desc_FicsoniumFuelRod": "/Game/FactoryGame/Resource/Parts/FicsoniumFuelRod/Desc_FicsoniumFuelRod",
+    "Desc_Filter": "/Game/FactoryGame/Resource/Parts/Filter/Desc_Filter",
+    "Desc_FluidCanister": "/Game/FactoryGame/Resource/Parts/FluidCanister/Desc_FluidCanister",
+    "Desc_Fuel": "/Game/FactoryGame/Resource/Parts/Fuel/Desc_Fuel",
+    "Desc_GasTank": "/Game/FactoryGame/Resource/Parts/GasTank/Desc_GasTank",
+    "Desc_GenericBiomass": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass",
+    "Desc_GoldIngot": "/Game/FactoryGame/Resource/Parts/GoldIngot/Desc_GoldIngot",
+    "Desc_Gunpowder": "/Game/FactoryGame/Resource/Parts/GunPowder/Desc_Gunpowder",
+    "Desc_GunpowderMK2": "/Game/FactoryGame/Resource/Parts/GunPowder/Desc_GunpowderMK2",
+    "Desc_HatcherParts": "/Game/FactoryGame/Resource/Parts/AnimalParts/Desc_HatcherParts",
+    "Desc_HazmatFilter": "/Game/FactoryGame/Resource/Parts/IodineInfusedFilter/Desc_HazmatFilter",
+    "Desc_HeavyOilResidue": "/Game/FactoryGame/Resource/Parts/HeavyOilResidue/Desc_HeavyOilResidue",
+    "Desc_HighSpeedConnector": "/Game/FactoryGame/Resource/Parts/HighSpeedConnector/Desc_HighSpeedConnector",
+    "Desc_HighSpeedWire": "/Game/FactoryGame/Resource/Parts/HighSpeedWire/Desc_HighSpeedWire",
+    "Desc_HogParts": "/Game/FactoryGame/Resource/Parts/AnimalParts/Desc_HogParts",
+    "Desc_IonizedFuel": "/Game/FactoryGame/Resource/Parts/IonizedFuel/Desc_IonizedFuel",
+    "Desc_IronIngot": "/Game/FactoryGame/Resource/Parts/IronIngot/Desc_IronIngot",
+    "Desc_IronPlate": "/Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate",
+    "Desc_IronPlateReinforced": "/Game/FactoryGame/Resource/Parts/IronPlateReinforced/Desc_IronPlateReinforced",
+    "Desc_IronRod": "/Game/FactoryGame/Resource/Parts/IronRod/Desc_IronRod",
+    "Desc_IronScrew": "/Game/FactoryGame/Resource/Parts/IronScrew/Desc_IronScrew",
+    "Desc_Leaves": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Leaves",
+    "Desc_LiquidBiofuel": "/Game/FactoryGame/Resource/Parts/BioFuel/Desc_LiquidBiofuel",
+    "Desc_LiquidFuel": "/Game/FactoryGame/Resource/Parts/Fuel/Desc_LiquidFuel",
+    "Desc_LiquidOil": "/Game/FactoryGame/Resource/RawResources/CrudeOil/Desc_LiquidOil",
+    "Desc_LiquidTurboFuel": "/Game/FactoryGame/Resource/Parts/Turbofuel/Desc_LiquidTurboFuel",
+    "Desc_ModularFrame": "/Game/FactoryGame/Resource/Parts/ModularFrame/Desc_ModularFrame",
+    "Desc_ModularFrameFused": "/Game/FactoryGame/Resource/Parts/ModularFrameFused/Desc_ModularFrameFused",
+    "Desc_ModularFrameHeavy": "/Game/FactoryGame/Resource/Parts/ModularFrameHeavy/Desc_ModularFrameHeavy",
+    "Desc_ModularFrameLightweight": "/Game/FactoryGame/Resource/Parts/ModularFrameLightweight/Desc_ModularFrameLightweight",
+    "Desc_Motor": "/Game/FactoryGame/Resource/Parts/Motor/Desc_Motor",
+    "Desc_MotorLightweight": "/Game/FactoryGame/Resource/Parts/MotorLightweight/Desc_MotorLightweight",
+    "Desc_Mycelia": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Mycelia",
+    "Desc_NitricAcid": "/Game/FactoryGame/Resource/Parts/NitricAcid/Desc_NitricAcid",
+    "Desc_NitrogenGas": "/Game/FactoryGame/Resource/RawResources/NitrogenGas/Desc_NitrogenGas",
+    "Desc_NobeliskCluster": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Desc_NobeliskCluster",
+    "Desc_NobeliskExplosive": "/Game/FactoryGame/Resource/Parts/NobeliskExplosive/Desc_NobeliskExplosive",
+    "Desc_NobeliskGas": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Desc_NobeliskGas",
+    "Desc_NobeliskNuke": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Desc_NobeliskNuke",
+    "Desc_NobeliskShockwave": "/Game/FactoryGame/Equipment/NobeliskDetonator/Ammo/Desc_NobeliskShockwave",
+    "Desc_NonFissibleUranium": "/Game/FactoryGame/Resource/Parts/Non-FissibleUranium/Desc_NonFissibleUranium",
+    "Desc_NuclearFuelRod": "/Game/FactoryGame/Resource/Parts/NuclearFuelRod/Desc_NuclearFuelRod",
+    "Desc_NuclearWaste": "/Game/FactoryGame/Resource/Parts/NuclearWaste/Desc_NuclearWaste",
+    "Desc_OreBauxite": "/Game/FactoryGame/Resource/RawResources/OreBauxite/Desc_OreBauxite",
+    "Desc_OreCopper": "/Game/FactoryGame/Resource/RawResources/OreCopper/Desc_OreCopper",
+    "Desc_OreGold": "/Game/FactoryGame/Resource/RawResources/OreGold/Desc_OreGold",
+    "Desc_OreIron": "/Game/FactoryGame/Resource/RawResources/OreIron/Desc_OreIron",
+    "Desc_OreUranium": "/Game/FactoryGame/Resource/RawResources/OreUranium/Desc_OreUranium",
+    "Desc_PackagedAlumina": "/Game/FactoryGame/Resource/Parts/Alumina/Desc_PackagedAlumina",
+    "Desc_PackagedBiofuel": "/Game/FactoryGame/Resource/Parts/BioFuel/Desc_PackagedBiofuel",
+    "Desc_PackagedIonizedFuel": "/Game/FactoryGame/Resource/Parts/IonizedFuel/Desc_PackagedIonizedFuel",
+    "Desc_PackagedNitricAcid": "/Game/FactoryGame/Resource/Parts/NitricAcid/Desc_PackagedNitricAcid",
+    "Desc_PackagedNitrogenGas": "/Game/FactoryGame/Resource/Parts/PackagedNitrogen/Desc_PackagedNitrogenGas",
+    "Desc_PackagedOil": "/Game/FactoryGame/Resource/RawResources/CrudeOil/Desc_PackagedOil",
+    "Desc_PackagedOilResidue": "/Game/FactoryGame/Resource/Parts/HeavyOilResidue/Desc_PackagedOilResidue",
+    "Desc_PackagedRocketFuel": "/Game/FactoryGame/Resource/Parts/RocketFuel/Desc_PackagedRocketFuel",
+    "Desc_PackagedSulfuricAcid": "/Game/FactoryGame/Resource/Parts/SulfuricAcid/Desc_PackagedSulfuricAcid",
+    "Desc_PackagedWater": "/Game/FactoryGame/Resource/RawResources/Water/Desc_PackagedWater",
+    "Desc_PetroleumCoke": "/Game/FactoryGame/Resource/Parts/PetroleumCoke/Desc_PetroleumCoke",
+    "Desc_Plastic": "/Game/FactoryGame/Resource/Parts/Plastic/Desc_Plastic",
+    "Desc_PlutoniumCell": "/Game/FactoryGame/Resource/Parts/PlutoniumCell/Desc_PlutoniumCell",
+    "Desc_PlutoniumFuelRod": "/Game/FactoryGame/Resource/Parts/PlutoniumFuelRods/Desc_PlutoniumFuelRod",
+    "Desc_PlutoniumPellet": "/Game/FactoryGame/Resource/Parts/PlutoniumPellet/Desc_PlutoniumPellet",
+    "Desc_PlutoniumWaste": "/Game/FactoryGame/Resource/Parts/NuclearWaste/Desc_PlutoniumWaste",
+    "Desc_PolymerResin": "/Game/FactoryGame/Resource/Parts/PolymerResin/Desc_PolymerResin",
+    "Desc_PressureConversionCube": "/Game/FactoryGame/Resource/Parts/PressureConversionCube/Desc_PressureConversionCube",
+    "Desc_QuantumEnergy": "/Game/FactoryGame/Resource/Parts/QuantumEnergy/Desc_QuantumEnergy",
+    "Desc_QuantumOscillator": "/Game/FactoryGame/Resource/Parts/QuantumOscillator/Desc_QuantumOscillator",
+    "Desc_QuartzCrystal": "/Game/FactoryGame/Resource/Parts/QuartzCrystal/Desc_QuartzCrystal",
+    "Desc_RawQuartz": "/Game/FactoryGame/Resource/RawResources/RawQuartz/Desc_RawQuartz",
+    "Desc_Rebar_Explosive": "/Game/FactoryGame/Equipment/RebarGun/Ammo/Desc_Rebar_Explosive",
+    "Desc_Rebar_Spreadshot": "/Game/FactoryGame/Equipment/RebarGun/Ammo/Desc_Rebar_Spreadshot",
+    "Desc_Rebar_Stunshot": "/Game/FactoryGame/Equipment/RebarGun/Ammo/Desc_Rebar_Stunshot",
+    "Desc_RocketFuel": "/Game/FactoryGame/Resource/Parts/RocketFuel/Desc_RocketFuel",
+    "Desc_Rotor": "/Game/FactoryGame/Resource/Parts/Rotor/Desc_Rotor",
+    "Desc_Rubber": "/Game/FactoryGame/Resource/Parts/Rubber/Desc_Rubber",
+    "Desc_SAM": "/Game/FactoryGame/Resource/RawResources/SAM/Desc_SAM",
+    "Desc_SAMFluctuator": "/Game/FactoryGame/Resource/Parts/SAMFluctuator/Desc_SAMFluctuator",
+    "Desc_SAMIngot": "/Game/FactoryGame/Resource/Parts/SAMIngot/Desc_SAMIngot",
+    "Desc_Silica": "/Game/FactoryGame/Resource/Parts/Silica/Desc_Silica",
+    "Desc_SingularityCell": "/Game/FactoryGame/Resource/Parts/SingularityCell/Desc_SingularityCell",
+    "Desc_SpaceElevatorPart_1": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_1",
+    "Desc_SpaceElevatorPart_10": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_10",
+    "Desc_SpaceElevatorPart_11": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_11",
+    "Desc_SpaceElevatorPart_12": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_12",
+    "Desc_SpaceElevatorPart_2": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_2",
+    "Desc_SpaceElevatorPart_3": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_3",
+    "Desc_SpaceElevatorPart_4": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_4",
+    "Desc_SpaceElevatorPart_5": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_5",
+    "Desc_SpaceElevatorPart_6": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_6",
+    "Desc_SpaceElevatorPart_7": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_7",
+    "Desc_SpaceElevatorPart_8": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_8",
+    "Desc_SpaceElevatorPart_9": "/Game/FactoryGame/Resource/Parts/SpaceElevatorParts/Desc_SpaceElevatorPart_9",
+    "Desc_SpikedRebar": "/Game/FactoryGame/Resource/Parts/SpikedRebar/Desc_SpikedRebar",
+    "Desc_SpitterParts": "/Game/FactoryGame/Resource/Parts/AnimalParts/Desc_SpitterParts",
+    "Desc_Stator": "/Game/FactoryGame/Resource/Parts/Stator/Desc_Stator",
+    "Desc_SteelIngot": "/Game/FactoryGame/Resource/Parts/SteelIngot/Desc_SteelIngot",
+    "Desc_SteelPipe": "/Game/FactoryGame/Resource/Parts/SteelPipe/Desc_SteelPipe",
+    "Desc_SteelPlate": "/Game/FactoryGame/Resource/Parts/SteelPlate/Desc_SteelPlate",
+    "Desc_SteelPlateReinforced": "/Game/FactoryGame/Resource/Parts/SteelPlateReinforced/Desc_SteelPlateReinforced",
+    "Desc_StingerParts": "/Game/FactoryGame/Resource/Parts/AnimalParts/Desc_StingerParts",
+    "Desc_Stone": "/Game/FactoryGame/Resource/RawResources/Stone/Desc_Stone",
+    "Desc_Sulfur": "/Game/FactoryGame/Resource/RawResources/Sulfur/Desc_Sulfur",
+    "Desc_SulfuricAcid": "/Game/FactoryGame/Resource/Parts/SulfuricAcid/Desc_SulfuricAcid",
+    "Desc_TemporalProcessor": "/Game/FactoryGame/Resource/Parts/TemporalProcessor/Desc_TemporalProcessor",
+    "Desc_TimeCrystal": "/Game/FactoryGame/Resource/Parts/TimeCrystal/Desc_TimeCrystal",
+    "Desc_TurboFuel": "/Game/FactoryGame/Resource/Parts/Turbofuel/Desc_TurboFuel",
+    "Desc_UraniumCell": "/Game/FactoryGame/Resource/Parts/UraniumCell/Desc_UraniumCell",
+    "Desc_WAT1": "/Game/FactoryGame/Prototype/WAT/Desc_WAT1",
+    "Desc_WAT2": "/Game/FactoryGame/Prototype/WAT/Desc_WAT2",
+    "Desc_Water": "/Game/FactoryGame/Resource/RawResources/Water/Desc_Water",
+    "Desc_Wire": "/Game/FactoryGame/Resource/Parts/Wire/Desc_Wire",
+    "Desc_Wood": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_Wood"
+  },
+  "buildings": {
+    "AssemblerMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/AssemblerMk1/Build_AssemblerMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_AssemblerMk1",
+      "cost": [
+        ["Desc_IronPlateReinforced", 8],
+        ["Desc_Rotor", 4],
+        ["Desc_Cable", 10]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "PowerInput": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1, 2] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0] },
+        "Output0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 6 }
+      },
+      "ends": {
+        "Output0": [
+          [0, 1, 5],
+          [0, 0, 1]
+        ],
+        "Input1": [
+          [-2, 1, -6],
+          [0, 0, -1]
+        ],
+        "Input0": [
+          [2, 1, -6],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "Barrier_Tall_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Barrier/Build_Barrier_Tall_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Fence/Recipe_Barrier_Tall_01",
+      "cost": [
+        ["Desc_Cement", 1],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "Beam": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam",
+      "cost": [["Desc_SteelPlate", 1]]
+    },
+    "Beam_Cable": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Cable",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Cable",
+      "cost": [["Desc_SteelPlate", 1]],
+      "props": { "mLength": { "float": 300 } }
+    },
+    "Beam_Cable_Cluster": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Cable_Cluster",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Cable_Cluster",
+      "cost": [["Desc_SteelPlate", 1]]
+    },
+    "Beam_Concrete": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Concrete",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Concrete",
+      "cost": [["Desc_Cement", 1]],
+      "props": { "mLength": { "float": 3600 } }
+    },
+    "Beam_Connector": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Connector",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Connector",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Beam_Connector_Double": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Connector_Double",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Connector_Double",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Beam_Cross": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Cross",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Cross",
+      "cost": [["Desc_SteelPlate", 1]],
+      "props": { "mLength": { "float": 1700 } }
+    },
+    "Beam_H": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_H",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_H",
+      "cost": [["Desc_SteelPlate", 1]]
+    },
+    "Beam_Painted": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Painted",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Painted",
+      "cost": [["Desc_SteelPlate", 1]]
+    },
+    "Beam_Shelf": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Shelf",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Shelf",
+      "cost": [["Desc_SteelPlate", 1]]
+    },
+    "Beam_Support": {
+      "path": "/Game/FactoryGame/Prototype/Buildable/Beams/Build_Beam_Support",
+      "recipe": "/Game/FactoryGame/Prototype/Buildable/Beams/Recipe_Beam_Support",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Blender": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Blender/Build_Blender",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Blender",
+      "cost": [
+        ["Desc_Computer", 10],
+        ["Desc_ModularFrameHeavy", 10],
+        ["Desc_Motor", 20],
+        ["Desc_AluminumCasing", 50]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "PipeInputFactory1": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1, 4] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0, 0] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0] },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 9 },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PipeOutputFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PipeInputFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 }
+      },
+      "ends": {
+        "PipeInputFactory1": [
+          [-6, 1.75, -7],
+          [0, 0, -1]
+        ],
+        "Input1": [
+          [6, 1, -7],
+          [0, 0, -1]
+        ],
+        "PipeOutputFactory": [
+          [-6, 1.75, 7.4],
+          [0, 0, 1]
+        ],
+        "Output1": [
+          [-2, 1, 7],
+          [0, 0, 1]
+        ],
+        "PipeInputFactory": [
+          [-2, 1.75, -7],
+          [0, 0, -1]
+        ],
+        "Input0": [
+          [2, 1, -7],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "CatwalkCorner": {
+      "path": "/Game/FactoryGame/Buildable/Building/Catwalk/Build_CatwalkCorner",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Catwalks/Recipe_Catwalk_Turn",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "CatwalkCross": {
+      "path": "/Game/FactoryGame/Buildable/Building/Catwalk/Build_CatwalkCross",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Catwalks/Recipe_Catwalk_Cross",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "CatwalkRamp": {
+      "path": "/Game/FactoryGame/Buildable/Building/Catwalk/Build_CatwalkRamp",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Catwalks/Recipe_Catwalk_Ramp",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "CatwalkStairs": {
+      "path": "/Game/FactoryGame/Buildable/Building/Catwalk/Build_CatwalkStairs",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Catwalks/Recipe_Catwalk_Stairs",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "CatwalkStraight": {
+      "path": "/Game/FactoryGame/Buildable/Building/Catwalk/Build_CatwalkStraight",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Catwalks/Recipe_Catwalk_Straight",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "CatwalkT": {
+      "path": "/Game/FactoryGame/Buildable/Building/Catwalk/Build_CatwalkT",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Catwalks/Recipe_Catwalk_T",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "CeilingLight": {
+      "path": "/Game/FactoryGame/Buildable/Factory/CeilingLight/Build_CeilingLight",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_CeilingLight",
+      "cost": [
+        ["Desc_HighSpeedWire", 50],
+        ["Desc_Wire", 16],
+        ["Desc_SteelPlate", 6]
+      ],
+      "parts": {
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 2 }
+      }
+    },
+    "CentralStorage": {
+      "path": "/Game/FactoryGame/Buildable/Factory/CentralStorage/Build_CentralStorage",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_CentralStorage",
+      "cost": [
+        ["Desc_WAT2", 1],
+        ["Desc_SAMFluctuator", 10],
+        ["Desc_ModularFrame", 10],
+        ["Desc_Wire", 100]
+      ],
+      "props": {
+        "mStorageInventory": { "ref": "$.StorageInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "StorageInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0] },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input0": [
+          [0, 1, 3.9],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "ChainLinkFence": {
+      "path": "/Game/FactoryGame/Buildable/Building/TarpFence/Build_ChainLinkFence",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Fence/Recipe_ChainLinkFence",
+      "cost": [["Desc_IronRod", 2]]
+    },
+    "Concrete_Barrier_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Fence/Build_Concrete_Barrier_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Fence/Recipe_Concrete_Barrier_01",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "ConstructorMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConstructorMk1/Build_ConstructorMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConstructorMk1",
+      "cost": [
+        ["Desc_IronPlateReinforced", 2],
+        ["Desc_Cable", 8]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0] },
+        "Output0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PowerInput": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Output0": [
+          [0, 1, 3],
+          [0, 0, 1]
+        ],
+        "Input0": [
+          [0, 1, -3],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "ConveyorAttachmentMerger": {
+      "path": "/Game/FactoryGame/Buildable/Factory/CA_Merger/Build_ConveyorAttachmentMerger",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorAttachmentMerger",
+      "cost": [
+        ["Desc_IronPlate", 2],
+        ["Desc_IronRod", 2]
+      ],
+      "props": {
+        "mCurrentInputIndex": { "int": 0 },
+        "mBufferInventory": { "ref": "$.StorageInventory" },
+        "mSavedDirections": {
+          "enums": [
+            "EFactoryConnectionDirection::FCD_INPUT",
+            "EFactoryConnectionDirection::FCD_OUTPUT",
+            "EFactoryConnectionDirection::FCD_INPUT",
+            "EFactoryConnectionDirection::FCD_INPUT"
+          ]
+        }
+      },
+      "parts": {
+        "Input3": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "StorageInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input3": [
+          [0, 0, -1],
+          [0, 0, -1]
+        ],
+        "Input1": [
+          [-1, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Output1": [
+          [1, 0, 0],
+          [1, 0, 0]
+        ],
+        "Input2": [
+          [0, 0, 1],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "ConveyorAttachmentMergerPriority": {
+      "path": "/Game/FactoryGame/Buildable/Factory/CA_MergerPriority/Build_ConveyorAttachmentMergerPriority",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorAttachmentMergerPriority",
+      "cost": [
+        ["Desc_IronPlateReinforced", 2],
+        ["Desc_ModularFrame", 1],
+        ["Desc_CrystalOscillator", 1]
+      ],
+      "props": {
+        "mBufferInventory": { "ref": "$.StorageInventory" },
+        "mSavedDirections": {
+          "enums": [
+            "EFactoryConnectionDirection::FCD_INPUT",
+            "EFactoryConnectionDirection::FCD_OUTPUT",
+            "EFactoryConnectionDirection::FCD_INPUT",
+            "EFactoryConnectionDirection::FCD_INPUT"
+          ]
+        }
+      },
+      "parts": {
+        "Input3": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "StorageInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input3": [
+          [0, 0, -1],
+          [0, 0, -1]
+        ],
+        "Input1": [
+          [-1, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Output1": [
+          [1, 0, 0],
+          [1, 0, 0]
+        ]
+      }
+    },
+    "ConveyorAttachmentSplitter": {
+      "path": "/Game/FactoryGame/Buildable/Factory/CA_Splitter/Build_ConveyorAttachmentSplitter",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorAttachmentSplitter",
+      "cost": [
+        ["Desc_IronPlate", 2],
+        ["Desc_Cable", 2]
+      ],
+      "props": {
+        "mCurrentOutputIndex": { "int": 0 },
+        "mBufferInventory": { "ref": "$.StorageInventory" },
+        "mSavedDirections": {
+          "enums": [
+            "EFactoryConnectionDirection::FCD_OUTPUT",
+            "EFactoryConnectionDirection::FCD_INPUT",
+            "EFactoryConnectionDirection::FCD_OUTPUT",
+            "EFactoryConnectionDirection::FCD_OUTPUT"
+          ]
+        }
+      },
+      "parts": {
+        "Output2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "StorageInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output3": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Output2": [
+          [0, 0, 1],
+          [0, 0, 1]
+        ],
+        "Output1": [
+          [1, 0, 0],
+          [1, 0, 0]
+        ],
+        "Input1": [
+          [-1, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Output3": [
+          [0, 0, -1],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "ConveyorAttachmentSplitterSmart": {
+      "path": "/Game/FactoryGame/Buildable/Factory/CA_SplitterSmart/Build_ConveyorAttachmentSplitterSmart",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorAttachmentSplitterSmart",
+      "cost": [
+        ["Desc_IronPlateReinforced", 2],
+        ["Desc_Rotor", 2],
+        ["Desc_CircuitBoardHighSpeed", 1]
+      ],
+      "props": {
+        "mBufferInventory": { "ref": "$.StorageInventory" },
+        "mSavedDirections": {
+          "enums": [
+            "EFactoryConnectionDirection::FCD_OUTPUT",
+            "EFactoryConnectionDirection::FCD_INPUT",
+            "EFactoryConnectionDirection::FCD_OUTPUT",
+            "EFactoryConnectionDirection::FCD_OUTPUT"
+          ]
+        }
+      },
+      "parts": {
+        "Output2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "StorageInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output3": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Output2": [
+          [0, 0, 1],
+          [0, 0, 1]
+        ],
+        "Output1": [
+          [1, 0, 0],
+          [1, 0, 0]
+        ],
+        "Input1": [
+          [-1, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Output3": [
+          [0, 0, -1],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "ConveyorBeltMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk1/Build_ConveyorBeltMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk1",
+      "cost": [["Desc_IronPlate", 1]],
+      "special": "ConveyorSpecialProperties",
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorBeltMk2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk2/Build_ConveyorBeltMk2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk2",
+      "cost": [["Desc_IronPlateReinforced", 1]],
+      "special": "ConveyorSpecialProperties",
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorBeltMk3": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk3/Build_ConveyorBeltMk3",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk3",
+      "cost": [["Desc_SteelPlate", 1]],
+      "special": "ConveyorSpecialProperties",
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorBeltMk4": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk4/Build_ConveyorBeltMk4",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk4",
+      "cost": [["Desc_SteelPlateReinforced", 1]],
+      "special": "ConveyorSpecialProperties",
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorBeltMk5": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk5/Build_ConveyorBeltMk5",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk5",
+      "cost": [["Desc_AluminumPlate", 1]],
+      "special": "ConveyorSpecialProperties",
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorBeltMk6": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk6/Build_ConveyorBeltMk6",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk6",
+      "cost": [
+        ["Desc_FicsiteMesh", 1],
+        ["Desc_TimeCrystal", 1]
+      ],
+      "special": "ConveyorSpecialProperties",
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorCeilingAttachment": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorPoleWall/Build_ConveyorCeilingAttachment",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorCeilingAttachment",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 2]
+      ],
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 } }
+    },
+    "ConveyorLiftMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorLiftMk1/Build_ConveyorLiftMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk1",
+      "cost": [["Desc_IronPlate", 2]],
+      "special": "ConveyorSpecialProperties",
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorLiftMk2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorLiftMk2/Build_ConveyorLiftMk2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk2",
+      "cost": [["Desc_IronPlateReinforced", 2]],
+      "special": "ConveyorSpecialProperties",
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorLiftMk3": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorLiftMk3/Build_ConveyorLiftMk3",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk3",
+      "cost": [["Desc_SteelPlate", 2]],
+      "special": "ConveyorSpecialProperties",
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorLiftMk4": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorLiftMk4/Build_ConveyorLiftMk4",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk4",
+      "cost": [["Desc_SteelPlateReinforced", 2]],
+      "special": "ConveyorSpecialProperties",
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorLiftMk5": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorLiftMk5/Build_ConveyorLiftMk5",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk5",
+      "cost": [["Desc_AluminumPlate", 2]],
+      "special": "ConveyorSpecialProperties",
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorLiftMk6": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorLiftMk6/Build_ConveyorLiftMk6",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk6",
+      "cost": [
+        ["Desc_FicsiteMesh", 2],
+        ["Desc_TimeCrystal", 2]
+      ],
+      "special": "ConveyorSpecialProperties",
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "ConveyorAny1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 },
+        "ConveyorAny0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 }
+      }
+    },
+    "ConveyorMonitor": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorMonitor/Build_ConveyorMonitor",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorMonitor",
+      "cost": [
+        ["Desc_IronPlateReinforced", 4],
+        ["Desc_QuartzCrystal", 10],
+        ["Desc_CrystalOscillator", 1]
+      ],
+      "props": { "mSnappedSplineBuildable": { "ref": "" } }
+    },
+    "ConveyorPole": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorPole/Build_ConveyorPole",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorPole",
+      "cost": [
+        ["Desc_IronRod", 1],
+        ["Desc_IronPlate", 1],
+        ["Desc_Cement", 1]
+      ],
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 262152 } }
+    },
+    "ConveyorPoleStackable": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ConveyorPoleStackable/Build_ConveyorPoleStackable",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorPoleStackable",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 2]
+      ],
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 } }
+    },
+    "ConveyorWallHole": {
+      "path": "/Game/FactoryGame/Buildable/Building/ConveyorHole/Build_ConveyorWallHole",
+      "recipe": "/Game/FactoryGame/Buildable/Building/ConveyorHole/Recipe_ConveyorWallHole",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 2]
+      ],
+      "parts": { "SnapOnly": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 } }
+    },
+    "Elevator": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Elevator/Build_Elevator",
+      "recipe": "/Game/FactoryGame/Recipes/Elevator/Recipe_Elevator",
+      "cost": [
+        ["Desc_SteelPlate", 1],
+        ["Desc_Silica", 1]
+      ],
+      "props": { "mElevatorCabin": { "ref": "" }, "mPowerInfo": { "ref": "$.powerInfo" }, "mInventoryPotential": { "ref": "$.InventoryPotential" } },
+      "parts": {
+        "PowerConnection ": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 262152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 }
+      }
+    },
+    "ElevatorFloorStop": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Elevator/Build_ElevatorFloorStop",
+      "recipe": "/Game/FactoryGame/Recipes/Elevator/Recipe_ElevatorFloorStop",
+      "cost": [
+        ["Desc_ModularFrame", 2],
+        ["Desc_Motor", 1],
+        ["Desc_SteelPlate", 5]
+      ],
+      "parts": { "PowerInput": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 } }
+    },
+    "Fence_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Fence/Build_Fence_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Fence/Recipe_Fence_01",
+      "cost": [["Desc_IronRod", 4]]
+    },
+    "Flat_Frame_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_Flat_Frame_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Flat_Frame_01",
+      "cost": [["Desc_SteelPlate", 2]]
+    },
+    "FloodlightWall": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Floodlight/Build_FloodlightWall",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_FloodlightWall",
+      "cost": [
+        ["Desc_HighSpeedWire", 25],
+        ["Desc_CopperSheet", 4],
+        ["Desc_SteelPlateReinforced", 2]
+      ],
+      "parts": {
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 }
+      }
+    },
+    "FoundationGlass_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_FoundationGlass_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_FoundationGlass_01",
+      "cost": [
+        ["Desc_SteelPlate", 2],
+        ["Desc_Cement", 5]
+      ]
+    },
+    "FoundationPassthrough_Lift": {
+      "path": "/Game/FactoryGame/Buildable/Factory/FoundationPassthrough/Build_FoundationPassthrough_Lift",
+      "recipe": "/Game/FactoryGame/Buildable/Factory/FoundationPassthrough/Recipe_FoundationPassthrough_Lift",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 2]
+      ],
+      "props": { "mSnappedBuildingThickness": { "float": 100 }, "mTopSnappedConnection": { "ref": "" } }
+    },
+    "FoundationPassthrough_Pipe": {
+      "path": "/Game/FactoryGame/Buildable/Factory/FoundationPassthrough/Build_FoundationPassthrough_Pipe",
+      "recipe": "/Game/FactoryGame/Buildable/Factory/FoundationPassthrough/Recipe_FoundationPassthrough_Pipe",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 2]
+      ],
+      "props": { "mBottomSnappedConnection": { "ref": "" }, "mTopSnappedConnection": { "ref": "" }, "mSnappedBuildingThickness": { "float": 100 } }
+    },
+    "Foundation_8x1_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_Foundation_8x1_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x1_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_8x2_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_Foundation_8x2_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x2_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_8x4_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_Foundation_8x4_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x4_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_Asphalt_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Build_Foundation_Asphalt_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Recipe_Foundation_Asphalt_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_Asphalt_8x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Build_Foundation_Asphalt_8x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Recipe_Foundation_Asphalt_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_Asphalt_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Build_Foundation_Asphalt_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Recipe_Foundation_Asphalt_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_ConcretePolished_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_Foundation_ConcretePolished_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_Foundation_ConcretePolished_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_ConcretePolished_8x2_2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_Foundation_ConcretePolished_8x2_2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_Foundation_ConcretePolished_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_ConcretePolished_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_Foundation_ConcretePolished_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_Foundation_ConcretePolished_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_Concrete_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Foundation_Concrete_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Foundation_Concrete_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_Concrete_8x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Foundation_Concrete_8x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Foundation_Concrete_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Foundation_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Foundation_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Foundation_Frame_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_Foundation_Frame_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_Frame_01",
+      "cost": [["Desc_SteelPlate", 5]]
+    },
+    "Foundation_Metal_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Build_Foundation_Metal_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Recipe_Foundation_Metal_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "FoundryMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/FoundryMk1/Build_FoundryMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_SmelterMk1",
+      "cost": [
+        ["Desc_ModularFrame", 10],
+        ["Desc_Rotor", 10],
+        ["Desc_Cement", 20]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 6 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1, 2] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0] },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input0": [
+          [2, 1, -3],
+          [0, 0, -1]
+        ],
+        "Output2": [
+          [-2, 1, 2],
+          [0, 0, 1]
+        ],
+        "Input1": [
+          [-2, 1, -3],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "GeneratorCoal": {
+      "path": "/Game/FactoryGame/Buildable/Factory/GeneratorCoal/Build_GeneratorCoal",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_GeneratorCoal",
+      "cost": [
+        ["Desc_IronPlateReinforced", 20],
+        ["Desc_Rotor", 10],
+        ["Desc_Cable", 30]
+      ],
+      "props": {
+        "mFuelInventory": { "ref": "$.FuelInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGPipeConnectionFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "FuelInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 50000] },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 6 }
+      },
+      "ends": {
+        "FGPipeConnectionFactory": [
+          [-2, 1.75, 11.42],
+          [0, 0, 1]
+        ],
+        "Input0": [
+          [2, 1, 11],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "GeneratorFuel": {
+      "path": "/Game/FactoryGame/Buildable/Factory/GeneratorFuel/Build_GeneratorFuel",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_GeneratorFuel",
+      "cost": [
+        ["Desc_Motor", 15],
+        ["Desc_SteelPlateReinforced", 15],
+        ["Desc_CopperSheet", 30],
+        ["Desc_Rubber", 50],
+        ["Desc_HighSpeedWire", 50]
+      ],
+      "props": {
+        "mFuelInventory": { "ref": "$.FuelInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGPipeConnectionFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "FuelInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [50000] },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 8 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "FGPipeConnectionFactory": [
+          [0, 1.75, -8.6],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "HyperTubeJunction": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeHyperJunction/Build_HyperTubeJunction",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_HyperTubeJunction",
+      "cost": [
+        ["Desc_SteelPlateReinforced", 2],
+        ["Desc_SteelPlate", 2],
+        ["Desc_CopperSheet", 5]
+      ],
+      "props": {
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "Connection2": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "Connection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 262152 },
+        "Connection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 262152 }
+      },
+      "ends": {
+        "Connection2": [
+          [0, 0, 2.4],
+          [0, 0, 1]
+        ],
+        "Connection0": [
+          [-2.07, 0, -1.21],
+          [-0.87, 0, -0.5]
+        ],
+        "Connection1": [
+          [2.07, 0, -1.21],
+          [0.87, 0, -0.5]
+        ]
+      }
+    },
+    "HypertubeTJunction": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeHyperTJunction/Build_HypertubeTJunction",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_HyperTubeTJunction",
+      "cost": [
+        ["Desc_SteelPlateReinforced", 2],
+        ["Desc_SteelPipe", 2],
+        ["Desc_CopperSheet", 5]
+      ],
+      "props": {
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "Connection2": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "Connection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 262152 },
+        "Connection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 262152 }
+      },
+      "ends": {
+        "Connection2": [
+          [-1.16, 0, 2.01],
+          [0, 0, 1]
+        ],
+        "Connection0": [
+          [2.3, 0, 0],
+          [1, 0, 0]
+        ],
+        "Connection1": [
+          [-2.52, 0, 0],
+          [-1, 0, 0]
+        ]
+      }
+    },
+    "IndustrialTank": {
+      "path": "/Game/FactoryGame/Buildable/Factory/IndustrialFluidContainer/Build_IndustrialTank",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_IndustrialTank",
+      "cost": [
+        ["Desc_SteelPlateReinforced", 5],
+        ["Desc_CopperSheet", 10],
+        ["Desc_Plastic", 25]
+      ],
+      "props": {
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "ConnectionAny1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "ConnectionAny0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 }
+      },
+      "ends": {
+        "ConnectionAny1": [
+          [0, 1.75, -6],
+          [0, 0, -1]
+        ],
+        "ConnectionAny0": [
+          [0, 1.75, 6],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "InvertedRamp_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_InvertedRamp_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_InvertedRamp_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "InvertedRamp_DCorner_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_InvertedRamp_DCorner_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_InvertedRamp_DCorner_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "InvertedRamp_Polished_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_InvertedRamp_Polished_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_InvertedRamp_Polished_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "InvertedRamp_Polished_8x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_InvertedRamp_Polished_8x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_InvertedRamp_Polished_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "InvertedRamp_UCorner_Asphalt_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Build_InvertedRamp_UCorner_Asphalt_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Recipe_InvertedRamp_UCorner_Asphalt_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "InvertedRamp_UCorner_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_InvertedRamp_UCorner_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_InvertedRamp_UCorner_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ladder": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ladder/Build_Ladder",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ladder/Recipe_Ladder",
+      "cost": [["Desc_IronRod", 2]]
+    },
+    "LargeFan": {
+      "path": "/Game/FactoryGame/Buildable/Building/Vent/Build_LargeFan",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Vent/Recipe_LargeFan",
+      "cost": [
+        ["Desc_IronPlate", 1],
+        ["Desc_CopperSheet", 1]
+      ]
+    },
+    "LargeVent": {
+      "path": "/Game/FactoryGame/Buildable/Building/Vent/Build_LargeVent",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Vent/Recipe_LargeVent",
+      "cost": [
+        ["Desc_IronPlate", 1],
+        ["Desc_CopperSheet", 1]
+      ]
+    },
+    "LightsControlPanel": {
+      "path": "/Game/FactoryGame/Buildable/Factory/LightsControlPanel/Build_LightsControlPanel",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_LightsControlPanel",
+      "cost": [
+        ["Desc_Cable", 10],
+        ["Desc_IronPlateReinforced", 5],
+        ["Desc_CircuitBoardHighSpeed", 3]
+      ],
+      "parts": {
+        "UpstreamConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "DownstreamConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "Mam": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Mam/Build_Mam",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Mam",
+      "cost": [
+        ["Desc_IronPlateReinforced", 5],
+        ["Desc_Cable", 15],
+        ["Desc_Wire", 45]
+      ],
+      "parts": { "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 } }
+    },
+    "ManufacturerMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ManufacturerMk1/Build_ManufacturerMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ManufacturerMk1",
+      "cost": [
+        ["Desc_Motor", 10],
+        ["Desc_ModularFrame", 20],
+        ["Desc_Plastic", 50],
+        ["Desc_Cable", 50]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1, 4] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0, 0] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0] },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input3": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 11 }
+      },
+      "ends": {
+        "Input0": [
+          [6, 1, -8.75],
+          [0, 0, -1]
+        ],
+        "Input1": [
+          [2, 1, -8.75],
+          [0, 0, -1]
+        ],
+        "Input2": [
+          [-2, 1, -8.75],
+          [0, 0, -1]
+        ],
+        "Output0": [
+          [0, 1, 8],
+          [0, 0, 1]
+        ],
+        "Input3": [
+          [-6, 1, -8.75],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "OilRefinery": {
+      "path": "/Game/FactoryGame/Buildable/Factory/OilRefinery/Build_OilRefinery",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_OilRefinery",
+      "cost": [
+        ["Desc_Motor", 10],
+        ["Desc_SteelPlateReinforced", 10],
+        ["Desc_SteelPipe", 30],
+        ["Desc_CopperSheet", 20]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "PipeInputFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1, 2] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 50000] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0] },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PipeOutputFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 6 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "PipeInputFactory": [
+          [-2, 1.75, 9],
+          [0, 0, 1]
+        ],
+        "Input0": [
+          [2, 1, 9],
+          [0, 0, 1]
+        ],
+        "Output1": [
+          [2, 1, -9],
+          [0, 0, -1]
+        ],
+        "PipeOutputFactory": [
+          [-2, 1.75, -9],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "Packager": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Packager/Build_Packager",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Packager",
+      "cost": [
+        ["Desc_SteelPlate", 20],
+        ["Desc_Rubber", 10],
+        ["Desc_Plastic", 10]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "PipeOutputFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [50000, 0] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0, 0] },
+        "PipeInputFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "PipeOutputFactory": [
+          [0, 3.75, 3.5],
+          [0, 0, 1]
+        ],
+        "PipeInputFactory": [
+          [0, 3.75, -3.8],
+          [0, 0, -1]
+        ],
+        "Input0": [
+          [0, 1, -3],
+          [0, 0, -1]
+        ],
+        "Output1": [
+          [0, 1, 3],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "PillarBase": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_PillarBase",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_PillarBase",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "PillarBase_Small": {
+      "path": "/Game/FactoryGame/Buildable/Building/Pillars/Build_PillarBase_Small",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Pillars/Recipe_PillarBase_Small",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "PillarMiddle": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_PillarMiddle",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_PillarMiddle",
+      "cost": [
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 3]
+      ]
+    },
+    "PillarMiddle_Concrete": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_PillarMiddle_Concrete",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_PillarMiddle_Concrete",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "PillarMiddle_Frame": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_PillarMiddle_Frame",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_PillarMiddle_Frame",
+      "cost": [["Desc_SteelPlate", 5]]
+    },
+    "Pillar_Small_Concrete": {
+      "path": "/Game/FactoryGame/Buildable/Building/Pillars/Build_Pillar_Small_Concrete",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Pillars/Recipe_Pillar_Small_Concrete",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Pillar_Small_Frame": {
+      "path": "/Game/FactoryGame/Buildable/Building/Pillars/Build_Pillar_Small_Frame",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Pillars/Recipe_Pillar_Small_Frame",
+      "cost": [["Desc_SteelPlate", 3]]
+    },
+    "Pillar_Small_Metal": {
+      "path": "/Game/FactoryGame/Buildable/Building/Pillars/Build_Pillar_Small_Metal",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Pillars/Recipe_Pillar_Small_Metal",
+      "cost": [
+        ["Desc_IronPlate", 1],
+        ["Desc_Cement", 2]
+      ]
+    },
+    "PipeHyper": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeHyper/Build_PipeHyper",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeHyper",
+      "cost": [
+        ["Desc_CopperSheet", 1],
+        ["Desc_SteelPipe", 1]
+      ],
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "PipeHyperConnection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 262152 },
+        "PipeHyperConnection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 262152 }
+      }
+    },
+    "PipeHyperStart": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeHyperStart/Build_PipeHyperStart",
+      "recipe": "/Game/FactoryGame/Recipe_PipeHyperStart",
+      "cost": [
+        ["Desc_SteelPlateReinforced", 4],
+        ["Desc_Rotor", 4],
+        ["Desc_SteelPipe", 10]
+      ],
+      "props": {
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "PipeHyperStartConnection": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 10 },
+        "PowerInput": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "PipeHyperStartConnection": [
+          [-1.91, 1, 0],
+          [1, 0, 0]
+        ]
+      }
+    },
+    "PipeHyperSupport": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeHyperSupport/Build_PipeHyperSupport",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeHyperSupport",
+      "cost": [
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 2]
+      ],
+      "props": { "mHeight": { "float": 175 } },
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGPipeConnectionComponentHyper", "flags": 262152 } }
+    },
+    "PipeStorageTank": {
+      "path": "/Game/FactoryGame/Buildable/Factory/StorageTank/Build_PipeStorageTank",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeStorageTank",
+      "cost": [
+        ["Desc_CopperSheet", 10],
+        ["Desc_ModularFrame", 5]
+      ],
+      "props": {
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "ConnectionAny1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "ConnectionAny0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 }
+      },
+      "ends": {
+        "ConnectionAny1": [
+          [0, 1.75, -2],
+          [0, 0, -1]
+        ],
+        "ConnectionAny0": [
+          [0, 1.75, 2],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "PipeSupportStackable": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipelineSupport/Build_PipeSupportStackable",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeSupportStackable",
+      "cost": [
+        ["Desc_IronPlate", 4],
+        ["Desc_IronRod", 2],
+        ["Desc_Cement", 2]
+      ],
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 } }
+    },
+    "Pipeline": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Pipeline/Build_Pipeline",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Pipeline",
+      "cost": [["Desc_CopperSheet", 1]],
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "PipelineConnection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 },
+        "PipelineConnection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 }
+      }
+    },
+    "PipelineJunction_Cross": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeJunction/Build_PipelineJunction_Cross",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineJunction_Cross",
+      "cost": [["Desc_CopperSheet", 5]],
+      "props": { "mPowerInfo": { "ref": "$.powerInfo" }, "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 }, "mInventoryPotential": { "ref": "" } },
+      "parts": {
+        "Connection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "Connection3": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "Connection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "Connection2": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Connection0": [
+          [-1, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Connection3": [
+          [0, 0, -1],
+          [0, 0, -1]
+        ],
+        "Connection1": [
+          [1, 0, 0],
+          [1, 0, 0]
+        ],
+        "Connection2": [
+          [0, 0, 1],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "PipelineJunction_T": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeJunction/Build_PipelineJunction_T",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineJunction_T",
+      "cost": [["Desc_CopperSheet", 5]],
+      "props": { "mPowerInfo": { "ref": "$.powerInfo" }, "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 }, "mInventoryPotential": { "ref": "" } },
+      "parts": {
+        "Connection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "Connection2": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "Connection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Connection0": [
+          [-1, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Connection2": [
+          [0, 0, -1],
+          [0, 0, -1]
+        ],
+        "Connection1": [
+          [1, 0, 0],
+          [1, 0, 0]
+        ]
+      }
+    },
+    "PipelineMK2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipelineMk2/Build_PipelineMK2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineMK2",
+      "cost": [
+        ["Desc_CopperSheet", 2],
+        ["Desc_Plastic", 1]
+      ],
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "PipelineConnection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 },
+        "PipelineConnection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 }
+      }
+    },
+    "PipelineMK2_NoIndicator": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipelineMk2/Build_PipelineMK2_NoIndicator",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineMK2_NoIndicator",
+      "cost": [
+        ["Desc_CopperSheet", 2],
+        ["Desc_Plastic", 1]
+      ],
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "PipelineConnection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 },
+        "PipelineConnection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 }
+      }
+    },
+    "PipelinePump": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipePump/Build_PipelinePump",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePump",
+      "cost": [
+        ["Desc_CopperSheet", 2],
+        ["Desc_Rotor", 2]
+      ],
+      "props": { "mPowerInfo": { "ref": "$.powerInfo" }, "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 }, "mInventoryPotential": { "ref": "" } },
+      "parts": {
+        "PowerInput": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "Connection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "Connection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Connection0": [
+          [0, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Connection1": [
+          [0, 0, 0],
+          [1, 0, 0]
+        ]
+      }
+    },
+    "PipelinePumpMk2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipePumpMk2/Build_PipelinePumpMK2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePumpMK2",
+      "cost": [
+        ["Desc_ModularFrameHeavy", 1],
+        ["Desc_Motor", 2],
+        ["Desc_Plastic", 10]
+      ],
+      "props": { "mPowerInfo": { "ref": "$.powerInfo" }, "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 }, "mInventoryPotential": { "ref": "" } },
+      "parts": {
+        "Connection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "Connection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "PowerInput": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Connection0": [
+          [0, 0, 0],
+          [-1, 0, 0]
+        ],
+        "Connection1": [
+          [0, 0, 0],
+          [1, 0, 0]
+        ]
+      }
+    },
+    "PipelineSupport": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipelineSupport/Build_PipelineSupport",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeSupport",
+      "cost": [
+        ["Desc_IronPlate", 2],
+        ["Desc_Cement", 2]
+      ],
+      "props": { "mHeight": { "float": 175 } },
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 } }
+    },
+    "PipelineSupportWallHole": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipelineSupportWallHole/Build_PipelineSupportWallHole",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeSupportWallHole",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1],
+        ["Desc_Cement", 2]
+      ],
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 } }
+    },
+    "Pipeline_NoIndicator": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Pipeline/Build_Pipeline_NoIndicator",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Pipeline_NoIndicator",
+      "cost": [["Desc_CopperSheet", 1]],
+      "props": { "mSnappedPassthroughs": { "refs": ["", ""] } },
+      "parts": {
+        "PipelineConnection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 },
+        "PipelineConnection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 262152 }
+      }
+    },
+    "Portal": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Portal/Build_Portal",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Portal",
+      "cost": [
+        ["Desc_MotorLightweight", 5],
+        ["Desc_ModularFrameLightweight", 10],
+        ["Desc_QuantumOscillator", 15],
+        ["Desc_SAMFluctuator", 25],
+        ["Desc_FicsiteMesh", 50]
+      ],
+      "props": {
+        "mFuelInventory": { "ref": "$.FuelInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mPendingPotential": { "float": 0.10000000149011612 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "PowerInput": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "FuelInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [50] },
+        "ConveyorInput0_0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "PowerLine": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerLine/Build_PowerLine",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerLine",
+      "cost": [["Desc_Cable", 1]],
+      "special": "PowerLineSpecialProperties"
+    },
+    "PowerPoleMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerPoleMk1/Build_PowerPoleMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerPoleMk1",
+      "cost": [
+        ["Desc_Wire", 3],
+        ["Desc_IronRod", 1],
+        ["Desc_Cement", 1]
+      ],
+      "parts": { "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 } }
+    },
+    "PowerPoleMk2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerPoleMk2/Build_PowerPoleMk2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerPoleMk2",
+      "cost": [
+        ["Desc_HighSpeedWire", 6],
+        ["Desc_IronRod", 2],
+        ["Desc_Cement", 2]
+      ],
+      "parts": { "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 } }
+    },
+    "PowerPoleMk3": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerPoleMk3/Build_PowerPoleMk3",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerPoleMk3",
+      "cost": [
+        ["Desc_HighSpeedConnector", 2],
+        ["Desc_SteelPipe", 2],
+        ["Desc_Rubber", 3]
+      ],
+      "parts": { "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 } }
+    },
+    "PowerPoleWall": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerPoleWall/Build_PowerPoleWall",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerPoleWall",
+      "cost": [
+        ["Desc_Wire", 4],
+        ["Desc_IronRod", 1]
+      ],
+      "parts": { "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 } }
+    },
+    "PowerPoleWallDouble": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerPoleWallDouble/Build_PowerPoleWallDouble",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerPoleWallDouble",
+      "cost": [
+        ["Desc_Wire", 8],
+        ["Desc_IronRod", 2]
+      ],
+      "parts": {
+        "PowerConnection2": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "PowerConnection1": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "PowerPoleWallDouble_Mk2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerPoleWallDouble/Build_PowerPoleWallDouble_Mk2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerPoleWallDoubleMk2",
+      "cost": [
+        ["Desc_HighSpeedWire", 16],
+        ["Desc_IronRod", 4]
+      ],
+      "parts": {
+        "PowerConnection2": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "PowerConnection1": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "PowerPoleWall_Mk2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerPoleWall/Build_PowerPoleWall_Mk2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerPoleWallMk2",
+      "cost": [
+        ["Desc_HighSpeedWire", 8],
+        ["Desc_IronRod", 2]
+      ],
+      "parts": { "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 } }
+    },
+    "PowerSwitch": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PowerSwitch/Build_PowerSwitch",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerSwitch",
+      "cost": [
+        ["Desc_HighSpeedWire", 20],
+        ["Desc_SteelPlate", 4],
+        ["Desc_CircuitBoardHighSpeed", 1]
+      ],
+      "parts": {
+        "PowerConnection2": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "PowerConnection1": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "QuarterPipe": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_QuarterPipe",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_QuarterPipe",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeCorner_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_QuarterPipeCorner_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_QuarterPipeCorner_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeCorner_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_QuarterPipeCorner_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_QuarterPipeCorner_02",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeCorner_03": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_QuarterPipeCorner_03",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_QuarterPipeCorner_03",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddleInCorner_Grip_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Build_QuarterPipeMiddleInCorner_Grip_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Recipe_QuarterPipeMiddleInCorner_Grip_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddleOutCorner_PolishedConcrete_4x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_QuarterPipeMiddleOutCorner_PolishedConcrete_4x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_QuarterPipeMiddleOutCorner_PolishedConcrete_4x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddleOutCorner_PolishedConcrete_4x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_QuarterPipeMiddleOutCorner_PolishedConcrete_4x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_QuarterPipeMiddleOutCorner_PolishedConcrete_4x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddle_Concrete_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_QuarterPipeMiddle_Concrete_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_QuarterPipeMiddle_Concrete_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddle_Concrete_8x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_QuarterPipeMiddle_Concrete_8x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_QuarterPipeMiddle_Concrete_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddle_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_QuarterPipeMiddle_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_QuarterPipeMiddle_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddle_Ficsit_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Build_QuarterPipeMiddle_Ficsit_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Recipe_QuarterPipeMiddle_Ficsit_4x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddle_Ficsit_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Build_QuarterPipeMiddle_Ficsit_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Recipe_QuarterPipeMiddle_Ficsit_4x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipeMiddle_Grip_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Build_QuarterPipeMiddle_Grip_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Recipe_QuarterPipeMiddle_Grip_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "QuarterPipe_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/Build_QuarterPipe_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_QuarterPipe_02",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Railing_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Fence/Build_Railing_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Fence/Recipe_Railing_01",
+      "cost": [["Desc_IronRod", 2]]
+    },
+    "RailroadBlockSignal": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/Signal/Build_RailroadBlockSignal",
+      "recipe": "/Game/FactoryGame/Buildable/Factory/Train/Signal/Recipe_RailroadBlockSignal",
+      "cost": [
+        ["Desc_SteelPipe", 2],
+        ["Desc_Computer", 1]
+      ],
+      "props": { "mGuardedConnections": { "refs": [""] }, "mObservedConnections": { "refs": [""] } }
+    },
+    "RailroadPathSignal": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/Signal/Build_RailroadPathSignal",
+      "recipe": "/Game/FactoryGame/Buildable/Factory/Train/Signal/Recipe_RailroadPathSignal",
+      "cost": [
+        ["Desc_SteelPipe", 2],
+        ["Desc_Computer", 1]
+      ],
+      "props": { "mGuardedConnections": { "refs": [""] }, "mObservedConnections": { "refs": [""] } }
+    },
+    "RailroadSwitchControl": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/SwitchControl/Build_RailroadSwitchControl",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_RailroadSwitchControl",
+      "props": { "mControlledConnections": { "refs": [""] } }
+    },
+    "RailroadTrack": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/Track/Build_RailroadTrack",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_RailroadTrack",
+      "cost": [
+        ["Desc_SteelPipe", 1],
+        ["Desc_SteelPlate", 1]
+      ],
+      "parts": {
+        "TrackConnection1": { "class": "/Script/FactoryGame.FGRailroadTrackConnectionComponent", "flags": 262152 },
+        "TrackConnection0": { "class": "/Script/FactoryGame.FGRailroadTrackConnectionComponent", "flags": 262152 }
+      }
+    },
+    "RailroadTrackIntegrated": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/Track/Build_RailroadTrackIntegrated",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_RailroadTrackIntegrated",
+      "parts": {
+        "TrackConnection1": { "class": "/Script/FactoryGame.FGRailroadTrackConnectionComponent", "flags": 262152 },
+        "TrackConnection0": { "class": "/Script/FactoryGame.FGRailroadTrackConnectionComponent", "flags": 262152 }
+      }
+    },
+    "RampDouble_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_RampDouble_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_RampDouble_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "RampDouble_Polished_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_RampDouble_Polished_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_RampDouble_Polished_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_8x1_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ramp/Build_Ramp_8x1_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_8x1_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_8x2_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ramp/Build_Ramp_8x2_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_8x2_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_8x4_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ramp/Build_Ramp_8x4_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_8x4_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_8x4_Inverted_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ramp/Build_Ramp_8x4_Inverted_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_8x4_Inverted_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Asphalt_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Build_Ramp_Asphalt_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Recipe_Ramp_Asphalt_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Asphalt_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Build_Ramp_Asphalt_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Recipe_Ramp_Asphalt_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Concrete_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Ramp_Concrete_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Ramp_Concrete_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Concrete_8x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Ramp_Concrete_8x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Ramp_Concrete_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Ramp_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Ramp_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Diagonal_8x2_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ramp/Build_Ramp_Diagonal_8x2_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_Diagonal_8x2_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Diagonal_8x4_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ramp/Build_Ramp_Diagonal_8x4_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_Diagonal_8x4_02",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_DownCorner_Concrete_8x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Ramp_DownCorner_Concrete_8x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Ramp_DownCorner_Concrete_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_Frame_Inverted_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Ramp/Build_Ramp_Frame_Inverted_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_Frame_Inverted_01",
+      "cost": [["Desc_SteelPlate", 5]]
+    },
+    "Ramp_Polished_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_Ramp_Polished_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_Ramp_Polished_8x1",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Ramp_UpCorner_Concrete_8x2": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Ramp_UpCorner_Concrete_8x2",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Ramp_UpCorner_Concrete_8x2",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "ResourceSink": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ResourceSink/Build_ResourceSink",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ResourceSink",
+      "cost": [
+        ["Desc_IronPlateReinforced", 15],
+        ["Desc_Cable", 30],
+        ["Desc_Cement", 45]
+      ],
+      "props": {
+        "mCouponInventory": { "ref": "$.CouponInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 30 },
+        "CouponInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152 },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "FGPowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input0": [
+          [0, 1, 5],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "ResourceSinkShop": {
+      "path": "/Game/FactoryGame/Buildable/Factory/ResourceSinkShop/Build_ResourceSinkShop",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_ResourceSinkShop",
+      "cost": [
+        ["Desc_IronScrew", 200],
+        ["Desc_IronPlate", 10],
+        ["Desc_Cable", 10]
+      ],
+      "props": {
+        "mShopInventory": { "ref": "$.ShopInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "ShopInventory": {
+          "class": "/Script/FactoryGame.FGInventoryComponent",
+          "flags": 262152,
+          "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        }
+      }
+    },
+    "Roof_Orange_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Orange_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Orange_01",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Orange_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Orange_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Orange_02",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Orange_04": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Orange_04",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Orange_04",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Tar_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Tar_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Tar_01",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Tar_04": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Tar_04",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Tar_04",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Tar_OutCorner_03": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Tar_OutCorner_03",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Tar_OutCorner_03",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Window_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Window_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Window_01",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Window_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Window_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Window_02",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Window_03": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Window_03",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Window_03",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Window_04": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Window_04",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Window_04",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "Roof_Window_OutCorner_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Roof/Build_Roof_Window_OutCorner_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Roof/Recipe_Roof_Window_OutCorner_01",
+      "cost": [["Desc_Cement", 3]]
+    },
+    "SignPole_Portrait": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignPole/Build_SignPole_Portrait",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_SignPole_Portrait"
+    },
+    "SmelterMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SmelterMk1/Build_SmelterMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_SmelterBasicMk1",
+      "cost": [
+        ["Desc_IronRod", 5],
+        ["Desc_Wire", 8]
+      ],
+      "props": {
+        "mInputInventory": { "ref": "$.InputInventory" },
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "InputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0] },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [0, 0] },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input0": [
+          [0, 1, -3],
+          [0, 0, -1]
+        ],
+        "Output2": [
+          [0, 1, 2],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "Stair_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Stair_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Stair_Concrete_8x4",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Stair_FicsitSet_8x2_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Build_Stair_FicsitSet_8x2_01",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Recipe_Stair_FicsitSet_8x2_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "Stair_FicsitSet_8x4_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Build_Stair_FicsitSet_8x4_01",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Foundation/FicsitSet/Recipe_Stair_FicsitSet_8x4_01",
+      "cost": [["Desc_Cement", 5]]
+    },
+    "StandaloneWidgetSign_Large": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_Large",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_Large",
+      "cost": [
+        ["Desc_SteelPlateReinforced", 3],
+        ["Desc_CopperSheet", 4],
+        ["Desc_CrystalOscillator", 1]
+      ]
+    },
+    "StandaloneWidgetSign_Medium": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_Medium",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_Medium",
+      "cost": [
+        ["Desc_IronPlateReinforced", 2],
+        ["Desc_QuartzCrystal", 5]
+      ]
+    },
+    "StandaloneWidgetSign_Portrait": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_Portrait",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_Portrait",
+      "cost": [
+        ["Desc_IronPlateReinforced", 4],
+        ["Desc_QuartzCrystal", 10]
+      ],
+      "props": { "mSignPoles": { "refs": [""] } }
+    },
+    "StandaloneWidgetSign_Small": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_Small",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_Small",
+      "cost": [
+        ["Desc_IronPlate", 2],
+        ["Desc_QuartzCrystal", 2]
+      ]
+    },
+    "StandaloneWidgetSign_SmallVeryWide": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_SmallVeryWide",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_SmallVeryWide",
+      "cost": [
+        ["Desc_IronPlate", 4],
+        ["Desc_QuartzCrystal", 4]
+      ]
+    },
+    "StandaloneWidgetSign_SmallWide": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_SmallWide",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_SmallWide",
+      "cost": [
+        ["Desc_IronPlate", 3],
+        ["Desc_QuartzCrystal", 3]
+      ]
+    },
+    "StandaloneWidgetSign_Square": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_Square",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_Square",
+      "cost": [
+        ["Desc_IronPlateReinforced", 3],
+        ["Desc_QuartzCrystal", 10]
+      ]
+    },
+    "StandaloneWidgetSign_Square_Tiny": {
+      "path": "/Game/FactoryGame/Buildable/Factory/SignDigital/Build_StandaloneWidgetSign_Square_Tiny",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StandaloneWidgetSign_Square_Tiny",
+      "cost": [
+        ["Desc_IronPlate", 1],
+        ["Desc_QuartzCrystal", 1]
+      ]
+    },
+    "StorageContainerMk1": {
+      "path": "/Game/FactoryGame/Buildable/Factory/StorageContainerMk1/Build_StorageContainerMk1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StorageContainerMk1",
+      "cost": [
+        ["Desc_IronPlate", 10],
+        ["Desc_IronRod", 10]
+      ],
+      "props": {
+        "mStorageInventory": { "ref": "$.StorageInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "StorageInventory": {
+          "class": "/Script/FactoryGame.FGInventoryComponent",
+          "flags": 262152,
+          "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input0": [
+          [0, 1, -4],
+          [0, 0, -1]
+        ],
+        "Output1": [
+          [0, 1, 4],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "StorageContainerMk2": {
+      "path": "/Game/FactoryGame/Buildable/Factory/StorageContainerMk2/Build_StorageContainerMk2",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StorageContainerMk2",
+      "cost": [
+        ["Desc_SteelPlate", 20],
+        ["Desc_SteelPipe", 20]
+      ],
+      "props": {
+        "mStorageInventory": { "ref": "$.StorageInventory" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "Output2": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "StorageInventory": {
+          "class": "/Script/FactoryGame.FGInventoryComponent",
+          "flags": 262152,
+          "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 4 }
+      },
+      "ends": {
+        "Output2": [
+          [0, 5, 4],
+          [0, 0, 1]
+        ],
+        "Input0": [
+          [0, 1, -4],
+          [0, 0, -1]
+        ],
+        "Output1": [
+          [0, 1, 4],
+          [0, 0, 1]
+        ],
+        "Input1": [
+          [0, 5, -4],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "StreetLight": {
+      "path": "/Game/FactoryGame/Buildable/Factory/StreetLight/Build_StreetLight",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_StreetLight",
+      "cost": [
+        ["Desc_HighSpeedWire", 10],
+        ["Desc_Wire", 4],
+        ["Desc_IronRod", 4]
+      ],
+      "parts": {
+        "FGPowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 1 }
+      }
+    },
+    "TrainDockingStation": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/Station/Build_TrainDockingStation",
+      "recipe": "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainDockingStation",
+      "cost": [
+        ["Desc_Motor", 5],
+        ["Desc_SteelPlateReinforced", 10],
+        ["Desc_Plastic", 25],
+        ["Desc_Cement", 50],
+        ["Desc_Wire", 100]
+      ],
+      "props": { "mInventory": { "ref": "$.inventory" }, "mRailroadTrack": { "ref": "" }, "mPowerInfo": { "ref": "$.powerInfo" }, "mInventoryPotential": { "ref": "" } },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 12 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "PlatformConnection0": { "class": "/Script/FactoryGame.FGTrainPlatformConnection", "flags": 262152 },
+        "PlatformConnection1": { "class": "/Script/FactoryGame.FGTrainPlatformConnection", "flags": 262152 },
+        "inventory": {
+          "class": "/Script/FactoryGame.FGInventoryComponent",
+          "flags": 262152,
+          "slots": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        },
+        "Input0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Input1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "Output1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "FGPowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Input0": [
+          [-3, 1, 16],
+          [0, 0, 1]
+        ],
+        "Output0": [
+          [3, 1, 16],
+          [0, 0, 1]
+        ],
+        "Input1": [
+          [-3, 5, 16],
+          [0, 0, 1]
+        ],
+        "Output1": [
+          [3, 5, 16],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "TrainDockingStationLiquid": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/Station/Build_TrainDockingStationLiquid",
+      "recipe": "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainDockingStationLiquid",
+      "cost": [
+        ["Desc_Motor", 5],
+        ["Desc_SteelPlateReinforced", 10],
+        ["Desc_Plastic", 25],
+        ["Desc_Cement", 50],
+        ["Desc_Wire", 100]
+      ],
+      "props": { "mInventory": { "ref": "$.inventory" }, "mRailroadTrack": { "ref": "" }, "mPowerInfo": { "ref": "$.powerInfo" }, "mInventoryPotential": { "ref": "" } },
+      "parts": {
+        "PipeFactoryInput1": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "PlatformConnection0": { "class": "/Script/FactoryGame.FGTrainPlatformConnection", "flags": 262152 },
+        "PlatformConnection1": { "class": "/Script/FactoryGame.FGTrainPlatformConnection", "flags": 262152 },
+        "inventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [2400000] },
+        "PipeFactoryInput0": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "PipeFactoryOutput1": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "PipeFactoryOutput0": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "FGPowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 },
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 12 }
+      },
+      "ends": {
+        "PipeFactoryInput1": [
+          [-3, 5.75, 16],
+          [0, 0, 1]
+        ],
+        "PipeFactoryInput0": [
+          [-3, 1.75, 16],
+          [0, 0, 1]
+        ],
+        "PipeFactoryOutput1": [
+          [3, 5.75, 16],
+          [0, 0, 1]
+        ],
+        "PipeFactoryOutput0": [
+          [3, 1.75, 16],
+          [0, 0, 1]
+        ]
+      }
+    },
+    "TrainStation": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Train/Station/Build_TrainStation",
+      "recipe": "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainStation",
+      "cost": [
+        ["Desc_SteelPlateReinforced", 10],
+        ["Desc_Plastic", 50],
+        ["Desc_Cement", 50],
+        ["Desc_Wire", 200]
+      ],
+      "props": {
+        "mRailroadTrack": { "ref": "" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "" }
+      },
+      "parts": {
+        "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 12 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "PlatformConnection0": { "class": "/Script/FactoryGame.FGTrainPlatformConnection", "flags": 262152 },
+        "PlatformConnection1": { "class": "/Script/FactoryGame.FGTrainPlatformConnection", "flags": 262152 },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "Valve": {
+      "path": "/Game/FactoryGame/Buildable/Factory/PipeValve/Build_Valve",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Valve",
+      "cost": [
+        ["Desc_Rubber", 4],
+        ["Desc_SteelPlate", 4]
+      ],
+      "props": {
+        "mUserFlowLimit": { "float": 0 },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "" }
+      },
+      "parts": {
+        "Connection1": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152 },
+        "Connection0": { "class": "/Script/FactoryGame.FGPipeConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "Connection1": [
+          [0, 0, 0],
+          [1, 0, 0]
+        ],
+        "Connection0": [
+          [0, 0, 0],
+          [-1, 0, 0]
+        ]
+      }
+    },
+    "WalkwayCross": {
+      "path": "/Game/FactoryGame/Buildable/Building/Walkway/Build_WalkwayCross",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walkways/Recipe_Walkway_Cross",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "WalkwayRamp": {
+      "path": "/Game/FactoryGame/Buildable/Building/Walkway/Build_WalkwayRamp",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walkways/Recipe_Walkway_Ramp",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "WalkwayStraight": {
+      "path": "/Game/FactoryGame/Buildable/Building/Walkway/Build_WalkwayStraight",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walkways/Recipe_Walkway_Straight",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "WalkwayT": {
+      "path": "/Game/FactoryGame/Buildable/Building/Walkway/Build_WalkwayT",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walkways/Recipe_Walkway_T",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "WalkwayTrun": {
+      "path": "/Game/FactoryGame/Buildable/Building/Walkway/Build_WalkwayTrun",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walkways/Recipe_Walkway_Turn",
+      "cost": [
+        ["Desc_IronRod", 2],
+        ["Desc_IronPlate", 1]
+      ]
+    },
+    "Wall_8x4_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_8x4_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_8x4_01",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_8x4_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_8x4_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_8x4_02",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Concrete_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x1",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x1",
+      "cost": [["Desc_Cement", 2]],
+      "props": { "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x1.Build_Wall_Concrete_8x1_C" } }
+    },
+    "Wall_Concrete_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Concrete_8x4_ConveyorHole_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_ConveyorHole_01",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4_ConveyorHole_01",
+      "cost": [["Desc_Cement", 2]],
+      "props": {
+        "mOriginalBuildableVariant": {
+          "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_ConveyorHole_01.Build_Wall_Concrete_8x4_ConveyorHole_01_C"
+        }
+      },
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 } }
+    },
+    "Wall_Concrete_8x4_ConveyorHole_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_ConveyorHole_02",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4_ConveyorHole_02",
+      "cost": [["Desc_Cement", 2]],
+      "parts": {
+        "SnapOnly1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "SnapOnly0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "Wall_Concrete_8x4_Window_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_01",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4_Window_01",
+      "cost": [["Desc_Silica", 2]],
+      "props": {
+        "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_01.Build_Wall_Concrete_8x4_Window_01_C" }
+      }
+    },
+    "Wall_Concrete_8x4_Window_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_02",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4_Window_02",
+      "cost": [["Desc_Silica", 2]],
+      "props": {
+        "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_02.Build_Wall_Concrete_8x4_Window_02_C" }
+      }
+    },
+    "Wall_Concrete_8x4_Window_03": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_03",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4_Window_03",
+      "cost": [["Desc_Silica", 2]],
+      "props": {
+        "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_03.Build_Wall_Concrete_8x4_Window_03_C" }
+      }
+    },
+    "Wall_Concrete_8x4_Window_04": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_04",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4_Window_04",
+      "cost": [["Desc_Silica", 2]],
+      "props": {
+        "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4_Window_04.Build_Wall_Concrete_8x4_Window_04_C" }
+      }
+    },
+    "Wall_Concrete_Angular_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_Angular_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_Angular_8x4",
+      "cost": [["Desc_Cement", 2]],
+      "props": {
+        "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_Angular_8x4.Build_Wall_Concrete_Angular_8x4_C" }
+      }
+    },
+    "Wall_Concrete_CDoor_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_CDoor_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_CDoor_8x4",
+      "cost": [["Desc_Cement", 2]],
+      "props": { "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_CDoor_8x4.Build_Wall_Concrete_CDoor_8x4_C" } }
+    },
+    "Wall_Concrete_Gate_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_Gate_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_Gate_8x4",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Concrete_SDoor_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_SDoor_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_SDoor_8x4",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Concrete_Tris_8x4": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_Tris_8x4",
+      "recipe": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_Tris_8x4",
+      "cost": [["Desc_Cement", 2]],
+      "props": { "mOriginalBuildableVariant": { "ref": "/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_Tris_8x4.Build_Wall_Concrete_Tris_8x4_C" } }
+    },
+    "Wall_Conveyor_8x4_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Conveyor_8x4_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Conveyor_8x4_02",
+      "cost": [["Desc_Cement", 2]],
+      "parts": {
+        "SnapOnly1": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 },
+        "SnapOnly0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 }
+      }
+    },
+    "Wall_Conveyor_8x4_03": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Conveyor_8x4_03",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Conveyor_8x4_03",
+      "cost": [["Desc_Cement", 2]],
+      "parts": { "SnapOnly0": { "class": "/Script/FactoryGame.FGFactoryConnectionComponent", "flags": 2097152 } }
+    },
+    "Wall_Door_8x4_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Door_8x4_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Door_8x4_01",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Door_8x4_01_Steel": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Door_8x4_01_Steel",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Door_8x4_01_Steel",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Door_8x4_03": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Door_8x4_03",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Door_8x4_03",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Door_8x4_03_Steel": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Door_8x4_03_Steel",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Door_8x4_03_Steel",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Orange_8x1": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/FicsitWallSet/Build_Wall_Orange_8x1",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Orange_8x1",
+      "cost": [["Desc_Cement", 2]]
+    },
+    "Wall_Window_Thin_8x4_01": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Window_Thin_8x4_01",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Window_Thin_8x4_01",
+      "cost": [
+        ["Desc_Silica", 2],
+        ["Desc_SteelPlate", 2]
+      ]
+    },
+    "Wall_Window_Thin_8x4_02": {
+      "path": "/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_Window_Thin_8x4_02",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Window_Thin_8x4_02",
+      "cost": [
+        ["Desc_Silica", 2],
+        ["Desc_SteelPlate", 2]
+      ]
+    },
+    "WaterPump": {
+      "path": "/Game/FactoryGame/Buildable/Factory/WaterPump/Build_WaterPump",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_WaterPump",
+      "cost": [
+        ["Desc_CopperSheet", 20],
+        ["Desc_IronPlateReinforced", 10],
+        ["Desc_Rotor", 10]
+      ],
+      "props": {
+        "mOutputInventory": { "ref": "$.OutputInventory" },
+        "mExtractableResource": { "ref": "" },
+        "mPowerInfo": { "ref": "$.powerInfo" },
+        "mTimeSinceStartStopProducing": { "float": 3.3999999521443642e38 },
+        "mInventoryPotential": { "ref": "$.InventoryPotential" }
+      },
+      "parts": {
+        "FGPipeConnectionFactory": { "class": "/Script/FactoryGame.FGPipeConnectionFactory", "flags": 2097152 },
+        "InventoryPotential": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [1, 1, 1] },
+        "powerInfo": { "class": "/Script/FactoryGame.FGPowerInfoComponent", "flags": 262152, "power": 0.1 },
+        "OutputInventory": { "class": "/Script/FactoryGame.FGInventoryComponent", "flags": 262152, "slots": [200000] },
+        "PowerConnection": { "class": "/Script/FactoryGame.FGPowerConnectionComponent", "flags": 2097152 }
+      },
+      "ends": {
+        "FGPipeConnectionFactory": [
+          [0, 2.4, -4.6],
+          [0, 0, -1]
+        ]
+      }
+    },
+    "WorkBench": {
+      "path": "/Game/FactoryGame/Buildable/Factory/WorkBench/Build_WorkBench",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_WorkBench",
+      "cost": [
+        ["Desc_IronPlate", 3],
+        ["Desc_IronRod", 3]
+      ],
+      "parts": { "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 2 } }
+    },
+    "Workshop": {
+      "path": "/Game/FactoryGame/Buildable/Factory/Workshop/Build_Workshop",
+      "recipe": "/Game/FactoryGame/Recipes/Buildings/Recipe_Workshop",
+      "cost": [
+        ["Desc_IronPlate", 6],
+        ["Desc_IronRod", 4]
+      ],
+      "parts": { "FGFactoryLegs": { "class": "/Script/FactoryGame.FGFactoryLegsComponent", "flags": 2097152, "feet": 2 } }
+    }
+  }
+}

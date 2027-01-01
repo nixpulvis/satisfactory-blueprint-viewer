@@ -1,4 +1,4 @@
-// Makes src/blueprint/data/descriptions.json: the text that the game shows for each building, its power, and what unlocks it.
+// Makes src/factory/data/descriptions.json: the text that the game shows for each building, its power, and what unlocks it.
 // Nobody writes these texts here. After an update of the game, get the two files again and run this:
 //
 //   curl -o docs.json "https://satisfactory.wiki.gg/index.php?title=Template:DocsBuildings.json&action=raw"
@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const read = (f) => JSON.parse(fs.readFileSync(f, "utf8")),
-  data = (f) => path.join(import.meta.dirname, "../src/blueprint/data", f),
+  data = (f) => path.join(import.meta.dirname, "../src/factory/data", f),
   short = (c) => c.replace(/^(Desc|BP|Build)_/, "").replace(/_C$/, ""),
   plain = (s) =>
     s

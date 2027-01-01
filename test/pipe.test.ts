@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { type Blueprint, type BuildingData } from "../src/blueprint/index.js";
-import { drawBlueprint } from "../src/blueprint/draw.js";
-import { drawCopy } from "../src/blueprint/copy.js";
+import type { FactoryData, BuildingData } from "../src/factory/index.js";
+import { drawFactory } from "../src/factory/draw.js";
+import { drawCopy } from "../src/factory/copy.js";
 import { MATERIALS, Model, type Vec3 } from "../src/model/index.js";
 import { pipeMaterial } from "../src/model/materials.js";
 import { junctionsOf } from "../src/model/pipes.js";
@@ -71,7 +71,7 @@ describe("pipes", () => {
 
 describe("the color of a pipe", () => {
   const building = (type: string, z: number): BuildingData => ({ id: type, type, position: [0, 1, z], rotation: [0, 0, 0, 1], scale: [1, 1, 1], path: [[0, 0, 0], [8, 0, 0]] }), // prettier-ignore
-    file: Blueprint = { name: "x", description: "", designer: [4, 4, 4], cost: [], buildings: [building("Pipeline", 0), building("PipelineMK2_NoIndicator", 4)], gameBuild: 0 },
+    file: FactoryData = { name: "x", description: "", designer: [4, 4, 4], cost: [], buildings: [building("Pipeline", 0), building("PipelineMK2_NoIndicator", 4)], gameBuild: 0 },
     /** The marks of the pipes that have a color in the model. */
     marks = (draw: (model: Model) => void) => {
       const model = new Model(undefined as never),
@@ -81,7 +81,7 @@ describe("the color of a pipe", () => {
       return [1, 2].filter((mark) => used.has(pipeMaterial(mark)));
     };
   it("comes from its mark in the file, or from what the page says", () => {
-    expect(marks((m) => drawBlueprint(m, file))).toEqual([1, 2]);
+    expect(marks((m) => drawFactory(m, file))).toEqual([1, 2]);
     expect(marks((m) => drawCopy(m, m.root, file))).toEqual([1, 2]);
     expect(marks((m) => drawCopy(m, m.root, file, { style: () => ({ mark: 2 }) }))).toEqual([2]);
   });

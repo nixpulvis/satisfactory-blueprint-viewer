@@ -1,9 +1,9 @@
-// Turns a blueprint into a piece of a plan: what goes in, what comes out, and where. It works with any blueprint, because it
+// Turns a factory into a piece of a plan: what goes in, what comes out, and where. It works with any factory, because it
 // only follows the belts and the pipes and reads the recipes of the machines.
-import type { Blueprint, BuildingData, End } from "../blueprint/read.js";
-import { kindOf } from "../blueprint/catalog.js";
-import { connectorsOf } from "../blueprint/connectors.js";
-import { markOf } from "../blueprint/marks.js";
+import type { FactoryData, BuildingData, End } from "../factory/building-data.js";
+import { kindOf } from "../factory/catalog.js";
+import { connectorsOf } from "../factory/connectors.js";
+import { markOf } from "../factory/marks.js";
 import { balanceOf, type Limit } from "./balance.js";
 import { isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeOf } from "./joined.js";
 import { Item } from "./item.js";
@@ -13,13 +13,13 @@ import type { Vec3 } from "../model/index.js";
 
 /** A place where a belt or a pipe comes into a factory or leaves it. */
 export interface FactoryPort {
-  /** It is the same each time for the same blueprint. */
+  /** It is the same each time for the same factory. */
   id: string;
   out: boolean;
   pipe: boolean;
-  /** The place in the blueprint. */
+  /** The place in the factory. */
   at: Vec3;
-  /** The building with this opening, and the name of its end. The ids change when the game saves the blueprint again. */
+  /** The building with this opening, and the name of its end. The ids change when the game saves the factory again. */
   end: [id: string, name: string];
   /** What can go through it. A belt takes everything, thus a port that feeds a machine with two parts has both. An empty list is anything. The first one is what its belts are made for. */
   items: Item[];
@@ -49,7 +49,7 @@ export interface MachineGroup {
 
 export interface Piece {
   machines: MachineGroup[];
-  /** Items per minute at the speed of the blueprint: above 0 is what it makes, and below 0 is what it needs. What it uses or sinks itself does not count. */
+  /** Items per minute at the speed of the factory: above 0 is what it makes, and below 0 is what it needs. What it uses or sinks itself does not count. */
   net: Record<string, number>;
   ports: FactoryPort[];
   /** The number of AWESOME Sinks. */
@@ -67,9 +67,9 @@ export interface Piece {
   /** The corners of the space that it takes. */
   min: Vec3;
   max: Vec3;
-  /** The corners of its buildings alone, without the rest of the foundations below them. Two blueprints can share a foundation. */
+  /** The corners of its buildings alone, without the rest of the foundations below them. Two factories can share a foundation. */
   tight: { min: Vec3; max: Vec3 };
-  /** The thickness of the floor that its machines need below them, if it is not in the blueprint. If it is, this is 0. */
+  /** The thickness of the floor that its machines need below them, if it is not in the factory. If it is, this is 0. */
   slab: number;
   /** What the plan leaves out, for the person. */
   notes: string[];
@@ -84,19 +84,19 @@ export function endAt(b: BuildingData, e: End): Vec3 {
     p: Vec3 = b.path ? b.path.at(last ? -1 : 0)! : b.top && last ? b.top : [0, 0, 0];
   return place(p, b);
 }
-/** A point of a building, in the blueprint. */
+/** A point of a building, in the factory. */
 export function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: BuildingData): Vec3 {
   // The usual formula for a turn with a quaternion.
   const t = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
   return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]].map((v, i) => v + position[i]) as Vec3;
 }
 
-/** The thickness of the floor that a person builds for a blueprint without one. */
+/** The thickness of the floor that a person builds for a factory without one. */
 const SLAB = 1,
   /** The width of a foundation. */
   TILE = 8;
 
-/** The corners of a building on the ground, or the points of a belt or a pipe. A lane ends at the side of its blueprint, so its width does not count. */
+/** The corners of a building on the ground, or the points of a belt or a pipe. A lane ends at the side of its factory, so its width does not count. */
 export function outlineOf(b: BuildingData): Vec3[] {
   const s = kindOf(b.type).shape;
   if (s.is === "wire") return [];
@@ -104,14 +104,14 @@ export function outlineOf(b: BuildingData): Vec3[] {
   const [w, l] = "w" in s && "l" in s ? [s.w, s.l] : [0, 0];
   return [-1, 1].flatMap((x) => [-1, 1].map((z) => place([(x * w) / 2, 0, (z * l) / 2], b)));
 }
-/** The corners of the space that a blueprint takes, and the thickness of the floor that a person builds for it. */
-function boundsOf({ buildings, designer }: Blueprint) {
+/** The corners of the space that a factory takes, and the thickness of the floor that a person builds for it. */
+function boundsOf({ buildings, designer }: FactoryData) {
   const min: Vec3 = [Infinity, Infinity, Infinity],
     max: Vec3 = [-Infinity, -Infinity, -Infinity],
     shapes = buildings.map((b) => ({ b, s: kindOf(b.type).shape })),
     floors = shapes.flatMap(({ b, s }) => (s.is === "floor" ? [b.position[1] - s.h / 2] : [])),
     machines = shapes.flatMap(({ b, s }) => (s.is === "machine" ? [b.position[1]] : [])),
-    // The floors give the size. A blueprint whose machines stand on a floor that is not in it takes the space of all its buildings.
+    // The floors give the size. A factory whose machines stand on a floor that is not in it takes the space of all its buildings.
     onFloor = floors.length > 0 && Math.min(...floors) <= Math.min(...machines);
   for (const { b, s } of shapes) {
     const h = "h" in s ? s.h : 1,
@@ -151,11 +151,11 @@ function boundsOf({ buildings, designer }: Blueprint) {
 }
 
 /** What pieceOf in items.ts starts from. The items of an opening are in no order. */
-export function readPiece(blueprint: Blueprint): Piece {
-  const { buildings } = blueprint,
-    { min, max, tight, slab } = boundsOf(blueprint),
+export function readPiece(factory: FactoryData): Piece {
+  const { buildings } = factory,
+    { min, max, tight, slab } = boundsOf(factory),
     joined = joints(buildings),
-    /** The place of the free arm of a junction, if it is at the side of the blueprint. The other free arms lead nowhere. */
+    /** The place of the free arm of a junction, if it is at the side of the factory. The other free arms lead nowhere. */
     armAt = (b: BuildingData, e: End) => {
       const arm = connectorsOf(b.type).find((c) => c.name === e.name),
         at = arm && !joined.has(keyOf(b.id, e.name)) ? place(arm.at, b) : undefined;
@@ -211,8 +211,8 @@ export function readPiece(blueprint: Blueprint): Piece {
       else
         say(
           n,
-          `machine makes more ${itemName(item)} than the blueprint can use, so it stops at times.`,
-          `machines make more ${itemName(item)} than the blueprint can use, so they stop at times.`,
+          `machine makes more ${itemName(item)} than the factory can use, so it stops at times.`,
+          `machines make more ${itemName(item)} than the factory can use, so they stop at times.`,
         );
     }
 
@@ -247,7 +247,7 @@ export function readPiece(blueprint: Blueprint): Piece {
       next = byId.get(id)!;
     return isWorker(next) ? next === to && !isOutAt(next, end) : reach(next, false, pipe).has(to);
   };
-  // An item that the blueprint makes and also needs, but with no belt or pipe between the two. The person has to bring it back.
+  // An item that the factory makes and also needs, but with no belt or pipe between the two. The person has to bring it back.
   const around = new Set<string>(),
     makers = new Map<string, BuildingData[]>();
   for (const b of buildings) for (const [i] of RECIPES[isWorker(b) ? (recipeOf(b) ?? "") : ""]?.out ?? []) makers.set(i, [...(makers.get(i) ?? []), b]);
@@ -274,7 +274,7 @@ export function readPiece(blueprint: Blueprint): Piece {
     pipes: { b: BuildingData; e: End; at: Vec3; out: boolean; items: string[]; most: number }[] = [],
     ids = new Map<string, number>(),
     add = (b: BuildingData, e: End, p: Omit<FactoryPort, "id" | "end">) => {
-      // The ids of the game change when a person saves the blueprint again, thus use the type and the place.
+      // The ids of the game change when a person saves the factory again, thus use the type and the place.
       const base = [p.out ? "out" : "in", b.type, ...p.at.map((v) => Math.round(v * 2) / 2)].join(" "),
         n = ids.get(base) ?? 0;
       ids.set(base, n + 1);
@@ -292,7 +292,7 @@ export function readPiece(blueprint: Blueprint): Piece {
           const out = isOut(b, e),
             machines = reach(b, out, false),
             items = carries(machines, out, false);
-          // A belt that goes only to machines that get everything from the blueprint itself is not a port.
+          // A belt that goes only to machines that get everything from the factory itself is not a port.
           const sink = !items.length && [...machines].some(isSink);
           // The far end of a lane that serves machines goes on to the next copy in a row, and is not a port.
           if ((!machines.size && !passesOn(b, out)) || items.length || sink) add(b, e, { out, pipe, at, items: itemsAt(items), most, ...(sink && { sink }) });
@@ -332,7 +332,7 @@ export function readPiece(blueprint: Blueprint): Piece {
       });
     }
 
-  // A pipe can end in a junction whose free arm is at the side of the blueprint. Of more than one, the port is the one at the end of the line, which joins the fewest pipes.
+  // A pipe can end in a junction whose free arm is at the side of the factory. Of more than one, the port is the one at the end of the line, which joins the fewest pipes.
   const pipesAt = (b: BuildingData) => (b.ends ?? []).filter((e) => joined.has(keyOf(b.id, e.name))).length,
     arms = buildings
       .filter((b) => b.type.startsWith("PipelineJunction"))
@@ -346,7 +346,7 @@ export function readPiece(blueprint: Blueprint): Piece {
     return all;
   };
   /**
-   * A pipe can go straight through the blueprint, thus it is open at both sides. It is one port, as a belt is: an input is at the side where the
+   * A pipe can go straight through the factory, thus it is open at both sides. It is one port, as a belt is: an input is at the side where the
    * belts come in, and an output is at the other side.
    */
   const portSide = <E extends { b: BuildingData; at: Vec3 }>(one: E, out: boolean): E | (typeof arms)[number] => {
@@ -380,12 +380,12 @@ export function readPiece(blueprint: Blueprint): Piece {
   return { machines: [...groups.values()], net, ports, sinks: buildings.filter(isSink).length, sunk, limits, works, production, other, min, max, tight, slab, notes };
 }
 
-/** The power that a piece needs in MW, without what its generators make. run is how fast it works: 1 is the speed of the blueprint. */
+/** The power that a piece needs in MW, without what its generators make. run is how fast it works: 1 is the speed of the factory. */
 export const piecePower = ({ machines, sinks, other }: Pick<Piece, "machines" | "sinks" | "other">, run = 1) =>
   machines.reduce((sum, g) => sum + g.count * g.efficiency * powerOf(RECIPES[g.recipe], g.clock * run, g.boost), run ? sinks * SINK_POWER + other : 0);
 /** The most power that it needs at once, when no machine waits. */
 export const mostPower = (piece: Pick<Piece, "machines" | "sinks" | "other">, run = 1) =>
   piecePower({ ...piece, machines: piece.machines.map((g) => ({ ...g, efficiency: 1 })) }, run);
-/** The Power Shards that all its machines need. run is how fast it works: 1 is the speed of the blueprint. The extractors of a well need none, because its pressurizer has them. */
+/** The Power Shards that all its machines need. run is how fast it works: 1 is the speed of the factory. The extractors of a well need none, because its pressurizer has them. */
 export const pieceShards = ({ machines }: Pick<Piece, "machines">, run = 1) =>
   machines.reduce((sum, g) => sum + (RECIPES[g.recipe].machine === "FrackingExtractor" ? 0 : g.count * shardsFor(g.clock * run)), 0);

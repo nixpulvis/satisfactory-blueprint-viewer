@@ -1,5 +1,4 @@
-import type { Drawn } from "satisfactory-engine/blueprint";
-import type { Factory } from "satisfactory-engine/factory";
+import type { Drawn, Factory } from "satisfactory-engine/factory";
 import { Viewer } from "satisfactory-engine/model";
 
 export default function (

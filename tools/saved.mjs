@@ -1,4 +1,4 @@
-// Makes src/blueprint/data/saved.json: what the game writes in a file for each type of building, and where a belt or a pipe joins it.
+// Makes src/factory/data/saved.json: what the game writes in a file for each type of building, and where a belt or a pipe joins it.
 // write of a Factory needs this, because the game expects each part of a building in the file. Nobody writes these numbers by hand.
 //
 //   curl -o recipes.json "https://satisfactory.wiki.gg/index.php?title=Template:DocsRecipes.json&action=raw"
@@ -203,7 +203,7 @@ for (const [type, f] of Object.entries(found).sort(([a], [b]) => (a < b ? -1 : 1
 }
 
 if (added) {
-  const old = json(path.join(DATA, "blueprint/data/saved.json")).buildings,
+  const old = json(path.join(DATA, "factory/data/saved.json")).buildings,
     missing = added.filter((type) => !buildings[type]);
   if (missing.length) throw new Error(`No blueprint or save has ${missing.join(", ")}`);
   const every = { ...old, ...buildings };
@@ -223,7 +223,7 @@ if (added) {
 }
 
 const { recipes: made, items } = json(path.join(DATA, "plan/data/recipes.json")),
-  file = path.join(DATA, "blueprint/data/saved.json"),
+  file = path.join(DATA, "factory/data/saved.json"),
   sorted = (list) => Object.fromEntries([...new Set(list)].sort().map((c) => [c, folderOf(c)])),
   out = {
     recipes: sorted(Object.keys(made)),

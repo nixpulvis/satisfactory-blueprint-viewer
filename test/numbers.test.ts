@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
-import { describeBuilding } from "../src/blueprint/describe.js";
+import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
+import { describeBuilding } from "../src/factory/describe.js";
 import { Belt, Factory, Generator, Machine, Pipe } from "../src/factory/index.js";
 import { Item, Recipe } from "../src/plan/index.js";
 import { piecePower, pieceShards } from "../src/plan/piece.js";
@@ -18,7 +18,7 @@ const building = (id: string, type: string, more: Partial<BuildingData> = {}): B
   scale: [1, 1, 1],
   ...more,
 });
-const blueprint = (...buildings: BuildingData[]): Blueprint => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
+const blueprint = (...buildings: BuildingData[]): FactoryData => ({ name: "x", description: "", designer: [4, 4, 4], cost: [], buildings, gameBuild: 0 });
 const belt = (id: string, from?: string, to?: string, mark = 1) =>
   building(id, "ConveyorBeltMk" + mark, { path: [[0, 0, 0], [4, 0, 0]], ends: [end("ConveyorAny0", from), end("ConveyorAny1", to)] }); // prettier-ignore
 const maker = (id: string, recipe: string, from?: string, to?: string, more: Partial<BuildingData> = {}) =>
@@ -33,7 +33,7 @@ const screws = (rods: Partial<BuildingData> = {}, screws: Partial<BuildingData> 
     maker("screw", "Screw", "between ConveyorAny1", "out ConveyorAny0", screws),
     belt("out", "screw Output0"),
   );
-const flow = (b: Blueprint) => Object.fromEntries([...numbersOf(b).flows].map(([id, f]) => [id, f.perMinute]));
+const flow = (b: FactoryData) => Object.fromEntries([...numbersOf(b).flows].map(([id, f]) => [id, f.perMinute]));
 
 describe("numbersOf", () => {
   it("slows a machine down if its product has no place to go", () => {
@@ -42,7 +42,7 @@ describe("numbersOf", () => {
     expect(piece.limits.get("rod")).toEqual({ efficiency: expect.closeTo(2 / 3), item: "Desc_IronRod", waits: false });
     expect(flow(screws())).toEqual({ in: 10, between: 10, out: 40 });
     expect([power.consumption, power.maxConsumption]).toEqual([expect.closeTo(4 + (4 * 2) / 3), 8]);
-    expect(notes).toEqual(["1 machine makes more Iron Rod than the blueprint can use, so it stops at times."]);
+    expect(notes).toEqual(["1 machine makes more Iron Rod than the factory can use, so it stops at times."]);
   });
   it("slows a machine down if it gets too few parts", () => {
     const b = screws({ clock: 0.5 }, { clock: 1.5 }),
@@ -111,7 +111,7 @@ describe("generators", () => {
     expect(notes.join()).toContain("no fuel");
   });
   it("burn what a person chooses", () => {
-    const b = new Factory(generator()).withSettings(() => ({ fuel: Item.of("Desc_Coal"), clock: 2 })).toBlueprint(),
+    const b = new Factory(generator()).withSettings(() => ({ fuel: Item.of("Desc_Coal"), clock: 2 })).toData(),
       { power, piece, notes } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_Coal: -30, Desc_Water: -90 });
     expect(power.production).toBe(150);
@@ -180,7 +180,7 @@ it("a belt, a lift and a pipe take another mark, and only one that the game has"
 });
 
 describe("platesOf", () => {
-  const plates = (b: Blueprint) => platesOf(b, numbersOf(b));
+  const plates = (b: FactoryData) => platesOf(b, numbersOf(b));
   it("tells what each machine makes and needs, and what each belt carries", () => {
     expect(plates(screws()).map((p) => [p.id, p.lines, p.wrong])).toEqual([
       ["in", ["Iron Ingot 10/min"], false],

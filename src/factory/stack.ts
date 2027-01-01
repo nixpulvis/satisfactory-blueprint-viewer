@@ -21,7 +21,7 @@ export interface Stackable<P extends Opening = FactoryPort> {
   /** The thickness of the floor below each copy, if it is not in the factory. Then the copies stand that much higher. */
   floorBelow?: number;
 }
-/** Where a copy stands. The columns are along x of the blueprint, and the rows along z. */
+/** Where a copy stands. The columns are along x of the factory, and the rows along z. */
 export type Spot = [column: number, row: number, floor: number];
 
 export interface StackOptions {
@@ -33,16 +33,16 @@ export interface StackOptions {
   at?: Vec3;
   /** Quarter turns. */
   turns?: number;
-  /** The row uses its openings at the other end: all of them, or only those with these ids. The blueprint must have a lane that can go both ways there. */
+  /** The row uses its openings at the other end: all of them, or only those with these ids. The factory must have a lane that can go both ways there. */
   back?: boolean | readonly string[];
-  /** From one floor to the next. The usual one is the height of the blueprint and of the floor below it, on the height grid of the game. */
+  /** From one floor to the next. The usual one is the height of the factory and of the floor below it, on the height grid of the game. */
   floorHeight?: number;
   /** How many copies one belt or one pipe can serve, by the id of the opening. With more copies, the stack has more lines, each for some of the rows and floors. */
   most?: Record<string, number>;
   /** The ways of its pipes through the factory (through of an Analysis), by the id of the opening. With these, the copies join inside, and not in front of the stack. */
   through?: ReadonlyMap<string, Through>;
 }
-/** An opening in the world. out is the direction away from the blueprint. */
+/** An opening in the world. out is the direction away from the factory. */
 export interface Gate {
   at: Vec3;
   out: Vec2;
@@ -54,7 +54,7 @@ export interface Gate {
  * where the items of this copy come in.
  */
 export interface Tap {
-  /** A place in the blueprint. Without one, it is the opening. */
+  /** A place in the factory. Without one, it is the opening. */
   at?: Vec3;
   copies: number;
 }
@@ -83,7 +83,7 @@ export interface Feed<P extends Opening = FactoryPort> {
   joints: Vec3[];
   /** The middle of each hole that a pipe needs in a floor, and how thick the floor is. */
   holes: { at: Vec3; thickness: number }[];
-  /** How the line in front of the stack is built: how far it is above the opening and to its side, how many rows it serves, and how many times it goes up. A feed inside the blueprints has none. */
+  /** How the line in front of the stack is built: how far it is above the opening and to its side, how many rows it serves, and how many times it goes up. A feed inside the factories has none. */
   line?: { raise: number; aside: number; rows: number; up: number; beside?: number };
   /** What the line in front of the stack needs, such as "3 splitters, 4 m above the openings, with a 4 m lift down to each row". It is empty if there is none. */
   wiring: string;
@@ -103,11 +103,11 @@ interface Step {
   /** The line that the items come from, or go to. The first one has none. */
   from?: number;
   up: boolean;
-  /** The way is inside the blueprints. */
+  /** The way is inside the factories. */
   inside: boolean;
 }
 
-/** The lines of a stack are this far from the blueprints, one above the other. */
+/** The lines of a stack are this far from the factories, one above the other. */
 const AWAY = 4,
   HIGHER = 4,
   /** From the middle of a splitter to the middle of a lift: half of each one. The lifts to the rows are before the line, and those to the next floor behind it. */
@@ -130,11 +130,11 @@ const turn = (x: number, z: number, turns: number): Vec2 =>
   ][((turns % 4) + 4) % 4] as Vec2;
 const between = (a: Vec3, b: Vec3) => ({ min: a.map((v, i) => Math.min(v, b[i])) as Vec3, max: a.map((v, i) => Math.max(v, b[i])) as Vec3 });
 
-/** The side of the blueprint where an opening is. */
+/** The side of the factory where an opening is. */
 function sideOf({ min, max }: Stackable["space"], { at }: Opening, back = false) {
   const x = back ? min[0] + max[0] - at[0] : at[0],
     z = at[2],
-    // The nearest side of the blueprint. The sides at the ends of the row come first.
+    // The nearest side of the factory. The sides at the ends of the row come first.
     sides: [number, Vec2][] = [
       [x - min[0], [-1, 0]],
       [max[0] - x, [1, 0]],
@@ -223,8 +223,8 @@ export class Stack<P extends Opening = FactoryPort> {
     return sideOf(this.one, port, this.isBack(port)).far ? column + 1 : this.count(line) - column;
   }
   /**
-   * The belts and the pipes between the copies of each row, from the lanes of the blueprint (lanes of an Analysis, or lanesAt with the openings of an app). A lane that
-   * does not go straight through the blueprint has none.
+   * The belts and the pipes between the copies of each row, from the lanes of the factory (lanes of an Analysis, or lanesAt with the openings of an app). A lane that
+   * does not go straight through the factory has none.
    */
   joins(lanes: (Pick<Lane, "at" | "next"> & { port: P })[]): Join<P>[] {
     const wide = this.one.max[0] - this.one.min[0];
@@ -267,7 +267,7 @@ export class Stack<P extends Opening = FactoryPort> {
     });
   }
 
-  /** The way of a pipe through the blueprints. A row that is not full ends too early for it, if the opening is at that end. */
+  /** The way of a pipe through the factories. A row that is not full ends too early for it, if the opening is at that end. */
   private throughOf(port: P): Through {
     const uneven = this.copies % this.columns > 0 && sideOf(this.one, port, this.isBack(port)).far;
     return (!uneven && this.through?.get(port.id)) || {};
@@ -308,7 +308,7 @@ export class Stack<P extends Opening = FactoryPort> {
     return [this.at[0] + a, this.at[1] + this.slab + y - min[1] + floor * this.floorHeight, this.at[2] + b];
   }
 
-  /** The space of the blueprints and their floors, without the lines. */
+  /** The space of the factories and their floors, without the lines. */
   get solid() {
     const { min, max } = this.one,
       [x, y, z] = min;
@@ -369,7 +369,7 @@ export class Stack<P extends Opening = FactoryPort> {
         lines.set(port.id, { raise: y - low, aside: 0, lifts: [0, 0] });
       }
       const inward = (at: number) => (at < middle ? 1 : -1),
-        /** The first free place for a lift to the side of a line, in the blueprint. */
+        /** The first free place for a lift to the side of a line, in the factory. */
         beside = (at: number, ways: number[], from = LIFT) =>
           Array.from({ length: 2 * (max[k] - min[k]) }, (_, n) => from + n / 2)
             .flatMap((d) => ways.map((way) => d * way))
@@ -437,7 +437,7 @@ export class Stack<P extends Opening = FactoryPort> {
   }
 
   /**
-   * Where the pipe of a copy joins the other rows and floors inside the blueprints, for pipeRuns of an Analysis. For an output, read it the other way: the
+   * Where the pipe of a copy joins the other rows and floors inside the factories, for pipeRuns of an Analysis. For an output, read it the other way: the
    * items go out where copies is below 0. What it does not name goes on to the next copies of the row. Only the copy at the opening of its
    * row has any.
    */
@@ -460,7 +460,7 @@ export class Stack<P extends Opening = FactoryPort> {
 
   /**
    * The lines from the openings of the stack to its rows and floors: along the rows, and up at the first row. A pipe goes through the
-   * blueprints where it can.
+   * factories where it can.
    */
   get feeds(): Feed<P>[] {
     if (this.lines < 2) return [];

@@ -1,4 +1,4 @@
-import type { BuildingData } from "./read.js";
+import type { BuildingData } from "./building-data.js";
 import texts from "./data/descriptions.json" with { type: "json" };
 
 interface Text {

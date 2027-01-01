@@ -59,7 +59,7 @@ const LOW = 1,
 
 // No line goes through a building: test/example.test.ts looks at it.
 const pole = (x, floor, z) => joins(build("PowerPoleMk2", [x, floor, z]), x, floor + 7.6, z);
-// The connector of each machine, from src/blueprint/power.ts in the library. The two machines for screws have a half turn.
+// The connector of each machine, from src/factory/power.ts in the library. The two machines for screws have a half turn.
 const CONNECTOR = { smelter: [2.2, 4.8, -3.1], constructor: [2.1, 6.85, -4.7], assembler: [4.85, 6.75, 0.75], lamp: [0, 9.49, -1.73] };
 function at(o, kind, x, floor, z, turned = false) {
   const [dx, dy, dz] = CONNECTOR[kind],

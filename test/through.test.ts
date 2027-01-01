@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { connectorsOf } from "../src/blueprint/connectors.js";
-import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
+import { connectorsOf } from "../src/factory/connectors.js";
+import type { FactoryData, BuildingData, End } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
 import { Stack } from "../src/factory/index.js";
 import { flowsOf, lanesOf } from "../src/plan/lanes.js";
@@ -30,7 +30,7 @@ const building = (id: string, type: string, position: Vec3, more: Partial<Buildi
     });
 
 /** A refinery at the back of 24 m x 24 m, with its water pipe along z: from the junction j1, where the pipe comes in at the side, to j2. */
-const refinery = (...more: BuildingData[]): Blueprint => ({
+const refinery = (...more: BuildingData[]): FactoryData => ({
   name: "Test",
   description: "",
   designer: [3, 3, 3],
@@ -49,7 +49,7 @@ const pipes = [
   pipe("p2", [-10, 2.75, -7], [0, 0, 10], [arm("j1", "+z"), arm("j2", "-z")]),
   pipe("p3", [-9, 2.75, 4], [4, 0, 0], [arm("j2", "+x"), ["r", "PipeInputFactory"]]),
 ];
-const waysOf = (b: Blueprint) => throughOf(b).get(pieceOf(b).ports.find((p) => p.pipe)!.id);
+const waysOf = (b: FactoryData) => throughOf(b).get(pieceOf(b).ports.find((p) => p.pipe)!.id);
 
 describe("throughOf", () => {
   it("finds the way to the next row and up", () => {

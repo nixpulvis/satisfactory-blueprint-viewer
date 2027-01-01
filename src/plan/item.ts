@@ -1,5 +1,5 @@
 // The parts and the fluids that move on belts and in pipes, and that buildings cost.
-import { iconOf } from "../blueprint/icons.js";
+import { iconOf } from "../factory/icons.js";
 import { isFluid, itemName, number, sinkPoints } from "./recipes.js";
 
 /**

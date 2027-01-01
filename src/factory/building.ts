@@ -1,15 +1,18 @@
 // All that a player builds in the game: each building with what is known about it. What needs more than a place has a class of its own, such as a Machine,
 // a Belt or a Smart Splitter, and all others are a Building.
 import * as THREE from "three";
-import { kindOf, type BuildingType, type Layer, type SignSize } from "../blueprint/catalog.js";
-import { connectorsOf } from "../blueprint/connectors.js";
-import { drawBuilding } from "../blueprint/draw.js";
-import { iconOf } from "../blueprint/icons.js";
-import { jointsOf } from "../blueprint/power.js";
-import { curve, placed, type BuildingData, type End, type OutputRule, type Quat } from "../blueprint/read.js";
-import { markOf, withMark } from "../blueprint/marks.js";
-import { textOf } from "../blueprint/texts.js";
-import { costOf, isItem, roundedSpline, sortedCost, usualPaint, type Cost } from "../blueprint/write.js";
+import { kindOf, type BuildingType, type Layer, type SignSize } from "./catalog.js";
+import { connectorsOf } from "./connectors.js";
+import { drawBuilding } from "./draw.js";
+import { iconOf } from "./icons.js";
+import { jointsOf } from "./power.js";
+import { curve } from "./spline.js";
+import { placed, type BuildingData, type End, type OutputRule, type Quat } from "./building-data.js";
+import { markOf, withMark } from "./marks.js";
+import { textOf } from "./texts.js";
+import { costOf, sortedCost, type Cost } from "./cost.js";
+import { isItem, usualPaint } from "./saved.js";
+import { roundedSpline } from "./spline.js";
 import { machineTip } from "../model/machines.js";
 import { beltMaterial, pipeMaterial } from "../model/materials.js";
 import { Model, type Vec3 } from "../model/index.js";
