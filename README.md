@@ -75,7 +75,7 @@ viewer.show({
 });
 ```
 
-Save this page as `index.html` in the same folder:
+The viewer needs the styles in `satisfactory-engine/viewer.css`.
 
 ### Try it locally
 
