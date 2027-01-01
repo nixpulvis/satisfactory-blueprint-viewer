@@ -71,9 +71,9 @@ const START = "#plan2=",
   LONGEST_NAME = 60,
   OWN = "file:";
 
-const toText = (bytes: Uint8Array) => {
+const toText = (bytes: ArrayBuffer | Uint8Array) => {
     let s = "";
-    for (const c of bytes) s += String.fromCharCode(c);
+    for (const c of new Uint8Array(bytes)) s += String.fromCharCode(c);
     return btoa(s);
   },
   toBytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
@@ -140,7 +140,7 @@ export class Plan<Data extends PlanData = PlanData> {
     if (this.factories.get(source) === factory) return source;
     if (this.factories.has(source) || this.data.files?.some((f) => f.name === name)) throw new Error(`The plan has another factory with the name ${name}.`);
     const { sbp, sbpcfg } = factory.writeBlueprint();
-    (this.data.files ??= []).push({ name, main: toText(sbp), config: toText(sbpcfg) });
+    (this.data.files ??= []).push(Plan.packBlueprint(name, sbp, sbpcfg));
     this.factories.set(source, factory);
     return source;
   }
@@ -150,9 +150,18 @@ export class Plan<Data extends PlanData = PlanData> {
     if (known) return known;
     const file = source.startsWith(OWN) && this.data.files?.find((f) => OWN + f.name === source);
     if (!file) return undefined;
-    const factory = Factory.readBlueprint(file.name, toBytes(file.main).buffer, file.config ? toBytes(file.config).buffer : undefined);
+    const factory = Plan.readBlueprint(file);
     this.factories.set(source, factory);
     return factory;
+  }
+
+  /** The files of a blueprint as a plan has them: the .sbp file, and the .sbpcfg file if there is one. */
+  static packBlueprint(name: string, sbp: ArrayBuffer | Uint8Array, sbpcfg?: ArrayBuffer | Uint8Array): PlanFile {
+    return { name, main: toText(sbp), ...(sbpcfg && { config: toText(sbpcfg) }) };
+  }
+  /** The factory in the files of a blueprint that a plan has. It throws an error for a damaged file, as `Factory.readBlueprint` does. */
+  static readBlueprint({ name, main, config }: PlanFile): Factory {
+    return Factory.readBlueprint(name, toBytes(main).buffer, config ? toBytes(config).buffer : undefined);
   }
 
   /** Connect two places. Without an item, it is the one that the first makes and the second needs. */

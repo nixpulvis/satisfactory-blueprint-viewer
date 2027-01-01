@@ -1,14 +1,11 @@
 // What buildings cost. The game gives the same back when the player deletes them.
-import type { Vec3 } from "../model/index.js";
+import { distance, length, pathLength } from "../model/vectors.js";
 import { shardsFor } from "../items/recipes.js";
 import { placed, type BuildingData } from "./building-data.js";
 import { LADDER_STEP } from "./catalog.js";
 import { jointsOf } from "./power.js";
 import { buildings, type Saved } from "./saved.js";
 import { curve } from "./spline.js";
-
-const minus = (a: Vec3, b: Vec3) => a.map((v, i) => v - b[i]) as Vec3,
-  length = (v: Vec3) => Math.hypot(...v);
 
 const SHARD = "Desc_CrystalShard",
   SLOOP = "Desc_WAT1",
@@ -40,10 +37,10 @@ function units(b: BuildingData) {
   if (b.type === "Ladder" && b.length !== undefined) return Math.max(1, Math.round(b.length / LADDER_STEP));
   // TODO: verify in the game that a Personnel Elevator costs 1 set for each section of 4 m. Its cost grows with its height, but the step is a guess.
   if (b.type === "Elevator" && b.length !== undefined) return Math.max(1, Math.ceil(b.length / ELEVATOR_PIECE));
-  if (b.type === "PowerLine" && b.line) return Math.max(1, Math.ceil(length(minus(b.line[1], b.line[0])) / WIRE_PIECE));
+  if (b.type === "PowerLine" && b.line) return Math.max(1, Math.ceil(distance(...b.line) / WIRE_PIECE));
   // The game counts the length of the curve. path can be only the points of it.
   const line = b.spline ? curve(b.spline) : b.path,
-    path = line?.reduce((sum, p, i, all) => sum + (i ? length(minus(p, all[i - 1])) : 0), 0) ?? (b.top && length(b.top));
+    path = line ? pathLength(line) : b.top && length(b.top);
   return path === undefined ? 1 : Math.max(1, Math.round(path / PIECE(b.type)));
 }
 

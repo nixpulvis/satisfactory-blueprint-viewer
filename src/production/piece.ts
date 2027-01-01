@@ -1,11 +1,10 @@
 // Turns a factory into a piece of a plan: what goes in, what comes out, and where. It works with any factory, because it
 // only follows the belts and the pipes and reads the recipes of the machines.
-import type { FactoryData, BuildingData, End } from "../factory/building-data.js";
+import { placed, type FactoryData, type BuildingData, type End } from "../factory/building-data.js";
 import { kindOf } from "../factory/catalog.js";
 import { connectorsOf } from "../factory/connectors.js";
-import { markOf } from "../factory/marks.js";
 import { balanceOf, type Limit } from "./balance.js";
-import { isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeOf } from "./joined.js";
+import { isJunction, isOut, isOutAt, isSink, isWorker, joints, keyOf, recipeIn, recipeOf, speedOf } from "./joined.js";
 import { Item } from "../items/item.js";
 import { problemsIn, type Found } from "./problems.js";
 import { worksOf, type Work } from "./works.js";
@@ -85,15 +84,8 @@ const isLine = (e: End) => /^(ConveyorAny|PipelineConnection)/.test(e.name);
 export function endAt(b: BuildingData, e: End): Vec3 {
   const last = e.name.endsWith("1"),
     p: Vec3 = b.path ? b.path.at(last ? -1 : 0)! : b.top && last ? b.top : [0, 0, 0];
-  return place(p, b);
+  return placed(b, p);
 }
-/** A point of a building, in the factory. */
-export function place([x, y, z]: Vec3, { position, rotation: [a, b, c, w] }: BuildingData): Vec3 {
-  // The usual formula for a turn with a quaternion.
-  const t = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
-  return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]].map((v, i) => v + position[i]) as Vec3;
-}
-
 /** The thickness of the floor that a person builds for a factory without one. */
 const SLAB = 1,
   /** The width of a foundation. */
@@ -103,9 +95,9 @@ const SLAB = 1,
 export function outlineOf(b: BuildingData): Vec3[] {
   const s = kindOf(b.type).shape;
   if (s.is === "wire") return [];
-  if (b.path) return b.path.map((p) => place(p, b));
+  if (b.path) return b.path.map((p) => placed(b, p));
   const [w, l] = "w" in s && "l" in s ? [s.w, s.l] : [0, 0];
-  return [-1, 1].flatMap((x) => [-1, 1].map((z) => place([(x * w) / 2, 0, (z * l) / 2], b)));
+  return [-1, 1].flatMap((x) => [-1, 1].map((z) => placed(b, [(x * w) / 2, 0, (z * l) / 2])));
 }
 /** The corners of the space that a factory takes, and the thickness of the floor that a person builds for it. */
 function boundsOf({ buildings, designer }: FactoryData) {
@@ -139,7 +131,7 @@ function boundsOf({ buildings, designer }: FactoryData) {
       // The open ends, and which way each one goes on.
       open = buildings.flatMap((b) =>
         b.path
-          ? (b.ends ?? []).filter((e) => !joined.has(keyOf(b.id, e.name))).map((e) => ({ at: endAt(b, e), before: place(b.path!.at(e.name.endsWith("1") ? -2 : 1)!, b) }))
+          ? (b.ends ?? []).filter((e) => !joined.has(keyOf(b.id, e.name))).map((e) => ({ at: endAt(b, e), before: placed(b, b.path!.at(e.name.endsWith("1") ? -2 : 1)!) }))
           : [],
       );
     for (const i of [0, 2]) {
@@ -161,7 +153,7 @@ export function readPiece(factory: FactoryData): Piece {
     /** The place of the free arm of a junction, if it is at the side of the factory. The other free arms lead nowhere. */
     armAt = (b: BuildingData, e: End) => {
       const arm = connectorsOf(b.type).find((c) => c.name === e.name),
-        at = arm && !joined.has(keyOf(b.id, e.name)) ? place(arm.at, b) : undefined;
+        at = arm && !joined.has(keyOf(b.id, e.name)) ? placed(b, arm.at) : undefined;
       return at && [0, 2].some((i) => Math.min(Math.abs(at[i] - min[i]), Math.abs(at[i] - max[i])) < 0.05) ? at : undefined;
     },
     { limits, sunk, wrong } = balanceOf(buildings, (b, e) => !!armAt(b, e)),
@@ -243,9 +235,9 @@ export function readPiece(factory: FactoryData): Piece {
   // An item that the factory makes and also needs, but with no belt or pipe between the two. The person has to bring it back.
   const around = new Map<string, string[]>(),
     makers = new Map<string, BuildingData[]>();
-  for (const b of buildings) for (const [i] of RECIPES[isWorker(b) ? (recipeOf(b) ?? "") : ""]?.out ?? []) makers.set(i, [...(makers.get(i) ?? []), b]);
+  for (const b of buildings) for (const [i] of recipeIn(b)?.out ?? []) makers.set(i, [...(makers.get(i) ?? []), b]);
   for (const b of buildings)
-    for (const [i] of RECIPES[isWorker(b) ? (recipeOf(b) ?? "") : ""]?.in ?? []) {
+    for (const [i] of recipeIn(b)?.in ?? []) {
       const from = makers.get(i);
       if (!from) continue;
       const pipe = isFluid(i),
@@ -256,7 +248,7 @@ export function readPiece(factory: FactoryData): Piece {
   const carries = (machines: Iterable<BuildingData>, out: boolean, pipe: boolean) => {
     const items = new Set<string>();
     for (const m of machines)
-      for (const [i] of RECIPES[recipeOf(m) ?? ""]?.[out ? "out" : "in"] ?? []) if (isFluid(i) === pipe && (around.has(i) || (out ? trade[i] > 0 : trade[i] < 0))) items.add(i);
+      for (const [i] of recipeIn(m)?.[out ? "out" : "in"] ?? []) if (isFluid(i) === pipe && (around.has(i) || (out ? trade[i] > 0 : trade[i] < 0))) items.add(i);
     return [...items];
   };
   const ports: FactoryPort[] = [],
@@ -275,8 +267,7 @@ export function readPiece(factory: FactoryData): Piece {
       if (joined.has(keyOf(b.id, e.name))) continue;
       const { pipe } = e;
       if (isLine(e)) {
-        const mark = markOf(b),
-          most = (pipe ? PIPES : BELTS)[mark - 1] ?? (pipe ? PIPES : BELTS).at(-1)!,
+        const most = speedOf(b) ?? (pipe ? PIPES : BELTS).at(-1)!,
           at = endAt(b, e);
         if (!pipe) {
           const out = isOut(b, e),
@@ -304,7 +295,7 @@ export function readPiece(factory: FactoryData): Piece {
       if (!items.length && !sink) continue;
       if (machine) {
         // A machine can have more openings than its recipe uses.
-        const uses = RECIPES[recipeOf(b)!][out ? "out" : "in"].filter(([q]) => isFluid(q) === pipe).length,
+        const uses = recipeIn(b)![out ? "out" : "in"].filter(([q]) => isFluid(q) === pipe).length,
           full = b.ends!.filter((q) => q.pipe === pipe && isOut(b, q) === out && joined.has(keyOf(b.id, q.name))).length,
           mine = b.ends!.filter((q) => q.pipe === pipe && isOut(b, q) === out && !joined.has(keyOf(b.id, q.name))).indexOf(e);
         if (mine >= uses - full) continue;
@@ -314,7 +305,7 @@ export function readPiece(factory: FactoryData): Piece {
       add(b, e, {
         out,
         pipe,
-        at: place([machine ? (out ? 1.5 : -1.5) : 0, up, 0], b),
+        at: placed(b, [machine ? (out ? 1.5 : -1.5) : 0, up, 0]),
         items: itemsAt(items),
         most: (pipe ? PIPES : BELTS).at(-1)!,
         bare: true,
@@ -325,7 +316,7 @@ export function readPiece(factory: FactoryData): Piece {
   // A pipe can end in a junction whose free arm is at the side of the factory. Of more than one, the port is the one at the end of the line, which joins the fewest pipes.
   const pipesAt = (b: BuildingData) => (b.ends ?? []).filter((e) => joined.has(keyOf(b.id, e.name))).length,
     arms = buildings
-      .filter((b) => b.type.startsWith("PipelineJunction"))
+      .filter(isJunction)
       .sort((p, q) => pipesAt(p) - pipesAt(q))
       .flatMap((b) => (b.ends ?? []).flatMap((e) => ({ b, e, at: armAt(b, e) }) as { b: BuildingData; e: End; at?: Vec3 }))
       .filter((a): a is { b: BuildingData; e: End; at: Vec3 } => !!a.at);

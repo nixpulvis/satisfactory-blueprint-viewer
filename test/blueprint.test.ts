@@ -101,7 +101,7 @@ describe("readBlueprint", () => {
   it("shows the buildings of a mod as a guess", () => {
     const list = countBuildings(open("mod-circuitry"));
     expect(list).toHaveLength(5);
-    expect(list.every((k) => k.guess)).toBe(true);
+    expect(list.every((k) => k.guess && /^#[0-9a-f]{6}$/.test(k.color!))).toBe(true);
   });
 
   it("says so when a file is not a blueprint", () => {
@@ -315,9 +315,9 @@ describe("drawFactory", () => {
   });
 
   it("joins a wire to the building of a mod where the file says", () => {
-    const b = { id: "m", type: "Something", position: [0, 0, 0] } as unknown as BuildingData,
-      wire = { id: "w", type: "PowerLine", wire: ["m", "far"], position: [9, 9, 9], line: [[1, 2, 0], [9, 9, 9]] } as unknown as BuildingData; // prettier-ignore
-    const { joints, ends } = wiring([b, wire], new Map([["m", new THREE.Matrix4()]]));
+    const b = { id: "m", type: "Something", position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] } as unknown as BuildingData,
+      wire = { id: "w", type: "PowerLine", wire: ["m", "far"], position: [9, 9, 9], rotation: [0, 0, 0, 1], scale: [1, 1, 1], line: [[1, 2, 0], [9, 9, 9]] } as unknown as BuildingData; // prettier-ignore
+    const { joints, ends } = wiring([b, wire]);
     expect(joints.get("m")).toEqual([new THREE.Vector3(1, 2, 0)]);
     expect(ends.get(wire)![0]).toBe(joints.get("m")![0]);
   });

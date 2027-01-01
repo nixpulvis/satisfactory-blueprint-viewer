@@ -1,8 +1,8 @@
 // What the machines of a factory really do. A machine waits if it gets too few parts, and it stops at times if its product has no place to go.
 import type { BuildingData, End } from "../factory/building-data.js";
 import { machinesBehind, stuckItems } from "./stuck.js";
-import { isOpenEnd, isOut, isSink, isStore, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
-import { RECIPES, isFluid, isGenerator, ratesOf, sinkPoints } from "../items/recipes.js";
+import { isOpenEnd, isOut, isSink, isStore, isWorker, joints, keyOf, passes, recipeIn, type Place } from "./joined.js";
+import { isFluid, isGenerator, ratesOf, sinkPoints } from "../items/recipes.js";
 
 export interface Limit {
   /** The part of the time that the machine works, from 0 to 1. The game shows it in percent. */
@@ -96,7 +96,7 @@ function balanceWithout(
           if (!blocked.has(other.id)) found.add(other);
         } else if (isSink(other)) net.sink = true;
         else if (isGenerator(other.type) && !isWorker(other)) net.outlet = true;
-        else if (!isWorker(other) || !RECIPES[recipeOf(other) ?? ""]) net.inlet = net.outlet = true;
+        else if (!recipeIn(other)) net.inlet = net.outlet = true;
       }
     }
   }
@@ -109,7 +109,7 @@ function balanceWithout(
     users: Side[];
   }
   const sides = buildings.flatMap((b): Side[] => {
-      const r = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined;
+      const r = recipeIn(b);
       if (!r) return [];
       const rates = ratesOf(r, b.clock, b.boost);
       return [true, false].flatMap((out) =>

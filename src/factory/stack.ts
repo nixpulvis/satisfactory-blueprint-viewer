@@ -1,6 +1,7 @@
 // Where the copies of a factory stand: in a row, or in a stack of rows, columns and floors. From the outside a stack is like one large
 // factory: each belt and each pipe has one opening, and the lines behind it go to all rows and floors.
 import { MATERIALS, box, groupAt, type Model, type Vec2, type Vec3 } from "../model/index.js";
+import { distance } from "../model/vectors.js";
 import type { Lane } from "../production/lanes.js";
 import type { FactoryPort } from "../production/piece.js";
 import type { Through } from "../production/through.js";
@@ -525,7 +526,7 @@ export class Stack<P extends Opening = FactoryPort> {
       if (from === undefined) {
         const gate = this.gateAt(port, block).at;
         if (outside) way = [gate, pointOf(line)];
-        else if (Math.hypot(...gate.map((v, i) => v - at[i])) > 0.01) add([gate, at], behind(line));
+        else if (distance(gate, at) > 0.01) add([gate, at], behind(line));
       } else if (!within) way = wayTo(step);
       else if (up) {
         const [p, q] = [inside(floor!.at, from), inside(floor!.at, line)];

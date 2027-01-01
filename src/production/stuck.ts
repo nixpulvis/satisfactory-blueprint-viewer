@@ -1,13 +1,11 @@
 // The items that block belts and pipes: a belt stands still if what is on it has no place to go.
 import type { BuildingData, End } from "../factory/building-data.js";
-import { RECIPES, isFluid, isGenerator, sinkPoints } from "../items/recipes.js";
-import { isOpenEnd, isOut, isOutAt, isSink, isStore, isWorker, keyOf, passes, recipeOf, type Place } from "./joined.js";
+import { isFluid, isGenerator, sinkPoints } from "../items/recipes.js";
+import { isOpenEnd, isOut, isOutAt, isSink, isStore, isWorker, keyOf, passes, recipeIn, type Place } from "./joined.js";
 
 /** The items that are stuck on each belt, lift, pipe, splitter and so on, by the id of that. */
 export type Stuck = Map<string, Set<string>>;
 type Joined = ReadonlyMap<string, Place>;
-
-const recipeIn = (b: BuildingData) => (isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined);
 
 /** If a splitter lets an item out at an end. Only a Smart Splitter and a Programmable Splitter have rules. */
 function letsOut({ rules }: BuildingData, e: End, item: string): boolean {

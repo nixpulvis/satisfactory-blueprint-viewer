@@ -1,5 +1,6 @@
 // The way of a belt or a pipe between two openings, as the game finds it: it leaves each one straight, and all its turns are right angles if it can.
 import type { Vec2, Vec3 } from "../model/index.js";
+import { pathLength } from "../model/vectors.js";
 
 /** A place where a line starts or ends, with the direction out of its building. */
 export interface Opening {
@@ -167,7 +168,7 @@ export function wayBetween(
       problem = "too steep";
       continue;
     }
-    const length = all.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((n, k) => n - all[i][k])), 0);
+    const length = pathLength(all);
     if (length > LONGEST + SAME) {
       if (problem === "no room") problem = "too long";
       continue;

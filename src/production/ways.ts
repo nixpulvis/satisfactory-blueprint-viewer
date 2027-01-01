@@ -1,11 +1,11 @@
 // Which way the fluid goes in each pipe of a copy in a stack. In a factory alone, it comes in or goes out at the opening. In a stack, a pipe
 // can also join the copies inside, and then some of the pipes go the other way, and others have no flow.
 import { connectorsOf } from "../factory/connectors.js";
-import type { FactoryData, BuildingData } from "../factory/building-data.js";
+import { placed, type FactoryData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
+import { distance } from "../model/vectors.js";
 import type { Lane } from "./lanes.js";
-import { joints, keyOf } from "./joined.js";
-import { place } from "./piece.js";
+import { isJunction, isPipe, joints, keyOf } from "./joined.js";
 import type { Tap } from "../factory/stack.js";
 
 /** A straight part of a pipe, in the direction of the fluid. If nothing flows, `moving` is false. */
@@ -19,10 +19,7 @@ interface Edge {
   at: [Vec3, Vec3];
 }
 
-const NEAR = 0.05,
-  far = (a: Vec3, b: Vec3) => Math.hypot(...a.map((v, i) => v - b[i])),
-  isJoint = ({ type }: BuildingData) => type.startsWith("PipelineJunction"),
-  isPipe = ({ type }: BuildingData) => /^Pipeline(MK2)?(_NoIndicator)?$/.test(type);
+const NEAR = 0.05;
 
 /**
  * The parts of each pipe of a lane, by the id of the pipe. flows is what flowsOf gives for the factory, and taps are the places where the
@@ -41,16 +38,16 @@ export function pipeRuns({ buildings }: FactoryData, { port, at, next }: Lane, f
     const b = byId.get(id);
     if (!b || seen.has(id)) return;
     seen.add(id);
-    if (isJoint(b)) {
+    if (isJunction(b)) {
       places.set(id, b.position);
       for (const { name } of connectorsOf(b.type)) visit(joined.get(keyOf(id, name))?.[0] ?? "");
     } else if (isPipe(b) && b.path) {
       const ends = [0, 1].map((i) => {
-        const to = joined.get(`${id}\nPipelineConnection${i}`),
+        const to = joined.get(keyOf(id, `PipelineConnection${i}`)),
           other = to && byId.get(to[0]);
-        if (other && (isJoint(other) || isPipe(other))) {
+        if (other && (isJunction(other) || isPipe(other))) {
           visit(other.id);
-          return isJoint(other) ? other.id : [id, other.id].sort().join("\n");
+          return isJunction(other) ? other.id : [id, other.id].sort().join("\n");
         }
         if (other) {
           const flow = Math.abs(flows.get(id) ?? 0);
@@ -59,17 +56,17 @@ export function pipeRuns({ buildings }: FactoryData, { port, at, next }: Lane, f
         }
         return `${id} ${i}`;
       }) as [string, string];
-      edges.push({ pipe: id, ends, at: [place(b.path[0], b), place(b.path.at(-1)!, b)] });
+      edges.push({ pipe: id, ends, at: [placed(b, b.path[0]), placed(b, b.path.at(-1)!)] });
     }
   };
   visit(port.end[0]);
 
   /** The junction or the end of a pipe at a place. In the middle of a pipe, that becomes two parts. */
   const nodeAt = (p: Vec3) => {
-    for (const { ends, at } of edges) for (const i of [0, 1]) if (far(at[i], p) < NEAR) return ends[i];
+    for (const { ends, at } of edges) for (const i of [0, 1]) if (distance(at[i], p) < NEAR) return ends[i];
     // A place can also be the middle of a junction, or a free arm of it.
-    for (const [id, middle] of places) if (far(middle, p) < 1 + NEAR) return id;
-    const edge = edges.find(({ at: [a, b] }) => far(a, p) + far(p, b) < far(a, b) + NEAR);
+    for (const [id, middle] of places) if (distance(middle, p) < 1 + NEAR) return id;
+    const edge = edges.find(({ at: [a, b] }) => distance(a, p) + distance(p, b) < distance(a, b) + NEAR);
     if (!edge) return;
     const node = "tap " + p.join();
     edges = edges.flatMap((e): Edge[] =>

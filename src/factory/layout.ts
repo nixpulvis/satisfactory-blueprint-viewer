@@ -1,4 +1,4 @@
-// Where the belts and the pipes of a factory go, for those who draw it or put copies of it together. Each part is worked out one time.
+// Where the belts and the pipes of a factory go, for those who draw it or put copies of it together.
 import { clashes, linesIn, type Clash, type Lines } from "./clashes.js";
 import type { Item } from "../items/item.js";
 import { flowsOf, itemsOf, lanesOf, type Lane } from "../production/lanes.js";
@@ -8,22 +8,10 @@ import { platesOf, type Plate } from "../production/plates.js";
 import { throughOf, type Through } from "../production/through.js";
 import type { Tap } from "./stack.js";
 import { pipeRuns, type PipeRun } from "../production/ways.js";
-import type { Factory } from "./factory.js";
+import { Results } from "./results.js";
 
 /** Where the belts and the pipes of a factory go: its lanes, the ways through it, and what stands in something else. All ids are those of the buildings of `factory.flat`. */
-export class Layout {
-  private readonly known = new Map<string, unknown>();
-
-  constructor(readonly factory: Factory) {}
-
-  /** Work something out only one time. */
-  private once<T>(name: string, find: () => T): T {
-    if (!this.known.has(name)) this.known.set(name, find());
-    return this.known.get(name) as T;
-  }
-  private get data() {
-    return this.factory.whole;
-  }
+export class Layout extends Results {
   private get piece(): Piece {
     return this.factory.analysis.piece;
   }

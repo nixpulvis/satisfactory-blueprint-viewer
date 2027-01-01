@@ -1,10 +1,10 @@
 // Which machine brings items to which. It follows the same ends as the flows, thus it agrees with what moves on the belts of the model.
 import type { FactoryData, BuildingData } from "../factory/building-data.js";
 import { pieceOf } from "./openings.js";
-import { isOut, isSink, isWorker, joints, keyOf, passes, recipeOf } from "./joined.js";
+import { isOut, isSink, joints, keyOf, passes, recipeIn } from "./joined.js";
 import type { Piece } from "./piece.js";
 import { Item } from "../items/item.js";
-import { RECIPES, isFluid, sinkPoints } from "../items/recipes.js";
+import { isFluid, sinkPoints } from "../items/recipes.js";
 
 export interface RouteIds {
   /** The id of the machine that makes it. Without one, it comes from outside the factory. */
@@ -20,8 +20,7 @@ export function routesOf(factory: FactoryData, { ports, trade }: Pick<Piece, "po
     joined = joints(factory.buildings),
     leaving = new Set(ports.filter((p) => p.out).map((p) => keyOf(...p.end))),
     routes = new Map<string, RouteIds>(),
-    recipe = (b: BuildingData) => (isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined),
-    takes = (b: BuildingData, item: string) => (isSink(b) ? sinkPoints(item) > 0 : !!recipe(b)?.in.some(([i]) => i === item));
+    takes = (b: BuildingData, item: string) => (isSink(b) ? sinkPoints(item) > 0 : !!recipeIn(b)?.in.some(([i]) => i === item));
 
   /** All that gets what comes in at an end. Undefined is the outside. */
   function reached(id: string, end: string): Set<BuildingData | undefined> {
@@ -58,7 +57,7 @@ export function routesOf(factory: FactoryData, { ports, trade }: Pick<Piece, "po
   }
   for (const b of byId.values())
     for (const e of b.ends ?? []) {
-      const made = recipe(b)?.out.filter(([item]) => isFluid(item) === e.pipe);
+      const made = recipeIn(b)?.out.filter(([item]) => isFluid(item) === e.pipe);
       if (!made?.length || !isOut(b, e)) continue;
       const k = keyOf(b.id, e.name),
         next = joined.get(k),

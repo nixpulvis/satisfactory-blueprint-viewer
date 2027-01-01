@@ -46,6 +46,14 @@ describe("Plan", () => {
     expect(plan.network.nodes.get("p3")!.factory).toBe(rods);
   });
 
+  it("has the files of a blueprint as text", () => {
+    const { sbp, sbpcfg } = ingots.writeBlueprint(),
+      file = Plan.packBlueprint("Iron Ingots", sbp, sbpcfg);
+    expect(ironRods().plan.data.files![0]).toEqual(file);
+    expect(Plan.readBlueprint(file).buildings.length).toBe(ingots.buildings.length);
+    expect(Plan.packBlueprint("Iron Ingots", sbp)).toEqual({ name: "Iron Ingots", main: file.main });
+  });
+
   it("brings back the same plan from a link and a file", async () => {
     const { plan } = ironRods(),
       link = await plan.linkTo(page + "#old");

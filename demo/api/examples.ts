@@ -248,7 +248,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         id: "splitters",
         az: 0.3,
         title: "Splitters and mergers",
-        text: "Each splitter and merger in the game has its own class, which accepts only the settings that the game offers. Orange arrows mark inputs, and white arrows mark outputs. The signs behind the arrows show the settings.",
+        text: "Each splitter and merger in the game has its own class, which accepts only the settings that the game offers. You can change `center`, `left` and `right` until the building is in a factory. Orange arrows mark inputs, and white arrows mark outputs. The signs behind the arrows show the settings.",
         controls: { turns: range("Quarter turns", 0, 0, 3) },
         draw: splitters,
       }),

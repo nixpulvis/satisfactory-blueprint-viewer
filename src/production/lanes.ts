@@ -1,12 +1,12 @@
 // The lanes of a factory: the belts and the pipes that go straight through it from an opening. A row of copies joins them from one copy to
 // the next. And how much goes through each belt, lift and pipe.
 import { connectorsOf } from "../factory/connectors.js";
-import type { FactoryData, BuildingData } from "../factory/building-data.js";
+import { placed, type FactoryData, type BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
-import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
-import { endAt, place, readPiece, type Piece, type FactoryPort } from "./piece.js";
+import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeIn, type Place } from "./joined.js";
+import { endAt, readPiece, type Piece, type FactoryPort } from "./piece.js";
 import { Item } from "../items/item.js";
-import { RECIPES, isFluid, ratesOf } from "../items/recipes.js";
+import { isFluid, ratesOf } from "../items/recipes.js";
 
 export interface Lane {
   port: FactoryPort;
@@ -30,7 +30,7 @@ function across(b: BuildingData, name: string): string | undefined {
 /** The place of an end of a building in the factory. */
 export function placeOf(b: BuildingData, name: string): Vec3 {
   if (isLine(b)) return endAt(b, { name, pipe: false });
-  return place(connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0], b);
+  return placed(b, connectorsOf(b.type).find((c) => c.name === name)?.at ?? [0, 0, 0]);
 }
 
 /** The belts and the pipes that go straight through a factory, one lane for each opening. */
@@ -51,7 +51,7 @@ export function lanesOf(factory: FactoryData, ports = readPiece(factory).ports):
       (isLine(b) ? lines : among).add(id);
       const far = across(b, end);
       if (!far) break;
-      const to = joined.get(id + "\n" + far);
+      const to = joined.get(keyOf(id, far));
       if (!to) {
         next = placeOf(b, far);
         break;
@@ -79,7 +79,7 @@ function sourcesIn(byId: Map<string, BuildingData>, joined: Map<string, Place>, 
         if (item) found.add(item);
         if (!other) continue;
         if (passes(other)) seen.add(other.id);
-        else if (isWorker(other) && isOutAt(other, to[1])) for (const [i] of RECIPES[recipeOf(other) ?? ""]?.out ?? []) if (isFluid(i) === e.pipe) found.add(i);
+        else if (isOutAt(other, to[1])) for (const [i] of recipeIn(other)?.out ?? []) if (isFluid(i) === e.pipe) found.add(i);
       }
     }
     return found;
@@ -142,7 +142,7 @@ export function traceOf(factory: FactoryData, itemAt: (port: FactoryPort) => str
     if (to && passes(byId.get(to[0])!)) into.set(to.join("\n"), -v);
   };
   for (const m of buildings) {
-    const r = isWorker(m) ? RECIPES[recipeOf(m) ?? ""] : undefined;
+    const r = recipeIn(m);
     if (!r) continue;
     const rates = ratesOf(r, (m.clock ?? 1) * (limits.get(m.id)?.efficiency ?? 1), m.boost);
     for (const out of [false, true])
@@ -248,9 +248,7 @@ export function traceOf(factory: FactoryData, itemAt: (port: FactoryPort) => str
           ? [free.get(k)].flatMap((i) => i ?? [])
           : passes(from)
             ? [...sources(from.id)]
-            : isWorker(from)
-              ? (RECIPES[recipeOf(from) ?? ""]?.out ?? []).map(([i]) => i).filter((i) => isFluid(i) === e.pipe)
-              : [],
+            : (recipeIn(from)?.out ?? []).map(([i]) => i).filter((i) => isFluid(i) === e.pipe),
         end = next && farEnd(next, to[1]),
         side = /^ConveyorAttachment(Splitter|Merger)/.test(b.type) && /Splitter/.test(b.type) === out ? SIDES[e.name] : undefined;
       return [

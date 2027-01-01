@@ -3,7 +3,7 @@
 import { BELT_TOP, LIFT_TURNS, liftHeads, nearOf, shape } from "./draw.js";
 import { kindOf } from "./catalog.js";
 import { idleBelts } from "./idle.js";
-import { socketAt, wiring } from "./power.js";
+import { matrixOf, socketAt, wiring } from "./power.js";
 import { placed, type FactoryData, type BuildingData } from "./building-data.js";
 import { liftHead, wire, type LiftHead } from "../model/parts.js";
 import * as THREE from "three";
@@ -119,10 +119,7 @@ export function drawCopy(model: Model, parent: Group, factory: FactoryData, { at
     /** If a height is on the upper floor. The bottom of its floor belongs to it. */
     isUp = (y: number) => floor !== undefined && y > floor - 1.01,
     pipes = new Map<Group, { path: Vec3[]; moving: boolean; mark: number }[]>(),
-    places = new Map(
-      buildings.map((b) => [b.id, new THREE.Matrix4().compose(new THREE.Vector3(...b.position), new THREE.Quaternion(...b.rotation), new THREE.Vector3(...b.scale))]),
-    ),
-    power = wiring(buildings, places),
+    power = wiring(buildings),
     wired = new Set([...power.ends.values()].flat());
   model.lowerFloors.push(low);
   model.upperFloors.push(up);
@@ -178,7 +175,7 @@ export function drawCopy(model: Model, parent: Group, factory: FactoryData, { at
     shape(model, level, g, b, kind, moving, near);
     for (const joint of power.joints.get(b.id) ?? []) {
       if (!wired.has(joint)) continue;
-      const at = places.get(b.id)!,
+      const at = matrixOf(b),
         socket = socketOf(g, b.type, joint.clone().applyMatrix4(at.clone().invert()));
       g.add(socket);
       // The power line ends at the socket.

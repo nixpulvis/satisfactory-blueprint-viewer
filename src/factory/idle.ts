@@ -1,5 +1,5 @@
-import { isOut, isWorker, recipeOf } from "../production/joined.js";
-import { RECIPES, isFluid } from "../items/recipes.js";
+import { isOut, recipeIn } from "../production/joined.js";
+import { isFluid } from "../items/recipes.js";
 import type { BuildingData } from "./building-data.js";
 
 const isConveyor = (b: BuildingData) => b.type.startsWith("Conveyor");
@@ -19,7 +19,7 @@ export function idleBelts(buildings: BuildingData[]): Set<string> {
       }),
     /** If a building at the end of a belt can give items (out), or take them. */
     trades = (b: BuildingData, out: boolean) => {
-      const recipe = isWorker(b) ? RECIPES[recipeOf(b) ?? ""] : undefined;
+      const recipe = recipeIn(b);
       return !recipe || recipe[out ? "out" : "in"].some(([item]) => !isFluid(item));
     },
     /** All conveyors that can be reached from the first ones. out is the direction, and without it both are good. */

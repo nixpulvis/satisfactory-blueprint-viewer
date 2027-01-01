@@ -1,4 +1,19 @@
-import { MARK, MATERIALS, ORIGIN, box, merge, modMaterial, groupAt, type BeltPort, type MaterialName, type Model, type Vec2, type Vec3 } from "../model/index.js";
+import {
+  MARK,
+  MATERIALS,
+  ORIGIN,
+  box,
+  cssColor,
+  merge,
+  modColor,
+  modMaterial,
+  groupAt,
+  type BeltPort,
+  type MaterialName,
+  type Model,
+  type Vec2,
+  type Vec3,
+} from "../model/index.js";
 import { pipeMaterial } from "../model/materials.js";
 import { itemShape } from "../model/model.js";
 import { beltJoint } from "../model/splitter.js";
@@ -10,7 +25,8 @@ import * as THREE from "three";
 import { LADDER_STEP, LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
 import { socket, wiring } from "./power.js";
-import type { FactoryData, BuildingData } from "./building-data.js";
+import { placed, type FactoryData, type BuildingData } from "./building-data.js";
+import { rulesAt } from "../production/joined.js";
 
 /** A lift of the game is open along its x, and the model draws one that is open along z. */
 export const LIFT_TURNS = 1;
@@ -20,6 +36,15 @@ export const BELT_TOP = 0.1;
 const V = (p: Vec3) => new THREE.Vector3(...p);
 /** Items move on the belts only in a model that has fewer belts than this, because the items of each belt are a part of their own. */
 const MOVING_BELTS = 150;
+
+/** A group with the place, the direction and the scale of a building. */
+export function groupOf({ position, rotation, scale }: Pick<BuildingData, "position" | "rotation" | "scale">) {
+  const g = new THREE.Group();
+  g.position.set(...position);
+  g.quaternion.set(...rotation);
+  g.scale.set(...scale);
+  return g;
+}
 
 /** A surface over a square of 8 m, from the heights of its corners. */
 function surface(g: THREE.Object3D, [a, b, c, d]: [number, number, number, number], solid: boolean, m: THREE.Material) {
@@ -73,10 +98,7 @@ function wayOf(b: BuildingData, tubes: BuildingData[]) {
   const at = V(b.position);
   for (const { position, rotation, path } of tubes) {
     if (!path || path.length < 2) continue;
-    const place = (p: Vec3) =>
-      V(p)
-        .applyQuaternion(new THREE.Quaternion(...rotation))
-        .add(V(position));
+    const place = (p: Vec3) => V(placed({ position, rotation }, p));
     for (const [end, next] of [path.slice(0, 2), path.slice(-2).reverse()].map((p) => p.map(place)))
       if (end.distanceTo(at) < 2.5) return next.sub(end).applyQuaternion(new THREE.Quaternion(...b.rotation).invert());
   }
@@ -151,11 +173,7 @@ export function portsOf({ type, rules, priorities = [] }: Pick<BuildingData, "ty
     first = /MergerPriority$/.test(type);
   return names.map((name) => {
     const port: BeltPort = { way: WAYS[name], out: name.startsWith("Output") };
-    if (port.out && smart) {
-      // A new splitter lets all through its middle, and nothing to its sides.
-      const own = (rules ?? [{ output: "Output1", rule: "any" }]).filter((r) => r.output === name).map((r) => r.rule);
-      port.rules = own.length ? own : ["none"];
-    }
+    if (port.out && smart) port.rules = rulesAt({ rules }, name).map(({ rule }) => rule);
     if (!port.out && first) port.priority = priorities[+name.slice(-1) - 1] ?? 0;
     return port;
   });
@@ -275,10 +293,7 @@ export interface Drawn<B extends BuildingData = BuildingData> {
 /** Draw one building in a group, without what joins it. moving says if items move on it. */
 export function drawBuilding(model: Model, group: THREE.Object3D, b: BuildingData, { moving = true }: { moving?: boolean } = {}): THREE.Group {
   const all = new THREE.Group(),
-    g = new THREE.Group();
-  g.position.set(...b.position);
-  g.quaternion.set(...b.rotation);
-  g.scale.set(...b.scale);
+    g = groupOf(b);
   group.add(all.add(g));
   shape(model, all, g, b, kindOf(b.type), { belts: moving, idle: new Set() }, nearOf([b]));
   // The ends of a power line are places in the factory, as in the file.
@@ -317,15 +332,11 @@ export function drawFactory(model: Model, { buildings }: FactoryData): Drawn {
         });
       solids.push({ building, layer, parts });
     },
-    placed = new Map(buildings.map((b) => [b.id, new THREE.Matrix4().compose(V(b.position), new THREE.Quaternion(...b.rotation), V(b.scale))])),
-    power = wiring(buildings, placed);
+    power = wiring(buildings);
   for (const b of buildings) {
     const kind = kindOf(b.type),
       l = layer(kind.layer),
-      g = new THREE.Group();
-    g.position.set(...b.position);
-    g.quaternion.set(...b.rotation);
-    g.scale.set(...b.scale);
+      g = groupOf(b);
     still[kind.layer]!.add(g);
     // A belt is in the layer itself, and not in the group of the building.
     const others = l.children.length;
@@ -414,13 +425,17 @@ export function drawFactory(model: Model, { buildings }: FactoryData): Drawn {
   return { layers, size, pick, mark, crossings };
 }
 
-/** The buildings of a factory in groups, for a list: the name, how many, the layer, and if this package only guesses their shape. */
+/** The color of a building that only has a colored shape: one of a mod, or one that this library does not know. */
+export const colorOf = ({ type, mod }: Pick<BuildingData, "type" | "mod">): string | undefined =>
+  mod || kindOf(type).unknown ? cssColor(mod ? modColor(mod) : MATERIALS.alien.color.getHex()) : undefined;
+/** The buildings of a factory in groups, for a list: the name, how many, the layer, and if this library only guesses their shape. One of a mod has its color too. */
 export function countBuildings({ buildings }: FactoryData) {
-  const groups = new Map<string, Kind & { count: number; mod?: string }>();
+  const groups = new Map<string, Kind & { count: number; mod?: string; color?: string }>();
   for (const { type, mod } of buildings) {
     const kind = kindOf(type),
       key = [kind.layer, kind.name, mod].join(),
-      g = groups.get(key) ?? { ...kind, count: 0, ...(mod && { mod }) };
+      color = colorOf({ type, mod }),
+      g = groups.get(key) ?? { ...kind, count: 0, ...(mod && { mod }), ...(color && { color }) };
     g.count++;
     groups.set(key, g);
   }

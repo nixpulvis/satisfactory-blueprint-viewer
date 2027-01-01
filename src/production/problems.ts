@@ -4,7 +4,7 @@ import { itemName } from "../items/recipes.js";
 
 /**
  * - `no recipe`: a machine has no recipe, so the numbers leave it out.
- * - `unknown recipe`: this package does not know the recipe.
+ * - `unknown recipe`: this library does not know the recipe.
  * - `no fuel`: a generator has no fuel, so the numbers have only its power.
  * - `wrong item`: an item comes to a machine whose recipe does not use it, and blocks the belt.
  * - `no input`: a machine stops, because nothing brings an item that it needs.
@@ -47,7 +47,7 @@ export function problemsIn({
       if (n) problems.push({ kind, text: n === 1 ? "1 " + one : `${n} ${more}`, buildings, items });
     };
   say("no recipe", idle, "machine has no recipe.", "machines have no recipe.");
-  say("unknown recipe", unknown, "machine has a recipe that this page does not know.", "machines have a recipe that this page does not know.");
+  say("unknown recipe", unknown, "machine has an unknown recipe.", "machines have unknown recipes.");
   const noFuel = "no fuel in the numbers, because the file does not say which.";
   say("no fuel", generators, `generator has ${noFuel}`, `generators have ${noFuel}`);
   for (const [item, ids] of wrong) {

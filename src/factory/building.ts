@@ -6,19 +6,19 @@ import { connectorsOf } from "./connectors.js";
 import { drawBuilding } from "./draw.js";
 import { iconOf } from "./icons.js";
 import { jointsOf } from "./power.js";
-import { curve } from "./spline.js";
-import { placed, type BuildingData, type End, type OutputRule, type Quat } from "./building-data.js";
+import { placed, turned, type BuildingData, type End, type OutputRule, type Quat } from "./building-data.js";
 import { markOf, withMark } from "./marks.js";
 import { textOf } from "./texts.js";
 import { costOf, sortedCost, type Cost } from "./cost.js";
 import { isItem, usualPaint } from "./saved.js";
-import { roundedSpline } from "./spline.js";
+import { curve, roundedSpline } from "./spline.js";
 import { machineTip } from "../model/machines.js";
 import { beltMaterial, pipeMaterial } from "../model/materials.js";
 import { Model, type Vec3 } from "../model/index.js";
+import { distance, length, minus } from "../model/vectors.js";
 import { wireCurve } from "../model/parts.js";
 import { LONGEST, wayBetween, type Footprint, type Opening, type Way } from "./between.js";
-import { isOutAt, keyIn, recipeOf } from "../production/joined.js";
+import { isOutAt, keyIn, recipeIn, rulesAt } from "../production/joined.js";
 import { outlineOf } from "../production/piece.js";
 import {
   BELTS,
@@ -40,6 +40,7 @@ import {
   markFor,
   shardsFor,
   somersloopSlots,
+  somersloopsIn,
   type ExtractorType,
   type GeneratorType,
   type MachineType,
@@ -241,7 +242,7 @@ export class Building implements BuildingData {
         ...(out !== undefined && { out }),
         pipe,
         at: placed(this, at),
-        way: placed({ position: [0, 0, 0], rotation: this.rotation }, way),
+        way: turned(this.rotation, way),
         items: (out ? makes : needs).filter((item) => item.isFluid === pipe),
       };
     });
@@ -270,7 +271,8 @@ const placedInFactory = new WeakSet<Building>();
 /** Say that a building is in a factory now. */
 export const place = (b: Building) => void placedInFactory.add(b);
 function checkFree(b: Building) {
-  if (placedInFactory.has(b)) throw new Error(`This ${b.name} is in a factory. Change it before that, or make a new factory with withSettings or withMarks.`);
+  if (placedInFactory.has(b))
+    throw new Error(`This ${b.name} is in a factory. Change it before that, or make a new factory with other buildings, for example with withSettings or withMarks.`);
 }
 /**
  * A value of a machine that is checked each time somebody sets it. It stays a value of the machine, not of its class, because a copy ({ ...machine }) and a
@@ -367,7 +369,7 @@ export class Machine extends Building {
   }
   /** The Somersloops in it. */
   get somersloops(): number {
-    return Math.round(((this.boost ?? 1) - 1) * this.somersloopSlots);
+    return somersloopsIn(this.type, this.boost);
   }
   set somersloops(somersloops: number) {
     checkFree(this);
@@ -381,7 +383,7 @@ export class Machine extends Building {
   }
   /** What it does. */
   protected get made() {
-    return RECIPES[recipeOf(this) ?? ""];
+    return recipeIn(this);
   }
   protected override get handled() {
     return { needs: this.made?.in.map(([item]) => Item.of(item)) ?? [], makes: this.made?.out.map(([item]) => Item.of(item)) ?? [] };
@@ -456,6 +458,11 @@ const CONVEYOR = "ConveyorAny",
 export function checkMark(name: string, mark: number, speeds: number[]) {
   if (!speeds[mark - 1]) throw new RangeError(`There is no ${name} Mk.${mark}. The marks are 1 to ${speeds.length}.`);
 }
+function setMark(line: Building, name: string, mark: number, speeds: number[]) {
+  checkFree(line);
+  checkMark(name, mark, speeds);
+  line.type = withMark(line.type, mark);
+}
 
 /**
  * An end of a new belt or pipe: a building, one of its openings (`inputs`, `outputs` or `ports`), or a place. If the end is a building, the line uses the
@@ -526,10 +533,10 @@ const lineEnds = (building: Building, pipe: boolean, places: { at: Vec3; way: Ve
     ...(!pipe && { out: i === 1 }),
     pipe,
     at: placed(building, at),
-    way: placed({ position: [0, 0, 0], rotation: building.rotation }, way),
+    way: turned(building.rotation, way),
     items: [],
   }));
-const unit = (v: Vec3, by = 1) => v.map((n) => (n * by) / Math.hypot(...v)) as Vec3;
+const unit = (v: Vec3, by = 1) => v.map((n) => (n * by) / length(v)) as Vec3;
 
 /** A building that follows a list of points, such as a belt. It has a round corner at each point between its ends, and the same curve as in the game. */
 export abstract class Line extends Building {
@@ -541,7 +548,7 @@ export abstract class Line extends Building {
   constructor(type: BuildingType | (string & {}), points: Vec3[], { radius, ...options }: LineOptions = {}) {
     if (points.length < 2) throw new Error(`${kindOf(type).name} needs two points or more.`);
     const spline = roundedSpline(
-      points.map((p) => p.map((v, i) => v - points[0][i]) as Vec3),
+      points.map((p) => minus(p, points[0])),
       radius,
     );
     super(type, { ...options, at: points[0] });
@@ -550,8 +557,8 @@ export abstract class Line extends Building {
   /** Its two ends, each with the direction in which the line would go on. */
   protected get tips() {
     const { path, spline } = this,
-      from = spline?.[0].leave ?? unit(path[1].map((n, i) => n - path[0][i]) as Vec3),
-      to = spline?.at(-1)!.arrive ?? unit(path.at(-1)!.map((n, i) => n - path.at(-2)![i]) as Vec3);
+      from = spline?.[0].leave ?? unit(minus(path[1], path[0])),
+      to = spline?.at(-1)!.arrive ?? unit(minus(path.at(-1)!, path.at(-2)!));
     return [
       { at: path[0], way: unit(from, -1) },
       { at: path.at(-1)!, way: unit(to) },
@@ -614,9 +621,7 @@ export class Belt extends Line {
     return markOf(this);
   }
   set mark(mark: number) {
-    checkFree(this);
-    checkMark("Conveyor Belt", mark, BELTS);
-    this.type = withMark(this.type, mark);
+    setMark(this, "Conveyor Belt", mark, BELTS);
   }
   /** The most items that it carries in a minute. */
   get speed(): number {
@@ -661,7 +666,7 @@ export class Lift extends Building {
     const open: Vec3 = [1, 0, 0];
     return lineEnds(this, false, [
       { at: [0, 0, 0], way: open },
-      { at: this.top, way: placed({ position: [0, 0, 0], rotation: this.topTurn ?? [0, 0, 0, 1] }, open) },
+      { at: this.top, way: turned(this.topTurn ?? [0, 0, 0, 1], open) },
     ]);
   }
   /** Its Mk. Set it to build a faster one in the same place. In a factory, use withMarks. */
@@ -669,9 +674,7 @@ export class Lift extends Building {
     return markOf(this);
   }
   set mark(mark: number) {
-    checkFree(this);
-    checkMark("Conveyor Lift", mark, BELTS);
-    this.type = withMark(this.type, mark);
+    setMark(this, "Conveyor Lift", mark, BELTS);
   }
   /** The most items that it carries in a minute. */
   get speed(): number {
@@ -713,9 +716,7 @@ export class Pipe extends Line {
     return markOf(this);
   }
   set mark(mark: number) {
-    checkFree(this);
-    checkMark("Pipeline", mark, PIPES);
-    this.type = withMark(this.type, mark);
+    setMark(this, "Pipeline", mark, PIPES);
   }
   /** The most m³ that go through it in a minute. */
   get speed(): number {
@@ -752,10 +753,9 @@ export class PowerLine extends Building {
     const idOf = (end: Building | string | Vec3) => (end instanceof Building ? end.id : typeof end === "string" ? end : undefined),
       placesOf = (end: Building | string | Vec3) => (end instanceof Building ? plugsOf(end) : typeof end === "string" ? [] : [end]),
       ids = [idOf(from), idOf(to)],
-      far = ([a, b]: [Vec3, Vec3]) => Math.hypot(...a.map((v, i) => v - b[i])),
       [nearest] = placesOf(from)
         .flatMap((a) => placesOf(to).map((b): [Vec3, Vec3] => [a, b]))
-        .sort((p, q) => far(p) - far(q));
+        .sort((p, q) => distance(...p) - distance(...q));
     super("PowerLine", options);
     this.set({ line: line ?? nearest, wire: ids.every((id) => id !== undefined) ? (ids as [string, string]) : undefined });
   }
@@ -816,10 +816,11 @@ const PRIORITIES: MergerPriority[] = ["low", "medium", "high"];
 /** The connections of the sides in the game, from Output1 to Output3 and from Input1 to Input3. */
 const SIDES = ["center", "right", "left"] as const;
 
+const outputOf = (side: (typeof SIDES)[number]) => `Output${SIDES.indexOf(side) + 1}` as OutputRule["output"];
 const rulesOf = (sides: Sides<SplitterFilter[]>): OutputRule[] =>
-  SIDES.flatMap((side, i) =>
+  SIDES.flatMap((side) =>
     (sides[side] ?? []).map((filter) => {
-      const output = `Output${i + 1}` as OutputRule["output"];
+      const output = outputOf(side);
       if (filter instanceof Item) {
         if (!isItem(filter.key)) throw new Error(`The game has no item ${filter.name}.`);
         return { output, rule: "item", item: filter.key };
@@ -828,11 +829,14 @@ const rulesOf = (sides: Sides<SplitterFilter[]>): OutputRule[] =>
       return { output, rule: filter };
     }),
   );
-/** The settings of one side. Without any in the file, a splitter has those of a new one. */
-const filtersOf = ({ rules = [{ output: "Output1", rule: "any" }] }: BuildingData, side: (typeof SIDES)[number]): SplitterFilter[] => {
-  const own = rules.filter(({ output }) => output === `Output${SIDES.indexOf(side) + 1}`);
-  return own.length ? own.map(({ rule, item }) => (rule === "item" ? Item.of(item!) : rule)) : ["none"];
-};
+/** The settings of one side. */
+const filtersOf = (b: BuildingData, side: (typeof SIDES)[number]): SplitterFilter[] =>
+  rulesAt(b, outputOf(side)).map(({ rule, item }) => (rule === "item" ? Item.of(item!) : rule));
+function setFilters(splitter: Building, side: (typeof SIDES)[number], filters: SplitterFilter[]) {
+  checkFree(splitter);
+  const [center, right, left] = SIDES.map((own) => (own === side ? filters : filtersOf(splitter, own)));
+  Object.assign(splitter, { rules: rulesOf({ center, left, right }) });
+}
 
 /** The options of a splitter or a merger. Its place is its middle, where the belts meet. If you do not turn it, items move toward +x. */
 export type SplitterOptions = PlaceOptions;
@@ -854,13 +858,22 @@ export class SmartSplitter extends Building {
   get center(): SplitterFilter {
     return filtersOf(this, "center")[0];
   }
+  set center(filter: SplitterFilter) {
+    setFilters(this, "center", [filter]);
+  }
   /** The setting of its left output. */
   get left(): SplitterFilter {
     return filtersOf(this, "left")[0];
   }
+  set left(filter: SplitterFilter) {
+    setFilters(this, "left", [filter]);
+  }
   /** The setting of its right output. */
   get right(): SplitterFilter {
     return filtersOf(this, "right")[0];
+  }
+  set right(filter: SplitterFilter) {
+    setFilters(this, "right", [filter]);
   }
 }
 /** A Programmable Splitter, with one or more settings for each output. By default, all items go through the center output, and none go to the sides. */
@@ -873,13 +886,22 @@ export class ProgrammableSplitter extends Building {
   get center(): SplitterFilter[] {
     return filtersOf(this, "center");
   }
+  set center(filters: SplitterFilter[]) {
+    setFilters(this, "center", filters);
+  }
   /** The settings of its left output. */
   get left(): SplitterFilter[] {
     return filtersOf(this, "left");
   }
+  set left(filters: SplitterFilter[]) {
+    setFilters(this, "left", filters);
+  }
   /** The settings of its right output. */
   get right(): SplitterFilter[] {
     return filtersOf(this, "right");
+  }
+  set right(filters: SplitterFilter[]) {
+    setFilters(this, "right", filters);
   }
 }
 /** A Conveyor Merger: three inputs and one output. */
@@ -898,17 +920,30 @@ export class PriorityMerger extends Building {
     const { priorities }: BuildingData = this;
     return PRIORITIES[priorities?.[SIDES.indexOf(side)] ?? 0];
   }
+  private prioritize(side: (typeof SIDES)[number], priority: MergerPriority) {
+    checkFree(this);
+    this.set({ priorities: SIDES.map((own) => PRIORITIES.indexOf(own === side ? priority : this.priorityOf(own))) });
+  }
   /** The priority of its center. */
   get center(): MergerPriority {
     return this.priorityOf("center");
+  }
+  set center(priority: MergerPriority) {
+    this.prioritize("center", priority);
   }
   /** The priority of its left input. */
   get left(): MergerPriority {
     return this.priorityOf("left");
   }
+  set left(priority: MergerPriority) {
+    this.prioritize("left", priority);
+  }
   /** The priority of its right input. */
   get right(): MergerPriority {
     return this.priorityOf("right");
+  }
+  set right(priority: MergerPriority) {
+    this.prioritize("right", priority);
   }
 }
 

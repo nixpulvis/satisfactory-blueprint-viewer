@@ -464,7 +464,7 @@ export class Factory {
   get upperFloor(): number | undefined {
     return upperFloor(this.whole);
   }
-  /** Its buildings in groups, for a list: the name, how many, the layer, and if this package only guesses their shape. */
+  /** Its buildings in groups, for a list: the name, how many, the layer, and if this library only guesses their shape. */
   countBuildings() {
     return countBuildings(this.whole);
   }

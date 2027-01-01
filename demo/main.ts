@@ -20,7 +20,7 @@ import {
   type Recipe,
   type Setting,
 } from "../src/factory/index.js";
-import { MATERIALS, Viewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
+import { Viewer, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type OpenedFile, type Session } from "./collection.js";
 import { END, FEED, STEPS, example } from "./example.js";
@@ -291,7 +291,7 @@ function show(factory: Factory, isExample = false) {
   $("name").textContent = name;
   const [x, z, up] = designer.map((n) => n * 8);
   // The three designers of the game are cubes. A mod can have one of a different size.
-  const mark = x === z && z === up ? [32, 40, 48].indexOf(x) + 1 : 0;
+  const mark = Object.values(Factory.blueprintSizes).findIndex((size) => size.every((n, i) => n === designer[i])) + 1;
   $("designer").replaceChildren(
     ...(mark ? [el("span", `Blueprint Mk.${mark}`, { class: `dz dz${mark}` })] : []),
     el("span", mark ? `${designer[0]} × ${designer[1]} foundations, ${up} m high` : `${x} × ${z} × ${up} m (width × length × height)`),
@@ -415,7 +415,6 @@ function works({ analysis: { sunk, net: all, power, problems }, flat }: Factory)
   return parts;
 }
 
-const colorOf = ({ mod }: { mod?: string }) => cssColor(mod ? modColor(mod) : MATERIALS.alien.color.getHex());
 function info(factory: Factory) {
   const parts: Node[] = [],
     { description, cost, flat } = factory,
@@ -425,7 +424,7 @@ function info(factory: Factory) {
   parts.push(...works(factory));
   parts.push(
     el("h3", `Buildings, ${count(flat.buildings.length)}`),
-    rows(kinds.map((k): [string | Node, string] => [k.mod || k.unknown ? el("span", [swatch(colorOf(k)), k.name]) : el("span", title(k.name)), count(k.count)])),
+    rows(kinds.map((k): [string | Node, string] => [k.color ? el("span", [swatch(k.color), k.name]) : el("span", title(k.name)), count(k.count)])),
   );
   if (cost.length) parts.push(el("h3", "Items to build it"), rows(cost.map(([item, n]): [string, string] => [item.name, count(n)])));
   const mods = [...new Set(kinds.flatMap((k) => k.mod ?? []))];

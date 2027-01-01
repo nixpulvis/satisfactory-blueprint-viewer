@@ -2,6 +2,7 @@
 // the item that needs a fast belt goes where the player built one.
 import { markOf } from "../factory/marks.js";
 import type { FactoryData } from "../factory/building-data.js";
+import { isPipe } from "./joined.js";
 import { flowsOf, lanesOf } from "./lanes.js";
 import { readPiece, type Piece, type FactoryPort } from "./piece.js";
 import { markFor } from "../items/recipes.js";
@@ -14,14 +15,13 @@ const MOST = 120;
 export function pieceOf(factory: FactoryData): Piece {
   const piece = readPiece(factory),
     first = new Map<string, string | undefined>(piece.ports.map((p) => [p.id, p.items[0]?.key])),
-    marks = new Map(factory.buildings.map((b) => [b.id, markOf(b)])),
+    byId = new Map(factory.buildings.map((b) => [b.id, b])),
     /** How many belts or pipes are too slow for what they carry. */
     slow = (items: Map<string, string | undefined>, pipe: boolean) =>
       [...flowsOf(factory, (port) => items.get(port.id), piece)].filter(([id, v]) => {
         const need = markFor(Math.abs(v), pipe);
-        return /^Pipeline/.test(typeOf.get(id)!) === pipe && (!need || need > marks.get(id)!);
-      }).length,
-    typeOf = new Map(factory.buildings.map((b) => [b.id, b.type]));
+        return isPipe(byId.get(id)!) === pipe && (!need || need > markOf(byId.get(id)!));
+      }).length;
   for (const pipe of [false, true]) {
     const open = piece.ports.filter((p) => p.pipe === pipe && p.items.length > 1);
     if (!open.length) continue;

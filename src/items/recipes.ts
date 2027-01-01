@@ -138,6 +138,8 @@ const SLOOPS: Record<string, number> = {
 };
 /** The number of Somersloops that fit in a type of machine. */
 export const somersloopSlots = (type: string) => (Object.hasOwn(SLOOPS, type) ? SLOOPS[type] : 0);
+/** The Somersloops in a machine, from how much more it makes (boostOf). */
+export const somersloopsIn = (type: string, boost = 1) => Math.round((boost - 1) * somersloopSlots(type));
 /** How much more a machine makes with some Somersloops: 2 is the double, with all of its slots full. */
 export const boostOf = (type: string, somersloops: number) => 1 + (somersloopSlots(type) ? somersloops / somersloopSlots(type) : 0);
 

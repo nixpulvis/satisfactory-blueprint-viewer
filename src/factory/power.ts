@@ -78,9 +78,13 @@ export interface Wiring {
   ends: Map<BuildingData, [THREE.Vector3, THREE.Vector3]>;
 }
 
-/** Find where each wire joins its two buildings. placed has the place of each building. */
-export function wiring(buildings: BuildingData[], placed: Map<string, THREE.Matrix4>): Wiring {
-  const joints: Wiring["joints"] = new Map(),
+export const matrixOf = ({ position, rotation, scale }: BuildingData) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(...position), new THREE.Quaternion(...rotation), new THREE.Vector3(...scale));
+
+/** Find where each wire joins its two buildings. */
+export function wiring(buildings: BuildingData[]): Wiring {
+  const placed = new Map(buildings.map((b) => [b.id, matrixOf(b)])),
+    joints: Wiring["joints"] = new Map(),
     ends: Wiring["ends"] = new Map(),
     typeOf = new Map(buildings.map((b) => [b.id, b.type])),
     wires = buildings.filter((b) => b.wire),

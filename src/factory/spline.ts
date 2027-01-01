@@ -1,9 +1,7 @@
 // The curves of belts, pipes and railways.
 import type { Vec3 } from "../model/index.js";
+import { distance, length, minus } from "../model/vectors.js";
 import type { SplinePoint } from "./building-data.js";
-
-const minus = (a: Vec3, b: Vec3) => a.map((v, i) => v - b[i]) as Vec3,
-  length = (v: Vec3) => Math.hypot(...v);
 
 /** The points of a curve of the game. */
 export function curve(points: SplinePoint[]): Vec3[] {
@@ -11,14 +9,14 @@ export function curve(points: SplinePoint[]): Vec3[] {
   points.forEach((b, i) => {
     const a = points[i - 1];
     if (!a) return out.push(b.at);
-    const chord = b.at.map((v, k) => v - a.at[k]),
-      length = Math.hypot(...chord),
+    const chord = minus(b.at, a.at),
+      long = length(chord),
       // A straight part needs no points between its ends.
       bent = [a.leave, b.arrive].some((t) => {
-        const n = Math.hypot(...t);
-        return n > 1e-4 && length > 1e-4 && t.reduce((s, v, k) => s + v * chord[k], 0) / (n * length) < 0.9999;
+        const n = length(t);
+        return n > 1e-4 && long > 1e-4 && t.reduce((s, v, k) => s + v * chord[k], 0) / (n * long) < 0.9999;
       }),
-      steps = bent ? Math.max(4, Math.min(24, Math.ceil(length * 2))) : 1;
+      steps = bent ? Math.max(4, Math.min(24, Math.ceil(long * 2))) : 1;
     for (let s = 1; s <= steps; s++) {
       const t = s / steps,
         [h0, h1, h2, h3] = [2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2];
@@ -26,7 +24,7 @@ export function curve(points: SplinePoint[]): Vec3[] {
     }
   });
   // Two points at one place give a part without a direction.
-  return out.filter((p, i) => !i || Math.hypot(...p.map((v, k) => v - out[i - 1][k])) > 1e-3);
+  return out.filter((p, i) => !i || distance(p, out[i - 1]) > 1e-3);
 }
 
 /** A quarter of a circle with a radius of 1 m: how long the directions at its two ends are in a curve of the game. */

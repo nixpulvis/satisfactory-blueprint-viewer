@@ -80,6 +80,23 @@ describe("the ports of splitters and mergers", () => {
     expect(new PriorityMerger({ center: "high", right: "medium" }).priorities).toEqual([2, 1, 0]);
   });
 
+  it("can change their settings until they are in a factory", () => {
+    const smart = new SmartSplitter({ left: "overflow" }),
+      programmable = new ProgrammableSplitter(),
+      merger = new PriorityMerger({ right: "medium" });
+    smart.center = Item.of("Desc_Wire");
+    smart.right = "undefined";
+    programmable.left = [Item.of("Desc_Wire"), "overflow"];
+    merger.left = "high";
+    expect([smart.center, smart.left, smart.right]).toEqual([Item.of("Desc_Wire"), "overflow", "undefined"]);
+    expect([programmable.center, programmable.left, programmable.right]).toEqual([["any"], [Item.of("Desc_Wire"), "overflow"], ["none"]]);
+    expect([merger.center, merger.left, merger.right]).toEqual(["low", "high", "medium"]);
+    expect(() => (smart.left = "nothing" as never)).toThrow("no setting nothing");
+    new Factory({ buildings: [smart, merger] });
+    expect(() => (smart.left = "any")).toThrow("is in a factory");
+    expect(() => (merger.left = "low")).toThrow("is in a factory");
+  });
+
   it("can't have a setting that the game does not have", () => {
     expect(() => new SmartSplitter({ left: "Desc_Nothing" })).toThrow("no setting Desc_Nothing");
     expect(() => new Building("ConveyorAttachmentSplitterSmart")).toThrow("new SmartSplitter");

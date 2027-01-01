@@ -12,6 +12,7 @@ import {
   type ObjectReference,
 } from "./parser.js";
 import type { SplitterRule, Vec3 } from "../model/index.js";
+import { distance, minus } from "../model/vectors.js";
 import { keyIn } from "../production/joined.js";
 import { RECIPES, isFluid } from "../items/recipes.js";
 import { LADDER_STEP } from "../factory/catalog.js";
@@ -24,13 +25,12 @@ import { pathOf } from "./properties.js";
 
 const isPowerPart = ({ class: c }: Part) => c.endsWith(".FGPowerConnectionComponent");
 
-/** Whether this package knows how the game saves this type of building. */
+/** Whether this library knows how the game saves this type of building. */
 export const canWrite = (type: string): boolean => type in buildings;
 
 const M = 100; // The game counts in centimeters, and its z is up.
 const point = ([x, y, z]: Vec3) => ({ x: x * M, y: z * M, z: y * M }),
   turn = ([x, y, z, w]: Quat) => ({ x: -x, y: -z, z: -y, w }),
-  minus = (a: Vec3, b: Vec3) => a.map((v, i) => v - b[i]) as Vec3,
   LEVEL = "Persistent_Level",
   PREFIX = `${LEVEL}:PersistentLevel.`,
   /** The full name of a class, from its file. */
@@ -241,7 +241,6 @@ function wireOf(b: BuildingData, byId: Map<string, BuildingData>, idOf: Map<stri
   return { from: from.part, to: to.part, line: [from.at, to.at] };
 }
 
-const length = (v: Vec3) => Math.hypot(...v);
 /** All objects of a file that the game saved, by their names, and its header. */
 function open(file: ArrayBuffer) {
   const reader = new BlueprintReader(file),
@@ -271,7 +270,7 @@ export interface BlueprintFiles {
  * Write the two files of a blueprint for the game. The ends of the buildings say what is joined, and it is enough if one of the two ends does.
  *
  * If the blueprint comes from a file, give the content of that .sbp file as `original`. Then each building that is still there keeps all that
- * the file says about it, also what this package does not know, such as the rules of a Smart Splitter. Its place, its recipe and its speed can
+ * the file says about it, also what this library does not know, such as the rules of a Smart Splitter. Its place, its recipe and its speed can
  * be new ones, and also its type, for example for a faster belt.
  * It throws a BlueprintError for a new building of a type that no measured blueprint had.
  */
@@ -501,10 +500,7 @@ export function writeBlueprint(blueprint: FactoryData, original?: ArrayBuffer): 
         };
       o.transform = { translation: point(line[1]), rotation: { x: 0, y: 0, z: 0, w: 1 }, scale3d: { x: 1, y: 1, z: 1 } };
       o.specialProperties = { type: "PowerLineSpecialProperties", source: from, target: to };
-      Object.assign(
-        o.properties,
-        v.named({ mWireInstances: v.structs("mWireInstances", "WireInstance", [properties]), mCachedLength: v.float(length(minus(line[0], line[1])) * M) }),
-      );
+      Object.assign(o.properties, v.named({ mWireInstances: v.structs("mWireInstances", "WireInstance", [properties]), mCachedLength: v.float(distance(...line) * M) }));
     }
     for (const [name, part] of Object.entries(saved.parts ?? {})) {
       const c = new SaveComponent(part.class, LEVEL, `${id}.${name}`, id);

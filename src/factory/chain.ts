@@ -1,6 +1,7 @@
 // Power without poles: lines that go from building to building.
 import * as THREE from "three";
 import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../model/index.js";
+import { distance } from "../model/vectors.js";
 import { drawFactory } from "./draw.js";
 import { jointsOf } from "./power.js";
 import { placed, type FactoryData, type BuildingData } from "./building-data.js";
@@ -102,9 +103,8 @@ export function chainPower<B extends FactoryData>(factory: B): B {
     lines = possible.flatMap((table) => {
       const line = (i: number, j: number) => table[Math.min(i, j)][Math.max(i, j)]!,
         cost = (i: number, j: number) => {
-          const l = line(i, j),
-            [from, to] = l.line!;
-          return Math.hypot(...from.map((v, k) => v - to[k])) + (bad.has(l) ? CROSSING : 0);
+          const l = line(i, j);
+          return distance(...l.line!) + (bad.has(l) ? CROSSING : 0);
         },
         order = shortest(table.length, cost);
       return order.slice(1).map((q, i) => line(order[i], q));

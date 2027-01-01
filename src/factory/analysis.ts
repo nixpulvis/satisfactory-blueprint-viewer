@@ -1,4 +1,4 @@
-// What one factory does. Each part is worked out when somebody asks for it the first time, and then it stays.
+// What one factory does.
 import { describeBuilding, type About } from "./describe.js";
 import { idleBelts } from "./idle.js";
 import type { BuildingData } from "./building-data.js";
@@ -10,7 +10,7 @@ import { mostPower, piecePower, pieceShards, type Piece } from "../production/pi
 import type { ProblemKind } from "../production/problems.js";
 import { routesOf } from "../production/routes.js";
 import type { Building, Machine } from "./building.js";
-import type { Factory } from "./factory.js";
+import { Results } from "./results.js";
 
 /** Something that a person should know, such as a belt that is too slow or a machine that waits. */
 export interface Problem {
@@ -78,19 +78,7 @@ export interface MachineGroup {
 }
 
 /** What a factory does: what goes in and out, what each building does, the power and the problems. All buildings in it are those of `factory.flat`. */
-export class Analysis {
-  private readonly known = new Map<string, unknown>();
-
-  constructor(readonly factory: Factory) {}
-
-  /** Work something out only one time. */
-  private once<T>(name: string, find: () => T): T {
-    if (!this.known.has(name)) this.known.set(name, find());
-    return this.known.get(name) as T;
-  }
-  private get data() {
-    return this.factory.whole;
-  }
+export class Analysis extends Results {
   /** The buildings by their ids. */
   private get byId(): ReadonlyMap<string, Building> {
     return this.once("byId", () => new Map(this.factory.flat.buildings.map((b) => [b.id, b])));
@@ -99,7 +87,7 @@ export class Analysis {
     return [...ids].map((id) => this.byId.get(id)!);
   }
 
-  /** @internal What the other parts of this package start from. */
+  /** @internal What the other parts of this library start from. */
   get numbers(): Numbers {
     return this.once("numbers", () => numbersOf(this.data, this.piece));
   }

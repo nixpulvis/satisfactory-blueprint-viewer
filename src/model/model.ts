@@ -3,6 +3,7 @@ import { MATERIALS, beltMaterial } from "./materials.js";
 import { branches, type Branches } from "./line.js";
 import { merge } from "./merge.js";
 import { pipelineJunction, wireShape } from "./parts.js";
+import { distance } from "./vectors.js";
 import { junctionsOf, straightPipe } from "./pipes.js";
 import { beltJoint, portsAt, type BeltPort, type PortLine } from "./splitter.js";
 import { box, chain, ribbon, type Group, type Vec2, type Vec3 } from "./shapes.js";
@@ -20,7 +21,7 @@ interface Track {
 }
 function trackOf(path: Vec3[]): Track {
   const far = [0];
-  for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(...path[i].map((v, k) => v - path[i - 1][k])));
+  for (let i = 1; i < path.length; i++) far.push(far[i - 1] + distance(path[i], path[i - 1]));
   const length = far.at(-1)!;
   // A long belt has fewer items, because each one costs time to draw.
   return { path, far, length, n: Math.max(1, Math.min(60, Math.round(length / 3))) };

@@ -1,4 +1,5 @@
-export { LINE, MARK, MATERIALS, cssColor, machineMaterial, modColor, modMaterial, signMaterial, type MachineKind, type MaterialName } from "./materials.js";
+export { pathLength } from "./vectors.js";
+export { LINE, MARK, MATERIALS, cssColor, machineMaterial, modColor, modMaterial, type MachineKind, type MaterialName } from "./materials.js";
 export * from "./shapes.js";
 // What nobody builds in the game, and what a model can have in any size. All that a player builds is in satisfactory-engine/factory.
 export { arrow, block, hypertubeRegulator, person, quad, ring, ruler, type Direction } from "./parts.js";

@@ -2,6 +2,7 @@
 import { markOf } from "../factory/marks.js";
 import type { FactoryData } from "../factory/building-data.js";
 import { Item } from "../items/item.js";
+import { isPipe, speedOf } from "./joined.js";
 import { pieceOf } from "./openings.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
@@ -18,6 +19,8 @@ export interface Flow {
   /** The most that it can carry. */
   most: number;
 }
+/** If a line must carry more than it can, and not only because of the digits of a clock speed. */
+export const isTooSlow = (flow: Flow | undefined) => !!flow && Math.abs(flow.perMinute) > flow.most * (1 + 1e-4);
 
 export interface Numbers {
   /** What goes in and out, and the machines. */
@@ -38,7 +41,7 @@ export function flowsFrom({ buildings }: FactoryData, items: Map<string, string[
   return new Map(
     [...rates].map(([id, perMinute]) => {
       const b = byId.get(id)!;
-      return [id, { perMinute, items: (items.get(id) ?? []).map(Item.of), most: (b.type.startsWith("Pipeline") ? PIPES : BELTS)[markOf(b) - 1] ?? Infinity }];
+      return [id, { perMinute, items: (items.get(id) ?? []).map(Item.of), most: speedOf(b) ?? Infinity }];
     }),
   );
 }
@@ -52,15 +55,15 @@ export function numbersOf(factory: FactoryData, piece = pieceOf(factory)): Numbe
     flows = flowsFrom(factory, items, trace.flows),
     /** For each speed, the lines that are too slow, and the most that one of them must carry. */
     slow = new Map<string, { ids: string[]; items: Set<string>; rate: number }>();
-  for (const [id, { perMinute: flow, most, items }] of flows) {
+  for (const [id, flow] of flows) {
     const b = byId.get(id)!,
-      pipe = b.type.startsWith("Pipeline"),
+      pipe = isPipe(b),
       mark = markOf(b),
-      rate = Math.abs(flow);
-    if (rate <= most * (1 + 1e-4)) continue;
+      rate = Math.abs(flow.perMinute);
+    if (!isTooSlow(flow)) continue;
     const key = `Mk.${mark} ${pipe ? "pipe" : b.type.startsWith("ConveyorLift") ? "lift" : "belt"}`,
       s = slow.get(key) ?? { ids: [], items: new Set(), rate: 0 };
-    slow.set(key, { ids: [...s.ids, id], items: new Set([...s.items, ...items.map((i) => i.key)]), rate: Math.max(s.rate, rate) });
+    slow.set(key, { ids: [...s.ids, id], items: new Set([...s.items, ...flow.items.map((i) => i.key)]), rate: Math.max(s.rate, rate) });
   }
   return {
     piece,
@@ -92,7 +95,7 @@ export function mostSpeed(
   { belt = BELTS.length, pipe = PIPES.length }: { belt?: number; pipe?: number } = {},
 ): number {
   const byId = new Map(factory.buildings.map((b) => [b.id, b])),
-    lines = [...flows].map(([id, f]) => (byId.get(id)!.type.startsWith("Pipeline") ? PIPES[pipe - 1] : BELTS[belt - 1]) / Math.abs(f.perMinute));
+    lines = [...flows].map(([id, f]) => (isPipe(byId.get(id)!) ? PIPES[pipe - 1] : BELTS[belt - 1]) / Math.abs(f.perMinute));
   return Math.max(1, Math.min(MOST_CLOCK / Math.max(1, ...piece.machines.map((g) => g.clock)), ...lines));
 }
 

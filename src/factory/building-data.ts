@@ -1,5 +1,4 @@
 // The plain data of a factory and its buildings. A Building and a Factory are made from it, and a blueprint file has the same.
-import { Quaternion, Vector3 } from "three";
 import type { SplitterRule, Vec3 } from "../model/index.js";
 import type { Purity } from "../items/recipes.js";
 
@@ -118,9 +117,11 @@ export interface FactoryData {
 /** If an end is of a railway. Such a join has a direction, so only one of the two has it. */
 export const isRailway = (end: string) => /^(Track|Platform|Guarded|Observed|Controlled)Connection/.test(end);
 
+/** A point or a direction of a building, turned as the building is. */
+export function turned([a, b, c, w]: Quat, [x, y, z]: Vec3): Vec3 {
+  // The usual formula for a turn with a quaternion.
+  const t = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
+  return [x + w * t[0] + b * t[2] - c * t[1], y + w * t[1] + c * t[0] - a * t[2], z + w * t[2] + a * t[1] - b * t[0]];
+}
 /** The place of a point of a building, such as a connector, in the factory. */
-export const placed = ({ position, rotation }: Pick<BuildingData, "position" | "rotation">, p: Vec3): Vec3 =>
-  new Vector3(...p)
-    .applyQuaternion(new Quaternion(...rotation))
-    .add(new Vector3(...position))
-    .toArray();
+export const placed = ({ position, rotation }: Pick<BuildingData, "position" | "rotation">, p: Vec3): Vec3 => turned(rotation, p).map((v, i) => v + position[i]) as Vec3;

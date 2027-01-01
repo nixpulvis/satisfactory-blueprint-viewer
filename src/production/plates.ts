@@ -1,10 +1,10 @@
 // The numbers of a factory as plates on its model: what each belt and pipe carries, and what each machine makes.
 import { kindOf, type Layer } from "../factory/catalog.js";
-import type { FactoryData, BuildingData } from "../factory/building-data.js";
+import { placed, type FactoryData, type BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
-import { isLine, joints, keyOf } from "./joined.js";
-import type { Numbers } from "./numbers.js";
-import { place } from "./piece.js";
+import { distance, pathLength } from "../model/vectors.js";
+import { isLine, isPipe, joints, keyOf } from "./joined.js";
+import { isTooSlow, type Numbers } from "./numbers.js";
 import { perMinute } from "../items/recipes.js";
 
 export interface Plate {
@@ -22,13 +22,12 @@ export interface Plate {
   wrong: boolean;
 }
 
-const lengthOf = (path: Vec3[]) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
 /** The way of a belt, a lift or a pipe in the factory. */
-const pathOf = (b: BuildingData): Vec3[] => (b.path ?? [[0, 0, 0], b.top ?? [0, 0, 0]]).map((p) => place(p as Vec3, b)); // prettier-ignore
+const pathOf = (b: BuildingData): Vec3[] => (b.path ?? [[0, 0, 0], b.top ?? [0, 0, 0]]).map((p) => placed(b, p as Vec3)); // prettier-ignore
 /** The point at a part of the length of a path. */
 function pointOn(path: Vec3[], length: number): Vec3 {
   for (let i = 1; i < path.length; i++) {
-    const step = lengthOf([path[i - 1], path[i]]);
+    const step = distance(path[i - 1], path[i]);
     if (length <= step && step) return path[i].map((v, k) => path[i - 1][k] + ((v - path[i - 1][k]) * length) / step) as Vec3;
     length -= step;
   }
@@ -59,14 +58,14 @@ export function platesOf({ buildings }: FactoryData, { flows, piece }: Pick<Numb
       work = piece.works.get(b.id);
     if (flow?.perMinute && !seen.has(b.id)) {
       seen.add(b.id);
-      const name = b.type.startsWith("Pipeline") ? "PipelineConnection" : "ConveyorAny",
+      const name = isPipe(b) ? "PipelineConnection" : "ConveyorAny",
         run = [...follow(b, name + "0").reverse(), b, ...follow(b, name + "1")],
-        size = run.reduce((sum, r) => sum + lengthOf(pathOf(r)), 0);
+        size = run.reduce((sum, r) => sum + pathLength(pathOf(r)), 0);
       let left = size / 2,
         middle = run[0];
       for (const r of run) {
         middle = r;
-        const length = lengthOf(pathOf(r));
+        const length = pathLength(pathOf(r));
         if (left <= length) break;
         left -= length;
       }
@@ -78,10 +77,10 @@ export function platesOf({ buildings }: FactoryData, { flows, piece }: Pick<Numb
         id: middle.id,
         layer: kindOf(middle.type).layer,
         lines: flow.items.length > 1 ? [rate, ...flow.items.map((i) => i.name)] : [item ? `${item.name} ${rate}` : rate],
-        at: pointOn(path, run.length > 1 ? Math.min(left, lengthOf(path)) : lengthOf(path) / 2),
+        at: pointOn(path, run.length > 1 ? Math.min(left, pathLength(path)) : pathLength(path) / 2),
         size,
         rank: 1,
-        wrong: run.some((r) => Math.abs(flows.get(r.id)?.perMinute ?? 0) > (flows.get(r.id)?.most ?? Infinity) * (1 + 1e-4)),
+        wrong: run.some((r) => isTooSlow(flows.get(r.id))),
       });
     }
     if (!work) continue;
@@ -92,7 +91,7 @@ export function platesOf({ buildings }: FactoryData, { flows, piece }: Pick<Numb
         // A fluid that comes out beside the product matters too.
         ...main.map(([item, rate]) => `${work.out.length ? "" : "Input: "}${item.name} ${item.rateText(rate)}`),
       ];
-    if (lines.length) plates.push({ id: b.id, layer, lines, at: place([0, h, 0], b), size: w, rank: 0, wrong: piece.limits.has(b.id) });
+    if (lines.length) plates.push({ id: b.id, layer, lines, at: placed(b, [0, h, 0]), size: w, rank: 0, wrong: piece.limits.has(b.id) });
   }
   return plates;
 }

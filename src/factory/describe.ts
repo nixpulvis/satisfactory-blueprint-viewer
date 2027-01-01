@@ -1,11 +1,12 @@
 // What a page can tell about one building: the text of the game about it, and what this one does.
-import { MATERIALS, cssColor, modColor } from "../model/index.js";
-import type { Numbers } from "../production/numbers.js";
+import { distance, pathLength } from "../model/vectors.js";
+import { isTooSlow, type Numbers } from "../production/numbers.js";
 import { Item } from "../items/item.js";
 import { keyIn, recipeOf } from "../production/joined.js";
-import { BELTS, PIPES, RECIPES, generatorPower, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, shardsFor, somersloopSlots } from "../items/recipes.js";
+import { BELTS, PIPES, RECIPES, generatorPower, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, shardsFor, somersloopSlots, somersloopsIn } from "../items/recipes.js";
 import { itemRates } from "../items/recipe.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
+import { colorOf } from "./draw.js";
 import { nameOf, words } from "./names.js";
 import type { FactoryData, BuildingData } from "./building-data.js";
 import { textOf } from "./texts.js";
@@ -44,7 +45,7 @@ export interface About {
   recipe?: { name: string; in: Rate[]; out: Rate[] };
   /** The mod that has it, by the name of its folder. */
   mod?: string;
-  /** Its color in the model as #rrggbb, if it is from a mod or if this package does not know it. */
+  /** Its color in the model as #rrggbb, if it is from a mod or if this library does not know it. */
   color?: string;
   /** Its shape in the model is a guess. */
   guess: boolean;
@@ -54,7 +55,6 @@ export interface About {
 
 const number = (n: number, digits = 1) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
 const metres = (n: number) => `${number(n)} m`;
-const lengthOf = (path: BuildingData["path"] = []) => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - path[i][k])), 0);
 /** The belt or the pipe that is fast enough. */
 const marks = (rate: number, fluid: boolean) => (markFor(rate, fluid) ? `it needs Mk.${markFor(rate, fluid)}` : `no ${fluid ? "pipe" : "belt"} carries that much`);
 /** The names of the game for what a Smart Splitter lets through. */
@@ -98,7 +98,8 @@ export function describeBuilding(
     };
   if (text) about.description = text.text;
   if (b.mod) about.mod = b.mod;
-  if (b.mod || kind.unknown) about.color = cssColor(b.mod ? modColor(b.mod) : MATERIALS.alien.color.getHex());
+  const color = colorOf(b);
+  if (color) about.color = color;
 
   if (recipe) {
     const rates = made && itemRates(made, clock, b.boost),
@@ -112,14 +113,14 @@ export function describeBuilding(
   }
   if (known && shardsFor(clock)) fact("Power Shards", String(shardsFor(clock)));
   if (b.boost && b.boost > 1) {
-    fact("Somersloops", somersloopSlots(b.type) ? `${number((b.boost - 1) * somersloopSlots(b.type))} of ${somersloopSlots(b.type)}` : undefined);
+    fact("Somersloops", somersloopSlots(b.type) ? `${number(somersloopsIn(b.type, b.boost))} of ${somersloopSlots(b.type)}` : undefined);
     fact("Output with Somersloops", `× ${number(b.boost, 2)}`);
   }
   if (flow) {
     const fluid = shape.is === "pipe",
       rate = perMinute(Math.abs(flow.perMinute), fluid);
     does("Carries", flow.perMinute ? [rate, flow.items.map((i) => i.name).join(" and ")].filter(Boolean).join(" ") : "Nothing");
-    if (Math.abs(flow.perMinute) > flow.most * (1 + 1e-4)) does("Too slow", marks(Math.abs(flow.perMinute), fluid));
+    if (isTooSlow(flow)) does("Too slow", marks(Math.abs(flow.perMinute), fluid));
   }
   const branches = numbers?.branches?.get(b.id) ?? [];
   about.branches = branches.map(({ out, side, items, pipe, perMinute: rate, to }) => {
@@ -152,8 +153,8 @@ export function describeBuilding(
     if (shape.is === "pipe") fact("Capacity", `up to ${PIPES[shape.mark - 1]} m³/min`);
   }
   if (shape.is === "lift") fact("Height", b.top && metres(Math.abs(b.top[1])));
-  else if (shape.is === "wire") fact("Length", b.line && metres(Math.hypot(...b.line[0].map((v, k) => v - b.line![1][k]))));
-  else if (b.path) fact("Length", metres(lengthOf(b.path)));
+  else if (shape.is === "wire") fact("Length", b.line && metres(distance(...b.line)));
+  else if (b.path) fact("Length", metres(pathLength(b.path)));
   else if (shape.is === "beam") fact("Length", b.length ? metres(b.length) : undefined);
   else if (shape.is === "ladder" || shape.is === "elevator") fact("Height", b.length ? metres(b.length) : undefined);
   if (b.stops?.length) fact("Floor stops", b.stops.map((s) => s.name || "without a name").join(", "));

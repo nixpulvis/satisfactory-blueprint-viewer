@@ -1,11 +1,12 @@
 // Where a pipe can go straight on to the next row or to the next floor inside a factory, so that the copies need no pipe outside.
 import { kindOf } from "../factory/catalog.js";
 import { connectorsOf } from "../factory/connectors.js";
-import type { FactoryData, BuildingData } from "../factory/building-data.js";
+import { placed, type FactoryData, type BuildingData } from "../factory/building-data.js";
 import type { Vec3 } from "../model/index.js";
-import { joints, keyOf } from "./joined.js";
+import { distance } from "../model/vectors.js";
+import { isJunction, isPipe, joints, keyOf } from "./joined.js";
 import { lanesOf } from "./lanes.js";
-import { place, readPiece, type FactoryPort } from "./piece.js";
+import { readPiece, type FactoryPort } from "./piece.js";
 
 /** The ways of one pipe through its factory. All places are those of the factory. */
 export interface Through {
@@ -27,9 +28,7 @@ const PIPE = 0.7,
   STEP = 0.5,
   NEAR = 0.05;
 
-const isJoint = ({ type }: BuildingData) => type.startsWith("PipelineJunction"),
-  isPipe = ({ type }: BuildingData) => /^Pipeline(MK2)?(_NoIndicator)?$/.test(type),
-  hit = (a: Box, b: Box) => a.min.every((v, i) => v < b.max[i] - NEAR && a.max[i] > b.min[i] + NEAR),
+const hit = (a: Box, b: Box) => a.min.every((v, i) => v < b.max[i] - NEAR && a.max[i] > b.min[i] + NEAR),
   /** The space around a straight line. */
   around = (a: Vec3, b: Vec3, side: number, [down, up] = [side, side]): Box => ({
     min: a.map((v, i) => Math.min(v, b[i]) - (i === 1 ? down : side)) as Vec3,
@@ -42,15 +41,15 @@ function boxesOf(b: BuildingData): Box[] {
     at = b.position;
   if (s.is === "wire") return [];
   if (b.path) {
-    const path = b.path.map((p) => place(p, b));
+    const path = b.path.map((p) => placed(b, p));
     return path.slice(1).map((p, i) => (isPipe(b) ? around(path[i], p, PIPE) : around(path[i], p, 1, [0.5, 1.5])));
   }
-  if (b.top) return [around(at, place(b.top, b), 1)];
+  if (b.top) return [around(at, placed(b, b.top), 1)];
   const thin = s.is === "pole" ? 1 : 2 * JOINT,
     [w, l] = "w" in s && "l" in s ? [s.w, s.l] : [thin, thin],
     h = "h" in s ? s.h : 2 * JOINT,
     mid = s.is === "floor" || !("h" in s) || ("mid" in s && s.mid),
-    corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => place([(x * w) / 2, 0, (z * l) / 2], b))),
+    corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => placed(b, [(x * w) / 2, 0, (z * l) / 2]))),
     y = at[1] - (mid ? h / 2 : 0);
   return [
     {
@@ -82,7 +81,7 @@ export function throughOf(factory: FactoryData, ports = readPiece(factory).ports
     const net = new Set<BuildingData>(),
       visit = (id: string) => {
         const b = byId.get(id);
-        if (!b || net.has(b) || !(isJoint(b) || isPipe(b))) return;
+        if (!b || net.has(b) || !(isJunction(b) || isPipe(b))) return;
         net.add(b);
         for (const c of connectorsAt(b)) visit(joined.get(keyOf(b.id, c))?.[0] ?? "");
       };
@@ -93,9 +92,9 @@ export function throughOf(factory: FactoryData, ports = readPiece(factory).ports
       ways: Through = {},
       /** The free arms of the junctions that go in a direction along z. */
       arms = (way: number) =>
-        [...net].filter(isJoint).flatMap((b) =>
+        [...net].filter(isJunction).flatMap((b) =>
           connectorsOf(b.type).flatMap((c) => {
-            const at = place(c.at, b);
+            const at = placed(b, c.at);
             return !joined.has(keyOf(b.id, c.name)) && Math.abs(at[2] - b.position[2] - way * JOINT) < NEAR ? [{ b, at: b.position }] : [];
           }),
         );
@@ -118,15 +117,15 @@ export function throughOf(factory: FactoryData, ports = readPiece(factory).ports
     }
     // Up from a straight piece, with room for a junction in it. The nearest one to the opening is the best.
     const points = [...net].filter(isPipe).flatMap((b) => {
-      const [p, q] = [b.path![0], b.path!.at(-1)!].map((v) => place(v, b)),
-        long = Math.hypot(...p.map((v, i) => q[i] - v));
+      const [p, q] = [b.path![0], b.path!.at(-1)!].map((v) => placed(b, v)),
+        long = distance(p, q);
       if (b.path!.length > 2 || Math.abs(p[1] - q[1]) > NEAR) return [];
       return Array.from({ length: Math.max(0, Math.floor((long - 2 * JOINT) / STEP + 1 + 1e-6)) }, (_, i) => {
         const k = (JOINT + i * STEP) / long;
         return { b, at: p.map((v, n) => v + (q[n] - v) * k) as Vec3 };
       });
     });
-    points.sort((p, q) => far(p.at, port.at) - far(q.at, port.at));
+    points.sort((p, q) => distance(p.at, port.at) - distance(q.at, port.at));
     const up = points.find(({ b, at }) => {
       const box = around([at[0], min[1] + thickness, at[2]], [at[0], max[1], at[2]], PIPE, [0, 0]);
       return isFree(box, (o) => o === b) && isFree(around(at, at, JOINT, [0.5, JOINT]), (o) => o === b);
@@ -137,5 +136,4 @@ export function throughOf(factory: FactoryData, ports = readPiece(factory).ports
   return found;
 }
 
-const far = (a: Vec3, b: Vec3) => Math.hypot(...a.map((v, i) => v - b[i])),
-  connectorsAt = (b: BuildingData) => (isPipe(b) ? ["PipelineConnection0", "PipelineConnection1"] : connectorsOf(b.type).map((c) => c.name));
+const connectorsAt = (b: BuildingData) => (isPipe(b) ? ["PipelineConnection0", "PipelineConnection1"] : connectorsOf(b.type).map((c) => c.name));
