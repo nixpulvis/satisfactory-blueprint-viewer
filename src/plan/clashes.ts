@@ -61,14 +61,12 @@ type Box = [min: number, max: number][];
 const boxOf = (points: Vec3[]): Box => [0, 1, 2].map((k) => [Math.min(...points.map((p) => p[k])) - BELT, Math.max(...points.map((p) => p[k])) + BELT]);
 /** What is not in the box is too far away. This is much faster than the exact distance. */
 const isIn = ([x, y, z]: Vec3, [a, b, c]: Box) => x >= a[0] && x <= a[1] && y >= b[0] && y <= b[1] && z >= c[0] && z <= c[1];
-/** The points along a line, without its lifts. */
-const along = (path: Vec3[]) =>
-  partsOf(path)
-    .filter((l) => !isLift(l))
-    .flatMap(([p, q]) => {
-      const n = Math.max(1, Math.ceil(flat(p, q) / STEP));
-      return Array.from({ length: n + 1 }, (_, i) => p.map((v, k) => v + ((q[k] - v) * i) / n) as Vec3);
-    });
+const areApart = (a: Box, b: Box) => a.some(([min, max], k) => min > b[k][1] || max < b[k][0]);
+/** The points along a part. */
+const along = ([p, q]: Part): Vec3[] => {
+  const n = Math.max(1, Math.ceil(flat(p, q) / STEP));
+  return Array.from({ length: n + 1 }, (_, i) => p.map((v, k) => v + ((q[k] - v) * i) / n) as Vec3);
+};
 
 /** The belts, the lifts, the pipes, and the splitters and mergers of a blueprint. */
 export function linesIn(buildings: Building[]): Required<Lines> {
@@ -90,7 +88,9 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
         .filter(isLift)
         .map(([[x, y0, z], [, y1]]): Lift => ({ x, z, low: Math.min(y0, y1), high: Math.max(y0, y1) })),
     ),
-    pairs = <T>(list: T[], f: (a: T, b: T) => void) => list.forEach((a, i) => list.slice(i + 1).forEach((b) => f(a, b))),
+    pairs = <T>(list: T[], f: (a: T, b: T) => void) => {
+      for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++) f(list[i], list[k]);
+    },
     atSplitter = (p: Vec3) => splitters.some((s) => Math.abs(s[0] - p[0]) < JOINT && Math.abs(s[2] - p[2]) < JOINT && Math.abs(s[1] - p[1]) < TALL);
   pairs(lifts, (a, b) => {
     const low = Math.max(a.low, b.low);
@@ -107,16 +107,15 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
   const lines = [...belts.map((path) => ({ path, pipe: false })), ...pipes.map((path) => ({ path, pipe: true }))].map(({ path, pipe }) => ({
     pipe,
     path,
-    points: along(path),
     level: partsOf(path)
       .filter((l) => !isLift(l))
-      .map((part) => ({ part, box: boxOf(part) })),
+      .map((part) => ({ part, box: boxOf(part), points: along(part) })),
     ends: [path[0], path.at(-1)!],
     box: boxOf(path),
   }));
   // A belt meets a lift only at the two ends of the lift.
   for (const {
-    points,
+    level,
     pipe,
     path,
     box: [across, , deep],
@@ -127,15 +126,21 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
     ] as Part[];
     for (const l of lifts) {
       if (l.x < across[0] || l.x > across[1] || l.z < deep[0] || l.z > deep[1]) continue;
-      const hit = points.find(
-        (p) =>
-          p[1] > l.low + TALL && p[1] < l.high - TALL && Math.hypot(p[0] - l.x, p[2] - l.z) < (LIFT + (pipe ? PIPE : BELT)) / 2 - SLACK && !ends.some((e) => stopsBefore(e, l)),
-      );
-      if (hit) found.push({ what: "belt through a lift", at: hit });
+      for (const { points, box } of level) {
+        // The box has more space around it than the two need.
+        if (l.x < box[0][0] || l.x > box[0][1] || l.z < box[2][0] || l.z > box[2][1]) continue;
+        const hit = points.find(
+          (p) =>
+            p[1] > l.low + TALL && p[1] < l.high - TALL && Math.hypot(p[0] - l.x, p[2] - l.z) < (LIFT + (pipe ? PIPE : BELT)) / 2 - SLACK && !ends.some((e) => stopsBefore(e, l)),
+        );
+        if (!hit) continue;
+        found.push({ what: "belt through a lift", at: hit });
+        break;
+      }
     }
   }
   pairs(lines, (a, b) => {
-    if (a.box.some(([min, max], k) => min > b.box[k][1] || max < b.box[k][0])) return;
+    if (areApart(a.box, b.box)) return;
     const room = ((a.pipe ? PIPE : BELT) + (b.pipe ? PIPE : BELT)) / 2 - SLACK,
       /** The height that the two need, at a point of each one. */
       tall = (p: Vec3, q: Vec3) => (a.pipe && b.pipe ? PIPE : (a.pipe && p[1] < q[1]) || (b.pipe && q[1] < p[1]) ? UNDER : TALL),
@@ -147,17 +152,24 @@ export function clashes({ belts = [], pipes = [], splitters = [], junctions = []
         ...(a.pipe && b.pipe ? junctions : []),
       ];
     let joints: Vec3[] | undefined;
-    const hit = a.points.find((p) => {
-      if (!isIn(p, b.box)) return false;
-      joints ??= jointsOf();
-      if (joints.some((q) => flat(p, q) < BELT + SLACK && Math.abs(p[1] - q[1]) < BELT) || (!a.pipe && !b.pipe && atSplitter(p))) return false;
-      return b.level.some(({ part, box }) => {
-        if (!isIn(p, box)) return false;
-        const q = nearest(p, part);
-        return flat(p, q) < room && Math.abs(p[1] - q[1]) < tall(p, q) - SLACK && (a.pipe || b.pipe || !atSplitter(q));
+    for (const { box, points } of a.level) {
+      // Most parts of two lines are far from each other, also where the lines as a whole are not.
+      const others = b.level.filter((o) => !areApart(box, o.box));
+      if (!others.length) continue;
+      const hit = points.find((p) => {
+        if (!others.some((o) => isIn(p, o.box))) return false;
+        joints ??= jointsOf();
+        if (joints.some((q) => flat(p, q) < BELT + SLACK && Math.abs(p[1] - q[1]) < BELT) || (!a.pipe && !b.pipe && atSplitter(p))) return false;
+        return others.some(({ part, box }) => {
+          if (!isIn(p, box)) return false;
+          const q = nearest(p, part);
+          return flat(p, q) < room && Math.abs(p[1] - q[1]) < tall(p, q) - SLACK && (a.pipe || b.pipe || !atSplitter(q));
+        });
       });
-    });
-    if (hit) found.push({ what: a.pipe && b.pipe ? "pipes" : a.pipe || b.pipe ? "belt and pipe" : "belts", at: hit });
+      if (!hit) continue;
+      found.push({ what: a.pipe && b.pipe ? "pipes" : a.pipe || b.pipe ? "belt and pipe" : "belts", at: hit });
+      break;
+    }
   });
   return found;
 }
