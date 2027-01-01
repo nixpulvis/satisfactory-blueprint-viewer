@@ -9,7 +9,7 @@ export default function (model: Model, { mark }: { mark: number }) {
   // Pipes part here.
   const junction = new Building("PipelineJunction_Cross", { at: [0, 2, 22] });
   const pipes = [
-    new Pipe(pump, junction, { mark }),
+    new Pipe(pump.outputs[0], junction, { mark }),
     ...generators.map((generator) => new Pipe(junction, generator, { mark })),
   ];
   const buildings = [pump, junction, ...generators];

@@ -195,13 +195,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "join",
         title: "Join two machines",
-        text: "A `Belt` between two machines finds its own way, with turns of 90° as in the game. A way that the game does not have, such as one that is too steep, throws an error. Give one of the `ports` of a machine to choose the input or the output.",
+        text: "A `Belt` from an output to an input finds its own way, with turns of 90° as in the game. Each end can also be only a place, or a building, and then it takes the nearest opening. A way that the game does not have, such as one that is too steep, throws an error.",
         controls: {
           x: range("To the side", 12, -24, 24, { text: (v) => `${v} m` }),
           y: range("Up", 0, 0, 8, { text: (v) => `${v} m` }),
           turns: range("Quarter turns", 0, 0, 3),
+          to: choice("The belt ends at", "input", { input: "the input", point: "a point" }),
         },
-        draw: join,
+        draw: (model, { to, ...values }) => join(model, { ...values, to: to as "input" | "point" }),
       }),
       drawn({
         id: "belt",

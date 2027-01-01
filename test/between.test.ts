@@ -67,11 +67,25 @@ describe("a belt between two buildings", () => {
     const assembler = new Machine("AssemblerMk1", { at: [0, 0, 30] }),
       ends = [-10, 10].map((x) => new Belt(new Machine("SmelterMk1", { at: [x, 0, 0] }), assembler).ends![1].to![1]);
     expect(new Set(ends).size).toBe(2);
-    const [chosen] = assembler.ports.filter((p) => !p.out);
+    const [chosen] = assembler.inputs;
     expect(new Belt(smelter, chosen).ends![1].to).toEqual([assembler.id, chosen.name]);
     expect(() => new Belt(chosen, assembler)).toThrow("can't start");
     expect(() => new Belt(new Building("PowerPoleMk1"), assembler)).toThrow("does not know");
     expect(() => new Pipe(smelter, assembler)).toThrow("no output for a Pipeline");
+  });
+  it("can start or end at a place, or go through points from an opening", () => {
+    const [output] = smelter.outputs,
+      to = constructor([10, 0, 30]),
+      belt = new Belt(output, [12, 1, 20]);
+    expect(corners(belt)).toEqual([[0, 1, 2], [0, 1, 18], [2, 1, 20], [12, 1, 20]]); // prettier-ignore
+    expect(belt.ends!.map((e) => e.to)).toEqual([["smelter", "Output2"], undefined]);
+    expect(new Belt([10, 1, 10], to.inputs[0]).ends!.map((e) => e.to)).toEqual([undefined, ["constructor", "Input0"]]);
+    expect(corners(new Belt([0, 1, 0], [0, 1, 9]))).toEqual([[0, 1, 0], [0, 1, 9]]); // prettier-ignore
+    const through = new Belt([output, [0, 1, 10], [10, 1, 10], to.inputs[0]]);
+    expect(corners(through)).toEqual([[0, 1, 2], [0, 1, 8], [2, 1, 10], [8, 1, 10], [10, 1, 12], [10, 1, 27]]); // prettier-ignore
+    expect(through.ends!.map((e) => e.to)).toEqual([["smelter", "Output2"], ["constructor", "Input0"]]); // prettier-ignore
+    expect(() => new Belt([[0, 1, 0], output, [0, 1, 20]])).toThrow("only at its two ends");
+    expect(() => new Belt([to.inputs[0], [0, 1, 20]])).toThrow("can't start");
   });
   it("also joins lifts, splitters and other belts", () => {
     const lift = new Lift({ id: "lift", at: [0, 1, 14], height: 8, turns: 1, endTurns: 2 }),

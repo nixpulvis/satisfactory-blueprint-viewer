@@ -20,6 +20,7 @@ export {
   type BuildingOptions,
   type BuildingPort,
   type LiftOptions,
+  type LineEnd,
   type LineOptions,
   type MachineOptions,
   type MarkedLineOptions,
