@@ -45,8 +45,8 @@ export interface BuildingData {
   line?: [Vec3, Vec3];
   /** The paint that the player chose, such as Concrete or Slot0. Slot0 is the usual orange of the game. */
   paint?: string;
-  /** The class of the recipe without _C, such as Recipe_IronPlate. It is the key in RECIPES. */
-  recipe?: string;
+  /** The key of the recipe, which is its class without _C, such as Recipe_IronPlate. A Machine has the Recipe itself. */
+  recipe?: string | { readonly key: string };
   /** The clock speed: 1 is 100%. */
   clock?: number;
   /** How much more it makes with Somersloops: 2 is the double. */

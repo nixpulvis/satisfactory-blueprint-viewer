@@ -2,9 +2,10 @@
 import type { BuildingData } from "../blueprint/read.js";
 import { textOf } from "../blueprint/texts.js";
 import type { Limit } from "./balance.js";
-import { Item } from "./item.js";
+import type { Item } from "./item.js";
 import { isWorker, recipeOf } from "./joined.js";
-import { RECIPES, generatorPower, isGenerator, isMachine, powerAt, powerOf, ratesOf } from "./recipes.js";
+import { itemRates } from "./recipe.js";
+import { RECIPES, generatorPower, isGenerator, isMachine, powerAt, powerOf } from "./recipes.js";
 
 export interface Work {
   /** What it takes and makes in a minute. A machine that waits moves less than at its full speed. */
@@ -15,13 +16,6 @@ export interface Work {
   /** The power in MW, on average: what it needs, and what a generator makes. */
   consumption: number;
   production: number;
-}
-
-/** What a recipe takes and makes in a minute. */
-export function itemRates(...of: Parameters<typeof ratesOf>): Pick<Work, "in" | "out"> {
-  const rates = ratesOf(...of),
-    items = (list: [string, number][]) => list.map(([key, rate]): [Item, number] => [Item.of(key), rate]);
-  return { in: items(rates.in), out: items(rates.out) };
 }
 
 /** The power that a building needs while it works, in MW. A machine without a recipe needs none. For lamps, stations and all others, it is what the game says about them. */

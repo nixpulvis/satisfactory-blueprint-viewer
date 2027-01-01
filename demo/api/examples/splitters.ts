@@ -6,6 +6,7 @@ import {
   Splitter,
 } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
+import { Item } from "satisfactory-engine/plan";
 
 export default function (model: Model, { turns }: { turns: number }) {
   const buildings = [
@@ -15,13 +16,13 @@ export default function (model: Model, { turns }: { turns: number }) {
     new SmartSplitter({
       at: [12, 1, 0],
       turns,
-      left: "Desc_IronPlate",
+      left: Item.of("Desc_IronPlate"),
       right: "overflow",
     }),
     new ProgrammableSplitter({
       at: [18, 1, 0],
       turns,
-      left: ["Desc_Wire", "Desc_Cable"],
+      left: [Item.of("Desc_Wire"), Item.of("Desc_Cable")],
       right: ["undefined", "overflow"],
     }),
     new PriorityMerger({ at: [24, 1, 0], turns, center: "high", left: "medium" }),

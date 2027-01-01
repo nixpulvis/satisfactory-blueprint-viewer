@@ -4,12 +4,12 @@ import { connectorsOf } from "../blueprint/connectors.js";
 import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { isJoint, isLine, isOut, isOutAt, isWorker, joints, keyOf, passes, recipeOf, type Place } from "./joined.js";
-import { endAt, place, readPiece, type Piece, type Port } from "./piece.js";
+import { endAt, place, readPiece, type Piece, type FactoryPort } from "./piece.js";
 import { Item } from "./item.js";
 import { RECIPES, isFluid, ratesOf } from "./recipes.js";
 
 export interface Lane {
-  port: Port;
+  port: FactoryPort;
   /** The exact place of its opening. A port that is a splitter without a belt has only its middle. */
   at: Vec3;
   /** The ids of the belts, the lifts and the pipes in it. All of them need the same mark, because in a row they carry what the other copies use. */
@@ -87,7 +87,7 @@ function sourcesIn(byId: Map<string, BuildingData>, joined: Map<string, Place>, 
 }
 
 /** The items on each belt, lift and pipe, by the id of the building. More than one can be on the same belt. itemAt tells what comes in at a port. */
-export function itemsOf(blueprint: Blueprint, itemAt: (port: Port) => string | undefined, { ports } = readPiece(blueprint)): Map<string, string[]> {
+export function itemsOf(blueprint: Blueprint, itemAt: (port: FactoryPort) => string | undefined, { ports } = readPiece(blueprint)): Map<string, string[]> {
   const byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
     sources = sourcesIn(byId, joints(blueprint.buildings), new Map(ports.filter((p) => !p.out).map((p) => [keyOf(...p.end), itemAt(p)])));
   return new Map(blueprint.buildings.filter(isLine).map((b) => [b.id, [...sources(b.id)]]));
@@ -102,7 +102,7 @@ const round = (v: number) => Math.round(v * 1e3) / 1e3 || 0;
  *
  * itemAt tells what comes in at a port. It is only needed for a machine with more than one belt, because the file does not say which item is on which.
  */
-export const flowsOf = (blueprint: Blueprint, itemAt: (port: Port) => string | undefined = () => undefined, piece = readPiece(blueprint)): Map<string, number> =>
+export const flowsOf = (blueprint: Blueprint, itemAt: (port: FactoryPort) => string | undefined = () => undefined, piece = readPiece(blueprint)): Map<string, number> =>
   traceOf(blueprint, itemAt, piece).flows;
 
 /** The flow at one place where a belt or a pipe joins a building. */
@@ -125,7 +125,7 @@ const SIDES: Record<string, Branch["side"]> = { Output1: "center", Output2: "rig
 const ORDER = ["left", "center", "right"];
 
 /** The flows of the lines (flowsOf), and the branches of all that is not a line or a machine, such as splitters, containers and sinks, by the id of the building. */
-export function traceOf(blueprint: Blueprint, itemAt: (port: Port) => string | undefined, { ports, limits }: Pick<Piece, "ports" | "limits">) {
+export function traceOf(blueprint: Blueprint, itemAt: (port: FactoryPort) => string | undefined, { ports, limits }: Pick<Piece, "ports" | "limits">) {
   const { buildings } = blueprint,
     byId = new Map(buildings.map((b) => [b.id, b])),
     joined = joints(buildings),

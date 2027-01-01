@@ -4,9 +4,8 @@ import type { Feed, Opening, Stack } from "./stack.js";
 const count = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
 const meters = (n: number) => `${+n.toFixed(1)} m`;
 
-/** What one line needs, such as "3 splitters, 4 m above the openings, with a 4 m lift down to each row". */
-export function wiringOf({ port, line }: Pick<Feed<Opening>, "port" | "line">, floorHeight: number): string {
-  if (!line) return "";
+/** What one line needs. */
+export function wiringOf(port: Opening, line: NonNullable<Feed["line"]>, floorHeight: number): string {
   const part = port.pipe ? "junction" : port.out ? "merger" : "splitter",
     lift = port.pipe ? "pipe" : "lift",
     { raise, aside, rows, up, beside } = line;
@@ -19,8 +18,8 @@ export function wiringOf({ port, line }: Pick<Feed<Opening>, "port" | "line">, f
 }
 
 /** The steps for all lines in front of a stack. Without such lines, there are none. */
-export function wiringSteps(stack: Pick<Stack<Opening>, "feeds" | "rows" | "floors">): string[] {
-  const lines = stack.feeds.flatMap((f) => (f.line ? [{ ...f.line, pipe: f.port.pipe }] : []));
+export function wiringSteps(feeds: Pick<Feed<Opening>, "port" | "line">[], stack: Pick<Stack<Opening>, "rows" | "floors">): string[] {
+  const lines = feeds.flatMap((f) => (f.line ? [{ ...f.line, pipe: f.port.pipe }] : []));
   if (!lines.length) return [];
   const belts = lines.some((l) => !l.pipe),
     pipes = lines.some((l) => l.pipe),

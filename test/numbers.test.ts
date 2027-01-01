@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { withMark, type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
+import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { describeBuilding } from "../src/blueprint/describe.js";
-import { Factory, Machine } from "../src/factory/index.js";
-import { RECIPES, burning, piecePower, pieceShards, Item, recipesOf, shardsFor } from "../src/plan/index.js";
+import { Belt, Factory, Machine, Pipe } from "../src/factory/index.js";
+import { Item, Recipe } from "../src/plan/index.js";
+import { piecePower, pieceShards } from "../src/plan/piece.js";
 import { mostSpeed, numbersOf } from "../src/plan/numbers.js";
 import { pieceOf } from "../src/plan/items.js";
 import { platesOf } from "../src/plan/plates.js";
@@ -110,18 +111,18 @@ describe("generators", () => {
     expect(notes.join()).toContain("no fuel");
   });
   it("burn what a person chooses", () => {
-    const b = new Factory(generator()).withSettings(() => ({ recipe: burning("GeneratorCoal", "Desc_Coal"), clock: 2 })).toBlueprint(),
+    const b = new Factory(generator()).withSettings(() => ({ recipe: Recipe.burn("GeneratorCoal", Item.of("Desc_Coal")), clock: 2 })).toBlueprint(),
       { power, piece, notes } = numbersOf(b);
     expect(piece.net).toEqual({ Desc_Coal: -30, Desc_Water: -90 });
     expect(power.production).toBe(150);
     expect(power.consumption).toBe(0);
     expect(notes).toEqual([]);
-    expect(piece.ports.map((p) => [p.out, p.items])).toEqual([[false, ["Desc_Coal"]], [false, ["Desc_Water"]]]); // prettier-ignore
+    expect(piece.ports.map((p) => [p.out, p.items])).toEqual([[false, [Item.of("Desc_Coal")]], [false, [Item.of("Desc_Water")]]]); // prettier-ignore
   });
   it("leave the waste of the wiki", () => {
-    const { in: needs, out } = RECIPES[burning("GeneratorNuclear", "Desc_NuclearFuelRod")];
-    expect(needs).toEqual([["Desc_NuclearFuelRod", 0.2], ["Desc_Water", 240]]); // prettier-ignore
-    expect(out).toEqual([["Desc_NuclearWaste", 10]]);
+    const { in: needs, out } = Recipe.burn("GeneratorNuclear", Item.of("Desc_NuclearFuelRod"));
+    expect(keys(needs)).toEqual([["Desc_NuclearFuelRod", 0.2], ["Desc_Water", 240]]); // prettier-ignore
+    expect(keys(out)).toEqual([["Desc_NuclearWaste", 10]]);
   });
 });
 
@@ -130,7 +131,7 @@ describe("withSettings", () => {
     const b = screws(),
       c = new Factory(b).withSettings((m) => m.id === "screw" && { clock: 2, somersloops: 1 });
     expect(c.buildings.find((o) => o.id === "screw")).toMatchObject({ clock: 2, boost: 2 });
-    expect(c.machines.find((o) => o.id === "rod")).toMatchObject({ clock: undefined, recipe: "Recipe_IronRod" });
+    expect(c.machines.find((o) => o.id === "rod")).toMatchObject({ clock: undefined, recipe: Recipe.of("Recipe_IronRod") });
     expect(b.buildings.every((o) => o.clock === undefined)).toBe(true);
   });
   it("needs four times the power for the double output", () => {
@@ -139,10 +140,10 @@ describe("withSettings", () => {
     expect(piecePower(two)).toBe(4 * piecePower(one));
   });
   it("knows the Power Shards for a speed", () => {
-    expect([0.5, 1, 1.01, 1.5, 2, 2.5].map(shardsFor)).toEqual([0, 0, 1, 1, 2, 3]);
+    expect([0.5, 1, 1.01, 1.5, 2, 2.5].map(Machine.powerShardsFor)).toEqual([0, 0, 1, 1, 2, 3]);
   });
   it("lists the recipes with the alternate ones last", () => {
-    const names = recipesOf("SmelterMk1").map((r) => RECIPES[r].name);
+    const names = new Machine("SmelterMk1").recipes.map((r) => r.name);
     expect(names).toContain("Iron Ingot");
     expect(names.findIndex((n) => n.startsWith("Alternate"))).toBeGreaterThan(names.lastIndexOf("Iron Ingot"));
   });
@@ -150,7 +151,7 @@ describe("withSettings", () => {
 
 describe("Item", () => {
   it("counts the clock speed for both sides, and Somersloops only for what it makes", () => {
-    expect(keys(new Machine("ConstructorMk1", { recipe: "Recipe_IronPlate", clock: 0.5, somersloops: 1 }).rates)).toEqual({
+    expect(keys(new Machine("ConstructorMk1", { recipe: Recipe.of("Recipe_IronPlate"), clock: 0.5, somersloops: 1 }).rates)).toEqual({
       in: [["Desc_IronIngot", 15]],
       out: [["Desc_IronPlate", 20]],
     });
@@ -165,10 +166,17 @@ describe("Item", () => {
   });
 });
 
-it("withMark changes belts, lifts and pipes, and nothing else", () => {
-  const types = ["ConveyorBeltMk1", "ConveyorLiftMk5", "Pipeline", "PipelineMK2_NoIndicator", "PipelineJunction_Cross", "PowerPoleMk1", "PipelinePump"];
-  expect(types.map((t) => withMark(t, 2))).toEqual(["ConveyorBeltMk2", "ConveyorLiftMk2", "PipelineMK2", "PipelineMK2_NoIndicator", ...types.slice(4)]);
-  expect(withMark("PipelineMK2_NoIndicator", 1)).toBe("Pipeline_NoIndicator");
+it("a belt, a lift and a pipe take another mark, and only one that the game has", () => {
+  const belt = new Belt([0, 1, 0], [0, 1, 8]),
+    pipe = Object.assign(new Pipe([0, 1, 0], [0, 1, 8]), { type: "PipelineMK2_NoIndicator" });
+  belt.mark = 5;
+  pipe.mark = 1;
+  expect([belt.type, belt.mark, pipe.type]).toEqual(["ConveyorBeltMk5", 5, "Pipeline_NoIndicator"]);
+  expect(() => (belt.mark = 7)).toThrow(RangeError);
+  new Factory({ buildings: [belt] });
+  expect(() => (belt.mark = 1)).toThrow("in a factory");
+  const factory = new Factory({ buildings: [belt, pipe] }).withMarks(() => 2, { exact: true });
+  expect(factory.buildings.map((b) => b.type)).toEqual(["ConveyorBeltMk2", "PipelineMK2_NoIndicator"]);
 });
 
 describe("platesOf", () => {

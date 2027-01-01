@@ -18,8 +18,11 @@ export const isJoint = ({ type }: BuildingData) => /^(ConveyorAttachment|Pipelin
 /** What only passes on what it gets. A container does so when it is full. */
 export const passes = (b: BuildingData) => isLine(b) || isJoint(b) || /^(PipelinePump|Valve|StorageContainer|PipeStorageTank|IndustrialTank)/.test(b.type);
 
+/** The key of the recipe that is set. */
+export const keyOfRecipe = ({ recipe }: Pick<BuildingData, "recipe">) => (typeof recipe === "object" ? recipe.key : recipe);
 /** The recipe of a machine, or what a generator burns. A water extractor and a pressurizer have no choice. */
-export const recipeOf = (b: BuildingData) => b.recipe ?? (b.type === "WaterPump" ? extraction("WaterPump", "Desc_Water") : b.type === "FrackingSmasher" ? PRESSURIZE : undefined);
+export const recipeOf = (b: BuildingData): string | undefined =>
+  keyOfRecipe(b) ?? (b.type === "WaterPump" ? extraction("WaterPump", "Desc_Water") : b.type === "FrackingSmasher" ? PRESSURIZE : undefined);
 /** A machine, or a generator with a known fuel. Without that, nobody can tell what a generator takes. */
 export const isWorker = (b: BuildingData) => isMachine(b.type) || (isGenerator(b.type) && !!b.recipe);
 

@@ -324,11 +324,11 @@ await Promise.all([
       check(`API: lists all names of ${module}`, names.sort().join() === listed.sort().join());
     }
     await page.fill("#search", "wiringSteps");
-    check("API: the search finds a name", (await page.locator(".name:visible").count()) === 1);
+    check("API: the search finds what is on a class", (await page.locator(".name:visible").evaluateAll((l) => l.map((e) => e.id))).join() === "factory.Stack");
     await page.fill("#search", "");
-    await page.locator("#stack .code a", { hasText: "wiringSteps" }).first().click();
-    const name = page.locator("[id='plan.wiringSteps']");
-    check("API: a name in the code leads to its types", (await name.locator(".code").innerText()).includes("function wiringSteps("));
+    await page.locator("#stack .code a", { hasText: "Stack" }).first().click();
+    const name = page.locator("[id='factory.Stack']");
+    check("API: a name in the code leads to its types", (await name.locator(".code").innerText()).includes("class Stack"));
     check("API: the types lead back to the examples", (await name.locator("a", { hasText: "Rows and floors" }).count()) === 1);
   }),
   visit("API on a phone", "api.html", { width: 390, height: 844, hasTouch: true, isMobile: true, colorScheme: "dark" }, async (page) => {

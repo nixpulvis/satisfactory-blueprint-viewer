@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlueprint } from "../src/blueprint/read.js";
 import type { Vec3 } from "../src/model/index.js";
-import { clashes, linesIn, type Lines } from "../src/plan/index.js";
+import { clashes, linesIn, type Lines } from "../src/plan/clashes.js";
 
 const what = (lines: Lines) => clashes(lines).map((c) => c.what);
 const lift = (x: number, z: number, low = 2, high = 16): Vec3[] => [[x, low, z], [x, high, z]]; // prettier-ignore

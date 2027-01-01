@@ -3,7 +3,7 @@
 import type { BuildingData } from "../src/blueprint/index.js";
 import { Belt, Factory, Machine, PowerLine } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { extraction } from "../src/plan/index.js";
+import { Item, Recipe } from "../src/plan/index.js";
 
 export const STEPS = [
   { name: "One blueprint", text: "It needs 60 Iron Ingots/min from outside." },
@@ -29,8 +29,8 @@ const belt = (id: string, start: Vec3, end: Vec3, from?: [id: string, name: stri
     ],
   });
 /** The place where the items come in or go out. */
-function openingOf({ name, analysis }: Factory, out: boolean): Vec3 {
-  const port = analysis.ports.find((p) => p.out === out && !p.pipe);
+function openingOf({ name, ports }: Factory, out: boolean): Vec3 {
+  const port = ports.find((p) => p.out === out && !p.pipe);
   if (!port) throw new Error(`${name} has no free belt`);
   return port.at;
 }
@@ -53,7 +53,7 @@ export function example(step: number, end: Factory, feed: Factory): Factory {
       new Machine("MinerMk1", {
         id: "miner",
         at: place,
-        recipe: extraction("MinerMk1", "Desc_OreIron", "normal"),
+        recipe: Recipe.extract("MinerMk1", Item.of("Desc_OreIron"), "normal"),
         clock: 1,
         ends: [{ name: "Output0", pipe: false, to: ["belt for ore", "ConveyorAny0"] }],
       }),

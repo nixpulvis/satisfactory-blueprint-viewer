@@ -2,9 +2,9 @@
 import { MATERIALS, cssColor, modColor } from "../model/index.js";
 import type { Numbers } from "../plan/numbers.js";
 import { Item } from "../plan/item.js";
-import { recipeOf } from "../plan/joined.js";
+import { keyOfRecipe, recipeOf } from "../plan/joined.js";
 import { BELTS, PIPES, RECIPES, generatorPower, isGenerator, itemName, markFor, perMinute, powerAt, powerOf, shardsFor, somersloopSlots } from "../plan/recipes.js";
-import { itemRates } from "../plan/works.js";
+import { itemRates } from "../plan/recipe.js";
 import { LAYERS, kindOf, type Shape } from "./catalog.js";
 import { nameOf, words } from "./names.js";
 import type { Blueprint, BuildingData } from "./read.js";
@@ -81,7 +81,7 @@ export function describeBuilding(
     does = (name: string, value: string | undefined) => fact(name, value, now),
     clock = b.clock ?? 1,
     made = RECIPES[recipeOf(b) ?? ""],
-    recipe = made?.name ?? (b.recipe && nameOf(b.recipe)),
+    recipe = made?.name ?? (b.recipe && nameOf(keyOfRecipe(b)!)),
     limit = numbers?.piece.limits.get(b.id),
     flow = numbers?.flows.get(b.id),
     // A mod can use the name of a building of the game for something else.

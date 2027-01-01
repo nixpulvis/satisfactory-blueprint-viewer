@@ -1,6 +1,6 @@
 {
   "name": "satisfactory-engine",
-  "version": "0.58.0",
+  "version": "0.59.0",
   "description": "Reads Satisfactory blueprint files in the browser, draws machines, belts and buildings in 3D, and plans factories with blueprints.",
   "license": "MIT",
   "private": true,

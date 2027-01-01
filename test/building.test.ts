@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Building, Factory, Machine, Splitter } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
-import { RECIPES, burning, extraction } from "../src/plan/index.js";
+import { Item, Recipe } from "../src/plan/index.js";
 import { isMachine } from "../src/plan/recipes.js";
 import { keys } from "./keys.js";
 
@@ -9,9 +9,9 @@ const near = (v: number[]) => v.map((n) => expect.closeTo(n, 6));
 
 describe("Machine", () => {
   it("knows its recipes, its rates and its power", () => {
-    const m = new Machine("AssemblerMk1", { recipe: "Recipe_IronPlateReinforced", clock: 2, somersloops: 2 });
+    const m = new Machine("AssemblerMk1", { recipe: Recipe.of("Recipe_IronPlateReinforced"), clock: 2, somersloops: 2 });
     expect(m.name).toBe("Assembler");
-    expect(m.recipes).toContain("Recipe_IronPlateReinforced");
+    expect(m.recipes).toContain(Recipe.of("Recipe_IronPlateReinforced"));
     expect(keys(m.rates)).toEqual({
       in: [
         ["Desc_IronPlate", 60],
@@ -24,7 +24,7 @@ describe("Machine", () => {
     expect(m.size).toEqual({ width: 9, length: 16, height: 11 });
   });
   it("has the places of its belts and pipes where it stands", () => {
-    const at = (turns: number) => new Machine("OilRefinery", { at: [10, 1, 20], turns, recipe: "Recipe_Plastic" }).ports,
+    const at = (turns: number) => new Machine("OilRefinery", { at: [10, 1, 20], turns, recipe: Recipe.of("Recipe_Plastic") }).ports,
       [oil, turned] = [at(0), at(2)].map((ports) => ports.find((p) => p.pipe && !p.out)!);
     expect(keys(oil.items)).toEqual(["Desc_LiquidOil"]);
     expect(keys(at(0).find((p) => p.pipe && p.out)!.items)).toEqual(["Desc_HeavyOilResidue"]);
@@ -40,22 +40,22 @@ describe("Machine", () => {
     expect(new Machine("WaterPump").ports.map((p) => p.out)).toEqual([true]);
   });
   it("can be a miner, a pump or a generator", () => {
-    const miner = new Machine("MinerMk1", { recipe: extraction("MinerMk1", "Desc_OreIron") });
+    const miner = new Machine("MinerMk1", { recipe: Recipe.extract("MinerMk1", Item.of("Desc_OreIron")) });
     expect(keys(miner.rates.out)).toEqual([["Desc_OreIron", 60]]);
     // It has no choice, thus nobody has to set it.
     expect(keys(new Machine("WaterPump").rates.out)).toEqual([["Desc_Water", 120]]);
-    const coal = new Machine("GeneratorCoal", { recipe: burning("GeneratorCoal", "Desc_Coal"), clock: 2 });
+    const coal = new Machine("GeneratorCoal", { recipe: Recipe.burn("GeneratorCoal", Item.of("Desc_Coal")), clock: 2 });
     expect([coal.production, coal.consumption]).toEqual([150, 0]);
   });
   it("can't be wrong", () => {
-    expect(() => new Machine("SmelterMk1", { recipe: "Recipe_Screw" })).toThrow("Smelter has no recipe Screw.");
+    expect(() => new Machine("SmelterMk1", { recipe: Recipe.of("Recipe_Screw") })).toThrow("Smelter has no recipe Screw.");
     expect(() => new Machine("SmelterMk1", { clock: 3 })).toThrow("from 1% to 250%");
     expect(() => new Machine("SmelterMk1", { somersloops: 2 })).toThrow("room for 1");
     expect(() => new Building("SmelterMk1")).toThrow("new Machine");
     expect(() => new Machine("PowerPoleMk1" as never)).toThrow('new Building("PowerPoleMk1")');
   });
   it("has a type for each building with a recipe", () => {
-    for (const type of new Set(Object.values(RECIPES).map((r) => r.machine))) expect(new Machine(type as never).recipes.length, type).toBeGreaterThan(0);
+    for (const type of new Set(Recipe.all.map((r) => r.machine))) expect(new Machine(type as never).recipes.length, type).toBeGreaterThan(0);
     expect(isMachine("PowerPoleMk1")).toBe(false);
   });
 });
@@ -69,7 +69,7 @@ describe("Building", () => {
     expect(factory.buildings[1]).toBeInstanceOf(Machine);
     expect(JSON.parse(JSON.stringify(factory.buildings[1]))).toEqual(data);
     // Also after a change, and in a part of a larger one.
-    const changed = new Factory().add({ id: "a", factory: factory.withSettings(() => ({ recipe: "Recipe_IngotIron" })), at: [0, 0, 8] }).flat.buildings[1];
+    const changed = new Factory().add({ id: "a", factory: factory.withSettings(() => ({ recipe: Recipe.of("Recipe_IngotIron") })), at: [0, 0, 8] }).flat.buildings[1];
     expect(changed).toBeInstanceOf(Machine);
     expect(keys((changed as Machine).rates.out)).toEqual([["Desc_IronIngot", 30]]);
   });
@@ -95,29 +95,30 @@ describe("the settings of a machine after new", () => {
   it("takes what the game has, and nothing else", () => {
     const m = new Machine("ConstructorMk1");
     expect(m.recipe).toBeUndefined();
-    m.recipe = "Recipe_IronPlate";
+    m.recipe = Recipe.of("Recipe_IronPlate");
     m.clock = 2.5;
     m.somersloops = 1;
     expect(keys(m.rates.out)).toEqual([["Desc_IronPlate", 100]]);
-    expect(() => (m.recipe = "Recipe_Plastic")).toThrow("Constructor has no recipe Plastic");
+    expect(() => (m.recipe = Recipe.of("Recipe_Plastic"))).toThrow("Constructor has no recipe Plastic");
     expect(() => (m.clock = 3)).toThrow(RangeError);
     expect(() => (m.somersloops = 2)).toThrow("room for 1");
     // Nothing of that changed it, and a copy has all.
-    expect({ ...m }).toMatchObject({ recipe: "Recipe_IronPlate", clock: 2.5, boost: 2 });
-    expect(structuredClone({ ...m })).toMatchObject({ recipe: "Recipe_IronPlate", clock: 2.5 });
+    expect({ ...m }).toMatchObject({ recipe: Recipe.of("Recipe_IronPlate"), clock: 2.5, boost: 2 });
+    expect(new Factory({ buildings: [Building.from({ ...m })] }).toBlueprint().buildings[0]).toMatchObject({ recipe: "Recipe_IronPlate", clock: 2.5, boost: 2 });
+    expect(structuredClone({ ...m })).toMatchObject({ recipe: { key: "Recipe_IronPlate" }, clock: 2.5 });
     m.recipe = undefined;
     expect(keys(m.rates.out)).toEqual([]);
   });
 
   it("does not change in a factory, which has its results already", () => {
-    const m = new Machine("SmelterMk1", { recipe: "Recipe_IngotIron" }),
+    const m = new Machine("SmelterMk1", { recipe: Recipe.of("Recipe_IngotIron") }),
       factory = new Factory({ buildings: [m] });
     expect(() => (m.clock = 2)).toThrow("is in a factory");
     expect(() => (m.somersloops = 1)).toThrow("is in a factory");
     expect(factory.withSettings(() => ({ clock: 2 })).machines[0].clock).toBe(2);
     // What it does not have is an error there too.
     expect(() => factory.withSettings(() => ({ clock: 3 }))).toThrow("from 1% to 250%");
-    expect(() => factory.withSettings(() => ({ recipe: "Recipe_Plastic" }))).toThrow("no recipe Plastic");
+    expect(() => factory.withSettings(() => ({ recipe: Recipe.of("Recipe_Plastic") }))).toThrow("no recipe Plastic");
     expect(() => factory.withSettings(() => ({ somersloops: 2 }))).toThrow("room for 1");
     expect(m.clock).toBeUndefined();
   });
@@ -130,7 +131,7 @@ describe("what all buildings have", () => {
     expect(new Building("ResourceSink").consumption).toBe(30);
     expect(new Building("PowerPoleMk1").consumption).toBe(0);
     expect(new Machine("ConstructorMk1").consumption).toBe(0);
-    expect(new Machine("ConstructorMk1", { recipe: "Recipe_IronPlate" }).consumption).toBe(4);
+    expect(new Machine("ConstructorMk1", { recipe: Recipe.of("Recipe_IronPlate") }).consumption).toBe(4);
   });
 
   it("knows where a Power Line joins it, as it is turned", () => {

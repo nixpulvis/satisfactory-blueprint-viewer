@@ -6,7 +6,7 @@ import type { Vec3 } from "../model/index.js";
 import type { Lane } from "./lanes.js";
 import { joints, keyOf } from "./joined.js";
 import { place } from "./piece.js";
-import type { Tap } from "./stack.js";
+import type { Tap } from "../factory/stack.js";
 
 /** A straight part of a pipe, in the direction of the fluid. Without flow, moving is false. */
 export interface PipeRun {

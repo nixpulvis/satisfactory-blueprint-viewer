@@ -20,6 +20,9 @@ export class Item {
     return item;
   }
 
+  /** The power in a network of power lines, or of generators. Its rates are in MW. */
+  static readonly power = Item.of("Power");
+
   /** The name in the game. */
   get name(): string {
     return itemName(this.key);
@@ -32,8 +35,9 @@ export class Item {
   get sinkPoints(): number {
     return sinkPoints(this.key);
   }
-  /** The unit of its rates: /min for a part, and m³/min for a fluid. */
+  /** The unit of its rates: /min for a part, m³/min for a fluid, and MW for power. */
   get unit(): string {
+    if (this === Item.power) return " MW";
     return this.isFluid ? " m³/min" : "/min";
   }
   /** A rate of it as text, such as 30/min or 30 m³/min. */

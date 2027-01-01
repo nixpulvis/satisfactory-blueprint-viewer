@@ -6,14 +6,13 @@ export default function (
   rods: Factory,
   { copies, designer }: { copies: number; designer: DesignerName },
 ) {
-  const { min, max } = rods.analysis.piece,
-    width = max[0] - min[0];
+  const { space, size } = rods;
   let row = new Factory({ name: "Many Iron Rods" });
   for (let i = 0; i < copies; i++)
     row = row.add({
       id: `copy ${i + 1}`,
       factory: rods,
-      at: [(i - copies / 2) * width - min[0], 0, 0], // the belts of the copies meet, so they join
+      at: [(i - copies / 2) * size.width - space.min[0], 0, 0], // the belts of the copies meet, so they join
     });
 
   row.draw(model); // any size
@@ -25,7 +24,7 @@ export default function (
     net: Object.fromEntries(
       [...row.analysis.net].map(([item, rate]) => [item.name, rate]),
     ),
-    openings: row.analysis.ports.length,
+    openings: row.ports.length,
     "does not fit": outside.length,
   };
 }

@@ -5,5 +5,4 @@ export { type About, type Rate } from "./describe.js";
 export { type Drawn } from "./draw.js";
 export { type CopyOptions, type DrawnCopy } from "./copy.js";
 export { canWrite, iconOf, usualPaint, type BlueprintFiles, type Cost } from "./write.js";
-export { markOf, withMark } from "./marks.js";
 export { fromDrop, fromInput, type Added } from "./files.js";

@@ -4,26 +4,24 @@ import {
   ORIGIN,
   box,
   itemShape,
-  liftPath,
   merge,
   modMaterial,
   beltJoint,
   groupAt,
   pipeMaterial,
   type BeltPort,
-  type Lift,
   type MaterialName,
   type Model,
   type Vec2,
   type Vec3,
 } from "../model/index.js";
 import { machine } from "../model/machines.js";
+import { liftPath, type PlainLift } from "../model/model.js";
 import * as parts from "../model/parts.js";
 import type { LiftHead } from "../model/parts.js";
 import * as THREE from "three";
 import { LADDER_STEP, LAYERS, kindOf, type Kind, type Layer, type PartName, type PartOptions, type PartShape, type PortName, type Shape } from "./catalog.js";
 import { idleBelts } from "./idle.js";
-import { nameOf } from "./names.js";
 import { socket, wiring } from "./power.js";
 import type { Blueprint, BuildingData } from "./read.js";
 
@@ -227,7 +225,7 @@ export function shape(model: Model, layer: THREE.Object3D, g: THREE.Object3D, b:
         // The lift ends in its head, or it goes on into the floor.
         past = (end: LiftHead["end"]) => (heads.some((h) => h.end === end) ? 0 : 0.5);
       for (const head of heads) parts.liftHead(g, head);
-      const lift: Lift = { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), down: (b.top?.[1] ?? 4) < 0, mark: s.mark };
+      const lift: PlainLift = { at: [0, 0], bottom: a - past("bottom"), top: e + past("top"), down: (b.top?.[1] ?? 4) < 0, mark: s.mark };
       model.lift(groupAt(g, { turns: LIFT_TURNS }), lift);
       if (moving.belts && !moving.idle.has(b.id)) {
         g.updateMatrix();
@@ -441,18 +439,4 @@ export function countBuildings({ buildings }: Blueprint) {
   }
   const order = Object.keys(LAYERS);
   return [...groups.values()].sort((a, b) => order.indexOf(a.layer) - order.indexOf(b.layer) || b.count - a.count);
-}
-
-/** What the machines make: the names of the recipe and the machine, and how many. */
-export function countRecipes({ buildings }: Blueprint) {
-  const groups = new Map<string, { recipe: string; machine: string; count: number; clock?: number }>();
-  for (const { type, recipe, clock } of buildings) {
-    if (!recipe) continue;
-    const machine = kindOf(type).name,
-      key = [recipe, machine, clock].join(),
-      g = groups.get(key) ?? { recipe: nameOf(recipe), machine, count: 0, clock };
-    g.count++;
-    groups.set(key, g);
-  }
-  return [...groups.values()].sort((a, b) => b.count - a.count);
 }

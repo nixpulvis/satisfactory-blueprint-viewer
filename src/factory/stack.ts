@@ -1,24 +1,25 @@
-// Where the copies of a blueprint stand: in a row, or in a stack of rows, columns and floors. From the outside a stack is like one large
-// blueprint: each belt and each pipe has one opening, and the lines behind it go to all rows and floors.
-import type { Vec2, Vec3 } from "../model/index.js";
-import type { Lane } from "./lanes.js";
-import type { Port } from "./piece.js";
-import type { Through } from "./through.js";
+// Where the copies of a factory stand: in a row, or in a stack of rows, columns and floors. From the outside a stack is like one large
+// factory: each belt and each pipe has one opening, and the lines behind it go to all rows and floors.
+import { MATERIALS, box, branches, groupAt, type Model, type Vec2, type Vec3 } from "../model/index.js";
+import type { Lane } from "../plan/lanes.js";
+import type { FactoryPort } from "../plan/piece.js";
+import type { Through } from "../plan/through.js";
+import type { PipeRun } from "../plan/ways.js";
+import { Belt, Lift, Pipe } from "./building.js";
+import { Factory } from "./factory.js";
+import { wiringOf, wiringSteps } from "./wiring.js";
 
-/** What a stack needs to know about an opening of a blueprint. */
-export type Opening = Pick<Port, "id" | "out" | "pipe" | "at"> & {
-  /** The ways of its pipe through the blueprint (through of an Analysis). With these, the copies join inside, and not in front of the stack. */
-  through?: Through;
-};
-/** What a stack needs to know about a blueprint. A Piece has all of it. */
-export interface Stackable<P extends Opening = Port> {
+/** What a stack needs to know about an opening of a factory. */
+export type Opening = Pick<FactoryPort, "id" | "out" | "pipe" | "at">;
+/** What a stack needs to know about a factory. A Factory has all of it. */
+export interface Stackable<P extends Opening = FactoryPort> {
   ports: P[];
-  min: Vec3;
-  max: Vec3;
+  /** The corners of the space that one copy takes. */
+  space: { min: Vec3; max: Vec3 };
   /** The corners of its buildings alone, if they are smaller. */
-  tight?: { min: Vec3; max: Vec3 };
-  /** The thickness of the floor below each copy, if it is not in the blueprint. Then the copies stand that much higher. */
-  slab?: number;
+  built?: { min: Vec3; max: Vec3 };
+  /** The thickness of the floor below each copy, if it is not in the factory. Then the copies stand that much higher. */
+  floorBelow?: number;
 }
 /** Where a copy stands. The columns are along x of the blueprint, and the rows along z. */
 export type Spot = [column: number, row: number, floor: number];
@@ -38,6 +39,8 @@ export interface StackOptions {
   floorHeight?: number;
   /** How many copies one belt or one pipe can serve, by the id of the opening. With more copies, the stack has more lines, each for some of the rows and floors. */
   most?: Record<string, number>;
+  /** The ways of its pipes through the factory (through of an Analysis), by the id of the opening. With these, the copies join inside, and not in front of the stack. */
+  through?: ReadonlyMap<string, Through>;
 }
 /** An opening in the world. out is the direction away from the blueprint. */
 export interface Gate {
@@ -72,7 +75,7 @@ interface Line {
   lifts: [number, number];
 }
 /** The lines of one opening in a stack, in the direction in which the items go. An opening has more than one feed if one line cannot carry everything. */
-export interface Feed<P extends Opening = Port> {
+export interface Feed<P extends Opening = FactoryPort> {
   port: P;
   /** share is how much of all goes through this part. */
   parts: { path: Vec3[]; share: number }[];
@@ -82,9 +85,11 @@ export interface Feed<P extends Opening = Port> {
   holes: { at: Vec3; thickness: number }[];
   /** How the line in front of the stack is built: how far it is above the opening and to its side, how many rows it serves, and how many times it goes up. A feed inside the blueprints has none. */
   line?: { raise: number; aside: number; rows: number; up: number; beside?: number };
+  /** What the line in front of the stack needs, such as "3 splitters, 4 m above the openings, with a 4 m lift down to each row". It is empty if there is none. */
+  wiring: string;
 }
 /** A belt or a pipe from one copy of a row to the one beside it, in the direction of the items. */
-export interface Join<P extends Opening = Port> {
+export interface Join<P extends Opening = FactoryPort> {
   port: P;
   path: [from: Vec3, to: Vec3];
   /** The number of the first of the two copies. The other one is the next. */
@@ -126,7 +131,7 @@ const turn = (x: number, z: number, turns: number): Vec2 =>
 const between = (a: Vec3, b: Vec3) => ({ min: a.map((v, i) => Math.min(v, b[i])) as Vec3, max: a.map((v, i) => Math.max(v, b[i])) as Vec3 });
 
 /** The side of the blueprint where an opening is. */
-function sideOf({ min, max }: Pick<Stackable, "min" | "max">, { at }: Opening, back = false) {
+function sideOf({ min, max }: Stackable["space"], { at }: Opening, back = false) {
   const x = back ? min[0] + max[0] - at[0] : at[0],
     z = at[2],
     // The nearest side of the blueprint. The sides at the ends of the row come first.
@@ -139,11 +144,8 @@ function sideOf({ min, max }: Pick<Stackable, "min" | "max">, { at }: Opening, b
     [, out] = sides.reduce((a, b) => (b[0] < a[0] ? b : a));
   return { x, far: x > (min[0] + max[0]) / 2, out };
 }
-/** If the copies can stand in more than one row. Not if an opening is at the side where the next row is. */
-export const canHaveRows = (piece: Stackable<Opening>) => piece.ports.every((port) => !sideOf(piece, port).out[1]);
-
-/** Copies of one blueprint in rows, columns and floors, and the lines that join them. */
-export class Stack<P extends Opening = Port> {
+/** Copies of one factory in rows, columns and floors, and the lines that join them. */
+export class Stack<P extends Opening = FactoryPort> {
   readonly rows: number;
   readonly columns: number;
   readonly floors: number;
@@ -159,27 +161,42 @@ export class Stack<P extends Opening = Port> {
   private readonly bare: Set<string>;
   private known?: ReturnType<Stack<P>["plan"]>;
 
+  /** The corners and the floor of one copy. */
+  private readonly one: Stackable["space"];
+  private readonly slab: number;
+  private readonly through?: ReadonlyMap<string, Through>;
+
   constructor(
-    readonly piece: Stackable<P>,
-    { copies, rows = 1, floors = 1, at = [0, 0, 0], turns = 0, back = false, floorHeight, most = {} }: StackOptions,
+    /** What it has copies of. An app that draws a factory in its own way can give only its places. */
+    readonly factory: Stackable<P>,
+    { copies, rows = 1, floors = 1, at = [0, 0, 0], turns = 0, back = false, floorHeight, most = {}, through }: StackOptions,
   ) {
+    const { ports, space, floorBelow = 0 } = factory;
+    this.one = space;
+    this.slab = floorBelow;
+    this.through = through;
     const n = Math.max(1, copies),
       upTo = (v: number, most: number) => Math.max(1, Math.min(most, Math.round(v))),
-      r = canHaveRows(piece) ? upTo(rows, n) : 1,
+      r = Stack.canHaveRows(factory) ? upTo(rows, n) : 1,
       f = upTo(floors, Math.ceil(n / r));
     this.copies = n;
     this.columns = Math.ceil(n / (r * f));
     this.lines = Math.ceil(n / this.columns);
     this.rows = Math.min(r, this.lines);
     this.floors = Math.ceil(this.lines / r);
-    this.floorHeight = floorHeight ?? Math.ceil((piece.max[1] - piece.min[1] + (piece.slab ?? 0)) / STEP - 0.01) * STEP;
+    this.floorHeight = floorHeight ?? Math.ceil((space.max[1] - space.min[1] + floorBelow) / STEP - 0.01) * STEP;
     this.at = at;
     this.turns = turns;
     this.back = back;
     this.most = most;
-    const sideAt = (p: P) => sideOf(piece, p, this.isBack(p)).out.join(),
-      busy = new Set(piece.ports.filter((p) => this.isOutside(p)).map(sideAt));
-    this.bare = new Set(piece.ports.filter((p) => !busy.has(sideAt(p))).map((p) => p.id));
+    const sideAt = (p: P) => sideOf(space, p, this.isBack(p)).out.join(),
+      busy = new Set(ports.filter((p) => this.isOutside(p)).map(sideAt));
+    this.bare = new Set(ports.filter((p) => !busy.has(sideAt(p))).map((p) => p.id));
+  }
+
+  /** If the copies of a factory can stand in more than one row. Not if an opening is at the side where the next row is. */
+  static canHaveRows({ ports, space }: Stackable<Opening>): boolean {
+    return ports.every((port) => !sideOf(space, port).out[1]);
   }
 
   private isBack({ id }: P) {
@@ -203,19 +220,19 @@ export class Stack<P extends Opening = Port> {
   carries(port: P, copy: number): number {
     const line = Math.floor(copy / this.columns),
       column = copy % this.columns;
-    return sideOf(this.piece, port, this.isBack(port)).far ? column + 1 : this.count(line) - column;
+    return sideOf(this.one, port, this.isBack(port)).far ? column + 1 : this.count(line) - column;
   }
   /**
-   * The belts and the pipes between the copies of each row, from the lanes of the blueprint (lanes of an Analysis, or lanesAt with the ports of the piece). A lane that
+   * The belts and the pipes between the copies of each row, from the lanes of the blueprint (lanes of an Analysis, or lanesAt with the openings of an app). A lane that
    * does not go straight through the blueprint has none.
    */
   joins(lanes: (Pick<Lane, "at" | "next"> & { port: P })[]): Join<P>[] {
-    const wide = this.piece.max[0] - this.piece.min[0];
+    const wide = this.one.max[0] - this.one.min[0];
     return lanes.flatMap(({ port, at, next }) => {
       if (!next || [1, 2].some((k) => Math.abs(at[k] - next[k]) > SAME)) return [];
       const [left, right] = at[0] < next[0] ? [at, next] : [next, at];
       if (left[0] + wide - right[0] < SAME) return [];
-      const { far } = sideOf(this.piece, port, this.isBack(port));
+      const { far } = sideOf(this.one, port, this.isBack(port));
       return Array.from({ length: this.copies }, (_, i) => i).flatMap((copy): Join<P>[] => {
         if (copy === this.end(Math.floor(copy / this.columns))) return [];
         const path: Join["path"] = [this.toWorld(right, this.spot(copy)), this.toWorld(left, this.spot(copy + 1))];
@@ -252,14 +269,14 @@ export class Stack<P extends Opening = Port> {
 
   /** The way of a pipe through the blueprints. A row that is not full ends too early for it, if the opening is at that end. */
   private throughOf(port: P): Through {
-    const uneven = this.copies % this.columns > 0 && sideOf(this.piece, port, this.isBack(port)).far;
-    return (!uneven && port.through) || {};
+    const uneven = this.copies % this.columns > 0 && sideOf(this.one, port, this.isBack(port)).far;
+    return (!uneven && this.through?.get(port.id)) || {};
   }
   /** How the items come to each line of a block, the first line first. */
   private steps(port: P, block: Block): Step[] {
     const { row, floor } = this.throughOf(port),
       own = this.linesOf(block),
-      { min, max } = this.piece,
+      { min, max } = this.one,
       level = (line: number) => Math.floor(line / this.rows),
       // Inside, the items go through a row to reach the next one. Thus they start at the side of the opening.
       last = row && port.at[2] > (min[2] + max[2]) / 2,
@@ -286,29 +303,29 @@ export class Stack<P extends Opening = Port> {
 
   /** The place of a point of a copy in the world. */
   toWorld([x, y, z]: Vec3, [column, row, floor]: Spot = [0, 0, 0]): Vec3 {
-    const { min, max } = this.piece,
+    const { min, max } = this.one,
       [a, b] = turn(x - (min[0] + max[0]) / 2 + column * (max[0] - min[0]), z - (min[2] + max[2]) / 2 + row * (max[2] - min[2]), this.turns);
-    return [this.at[0] + a, this.at[1] + (this.piece.slab ?? 0) + y - min[1] + floor * this.floorHeight, this.at[2] + b];
+    return [this.at[0] + a, this.at[1] + this.slab + y - min[1] + floor * this.floorHeight, this.at[2] + b];
   }
 
   /** The space of the blueprints and their floors, without the lines. */
   get solid() {
-    const { min, max } = this.piece,
+    const { min, max } = this.one,
       [x, y, z] = min;
-    return between(this.toWorld([x, y - (this.piece.slab ?? 0), z]), this.toWorld(max, [this.columns - 1, this.rows - 1, this.floors - 1]));
+    return between(this.toWorld([x, y - this.slab, z]), this.toWorld(max, [this.columns - 1, this.rows - 1, this.floors - 1]));
   }
   /** The space that nothing else can stand in: the buildings alone, or all of the space if lines go around the copies. */
   get built() {
-    if (this.lines > 1 || !this.piece.tight) return this.space;
-    const { min, max } = this.piece.tight;
-    return between(this.toWorld([min[0], min[1] - (this.piece.slab ?? 0), min[2]]), this.toWorld(max, [this.columns - 1, this.rows - 1, this.floors - 1]));
+    if (this.lines > 1 || !this.factory.built) return this.space;
+    const { min, max } = this.factory.built;
+    return between(this.toWorld([min[0], min[1] - this.slab, min[2]]), this.toWorld(max, [this.columns - 1, this.rows - 1, this.floors - 1]));
   }
   /** The space that the copies take, with the lines that join them. */
   get space() {
     const { min, max } = this.solid;
     if (this.lines < 2) return { min, max };
     const { room } = this.layout,
-      sides = this.piece.ports.filter((p) => !this.bare.has(p.id)).map((p) => turn(...sideOf(this.piece, p, this.isBack(p)).out, this.turns));
+      sides = this.factory.ports.filter((p) => !this.bare.has(p.id)).map((p) => turn(...sideOf(this.one, p, this.isBack(p)).out, this.turns));
     for (const [i, k] of [0, 2].entries()) {
       if (sides.some((d) => d[i] < 0)) min[k] -= room;
       if (sides.some((d) => d[i] > 0)) max[k] += room;
@@ -324,12 +341,13 @@ export class Stack<P extends Opening = Port> {
   }
   /** Where the line of each opening is. Fluids are at the bottom. */
   private plan() {
-    const { ports, min, max } = this.piece,
+    const { min, max } = this.one,
+      { ports } = this.factory,
       sides = new Map<string, { port: P; out: Vec2 }[]>(),
       lines = new Map<string, Line>();
     for (const port of ports) {
       if (this.bare.has(port.id)) continue;
-      const { out } = sideOf(this.piece, port, this.isBack(port)),
+      const { out } = sideOf(this.one, port, this.isBack(port)),
         key = out.join();
       sides.set(key, [...(sides.get(key) ?? []), { port, out }]);
     }
@@ -393,7 +411,7 @@ export class Stack<P extends Opening = Port> {
 
   /** The opening of one of the rows. A row takes its items at the end where the opening is. */
   private gateOf(port: P, line = 0, aside = 0): Omit<Gate, "copies"> {
-    const { x, far, out } = sideOf(this.piece, port, this.isBack(port)),
+    const { x, far, out } = sideOf(this.one, port, this.isBack(port)),
       [, y, z] = port.at;
     return { at: this.toWorld([x + (out[0] ? 0 : aside), y, z + (out[0] ? aside : 0)], this.spot(far ? this.end(line) : line * this.columns)), out: turn(...out, this.turns) };
   }
@@ -425,7 +443,7 @@ export class Stack<P extends Opening = Port> {
    */
   taps(port: P, copy: number): Tap[] {
     const line = Math.floor(copy / this.columns),
-      { far } = sideOf(this.piece, port, this.isBack(port)),
+      { far } = sideOf(this.one, port, this.isBack(port)),
       block = this.blocks(port).find((b) => this.linesOf(b).includes(line));
     if (this.lines < 2 || !block || copy !== (far ? this.end(line) : line * this.columns)) return [];
     const { row, floor } = this.throughOf(port),
@@ -446,7 +464,7 @@ export class Stack<P extends Opening = Port> {
    */
   get feeds(): Feed<P>[] {
     if (this.lines < 2) return [];
-    return this.piece.ports.flatMap((port) => this.blocks(port).map((block) => this.feedOf(port, block))).filter((f) => f.parts.length);
+    return this.factory.ports.flatMap((port) => this.blocks(port).map((block) => this.feedOf(port, block))).filter((f) => f.parts.length);
   }
   private feedOf(port: P, block: Block): Feed<P> {
     const { copies, solid } = this,
@@ -491,7 +509,7 @@ export class Stack<P extends Opening = Port> {
         return [start, pointOf(from, 0, side), lift, raised(lift), raised(pointOf(from, 0, side)), raised(pointOf(from, 0, partAt(line))), end];
       },
       /** A point of the copy with the opening of a line. */
-      inside = (p: Vec3, line: number) => this.toWorld(p, this.spot(sideOf(this.piece, port, this.isBack(port)).far ? this.end(line) : line * this.columns)),
+      inside = (p: Vec3, line: number) => this.toWorld(p, this.spot(sideOf(this.one, port, this.isBack(port)).far ? this.end(line) : line * this.columns)),
       add = (points: Vec3[], amount: number) => {
         const path = points.filter((p, i) => !i || p.some((v, k) => Math.abs(v - points[i - 1][k]) > 0.01));
         parts.push({ path: port.out ? path.reverse() : path, share: amount / copies });
@@ -538,6 +556,68 @@ export class Stack<P extends Opening = Port> {
     }
     const outside = steps.filter((s) => !s.inside),
       line = outside.length > 1 && { raise, aside: Math.abs(aside), rows: outside.length, up: outside.filter((s) => s.up).length, ...(lifts[0] && { beside: Math.abs(lifts[0]) }) };
-    return { port, parts, joints, holes: [...new Map(holes.map((h) => [h.at.join(), h])).values()], ...(line && { line }) };
+    return {
+      ...{ port, parts, joints, holes: [...new Map(holes.map((h) => [h.at.join(), h])).values()] },
+      ...(line && { line }),
+      wiring: line ? wiringOf(port, line, this.floorHeight) : "",
+    };
+  }
+  /** The steps to build all lines in front of the stack in the game. Without such lines, there are none. */
+  get wiringSteps(): string[] {
+    return wiringSteps(this.feeds, this);
+  }
+
+  /**
+   * Draw all copies, with the lines that join them and the floors that a player builds below them. Each belt and each pipe has the mark that it needs for all
+   * copies behind it. It needs a Factory, and not only its places.
+   */
+  draw(model: Model): void {
+    if (!(this.factory instanceof Factory)) throw new Error("Only a stack of a Factory can draw itself.");
+    const factory: Factory = this.factory,
+      { analysis } = factory,
+      { flows, lanes, net } = analysis,
+      // Its lanes have the openings of the factory itself.
+      portOf = ({ port }: Lane) => port as Opening as P,
+      own = new Map(lanes.flatMap((lane) => [...lane.lines].map((id) => [id, lane] as const))),
+      /** What one copy takes or gives at an opening in a minute. */
+      rateAt = ({ id, items: [item], end, out }: FactoryPort) =>
+        Math.abs(flows.get(end[0])?.perMinute ?? (net.get(item) ?? 0) / Math.max(1, factory.ports.filter((p) => p.id === id || (p.out === out && p.items[0] === item)).length)),
+      rates = new Map(factory.ports.map((port) => [port.id, rateAt(port)])),
+      style = ({ id, pipe }: Opening, copies: number, least = 1) => {
+        const rate = rates.get(id)! * copies,
+          line = pipe ? Pipe : Belt;
+        return { mark: Math.max(least, line.markFor(rate) || line.speeds.length), moving: rate > 1e-6 };
+      },
+      drawFeed = ({ port, parts, joints, holes }: Pick<Feed<P>, "port" | "parts" | "joints" | "holes">, copies: number) =>
+        branches(model, model.root, { parts, joints, holes, pipe: port.pipe, merges: port.out, arrows: true, style: (share) => style(port, copies * share) });
+
+    for (let copy = 0; copy < this.copies; copy++) {
+      const runs = new Map<string, PipeRun[]>();
+      for (const lane of lanes) {
+        const taps = lane.port.pipe ? this.taps(portOf(lane), copy) : [];
+        if (taps.length) for (const [id, run] of analysis.pipeRuns(lane, taps) ?? []) runs.set(id, run);
+      }
+      factory.drawCopy(model, {
+        group: groupAt(model.root, { at: this.toWorld([0, 0, 0], this.spot(copy)), turns: this.turns }),
+        style: (line) => {
+          const lane = own.get(line.id),
+            mark = line instanceof Belt || line instanceof Lift || line instanceof Pipe ? line.mark : 1;
+          return lane ? style(lane.port, this.carries(portOf(lane), copy), mark) : { mark, moving: !!flows.get(line.id)?.perMinute };
+        },
+        runs: (pipe) => runs.get(pipe.id),
+      });
+    }
+    for (const { port, path, copies } of this.joins(lanes.map((lane) => ({ ...lane, port: portOf(lane) }))))
+      drawFeed({ port, parts: [{ path, share: 1 }], joints: [], holes: [] }, copies);
+    for (const { port, ...feed } of this.feeds) drawFeed({ port, ...feed }, this.copies);
+
+    if (!this.slab) return;
+    const { min, max } = this.solid;
+    for (let floor = 0; floor < this.floors; floor++)
+      box(model.root, {
+        size: [max[0] - min[0], this.slab, max[2] - min[2]],
+        at: [(min[0] + max[0]) / 2, min[1] + floor * this.floorHeight + this.slab / 2, (min[2] + max[2]) / 2],
+        material: MATERIALS.slab,
+      });
   }
 }

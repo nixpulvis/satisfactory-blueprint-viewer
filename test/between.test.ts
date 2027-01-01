@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Belt, Building, Factory, Lift, Machine, Pipe, Splitter } from "../src/factory/index.js";
 import type { Vec3 } from "../src/model/index.js";
+import { Recipe } from "../src/plan/index.js";
 
 const smelter = new Machine("SmelterMk1", { id: "smelter" }),
   constructor = (at: Vec3, turns = 0) => new Machine("ConstructorMk1", { id: "constructor", at, turns }),
@@ -56,8 +57,8 @@ describe("a belt between two buildings", () => {
     expect(corners(new Belt(smelter, constructor([12, 6, 24])))).toHaveLength(8);
   });
   it("is joined to both, thus a factory knows what flows", () => {
-    const first = new Machine("SmelterMk1", { id: "smelter", recipe: "Recipe_IngotIron" }),
-      second = new Machine("ConstructorMk1", { id: "constructor", at: [10, 0, 20], recipe: "Recipe_IronRod" }),
+    const first = new Machine("SmelterMk1", { id: "smelter", recipe: Recipe.of("Recipe_IngotIron") }),
+      second = new Machine("ConstructorMk1", { id: "constructor", at: [10, 0, 20], recipe: Recipe.of("Recipe_IronRod") }),
       factory = new Factory({ buildings: [first, second, new Belt(first, second, { id: "belt", mark: 2 })] });
     expect(factory.belts.links.map(({ from, to }) => [from, to])).toEqual([["smelter", "constructor"]]);
     // The file of the game has the connection too.

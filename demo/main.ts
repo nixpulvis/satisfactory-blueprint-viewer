@@ -3,7 +3,7 @@
 import "../src/model/viewer.css";
 import { BlueprintError, LAYERS, fromDrop, fromInput, kindOf, type About, type Added, type Drawn, type Layer, type Rate } from "../src/blueprint/index.js";
 import { Building, Machine, Factory } from "../src/factory/index.js";
-import { Item, LEAST_CLOCK, MOST_CLOCK, RECIPES, isGenerator, number, type Setting } from "../src/plan/index.js";
+import { Item, Recipe, number, type Setting } from "../src/plan/index.js";
 import { MATERIALS, createViewer, cssColor, modColor, type Model, type PointerAt } from "../src/model/index.js";
 import blueprints from "virtual:blueprints";
 import { add, lonely, sessions, type OpenedFile, type Session } from "./collection.js";
@@ -154,22 +154,22 @@ function controls(file: Machine, b: Machine): Node[] {
       e.onchange = () => change([file], set(e.value));
       return e;
     },
-    recipes = b.recipes.map((r): [string, string] => [r, RECIPES[r].name]),
-    own = b.recipe ?? "",
+    recipes = b.recipes.map(({ key, name }): [string, string] => [key, name]),
+    own = b.recipe?.key ?? "",
     fields: Node[] = [];
   if (!recipes.some(([r]) => r === own)) recipes.unshift([own, own || "Not set"]);
   // A water extractor has only one.
   if (recipes.length > 1)
     fields.push(
       field(
-        isGenerator(b.type) ? "Fuel" : "Recipe",
-        choice("recipe", recipes, own, (recipe) => ({ recipe })),
+        b.isGenerator ? "Fuel" : "Recipe",
+        choice("recipe", recipes, own, (key) => ({ recipe: Recipe.of(key) })),
       ),
     );
-  const clock = el("input", "", { type: "number", id: "set-clock", min: String(LEAST_CLOCK * 100), max: String(MOST_CLOCK * 100), step: "any" }) as HTMLInputElement;
+  const clock = el("input", "", { type: "number", id: "set-clock", min: String(Machine.minClock * 100), max: String(Machine.maxClock * 100), step: "any" }) as HTMLInputElement;
   clock.value = String(+((b.clock ?? 1) * 100).toFixed(4));
   clock.onchange = () =>
-    clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: Math.min(MOST_CLOCK, Math.max(LEAST_CLOCK, clock.valueAsNumber / 100)) }) : details();
+    clock.value && Number.isFinite(clock.valueAsNumber) ? change([file], { clock: Math.min(Machine.maxClock, Math.max(Machine.minClock, clock.valueAsNumber / 100)) }) : details();
   fields.push(field("Clock speed", clock, " %"));
   const slots = b.somersloopSlots;
   if (slots)
@@ -183,12 +183,8 @@ function controls(file: Machine, b: Machine): Node[] {
   const alike = original!.flat.machines.filter((o) => o.type === file.type && o.recipe === file.recipe),
     same = (o: Machine) => o.recipe === b.recipe && (o.clock ?? 1) === (b.clock ?? 1) && (o.boost ?? 1) === (b.boost ?? 1);
   if (alike.length > 1 && !alike.every((o) => same(now(o) as Machine))) {
-    const all = el(
-      "button",
-      `Use for all ${count(alike.length)}${file.recipe ? ` that ${isGenerator(file.type) ? "burn" : "have"} ${RECIPES[file.recipe]?.name ?? file.recipe}` : ""}`,
-      { class: "close" },
-    );
-    all.onclick = () => change(alike, { ...(b.recipes.includes(own) && { recipe: own }), clock: b.clock ?? 1, ...(slots && { somersloops: b.somersloops }) });
+    const all = el("button", `Use for all ${count(alike.length)}${file.recipe ? ` that ${file.isGenerator ? "burn" : "have"} ${file.recipe.name}` : ""}`, { class: "close" });
+    all.onclick = () => change(alike, { ...(b.recipe && b.recipes.includes(b.recipe) && { recipe: b.recipe }), clock: b.clock ?? 1, ...(slots && { somersloops: b.somersloops }) });
     fields.push(el("p", [all]));
   }
   return fields;
@@ -345,7 +341,7 @@ function works({ analysis: { piece, net: all, power, notes }, flat }: Factory): 
   // The machines that do the same are one row. A click opens the first one.
   const groups = new Map<string, Machine[]>();
   for (const m of flat.machines) {
-    const key = [m.type, m.recipe, m.clock ?? 1, m.boost ?? 1].join();
+    const key = [m.type, m.recipe?.key, m.clock ?? 1, m.boost ?? 1].join();
     groups.set(key, [...(groups.get(key) ?? []), m]);
   }
   if (groups.size)
@@ -356,7 +352,7 @@ function works({ analysis: { piece, net: all, power, notes }, flat }: Factory): 
           .sort((p, q) => q.length - p.length)
           .map((list): [Node, string] => {
             const [m] = list,
-              open = el("button", RECIPES[m.recipe ?? ""]?.name ?? m.recipe ?? (isGenerator(m.type) ? "No fuel set" : "No recipe"), { class: "open" }),
+              open = el("button", m.recipe?.name ?? (m.isGenerator ? "No fuel set" : "No recipe"), { class: "open" }),
               clock = m.clock ?? 1,
               { somersloops } = m;
             open.onclick = () => choose(original!.flat.buildings.find((o) => o.id === m.id));

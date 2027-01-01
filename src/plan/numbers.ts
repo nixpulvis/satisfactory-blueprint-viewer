@@ -5,6 +5,7 @@ import { Item } from "./item.js";
 import { pieceOf } from "./items.js";
 import { itemsOf, traceOf, type Branch } from "./lanes.js";
 import { mostPower, piecePower, type Piece } from "./piece.js";
+import type { Recipe } from "./recipe.js";
 import { BELTS, MOST_CLOCK, PIPES, perMinute } from "./recipes.js";
 
 /** What goes through a belt, a lift or a pipe. */
@@ -43,7 +44,7 @@ export function flowsFrom({ buildings }: Blueprint, items: Map<string, string[]>
 
 /** All that a page can show about one blueprint: what goes in and out, what each line carries, the power, and what is wrong. */
 export function numbersOf(blueprint: Blueprint, piece = pieceOf(blueprint)): Numbers {
-  const itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]])),
+  const itemAt = new Map(piece.ports.map((p) => [p.id, p.items[0]?.key])),
     items = itemsOf(blueprint, (p) => itemAt.get(p.id), piece),
     trace = traceOf(blueprint, (p) => itemAt.get(p.id), piece),
     byId = new Map(blueprint.buildings.map((b) => [b.id, b])),
@@ -84,8 +85,8 @@ export function mostSpeed(blueprint: Blueprint, { piece, flows }: Pick<Numbers, 
 
 /** What a person can set on a machine or a generator. What is not here stays as it is in the file. */
 export interface Setting {
-  /** The key of the recipe in RECIPES (recipesOf), one that its type can have. For a generator, it is what it burns. */
-  recipe?: string;
+  /** One of the `recipes` of the machine. For a generator, it is what it burns. */
+  recipe?: Recipe;
   /** The clock speed: 1 is 100%. The game has 1% to 250%. */
   clock?: number;
   /** The number of Somersloops. */

@@ -1,5 +1,6 @@
 import { Building, Factory, Machine } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
+import { Recipe } from "satisfactory-engine/plan";
 
 export default function (model: Model, { copies }: { copies: number }) {
   // The middle of the row is the middle of the designer.
@@ -9,7 +10,7 @@ export default function (model: Model, { copies }: { copies: number }) {
       new Building("Foundation_8x1_01", { at: [x, 0.5, 0] }),
       new Machine("SmelterMk1", {
         at: [x, 1, 0],
-        recipe: "Recipe_IngotCopper",
+        recipe: Recipe.of("Recipe_IngotCopper"),
         clock: 1.5,
       }),
     ];

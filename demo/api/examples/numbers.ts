@@ -4,7 +4,7 @@ import type { Model } from "satisfactory-engine/model";
 export default function (model: Model, factory: Factory, { clock }: { clock: number }) {
   // The constructor for the Iron Rods gets another clock speed.
   const changed = factory.withSettings(
-    (machine) => machine.recipe === "Recipe_IronRod" && { clock },
+    (machine) => machine.recipe?.name === "Iron Rod" && { clock },
   );
   changed.draw(model);
 

@@ -5,8 +5,9 @@ import { Parser } from "@etothepii/satisfactory-file-parser";
 import * as THREE from "three";
 import { BlueprintError, kindOf, type BuildingData } from "../src/blueprint/index.js";
 import { chainPower } from "../src/blueprint/chain.js";
-import { countBuildings, countRecipes, drawBlueprint } from "../src/blueprint/draw.js";
+import { countBuildings, drawBlueprint } from "../src/blueprint/draw.js";
 import { curve, readBlueprint } from "../src/blueprint/read.js";
+import { Factory } from "../src/factory/index.js";
 import { socket, wiring } from "../src/blueprint/power.js";
 import { placed } from "../src/blueprint/read.js";
 import { MATERIALS, box, ribbon, type Model, type Vec3 } from "../src/model/index.js";
@@ -135,8 +136,8 @@ it("counts the machines of each recipe and clock speed", () => {
   const m = (id: string, clock?: number) =>
     ({ id, type: "ConstructorMk1", position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], recipe: "Recipe_IronRod", clock }) as const;
   const b = { ...open("two-foundations-1-2"), buildings: [m("a"), m("b"), m("c", 0.5)] as never };
-  expect(countRecipes(b).map(({ count, clock }) => [count, clock])).toEqual([
-    [2, undefined],
+  expect(new Factory(b).analysis.machines.map(({ count, clock }) => [count, clock])).toEqual([
+    [2, 1],
     [1, 0.5],
   ]);
 });

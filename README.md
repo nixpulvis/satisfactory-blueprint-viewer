@@ -6,7 +6,7 @@ A TypeScript library that shows Satisfactory in 3D in a browser, and does the ma
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `satisfactory-engine/model`      | Draws machines, belts, pipes, floors and other buildings with [three.js](https://threejs.org), and has a viewer that a person can turn, move and zoom. |
 | `satisfactory-engine/blueprint`  | Has the shape of each building of the game, and reads the categories in a save.                                                                        |
-| `satisfactory-engine/plan`       | Has the recipes, the belts and the power of the game, and places copies in rows and floors.                                                            |
+| `satisfactory-engine/plan`       | Has the recipes, the items and the phases of the game.                                                                                                 |
 | `satisfactory-engine/factory`    | Reads, draws, joins, changes and writes factories of any size, and tells what they do.                                                                 |
 | `satisfactory-engine/viewer.css` | The styles of the viewer.                                                                                                                              |
 | `satisfactory-engine/theme.css`  | The colors, the tags and the buttons that the pages of all apps share.                                                                                 |
@@ -34,7 +34,7 @@ A blueprint is only the form in which the game saves a factory. `Factory.read` a
 
 Where an open belt or pipe of one part ends at the same place as one of another part, the two are joined. `flat` is the same factory without parts, where the id of a building is such as `left/` and its own id.
 
-`analysis` has all results: `net`, `ports`, `flows`, `works`, `power`, `grids`, `notes`, `routes`, `lanes`, `clashes` and more. It works each out when you first ask for it.
+`analysis` has all results: `net`, `flows`, `works`, `power`, `grids`, `notes`, `routes`, `lanes`, `clashes` and more. It works each out when you first ask for it. `ports` of the factory has the free ends of its belts and pipes, `inputs` and `outputs` have these by their direction, and `space` has the corners of the room that it takes.
 
 `belts`, `pipes` and `power` are each a `Network`: nodes, and the connections between them. A node is a machine, or a part. You can also [make a network of your own](#plan-a-factory).
 
@@ -44,17 +44,18 @@ A `Machine` is one building with a recipe and a clock speed: a machine, a miner,
 
 ```ts
 import { Building, Factory, Machine, PowerLine } from "satisfactory-engine/factory";
+import { Recipe } from "satisfactory-engine/plan";
 
-const refinery = new Machine("OilRefinery", { at: [0, 1, 0], recipe: "Recipe_Plastic", clock: 1.5 });
+const refinery = new Machine("OilRefinery", { at: [0, 1, 0], recipe: Recipe.of("Recipe_Plastic"), clock: 1.5 });
 refinery.name; // "Refinery", and description has the text of the game
-refinery.recipes; // all that it can make
+refinery.recipes.map((recipe) => recipe.name); // all that it can make
 refinery.rates.out.map(([item, rate]) => `${item.name} ${item.rateText(rate)}`); // ["Plastic 30/min", "Heavy Oil Residue 15 m³/min"]
 refinery.consumption; // in MW
 refinery.ports; // where each belt and pipe joins, its direction, and what goes through it
 refinery.draw(model);
 
 // Set it with new, or later.
-refinery.recipe = "Recipe_Alternate_Plastic_1";
+refinery.recipe = refinery.recipes.find((recipe) => recipe.isAlternate);
 refinery.clock = 2;
 refinery.somersloops = 1;
 
@@ -62,7 +63,7 @@ const pole = new Building("PowerPoleMk1", { at: [8, 1, 0] });
 new Factory({ buildings: [refinery, pole, new PowerLine(refinery, pole)] });
 ```
 
-A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. A machine in a `Factory` does not change, because the factory has its results already: `factory.withSettings` gives a new factory. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
+A recipe of another machine, a clock speed that the game does not have, or too many Somersloops throw an error. A machine in a `Factory` does not change, because the factory has its results already: `factory.withSettings` gives a new factory. The same is true for the `mark` of a belt, a lift or a pipe, and `factory.withMarks`. All other buildings are a `Building`, which has the same without the recipe. `buildings` of a factory has these too, also when it is read from a file, and `factory.machines` are only the machines. A recipe is only on a `Machine`, rules are only on a splitter that has them, and so on, so ask `b instanceof Machine` before you read one from any building. `BuildingData` is the plain data of one, such as in a message to a worker, and `Building.from` turns it back.
 
 ### Belts, pipes, splitters and lines
 
@@ -83,7 +84,7 @@ new Lift({ at: [12, 1, 10], height: 8, turns: 1, endTurns: 2 }); // its start op
 // prettier-ignore
 new Pipe([[0, 1, 4], [10, 1, 4]], { mark: 2 }).speed; // 600 m³ in a minute
 new Splitter({ at: [0, 1, 20], turns: 1 });
-new SmartSplitter({ at: [6, 1, 20], left: "Desc_IronPlate", right: "overflow" }); // the center lets all through, as in a new one
+new SmartSplitter({ at: [6, 1, 20], left: Item.of("Desc_IronPlate"), right: "overflow" }); // the center lets all through, as in a new one
 new PriorityMerger({ at: [12, 1, 20], center: "high" });
 ```
 
@@ -142,7 +143,7 @@ export async function open(file: File) {
 }
 ```
 
-`Factory.read` also takes the content of the `.sbpcfg` file, for the description. `countBuildings` and `countRecipes` make lists of what is in a factory, and `drawn.layers` has one group for each layer, so a page can hide the walls or the belts.
+`Factory.read` also takes the content of the `.sbpcfg` file, for the description. `countBuildings` and `machines` of the analysis are lists of what is in a factory, and `drawn.layers` has one group for each layer, so a page can hide the walls or the belts.
 
 ### Draw many copies
 
@@ -212,30 +213,31 @@ A `Network` has nodes, such as factories, and the connections between them. `sol
 
 ```ts
 import { Network } from "satisfactory-engine/factory";
+import { Item } from "satisfactory-engine/plan";
 
 const network = new Network({
-  nodes: [plates, frames].map((f) => ({ id: f.name, net: f.analysis.piece.net })),
-  links: [{ id: "a", from: plates.name, to: frames.name, item: "Desc_IronPlateReinforced" }],
+  nodes: [plates, frames].map((factory) => ({ id: factory.name, factory })),
+  links: [{ id: "a", from: plates.name, to: frames.name, item: Item.of("Desc_IronPlateReinforced") }],
 });
-const solution = network.solve({ nodes: { [frames.name]: { goal: { item: "Desc_ModularFrame", rate: 10 } } } });
+const solution = network.solve({ nodes: { [frames.name]: { goal: { item: Item.of("Desc_ModularFrame"), rate: 10 } } } });
 solution.copies(plates.name); // { copies: 4, speed: 0.93 }
 solution.copies(plates.name, { clock: 2 }); // { copies: 2, speed: 1.86 }
 solution.shortfalls; // the goals that a limit holds back, and how much they need
 ```
 
-A cap (`caps`) is the most of an item that some connections carry together, such as all that comes into a part of the factory. A mix (`mixes`) says how several sources share one input, such as a quarter from one and the rest from the other. `last` has connections that carry only what the others can't bring, such as the inputs of a Priority Merger with a low priority. `stuck` of a node names the items that stop it when they have no place to go: it does not grow for its byproduct if another node can bring the rest.
+A cap (`caps`) is the most of an item that some connections carry together, such as all that comes into a part of the factory. A mix (`mixes`) says how several sources share one input, such as a quarter from one and the rest from the other. `last` has connections that carry only what the others can't bring, such as the inputs of a Priority Merger with a low priority. A node without a factory has a `net` of its own: a `Map` with the rate of each item, above 0 for what it makes. `stuck` of a node names the items that stop it when they have no place to go: it does not grow for its byproduct if another node can bring the rest.
 
-`analysis.piece` has what a factory is for a plan, as plain data that an app can change. It has the free ends (`ports`), and what the factory needs and makes (`net`). A lane that goes on to the next copy has one port, not two. `slab` is the thickness of the floor that a person builds below a blueprint without foundations. `min` and `max` are the corners with all of that floor, and `tight` has those of the buildings alone.
+`ports` of a factory has its free ends. A lane that goes on to the next copy has one port, not two. `floorBelow` is the thickness of the floor that a person builds below a blueprint without foundations. `space` has the corners with all of that floor, and `built` has those of the buildings alone.
 
 A goal with `most: true` makes as much as the limits of the other nodes permit. If there is no limit, `full: 2` at a node gives the goal the size where whole copies of it run at 200%.
 
-`mostSpeed` of an analysis says how far all machines of a factory can be overclocked, and `pieceShards` how many Power Shards that takes.
+`mostSpeed` of an analysis says how far all machines of a factory can be overclocked, `powerAt(speed)` how much power they then need, and `powerShards(speed)` how many Power Shards that takes.
 
 `src/plan/data/recipes.json` has the recipes of game version 1.0. `tools/recipes.mjs` makes it from the data of [SatisfactoryTools](https://github.com/greeny/SatisfactoryTools).
 
 `sinkPoints` of an `Item` says what an AWESOME Sink takes. A connection to a blueprint with a sink carries only what the other connections leave over.
 
-`PHASES` has what the Space Elevator needs for each phase, and `minutesFor` says how long a phase takes at some rates.
+`Phase.all` has the phases of the Space Elevator. `needs` of a phase has its Project Parts, and `minutesFor` says how long it takes at some rates.
 
 `linkTo` makes a link to Composer that has a whole plan in it, and `planIn` reads it.
 
@@ -246,7 +248,7 @@ A goal with `most: true` makes as much as the limits of the other nodes permit. 
 ```ts
 const { net, flows, power, notes } = factory.analysis;
 net; // a Map in items per minute: -30 for Iron Ingot, 20 for Iron Plate
-flows.get(belt.id); // { perMinute: 30, items: ["Desc_IronIngot"], most: 60 }
+flows.get(belt.id); // { perMinute: 30, items: [Item.of("Desc_IronIngot")], most: 60 }
 power; // { consumption: 4, maxConsumption: 4, production: 0 } in MW
 notes; // ["1 machine gets too little Iron Rod, so it waits at times."]
 factory.analysis.describe(belt); // its name, the text of the game, and what it carries
@@ -259,31 +261,31 @@ It uses the recipe, the clock speed and the Somersloops of each machine in the f
 `withSettings` gives the factory with other settings, for example those that a person tries on a page. The function gets each machine, and gives what changes, or nothing. A setting that the game does not have throws an error, as on a machine. The ids stay the same, but a machine that changes is a new one, so read it from the new factory.
 
 ```ts
-import { burning } from "satisfactory-engine/plan";
+import { Item, Recipe } from "satisfactory-engine/plan";
 
 factory.withSettings(() => ({ clock: 1.5 })).analysis.power; // all machines
 factory.withSettings((machine) => machine.id === smelter.id && { clock: 1.5, somersloops: 1 }); // only one
-factory.withSettings((machine) => machine.type === "GeneratorCoal" && { recipe: burning("GeneratorCoal", "Desc_Coal") });
+factory.withSettings((machine) => machine.type === "GeneratorCoal" && { recipe: Recipe.burn("GeneratorCoal", Item.of("Desc_Coal")) });
 ```
 
-An `Item` knows its `name`, its `unit`, its `sinkPoints`, and if it `isFluid`. `item.rateText(30)` writes a rate, such as 30/min or 30 m³/min. Buildings, factories and their analysis give items. Plain data, such as `RECIPES`, a file, and the `piece` and the `ports` that a plan uses, has only the key of an item, and `Item.of("Desc_IronPlate")` finds the item. There is one object for each item, so you can compare them with `===`.
+An `Item` knows its `name`, its `unit`, its `sinkPoints`, and if it `isFluid`. `item.rateText(30)` writes a rate, such as 30/min or 30 m³/min. Buildings, factories and their analysis give items. Plain data, such as a file, has only the key of an item, and `Item.of("Desc_IronPlate")` finds the item. There is one object for each item, so you can compare them with `===`. `Item.power` is the power, as an item in MW.
 
-`recipesOf` lists the recipes of a machine, and the fuels of a generator. `somersloopSlots` is the number of Somersloops that fit in it, and `shardsFor` the Power Shards for a clock speed.
+A `Recipe` knows its `name`, its `machine`, its `time`, what one round takes and makes (`in`, `out`), the same in a minute (`rates`), and its `consumption`. `Recipe.of("Recipe_IronPlate")` finds one, `Recipe.all` has all, and there is one object for each. What a miner takes from the ground is a recipe too (`Recipe.extract`), and so is what a generator burns (`Recipe.burn`). `recipes` of a machine has those that it can be set to, `somersloopSlots` is the number of Somersloops that fit in it, and `powerShards` has the Power Shards for its clock speed. `Machine.powerShardsFor(clock)` and `Machine.powerFactor(clock)` say what any clock speed needs.
 
 ### Stack the copies
 
-`Stack` places the copies of a blueprint in rows, columns and floors. Rows go along x, the next row is along z, and the columns follow from the number of copies. `feeds` has the belts and the pipes that take the items to all rows and floors, and `branches` draws them. A belt goes along the rows, up at the end of them, and back along the rows of the next floor. Each lift has a place of its own, and belts part only on level ground, because a splitter fits there.
+`Stack` places the copies of a blueprint in rows, columns and floors. Rows go along x, the next row is along z, and the columns follow from the number of copies. `draw` draws all of it, with the belts and the pipes that take the items to all rows and floors. `feeds` has these lines. A belt goes along the rows, up at the end of them, and back along the rows of the next floor. Each lift has a place of its own, and belts part only on level ground, because a splitter fits there.
 
 ```ts
-import { branches } from "satisfactory-engine/model";
-import { Stack } from "satisfactory-engine/plan";
+import { Stack } from "satisfactory-engine/factory";
 
-const stack = new Stack(plates.analysis.piece, { copies: 12, rows: 2, floors: 3 }); // stack.columns is 2
+const stack = new Stack(plates, { copies: 12, rows: 2, floors: 3 }); // stack.columns is 2
 for (let i = 0; i < 12; i++) stack.toWorld([0, 0, 0], stack.spot(i)); // where the corner of each copy goes
-for (const feed of stack.feeds) branches(model, model.root, { ...feed, style: (share) => ({ mark: Belt.markFor(240 * share), moving: true }) });
+stack.draw(model);
+stack.wiringSteps; // how to build the lines in front of the blueprints in the game
 ```
 
-`gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, give `most` the number of copies that one can serve, for each opening. Then the stack has as many belts as it needs there, each for some of the rows and floors, and `gates(port)` has all of them. A pipe does not have to go around the blueprints. `through` of the analysis has where each pipe can go straight on to the next row and up to the next floor. Give a port its entry there as `through`, and the stack joins the copies there.
+`gate(port)` is the place where a belt from outside joins the stack. If one belt cannot carry everything, give `most` the number of copies that one can serve, for each opening. Then the stack has as many belts as it needs there, each for some of the rows and floors, and `gates(port)` has all of them. A pipe does not have to go around the blueprints. `through` of the analysis has where each pipe can go straight on to the next row and up to the next floor. Give that to the stack as `through`, and it joins the copies there.
 
 Then the fluid can go another way in some copies than in the blueprint alone. `pipeRuns` of the analysis finds the direction in each pipe from `stack.taps(port, copy)`, and `runs` of `drawCopy` draws it.
 
@@ -296,13 +298,13 @@ const laneOf = (id: string) => lanes.find(({ lines }) => lines.has(id));
 plates.withMarks(({ id }) => laneOf(id) && Belt.markFor(30 * stack.carries(laneOf(id)!.port, 0))).draw(model); // the first copy
 ```
 
-`canHaveRows` says if a blueprint has an opening at the side of the next row.
+`Stack.canHaveRows(factory)` says if it has an opening at the side of the next row.
 
-`wiringSteps(stack)` says how to build the lines in front of the blueprints in the game, and `wiringOf(feed, stack.floorHeight)` what one of them needs.
+`wiringSteps` says how to build the lines in front of the blueprints in the game, and `wiring` of a feed what one of them needs. A stack takes only the places of a factory too (`ports` and `space`), but then it can't draw it.
 
 ### Find what nobody can build
 
-`clashes` of the analysis has the belts, lifts, splitters and pipes that stand in each other. The function `clashes` does the same for lines that are not in a factory, such as those between the copies of a stack.
+`clashes` of the analysis has the belts, lifts, splitters and pipes that stand in each other. The function `clashes` of `satisfactory-engine/plan` does the same for lines that nobody has built yet, such as the ways that a planner tries. `lines` of the analysis has those of a factory, to put beside them.
 
 ```ts
 factory.analysis.clashes; // [{ what: "lifts", at: [3, 2, 6] }]

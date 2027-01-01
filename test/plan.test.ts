@@ -3,9 +3,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import { readBlueprint } from "../src/blueprint/read.js";
-import { Item, RECIPES, copiesOf, extraction, piecePower, pieceShards } from "../src/plan/index.js";
+import { Item, Phase } from "../src/plan/index.js";
+import { piecePower, pieceShards } from "../src/plan/piece.js";
+import { RECIPES, extraction } from "../src/plan/recipes.js";
 import { pieceOf } from "../src/plan/items.js";
-import { solve, shortfalls, throughCap } from "../src/plan/solve.js";
+import { copiesOf, solve, shortfalls, throughCap } from "../src/plan/solve.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -51,8 +53,8 @@ describe("pieceOf", () => {
     );
     expect(p.net).toEqual({ Desc_IronIngot: -15, Desc_IronPlate: 10 });
     expect(p.ports.map(({ out, items, at }) => [out, items, at])).toEqual([
-      [false, ["Desc_IronIngot"], [0, 0, 0]],
-      [true, ["Desc_IronPlate"], [16, 0, 0]],
+      [false, [Item.of("Desc_IronIngot")], [0, 0, 0]],
+      [true, [Item.of("Desc_IronPlate")], [16, 0, 0]],
     ]);
     expect(piecePower(p)).toBeCloseTo(4 * 0.5 ** 1.321929);
   });
@@ -67,8 +69,8 @@ describe("pieceOf", () => {
     );
     expect(p.net).toEqual({ Desc_IronIngot: -15, Desc_IronScrew: 60 });
     expect(p.ports.map(({ out, items, bare }) => [out, items, bare])).toEqual([
-      [false, ["Desc_IronIngot"], true],
-      [true, ["Desc_IronScrew"], true],
+      [false, [Item.of("Desc_IronIngot")], true],
+      [true, [Item.of("Desc_IronScrew")], true],
     ]);
   });
 
@@ -86,25 +88,48 @@ describe("pieceOf", () => {
         ),
       );
     expect(p.ports.map(({ out, items, most }) => [out, items, most])).toEqual([
-      [false, ["Desc_LiquidOil"], 600],
-      [true, ["Desc_HeavyOilResidue"], 600],
-      [true, ["Desc_Plastic"], 1200],
+      [false, [Item.of("Desc_LiquidOil")], 600],
+      [true, [Item.of("Desc_HeavyOilResidue")], 600],
+      [true, [Item.of("Desc_Plastic")], 1200],
     ]);
   });
 });
 
 describe("phases of the Space Elevator", () => {
   it("knows parts that a machine makes", () => {
-    const made = new Set(Object.values(RECIPES).flatMap((r) => r.out.map(([i]) => i)));
-    expect(PHASES.map((p) => p.needs.length)).toEqual([1, 3, 3, 4, 4]);
-    for (const [item, count] of PHASES.flatMap((p) => p.needs)) expect([made.has(item), isFluid(item), count > 0]).toEqual([true, false, true]);
+    const made = new Set(Object.values(RECIPES).flatMap((r) => r.out.map(([i]) => Item.of(i))));
+    expect(Phase.all.map((p) => p.needs.length)).toEqual([1, 3, 3, 4, 4]);
+    for (const [item, count] of Phase.all.flatMap((p) => p.needs)) expect([made.has(item), item.isFluid, count > 0]).toEqual([true, false, true]);
   });
   it("takes as long as the slowest part", () => {
-    const [plating, framework, wiring] = PHASES[1].needs.map(([i]) => i);
-    expect(minutesFor(PHASES[0], { [plating]: 2 })).toBe(25);
-    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5, [wiring]: 2.5 })).toBe(200);
-    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5 })).toBe(Infinity);
-    expect(minutesFor(PHASES[1], { [plating]: 10, [framework]: 5, [wiring]: 0 })).toBe(Infinity);
+    const [plating, framework, wiring] = Phase.all[1].needs.map(([i]) => i);
+    expect(Phase.all[0].minutesFor(new Map([[plating, 2]]))).toBe(25);
+    expect(
+      Phase.all[1].minutesFor(
+        new Map([
+          [plating, 10],
+          [framework, 5],
+          [wiring, 2.5],
+        ]),
+      ),
+    ).toBe(200);
+    expect(
+      Phase.all[1].minutesFor(
+        new Map([
+          [plating, 10],
+          [framework, 5],
+        ]),
+      ),
+    ).toBe(Infinity);
+    expect(
+      Phase.all[1].minutesFor(
+        new Map([
+          [plating, 10],
+          [framework, 5],
+          [wiring, 0],
+        ]),
+      ),
+    ).toBe(Infinity);
   });
 });
 
@@ -158,7 +183,7 @@ describe("mines", () => {
   it("takes ore from a node", () => {
     const p = pieceOf(print(building("miner", "MinerMk2", 0, { recipe: extraction("MinerMk2", "Desc_OreIron", "pure"), ends: [end("Output0")] })));
     expect(p.net).toEqual({ Desc_OreIron: 240 });
-    expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, ["Desc_OreIron"]]]);
+    expect(p.ports.map((q) => [q.out, q.items])).toEqual([[true, [Item.of("Desc_OreIron")]]]);
     expect(piecePower(p)).toBe(15);
   });
 

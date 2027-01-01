@@ -1,7 +1,8 @@
 // The recipes of the game, with their items and the power of the machines. tools/recipes.mjs makes the data.
 import raw from "./data/recipes.json" with { type: "json" };
 
-export interface Recipe {
+/** A recipe as in the data. The apps have the class Recipe. */
+export interface RecipeData {
   name: string;
   /** The class of the machine without Build_ and _C, such as ConstructorMk1. */
   machine: string;
@@ -16,7 +17,7 @@ const DATA = raw as unknown as {
   items: Record<string, [name: string, fluid?: number, points?: number]>;
   machines: Record<string, [mw: number, exponent: number]>;
   generators: Record<string, { mw: number; water: number; fuels: [item: string, perMinute: number, left?: [item: string, count: number]][] }>;
-  recipes: Record<string, Recipe>;
+  recipes: Record<string, RecipeData>;
 };
 
 // How the power of a machine grows with its clock speed.
@@ -142,15 +143,15 @@ export const powerAt = (mw: number, clock: number, exponent = EXPONENT) => mw * 
 /** The power of a machine at 100%, in MW. The recipes of some machines have a power of their own (powerOf). */
 export const machinePower = (machine: string) => DATA.machines[machine][0];
 /** The power that one machine needs in MW. A generator needs none. boost is what Somersloops do: 2 is the double output for four times the power. */
-export function powerOf(recipe: Recipe, clock = 1, boost = 1) {
+export function powerOf(recipe: RecipeData, clock = 1, boost = 1) {
   if (isGenerator(recipe.machine)) return 0;
   const [mw, exponent] = DATA.machines[recipe.machine];
   return powerAt(recipe.mw ?? mw, clock, exponent) * boost ** 2;
 }
 
 /** What a recipe takes and makes in a minute, at a clock speed and with Somersloops. */
-export function ratesOf({ time, in: needs, out }: Recipe, clock = 1, boost = 1) {
-  const rates = (list: Recipe["in"], k: number) => list.map(([item, n]): [item: string, perMinute: number] => [item, ((n * 60) / time) * clock * k]);
+export function ratesOf({ time, in: needs, out }: RecipeData, clock = 1, boost = 1) {
+  const rates = (list: RecipeData["in"], k: number) => list.map(([item, n]): [item: string, perMinute: number] => [item, ((n * 60) / time) * clock * k]);
   return { in: rates(needs, 1), out: rates(out, boost) };
 }
 

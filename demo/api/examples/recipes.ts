@@ -1,27 +1,28 @@
-import { Belt, Machine } from "satisfactory-engine/factory";
-import type { Model } from "satisfactory-engine/model";
-import { number, type Item } from "satisfactory-engine/plan";
+import { Belt, Machine, type BuildingPort } from "satisfactory-engine/factory";
+import type { Model, Vec3 } from "satisfactory-engine/model";
+import { Recipe, number, type ItemList } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,
   { recipe, clock, somersloops }: { recipe: string; clock: number; somersloops: number },
 ) {
-  const assembler = new Machine("AssemblerMk1", { recipe, clock, somersloops });
+  const assembler = new Machine("AssemblerMk1");
+  assembler.recipe = Recipe.of(recipe); // one of assembler.recipes
+  assembler.clock = clock;
+  assembler.somersloops = somersloops;
   assembler.draw(model);
-  const side = (list: [item: Item, perMinute: number][], z: number, out: boolean) =>
-    list.forEach(([item, rate], i) => {
-      const x = (i - (list.length - 1) / 2) * 5;
-      const [from, to] = out ? [z, z + 10] : [z - 10, z];
-      // prettier-ignore
-      new Belt([[x, 1, from], [x, 1, to]]).draw(model);
-      model.label(item.name, [x, 1, z + (out ? 9 : -9)], {
-        sub: item.rateText(rate),
-        lane: true,
-        out,
-      });
+
+  const { inputs, outputs, rates } = assembler;
+  const show = (ports: BuildingPort[], items: ItemList) =>
+    items.forEach(([item, perMinute], i) => {
+      const { at, way, out } = ports[i];
+      const end = at.map((v, k) => v + 10 * way[k]) as Vec3;
+      new Belt(out ? [ports[i], end] : [end, ports[i]]).draw(model);
+      const sub = item.rateText(perMinute);
+      model.label(item.name, end, { sub, lane: true, out });
     });
-  side(assembler.rates.in, -8, false);
-  side(assembler.rates.out, 8, true);
+  show(inputs, rates.in);
+  show(outputs, rates.out);
   return {
     power: `${number(assembler.consumption)} MW`,
     powerShards: assembler.powerShards,

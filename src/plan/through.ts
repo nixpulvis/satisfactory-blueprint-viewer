@@ -5,7 +5,7 @@ import type { Blueprint, BuildingData } from "../blueprint/read.js";
 import type { Vec3 } from "../model/index.js";
 import { joints, keyOf } from "./joined.js";
 import { lanesOf } from "./lanes.js";
-import { place, readPiece, type Port } from "./piece.js";
+import { place, readPiece, type FactoryPort } from "./piece.js";
 
 /** The ways of one pipe through its blueprint. All places are those of the blueprint. */
 export interface Through {
@@ -72,7 +72,7 @@ export function throughOf(blueprint: Blueprint, ports = readPiece(blueprint).por
     thickness = base.length ? boxesOf(base[0])[0].max[1] - min[1] : 0,
     found = new Map<string, Through>(),
     // What is not in the blueprint, but can be there: the parts of the lanes that go on to the next copy of a row, and the ways that are already found.
-    more: { port: Port; box: Box }[] = [];
+    more: { port: FactoryPort; box: Box }[] = [];
   for (const { port, at, next } of lanesOf(blueprint, ports))
     // A row takes all of its items at one end, so there only the lanes of the same way go on.
     if (next) more.push({ port, box: around(next, [at[0] < (min[0] + max[0]) / 2 ? max[0] : min[0], next[1], next[2]], port.pipe ? PIPE : 1) });

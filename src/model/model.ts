@@ -39,7 +39,7 @@ export interface PipeStyle {
 }
 
 /** A lift from one height to another, which does not change. */
-export interface Lift extends BeltStyle {
+export interface PlainLift extends BeltStyle {
   at: Vec2;
   bottom: number;
   top: number;
@@ -48,7 +48,7 @@ export interface Lift extends BeltStyle {
 }
 
 /** The way of the items in a lift, as `flow` takes it. An item stays between the two ends. */
-export function liftPath({ at: [x, z], bottom, top, down }: Lift): Vec3[] {
+export function liftPath({ at: [x, z], bottom, top, down }: PlainLift): Vec3[] {
   const path: Vec3[] = [
     [x, bottom, z],
     [x, top - ITEM_HEIGHT, z],
@@ -251,7 +251,7 @@ export class Model {
   }
 
   /** A lift that does not change. */
-  lift(group: Group, lift: Lift) {
+  lift(group: Group, lift: PlainLift) {
     const {
       at: [x, z],
       bottom,

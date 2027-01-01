@@ -55,7 +55,7 @@ export function routesOf(blueprint: Blueprint, { ports, net }: Pick<Piece, "port
   for (const p of ports) {
     if (p.out) continue;
     const to = reached(...p.end);
-    for (const [item, v] of Object.entries(net)) if (v < 0 && isFluid(item) === p.pipe && (!p.items.length || p.items.includes(item))) add(undefined, item, to);
+    for (const [item, v] of Object.entries(net)) if (v < 0 && isFluid(item) === p.pipe && (!p.items.length || p.items.includes(Item.of(item)))) add(undefined, item, to);
   }
   for (const b of byId.values())
     for (const e of b.ends ?? []) {

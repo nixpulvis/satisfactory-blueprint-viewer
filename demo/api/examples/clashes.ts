@@ -1,21 +1,18 @@
-import { Belt, Pipe } from "satisfactory-engine/factory";
-import { MARK, box, type Model, type Vec3 } from "satisfactory-engine/model";
-import { clashes } from "satisfactory-engine/plan";
+import { Belt, Factory, Pipe } from "satisfactory-engine/factory";
+import { MARK, box, type Model } from "satisfactory-engine/model";
 
 export default function (model: Model, { height }: { height: number }) {
-  // prettier-ignore
-  const belts: Vec3[][] = [
-    [[-12, 2, 0], [12, 2, 0]],
-    [[0, height, -12], [0, height, 12]],
+  const buildings = [
+    new Belt([-12, 2, 0], [12, 2, 0]),
+    new Belt([0, height, -12], [0, height, 12]),
+    new Pipe([-12, 2, 6], [12, 2, 6]),
   ];
-  // prettier-ignore
-  const pipe: Vec3[] = [[-12, 2, 6], [12, 2, 6]];
-  for (const belt of belts) new Belt(belt).draw(model);
-  new Pipe(pipe).draw(model);
-  const found = clashes({ belts, pipes: [pipe] });
-  for (const { what, at } of found) {
+  const factory = new Factory({ buildings });
+  factory.draw(model);
+  const { clashes } = factory.analysis;
+  for (const { what, at } of clashes) {
     box(model.root, { size: [3, 3, 3], at, material: MARK.chosen });
     model.label(what, at, { color: "#e0452f" });
   }
-  return found;
+  return clashes;
 }

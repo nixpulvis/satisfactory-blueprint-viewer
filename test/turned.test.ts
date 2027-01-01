@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Blueprint, BuildingData, End } from "../src/blueprint/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { Stack, linesIn } from "../src/plan/index.js";
+import { Stack } from "../src/factory/index.js";
+import { linesIn } from "../src/plan/clashes.js";
+import { standing } from "./keys.js";
 import { lanesOf } from "../src/plan/lanes.js";
 import { pieceOf } from "../src/plan/items.js";
 import { turnLanes } from "../src/plan/turned.js";
@@ -64,7 +66,7 @@ describe("turnLanes", () => {
     expect(input(again).at).toEqual(input(blueprint).at);
   });
   it("puts only this opening of a row at the other end", () => {
-    const row = (back?: string[]) => new Stack(piece, { copies: 3, back }),
+    const row = (back?: string[]) => new Stack(standing(piece), { copies: 3, back }),
       [usual, other] = [row(), row([lane.port.id])];
     expect(other.gate(lane.port).at[0] - usual.gate(lane.port).at[0]).toBe(24);
     expect([0, 1, 2].map((i) => other.carries(lane.port, i))).toEqual([1, 2, 3]);

@@ -278,7 +278,8 @@ const groups = Object.entries(MODULES).map(([name, text]) => {
 $("names").append(...groups);
 $<HTMLInputElement>("search").oninput = (e) => {
   const wanted = (e.target as HTMLInputElement).value.trim().toLowerCase();
-  for (const { entry, row } of rows) row.hidden = !`${entry.name} ${entry.text}`.toLowerCase().includes(wanted);
+  // The code has what is on a class.
+  for (const { entry, row } of rows) row.hidden = !`${entry.name} ${entry.text} ${entry.code}`.toLowerCase().includes(wanted);
   for (const group of groups) group.hidden = !group.querySelector("details:not([hidden])");
   $("nothing").hidden = groups.some((group) => !group.hidden);
 };

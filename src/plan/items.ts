@@ -3,7 +3,7 @@
 import { markOf } from "../blueprint/marks.js";
 import type { Blueprint } from "../blueprint/read.js";
 import { flowsOf, lanesOf } from "./lanes.js";
-import { readPiece, type Piece, type Port } from "./piece.js";
+import { readPiece, type Piece, type FactoryPort } from "./piece.js";
 import { markFor } from "./recipes.js";
 import { canTurn } from "./turned.js";
 
@@ -13,7 +13,7 @@ const MOST = 120;
 /** What a blueprint needs and makes, and where. The first item of each opening is the one that its belts are made for. */
 export function pieceOf(blueprint: Blueprint): Piece {
   const piece = readPiece(blueprint),
-    first = new Map<string, string | undefined>(piece.ports.map((p) => [p.id, p.items[0]])),
+    first = new Map<string, string | undefined>(piece.ports.map((p) => [p.id, p.items[0]?.key])),
     marks = new Map(blueprint.buildings.map((b) => [b.id, markOf(b)])),
     /** How many belts or pipes are too slow for what they carry. */
     slow = (items: Map<string, string | undefined>, pipe: boolean) =>
@@ -35,21 +35,22 @@ export function pieceOf(blueprint: Blueprint): Piece {
     ...piece,
     ports: piece.ports.map((p) => ({
       ...p,
-      items: [...p.items].sort((a, b) => +(b === first.get(p.id)) - +(a === first.get(p.id))),
+      items: [...p.items].sort((a, b) => +(b.key === first.get(p.id)) - +(a.key === first.get(p.id))),
       ...(turns.has(p.id) && { turns: true }),
     })),
   };
 }
 
 /** The ways to give each opening one of its items. No two in the same direction have the same one, if there are enough. */
-function waysOf(ports: Port[]): Map<string, string>[] {
+function waysOf(ports: FactoryPort[]): Map<string, string>[] {
   let ways: Map<string, string>[] = [new Map()];
   for (const port of ports) {
     const others = ports.filter((p) => p.out === port.out);
     ways = ways.flatMap((way) => {
       const taken = others.map((p) => way.get(p.id)),
-        left = port.items.filter((i) => !taken.includes(i));
-      return (left.length ? left : port.items.slice(0, 1)).map((item) => new Map([...way, [port.id, item]]));
+        all = port.items.map(({ key }) => key),
+        left = all.filter((i) => !taken.includes(i));
+      return (left.length ? left : all.slice(0, 1)).map((item) => new Map([...way, [port.id, item]]));
     });
     ways = ways.slice(0, MOST);
   }

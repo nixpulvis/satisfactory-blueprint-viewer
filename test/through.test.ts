@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { connectorsOf } from "../src/blueprint/connectors.js";
 import { type Blueprint, type BuildingData, type End } from "../src/blueprint/index.js";
 import type { Vec3 } from "../src/model/index.js";
-import { Stack } from "../src/plan/index.js";
+import { Stack } from "../src/factory/index.js";
 import { flowsOf, lanesOf } from "../src/plan/lanes.js";
 import { pieceOf } from "../src/plan/items.js";
 import { pipeRuns } from "../src/plan/ways.js";
+import { standing } from "./keys.js";
 import { throughOf } from "../src/plan/through.js";
 
 /** The names of the arms of a junction, from their directions in the data of the game. */
@@ -69,13 +70,13 @@ describe("pipeRuns", () => {
   const b = refinery(...pipes),
     piece = pieceOf(b),
     lane = lanesOf(b).find((l) => l.port.pipe)!,
-    port = { ...lane.port, through: waysOf(b) },
+    port = lane.port,
     /** The start and the end of each part along one axis, or nothing for a part without flow. */
     along = (stack: Stack, copy: number, id: string, axis: number) =>
       pipeRuns(b, lane, flowsOf(b), stack.taps(port, copy))!
         .get(id)!
         .map((r) => r.moving && r.path.map((p) => p[axis])),
-    stack = new Stack({ ...piece, ports: [port] }, { copies: 4, rows: 2, floors: 2 });
+    stack = new Stack({ ...standing(piece), ports: [port] }, { copies: 4, rows: 2, floors: 2, through: new Map([[port.id, waysOf(b)!]]) });
   it("goes from the opening to the machine and to the next row", () => {
     expect(along(stack, 0, "p1", 0)).toEqual([[-12, -11]]);
     expect(along(stack, 0, "p2", 2)).toEqual([[-6, 3], [-7, -6]]); // prettier-ignore

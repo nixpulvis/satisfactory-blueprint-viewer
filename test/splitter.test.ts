@@ -7,6 +7,7 @@ import { readBlueprint } from "../src/blueprint/read.js";
 import { writeBlueprint } from "../src/blueprint/write.js";
 import { portsOf } from "../src/blueprint/draw.js";
 import { Building, Merger, PriorityMerger, ProgrammableSplitter, SmartSplitter, Splitter } from "../src/factory/index.js";
+import { Item } from "../src/plan/index.js";
 import { portsAt, type Vec3 } from "../src/model/index.js";
 
 const ports = (b: Pick<BuildingData, "type" | "rules" | "priorities">) => {
@@ -53,12 +54,12 @@ describe("the ports of splitters and mergers", () => {
     expect(ports(new ProgrammableSplitter())).toEqual(ports({ type: "ConveyorAttachmentSplitterProgrammable" }));
     expect(ports(new PriorityMerger())).toEqual(ports({ type: "ConveyorAttachmentMergerPriority" }));
     // Output2 and Input2 are on the right, and Output3 and Input3 on the left.
-    expect(new SmartSplitter({ left: "Desc_IronPlate", right: "overflow" }).rules).toEqual([
+    expect(new SmartSplitter({ left: Item.of("Desc_IronPlate"), right: "overflow" }).rules).toEqual([
       { output: "Output1", rule: "any" },
       { output: "Output2", rule: "overflow" },
       { output: "Output3", rule: "item", item: "Desc_IronPlate" },
     ]);
-    expect(new ProgrammableSplitter({ center: ["Desc_Wire", "Desc_Cable"], left: ["overflow"] }).rules).toEqual([
+    expect(new ProgrammableSplitter({ center: [Item.of("Desc_Wire"), Item.of("Desc_Cable")], left: ["overflow"] }).rules).toEqual([
       { output: "Output1", rule: "item", item: "Desc_Wire" },
       { output: "Output1", rule: "item", item: "Desc_Cable" },
       { output: "Output3", rule: "overflow" },

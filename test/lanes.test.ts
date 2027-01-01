@@ -4,7 +4,9 @@ import { type Blueprint, type BuildingData, type End } from "../src/blueprint/in
 import { drawCopy, upperFloor } from "../src/blueprint/copy.js";
 import { upgraded } from "../src/blueprint/marks.js";
 import { Model, type Vec3 } from "../src/model/index.js";
-import { Stack } from "../src/plan/index.js";
+import { Item } from "../src/plan/index.js";
+import { Stack } from "../src/factory/index.js";
+import { standing } from "./keys.js";
 import { flowsOf, lanesOf } from "../src/plan/lanes.js";
 import { pieceOf } from "../src/plan/items.js";
 
@@ -61,7 +63,7 @@ describe("a lane that goes on to the next copy", () => {
   });
   it("needs no belt between two copies, because its ends meet", () => {
     const piece = pieceOf(whole);
-    expect(new Stack(piece, { copies: 3 }).joins(lanesOf(whole, piece.ports)).filter((j) => j.port === piece.ports.find((p) => !p.bare))).toEqual([]);
+    expect(new Stack(standing(piece), { copies: 3 }).joins(lanesOf(whole, piece.ports)).filter((j) => j.port === piece.ports.find((p) => !p.bare))).toEqual([]);
   });
   it("is one port for a pipe too, at the side where the belts come in", () => {
     const pipes = (belt: BuildingData) =>
@@ -102,7 +104,7 @@ describe("a blueprint without its floor", () => {
   });
   it("stands on that floor in a stack, on each level", () => {
     const piece = pieceOf(bare),
-      stack = new Stack(piece, { copies: 2, floors: 2 });
+      stack = new Stack(standing(piece), { copies: 2, floors: 2 });
     expect(stack.floorHeight).toBe(12);
     expect([0, 1].map((i) => stack.toWorld([0, piece.min[1], 0], stack.spot(i))[1])).toEqual([1, 13]);
     expect(stack.solid.min[1]).toBe(0);
@@ -121,7 +123,7 @@ describe("the items of the openings", () => {
       building("m", "AssemblerMk1", [0, 1, 0], { recipe: "Recipe_IronPlateReinforced", clock: 2, ends: [end("Input0"), end("Input1"), end("Output0")] }),
     ]);
   it("have the fast belt for the item that needs it", () => {
-    const items = (marks: [number, number]) => pieceOf(assembler(marks)).ports.filter((p) => !p.out).map((p) => p.items[0]); // prettier-ignore
+    const items = (marks: [number, number]) => pieceOf(assembler(marks)).ports.filter((p) => !p.out).map((p) => p.items[0].key); // prettier-ignore
     expect(items([1, 2])).toEqual(["Desc_IronPlate", "Desc_IronScrew"]);
     expect(items([2, 1])).toEqual(["Desc_IronScrew", "Desc_IronPlate"]);
   });
@@ -175,7 +177,7 @@ describe("pieceOf", () => {
         }),
       ]),
       ports = pieceOf(b).ports.filter((p) => p.pipe && p.out);
-    expect(ports.map((p) => [p.at, p.items])).toEqual([[[4, 2.75, 0], ["Desc_HeavyOilResidue"]]]);
+    expect(ports.map((p) => [p.at, p.items])).toEqual([[[4, 2.75, 0], [Item.of("Desc_HeavyOilResidue")]]]);
   });
 });
 

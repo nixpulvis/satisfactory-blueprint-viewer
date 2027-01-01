@@ -3,7 +3,7 @@ import type { Layer } from "../../src/blueprint/index.js";
 import type { DesignerName, Factory } from "../../src/factory/index.js";
 import type { Floors, Model } from "../../src/model/index.js";
 import { LAYERS } from "../../src/blueprint/index.js";
-import { RECIPES, type MachineType } from "../../src/plan/index.js";
+import { Recipe, type MachineType } from "../../src/plan/index.js";
 import belt from "./examples/belt.js";
 import categories from "./examples/categories.js";
 import chain from "./examples/chain.js";
@@ -85,7 +85,7 @@ const range = (label: string, value: number, min: number, max: number, more: { s
   ({ is: "range", label, value, min, max, ...more }) as const;
 const choice = (label: string, value: string, options: Record<string, string>) => ({ is: "choice", label, value, options }) as const;
 const check = (label: string, value = false) => ({ is: "check", label, value }) as const;
-const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, RECIPES[key].name]));
+const recipeNames = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, Recipe.of(key).name]));
 
 /** What each entry point of the library is for. */
 export const MODULES = {
@@ -307,7 +307,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       plain({
         id: "piece",
         title: "What goes in and out",
-        text: "The analysis of a factory follows the belts and the pipes. It finds the free ends (`ports`), and what goes in and out (`net`).",
+        text: "The analysis of a factory follows the belts and the pipes. It finds what goes in and out (`net`), how much each belt carries (`flows`), and the power. `ports` of the factory has its free ends.",
         files: ["Iron Rods"],
         draw: (model, _, files) => piece(model, files.factory("Iron Rods")),
       }),
@@ -336,6 +336,14 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         draw: (model, values, files) => idle(model, files.factory("Plastic"), values),
       }),
       plain({ id: "sink", az: FRONT, title: "Points in the AWESOME Sink", text: "An `Item` knows its name, its unit and its points.", draw: sink }),
+      drawn({
+        id: "phases",
+        az: FRONT,
+        title: "Phases of the Space Elevator",
+        text: "`Phase.all` has the phases, and `needs` has the parts of one. `minutesFor` says how long they take.",
+        controls: { phase: range("Phase", 2, 1, 5), rate: range("Rate of each part", 5, 1, 60, { text: (v) => `${v} per minute` }) },
+        draw: (model, values) => phases(model, values),
+      }),
     ],
   },
   {
@@ -370,7 +378,7 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
       drawn({
         id: "stack",
         title: "Rows and floors",
-        text: "`Stack` places the copies, and finds the belts that join them. `wiringSteps` says how to build those belts.",
+        text: "`Stack` places the copies, and finds the belts that join them. `draw` draws all of it. `wiringSteps` says how to build those belts.",
         files: ["Iron Rods"],
         controls: { copies: range("Copies", 8, 1, 16), rows: range("Rows", 2, 1, 4), floors: range("Floors", 2, 1, 3) },
         draw: (model, values, files) => stack(model, files.factory("Iron Rods"), values),

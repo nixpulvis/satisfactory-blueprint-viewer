@@ -2,16 +2,17 @@
 import { describeBuilding, type About } from "../blueprint/describe.js";
 import { idleBelts } from "../blueprint/idle.js";
 import type { BuildingData } from "../blueprint/read.js";
-import { clashes, linesIn, type Clash } from "../plan/clashes.js";
+import { clashes, linesIn, type Clash, type Lines } from "../plan/clashes.js";
 import { Item } from "../plan/item.js";
+import { Recipe } from "../plan/recipe.js";
 import { pieceOf } from "../plan/items.js";
 import { flowsOf, itemsOf, lanesOf, type Branch, type Lane } from "../plan/lanes.js";
 import { flowsFrom, mostSpeed, numbersOf, type Flow, type Numbers } from "../plan/numbers.js";
-import type { MachineGroup, Piece, Port } from "../plan/piece.js";
+import { mostPower, piecePower, pieceShards, type FactoryPort, type Piece } from "../plan/piece.js";
 import { platesOf, type Plate } from "../plan/plates.js";
 import { routesOf, type Route } from "../plan/routes.js";
 import { throughOf, type Through } from "../plan/through.js";
-import type { Tap } from "../plan/stack.js";
+import type { Tap } from "./stack.js";
 import { pipeRuns, type PipeRun } from "../plan/ways.js";
 import type { Work } from "../plan/works.js";
 import type { Factory } from "./factory.js";
@@ -23,6 +24,28 @@ export interface Grid {
   consumption: number;
   production: number;
 }
+
+/** In MW, at one speed. */
+export interface Power {
+  /** What it needs on average. A machine that waits needs less. */
+  consumption: number;
+  /** The most that it needs at once. */
+  maxConsumption: number;
+  /** What its generators make. */
+  production: number;
+}
+/** The machines that do the same. */
+export interface MachineGroup {
+  recipe: Recipe;
+  count: number;
+  clock: number;
+  /** How much more they make with Somersloops: 2 is the double. */
+  boost: number;
+  /** The part of the time that they work. It is below 1 if they wait for parts, or if their product has no place to go. */
+  efficiency: number;
+}
+
+const itemMap = (rates: Record<string, number>) => new Map(Object.entries(rates).map(([key, rate]) => [Item.of(key), rate]));
 
 /** What a factory does: its flows, its efficiency, its power, and what is wrong. The ids are those of the buildings of factory.flat. */
 export class Analysis {
@@ -36,27 +59,27 @@ export class Analysis {
     return this.known.get(name) as T;
   }
   private get blueprint() {
-    return this.factory.toBlueprint();
+    return this.factory.whole;
   }
   private get numbers(): Numbers {
     return this.once("numbers", () => numbersOf(this.blueprint, this.piece));
   }
 
-  /** The plain data of the factory for a Stack and for an app that plans: its net, its ports, its machines and works, and the space that it takes. */
+  /** @internal What the other parts of this package start from. */
   get piece(): Piece {
     return this.once("piece", () => pieceOf(this.blueprint));
   }
   /** Items or m³ in a minute: above 0 is what it makes, and below 0 is what it needs. What it uses itself does not count. */
   get net(): Map<Item, number> {
-    return this.once("net", () => new Map(Object.entries(this.piece.net).map(([key, rate]) => [Item.of(key), rate])));
+    return this.once("net", () => itemMap(this.piece.net));
   }
-  /** The openings where belts and pipes come in and go out. They are the plain data that a Stack takes, thus their items are keys (Item.of). */
-  get ports(): Port[] {
-    return this.piece.ports;
+  /** What its own machines send to its AWESOME Sinks in a minute. */
+  get sunk(): Map<Item, number> {
+    return this.once("sunk", () => itemMap(this.piece.sunk));
   }
   /** The machines, in groups with the same recipe, clock speed and efficiency. */
   get machines(): MachineGroup[] {
-    return this.piece.machines;
+    return this.once("machines", () => this.piece.machines.map((group) => ({ ...group, recipe: Recipe.of(group.recipe) })));
   }
   /** What each building takes, makes and needs, and its efficiency, by its id. */
   get works(): Map<string, Work> {
@@ -70,9 +93,9 @@ export class Analysis {
    * The flows if other items come in: itemAt tells which one at each opening. The file does not say that for a machine with more than one belt, thus
    * flows takes the first item of each opening. Without an answer of itemAt, the belts of such a machine are not in the list.
    */
-  flowsWith(itemAt: (port: Port) => string | undefined): Map<string, Flow> {
-    const items = new Map(this.ports.map((port) => [port.id, itemAt(port)])),
-      at = (port: Port) => items.get(port.id);
+  flowsWith(itemAt: (port: FactoryPort) => Item | undefined): Map<string, Flow> {
+    const items = new Map(this.factory.ports.map((port) => [port.id, itemAt(port)?.key])),
+      at = (port: FactoryPort) => items.get(port.id);
     return this.once(`flows ${JSON.stringify([...items.values()])}`, () =>
       flowsFrom(this.blueprint, itemsOf(this.blueprint, at, this.piece), flowsOf(this.blueprint, at, this.piece)),
     );
@@ -82,8 +105,17 @@ export class Analysis {
     return this.numbers.branches;
   }
   /** In MW: what it needs on average, the most that it needs at once, and what its generators make. */
-  get power(): { consumption: number; maxConsumption: number; production: number } {
-    return this.numbers.power;
+  get power(): Power {
+    return this.powerAt(1);
+  }
+  /** Its power if all of it runs at another speed: 2 is twice as fast as now, and 0 is not at all. */
+  powerAt(speed: number): Power {
+    const { piece } = this;
+    return { consumption: piecePower(piece, speed), maxConsumption: mostPower(piece, speed), production: piece.production * speed };
+  }
+  /** The Power Shards that all its machines need. speed is how fast it runs: 1 is as now. */
+  powerShards(speed = 1): number {
+    return pieceShards(this.piece, speed);
   }
   /** What a person should know, such as a belt that is too slow or a machine that waits. */
   get notes(): string[] {
@@ -95,21 +127,21 @@ export class Analysis {
   }
   /** The belts and the pipes that go straight through the factory, one for each opening. */
   get lanes(): Lane[] {
-    return this.once("lanes", () => lanesOf(this.blueprint, this.ports));
+    return this.once("lanes", () => lanesOf(this.blueprint, this.factory.ports));
   }
   /** The lanes of other openings than those that the analysis finds, such as with names of your own. Their end is what counts. */
-  lanesAt(ports: Port[]): Lane[] {
+  lanesAt(ports: FactoryPort[]): Lane[] {
     return lanesOf(this.blueprint, ports);
   }
   /** Where a pipe can go through the factory to the next row or floor, by the id of its opening. */
   get through(): Map<string, Through> {
-    return this.once("through", () => throughOf(this.blueprint, this.ports));
+    return this.once("through", () => throughOf(this.blueprint, this.factory.ports));
   }
   /**
    * The parts of each pipe of a lane, in the direction of the fluid, by the id of the pipe. In a stack, a pipe can also join the copies inside, and then
    * some pipes go the other way. taps are the places where that is (Stack.taps). There is no answer for pipes in a loop.
    */
-  pipeRuns(lane: Lane, taps: Tap[], itemAt: (port: Port) => string | undefined = () => undefined): Map<string, PipeRun[]> | undefined {
+  pipeRuns(lane: Lane, taps: Tap[], itemAt: (port: FactoryPort) => Item | undefined = () => undefined): Map<string, PipeRun[]> | undefined {
     return pipeRuns(this.blueprint, lane, new Map([...this.flowsWith(itemAt)].map(([id, { perMinute }]) => [id, perMinute])), taps);
   }
   /** The ids of the belts, the lifts, the splitters and the mergers that never carry an item, because of the recipes of the machines. */
@@ -120,9 +152,13 @@ export class Analysis {
   get plates(): Plate[] {
     return this.once("plates", () => platesOf(this.blueprint, this.numbers));
   }
+  /** Where its belts, lifts, pipes, splitters and junctions are. Put lines of your own beside them, and `clashes` of `satisfactory-engine/plan` finds if they fit. */
+  get lines(): Lines {
+    return this.once("lines", () => linesIn(this.blueprint.buildings));
+  }
   /** Belts, lifts and pipes that stand in each other, so that nobody can build them. */
   get clashes(): Clash[] {
-    return this.once("clashes", () => clashes(linesIn(this.blueprint.buildings)));
+    return this.once("clashes", () => clashes(this.lines));
   }
   /** How much faster than now all of it can run together, until a machine is at 250% or the fastest belt is full. */
   get mostSpeed(): number {

@@ -1,4 +1,4 @@
-export { Analysis, type Grid } from "./analysis.js";
+export { Analysis, type Grid, type MachineGroup, type Power } from "./analysis.js";
 export {
   Beam,
   Belt,
@@ -33,4 +33,17 @@ export {
   type SplitterOptions,
 } from "./building.js";
 export { DESIGNERS, Factory, FitError, type DesignerName, type FactoryOptions, type FactoryPart, type ToBlueprint } from "./factory.js";
-export { Network, NetworkSolution, POWER, type NetworkNode, type NetworkOptions, type NodeOptions, type SolveOptions } from "./network.js";
+export {
+  Network,
+  NetworkSolution,
+  type Cap,
+  type Goal,
+  type Link,
+  type Mix,
+  type NetworkNode,
+  type NetworkOptions,
+  type NodeOptions,
+  type Shortfall,
+  type SolveOptions,
+} from "./network.js";
+export { Stack, type Feed, type Gate, type Join, type Opening, type Spot, type StackOptions, type Stackable, type Tap } from "./stack.js";

@@ -6,14 +6,14 @@ import { connectorsOf } from "../blueprint/connectors.js";
 import { drawBuilding } from "../blueprint/draw.js";
 import { jointsOf } from "../blueprint/power.js";
 import { curve, placed, type BuildingData, type End, type OutputRule, type Quat } from "../blueprint/read.js";
-import { markOf } from "../blueprint/marks.js";
+import { markOf, withMark } from "../blueprint/marks.js";
 import { textOf } from "../blueprint/texts.js";
 import { costOf, isItem, roundedSpline, sortedCost, type Cost } from "../blueprint/write.js";
 import { machineTip } from "../model/machines.js";
 import { Model, type Vec3 } from "../model/index.js";
 import { wireCurve } from "../model/parts.js";
 import { LONGEST, wayBetween, type Footprint, type Opening, type Way } from "../plan/between.js";
-import { isOutAt, recipeOf } from "../plan/joined.js";
+import { isOutAt, keyOfRecipe, recipeOf } from "../plan/joined.js";
 import { outlineOf } from "../plan/piece.js";
 import {
   BELTS,
@@ -25,13 +25,15 @@ import {
   generatorPower,
   isGenerator,
   isMachine,
+  powerAt,
   recipesOf,
   markFor,
   shardsFor,
   somersloopSlots,
   type MachineType,
 } from "../plan/recipes.js";
-import { consumptionOf, itemRates } from "../plan/works.js";
+import { consumptionOf } from "../plan/works.js";
+import { Recipe, itemRates, type ItemList } from "../plan/recipe.js";
 import { Item } from "../plan/item.js";
 import type { Setting } from "../plan/numbers.js";
 
@@ -241,30 +243,32 @@ const placedInFactory = new WeakSet<Building>();
 /** Say that a building is in a factory now. */
 export const place = (b: Building) => void placedInFactory.add(b);
 function checkFree(b: Building) {
-  if (placedInFactory.has(b)) throw new Error(`This ${b.name} is in a factory. Change it before that, or make a new factory with withSettings.`);
+  if (placedInFactory.has(b)) throw new Error(`This ${b.name} is in a factory. Change it before that, or make a new factory with withSettings or withMarks.`);
 }
 /**
  * Check each new recipe and clock speed of a machine. They stay values of its own, not of its class, because a copy ({ ...machine }) and a message to a
  * worker have only those.
  */
 function checkSettings(machine: Machine) {
-  const settings: Pick<BuildingData, "recipe" | "clock"> = { recipe: machine.recipe, clock: machine.clock },
-    own = <K extends "recipe" | "clock">(key: K, check: (value: NonNullable<BuildingData[K]>) => void) =>
+  // A file has only the key of the recipe.
+  const key = keyOfRecipe(machine),
+    settings: Pick<Machine, "recipe" | "clock"> = { recipe: key === undefined ? undefined : Recipe.of(key), clock: machine.clock },
+    own = <K extends "recipe" | "clock">(key: K, check: (value: NonNullable<Machine[K]>) => void) =>
       Object.defineProperty(machine, key, {
         enumerable: true,
         configurable: true,
         get: () => settings[key],
-        set(value: BuildingData[K]) {
+        set(value: Machine[K]) {
           checkFree(machine);
           if (value !== undefined) check(value!);
           settings[key] = value;
         },
       });
   own("recipe", (recipe) => {
-    if (!machine.recipes.includes(recipe)) throw new Error(`${machine.name} has no recipe ${RECIPES[recipe]?.name ?? recipe}.`);
+    if (!machine.recipes.includes(recipe)) throw new Error(`${machine.name} has no recipe ${recipe.name}.`);
   });
   own("clock", (clock) => {
-    if (!(clock >= LEAST_CLOCK && clock <= MOST_CLOCK)) throw new RangeError(`The clock speed must be from ${LEAST_CLOCK * 100}% to ${MOST_CLOCK * 100}%.`);
+    if (!(clock >= Machine.minClock && clock <= Machine.maxClock)) throw new RangeError(`The clock speed must be from ${Machine.minClock * 100}% to ${Machine.maxClock * 100}%.`);
   });
 }
 
@@ -274,12 +278,25 @@ function checkSettings(machine: Machine) {
  */
 export class Machine extends Building {
   declare type: MachineType;
-  /** The key of its recipe in RECIPES, one of `recipes`. A new machine has none. */
-  declare recipe?: string;
+  /** Its recipe, one of `recipes`. A new machine has none. */
+  declare recipe?: Recipe;
   /** The clock speed: 1 is 100%, which is also what it has if it is not set. */
   declare clock?: number;
   /** How much more it makes with its Somersloops: 2 is the double. */
   declare readonly boost?: number;
+
+  /** The lowest clock speed, 1%. */
+  static readonly minClock = LEAST_CLOCK;
+  /** The highest clock speed, 250%, with three Power Shards. */
+  static readonly maxClock = MOST_CLOCK;
+  /** The Power Shards that a clock speed needs. */
+  static powerShardsFor(clock: number): number {
+    return shardsFor(clock);
+  }
+  /** How much more power a machine needs at a clock speed than at 100%. It is 2.5 at 200%. Only the machines whose power changes with their recipe follow another curve. */
+  static powerFactor(clock: number): number {
+    return powerAt(1, clock);
+  }
 
   constructor(type: MachineType, { recipe, clock, somersloops, ...options }: MachineOptions = {}) {
     super(type, options);
@@ -290,14 +307,18 @@ export class Machine extends Building {
     if (somersloops !== undefined) this.somersloops = somersloops;
   }
 
-  /** What it can be set to: the keys in RECIPES, by name, with the alternate ones last. */
-  get recipes(): string[] {
-    return recipesOf(this.type);
+  /** What it can be set to, by name, with the alternate ones last. */
+  get recipes(): Recipe[] {
+    return recipesOf(this.type).map(Recipe.of);
   }
   /** What it takes and makes in a minute, at its clock speed and with its Somersloops. Without a recipe, both lists are empty. */
-  get rates(): { in: [item: Item, perMinute: number][]; out: [item: Item, perMinute: number][] } {
+  get rates(): { in: ItemList; out: ItemList } {
     const recipe = this.made;
     return recipe ? itemRates(recipe, this.clock, this.boost) : { in: [], out: [] };
+  }
+  /** If it makes power from a fuel. Its recipes are then what it burns. */
+  get isGenerator(): boolean {
+    return isGenerator(this.type);
   }
   /** The power that a generator makes in MW. */
   get production(): number {
@@ -305,7 +326,7 @@ export class Machine extends Building {
   }
   /** The Power Shards that its clock speed needs. */
   get powerShards(): number {
-    return shardsFor(this.clock ?? 1);
+    return Machine.powerShardsFor(this.clock ?? 1);
   }
   /** The Somersloops in it. */
   get somersloops(): number {
@@ -495,8 +516,14 @@ export class Belt extends Line {
   override get ports(): BuildingPort[] {
     return lineEnds(this, false, this.tips);
   }
+  /** Its Mk. Set it to build a faster one in the same place. In a factory, use withMarks. */
   get mark(): number {
     return markOf(this);
+  }
+  set mark(mark: number) {
+    checkFree(this);
+    checkMark("Conveyor Belt", mark, BELTS);
+    this.type = withMark(this.type, mark);
   }
   /** The most items that it carries in a minute. */
   get speed(): number {
@@ -540,8 +567,14 @@ export class Lift extends Building {
       { at: this.top, way: placed({ position: [0, 0, 0], rotation: this.topTurn ?? [0, 0, 0, 1] }, open) },
     ]);
   }
+  /** Its Mk. Set it to build a faster one in the same place. In a factory, use withMarks. */
   get mark(): number {
     return markOf(this);
+  }
+  set mark(mark: number) {
+    checkFree(this);
+    checkMark("Conveyor Lift", mark, BELTS);
+    this.type = withMark(this.type, mark);
   }
   /** The most items that it carries in a minute. */
   get speed(): number {
@@ -574,8 +607,14 @@ export class Pipe extends Line {
   override get ports(): BuildingPort[] {
     return lineEnds(this, true, this.tips);
   }
+  /** Its Mk. Set it to build a faster one in the same place. In a factory, use withMarks. */
   get mark(): number {
     return markOf(this);
+  }
+  set mark(mark: number) {
+    checkFree(this);
+    checkMark("Pipeline", mark, PIPES);
+    this.type = withMark(this.type, mark);
   }
   /** The most m³ that go through it in a minute. */
   get speed(): number {
@@ -669,8 +708,8 @@ export interface Sides<T> {
   left?: T;
   right?: T;
 }
-/** The setting of an output: one of the game, or an item, such as `Desc_IronPlate`. `undefined` is Any Undefined: all that no other output has a rule for. */
-export type SplitterFilter = "any" | "none" | "undefined" | "overflow" | (`Desc_${string}` & {}) | (`BP_${string}` & {});
+/** The setting of an output: one of the game, or an Item, which then goes only there. `undefined` is Any Undefined: all that no other output has a rule for. */
+export type SplitterFilter = "any" | "none" | "undefined" | "overflow" | Item;
 export type MergerPriority = "low" | "medium" | "high";
 const PRIORITIES: MergerPriority[] = ["low", "medium", "high"];
 /** The connections of the sides in the game, from Output1 to Output3 and from Input1 to Input3. */
@@ -680,11 +719,19 @@ const rulesOf = (sides: Sides<SplitterFilter[]>): OutputRule[] =>
   SIDES.flatMap((side, i) =>
     (sides[side] ?? []).map((filter) => {
       const output = `Output${i + 1}` as OutputRule["output"];
-      if (filter === "any" || filter === "none" || filter === "undefined" || filter === "overflow") return { output, rule: filter };
-      if (!isItem(filter)) throw new Error(`A splitter has no setting ${filter}. It takes any, none, undefined, overflow, or an item such as Desc_IronPlate.`);
-      return { output, rule: "item", item: filter };
+      if (filter instanceof Item) {
+        if (!isItem(filter.key)) throw new Error(`The game has no item ${filter.name}.`);
+        return { output, rule: "item", item: filter.key };
+      }
+      if (!["any", "none", "undefined", "overflow"].includes(filter)) throw new Error(`A splitter has no setting ${filter}. It takes any, none, undefined, overflow, or an Item.`);
+      return { output, rule: filter };
     }),
   );
+/** The settings of one side. Without any in the file, a splitter has those of a new one. */
+const filtersOf = ({ rules = [{ output: "Output1", rule: "any" }] }: BuildingData, side: (typeof SIDES)[number]): SplitterFilter[] => {
+  const own = rules.filter(({ output }) => output === `Output${SIDES.indexOf(side) + 1}`);
+  return own.length ? own.map(({ rule, item }) => (rule === "item" ? Item.of(item!) : rule)) : ["none"];
+};
 
 /** What a splitter or a merger takes. Its place is its middle, where the belts join. Without a turn, the items go along +x. */
 export type SplitterOptions = PlaceOptions;
@@ -697,23 +744,41 @@ export class Splitter extends Building {
 }
 /** A Smart Splitter, with one setting for each output. A new one lets all through its center, and nothing to its sides. */
 export class SmartSplitter extends Building {
-  /** Its settings, as in the file. Without them, it has those of a new one. */
-  declare rules?: OutputRule[];
-
   constructor({ center = "any", left, right, ...options }: SplitterOptions & Sides<SplitterFilter> = {}) {
     const list = (filter?: SplitterFilter) => filter && [filter];
     super("ConveyorAttachmentSplitterSmart", options);
     this.set({ rules: rulesOf({ center: list(center), left: list(left), right: list(right) }) });
   }
+  /** The setting of its center. */
+  get center(): SplitterFilter {
+    return filtersOf(this, "center")[0];
+  }
+  /** The setting of its left output. */
+  get left(): SplitterFilter {
+    return filtersOf(this, "left")[0];
+  }
+  /** The setting of its right output. */
+  get right(): SplitterFilter {
+    return filtersOf(this, "right")[0];
+  }
 }
 /** A Programmable Splitter, where each output can have more than one setting. A new one lets all through its center, and nothing to its sides. */
 export class ProgrammableSplitter extends Building {
-  /** Its settings, as in the file. Without them, it has those of a new one. */
-  declare rules?: OutputRule[];
-
   constructor({ center = ["any"], left, right, ...options }: SplitterOptions & Sides<SplitterFilter[]> = {}) {
     super("ConveyorAttachmentSplitterProgrammable", options);
     this.set({ rules: rulesOf({ center, left, right }) });
+  }
+  /** The settings of its center. */
+  get center(): SplitterFilter[] {
+    return filtersOf(this, "center");
+  }
+  /** The settings of its left output. */
+  get left(): SplitterFilter[] {
+    return filtersOf(this, "left");
+  }
+  /** The settings of its right output. */
+  get right(): SplitterFilter[] {
+    return filtersOf(this, "right");
   }
 }
 /** A Conveyor Merger: three inputs and one output. */
@@ -724,12 +789,25 @@ export class Merger extends Building {
 }
 /** A Priority Merger, with a priority for each input. In a new one, all are low. */
 export class PriorityMerger extends Building {
-  /** The priorities from Input1 to Input3, as in the file: 0 is low, 1 is medium and 2 is high. */
-  declare priorities?: number[];
-
   constructor({ center = "low", left = "low", right = "low", ...options }: SplitterOptions & Sides<MergerPriority> = {}) {
     super("ConveyorAttachmentMergerPriority", options);
     this.set({ priorities: [center, right, left].map((priority) => PRIORITIES.indexOf(priority)) });
+  }
+  private priorityOf(side: (typeof SIDES)[number]): MergerPriority {
+    const { priorities }: BuildingData = this;
+    return PRIORITIES[priorities?.[SIDES.indexOf(side)] ?? 0];
+  }
+  /** The priority of its center. */
+  get center(): MergerPriority {
+    return this.priorityOf("center");
+  }
+  /** The priority of its left input. */
+  get left(): MergerPriority {
+    return this.priorityOf("left");
+  }
+  /** The priority of its right input. */
+  get right(): MergerPriority {
+    return this.priorityOf("right");
   }
 }
 
