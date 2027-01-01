@@ -218,10 +218,17 @@ export function solve(nodes: SolverNode[], links: Link[], caps: Cap[] = [], mixe
     let [before, by] = [1, best.by],
       run = best.used(now);
     for (let turn = 0; turn < 10; turn++) {
+      const old = now;
       for (const e of best.ends.keys()) sizes.set(e, by);
       now = sized();
       const next = best.used(now),
         left = best.goal - next;
+      // Something else can hold it back. Then a larger end is no help, and the size before this one stays.
+      if (turn && Math.abs(left) > Math.abs(best.goal - run) - 1e-9) {
+        for (const e of best.ends.keys()) sizes.set(e, before);
+        now = old;
+        break;
+      }
       if (Math.abs(left) < 1e-6 * (1 + best.goal) || Math.abs(next - run) < 1e-9) break;
       const size = by + (left * (by - before)) / (next - run);
       if (!(size > 0)) break;
@@ -318,8 +325,8 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
     // A person who sets a limit wants that node in use, thus it comes before others that bring the same to the same place.
     others = Array<number>(n).fill(0),
     unused = Array<number>(n).fill(0),
-    // Of two that need as many copies, the one with a number of a person is in use, and the faster one of several.
-    clocked = nodes.map((s) => s.full ?? +(s.limit !== undefined)),
+    // Of two that need as many copies, the one with a number of a person is in use, and the faster one of several. An output already says what its own node does.
+    numbered = nodes.map((s) => (s.output ? 0 : (s.full ?? +(s.limit !== undefined)))),
     // The connections come before the outside.
     most = Array<number>(n).fill(0);
   good.forEach((l, k) => nodes[at.get(l.to)!].open?.includes(l.item) && (most[S + k] = 1));
@@ -354,7 +361,7 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
             ...least,
             ...(others.some(Boolean) ? [others] : []),
             fewest,
-            ...(clocked.some(Boolean) ? [[...clocked, ...Array<number>(n - S).fill(0)]] : []),
+            ...(numbered.some(Boolean) ? [[...numbered, ...Array<number>(n - S).fill(0)]] : []),
             most,
           ],
           rows,
