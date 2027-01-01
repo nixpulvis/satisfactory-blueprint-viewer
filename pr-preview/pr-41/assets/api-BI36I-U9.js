@@ -1,4 +1,4 @@
-import{$ as u,A,B,C as li,D as i,E as a,F as o,H as s,I as c,J as l,K as e,L as d,M as f,N,O as m,P,Q as g,R,S,T as ee,U,V,W,X,Y as C,Z,_,a as E,b,c as te,d as ne,et as O,f as k,g as re,h as ie,i as y,j,k as ae,l as oe,m as se,n as ce,o as M,p,r as le,s as h,t as F,tt,u as I,v as de,w as et,x,y as ue,z}from"./factory-BIUcw5lY.js";var nt=class extends Z{instanceMatrix;count;isInstancedMesh=!0;instanceColor=null;morphTexture=null;constructor(e,t,n,r){super(e,t),this.instanceMatrix=n,this.count=r}dispose(){this.dispatchEvent({type:`dispose`})}},T=class extends Error{name=`PlanError`},rt=`#plan2=`,it=5e7,at=60,ot=`file:`,st=e=>{let t=``;for(let n of e)t+=String.fromCharCode(n);return btoa(t)},ct=e=>Uint8Array.from(atob(e),e=>e.charCodeAt(0)),lt=e=>typeof e==`object`&&!!e&&!Array.isArray(e);async function ut(e,t){let n=new Blob([e]).stream().pipeThrough(t).getReader(),r=[],i=0;for(let e;!(e=await n.read()).done;)if(r.push(e.value),(i+=e.value.length)>it)throw new T(`The plan is too large.`);return new Uint8Array(await new Blob(r).arrayBuffer())}var dt=e=>lt(e)&&typeof e.item==`string`&&e.item?{...e,item:x.of(e.item)}:e,en=(e,t)=>{let n=t.length+1;for(;t.some(t=>t.id===e+n);)n++;return e+n},tn=class e{name;data;factories=new Map;constructor({name:e=`Plan`,data:t={places:[],links:[]}}={}){this.name=e,this.data=t}get places(){return this.data.places}get links(){return this.data.links}add(e,{at:[t,n,r]=[0,0,0],turns:i=0,output:a,limit:o,clock:s}={}){let c={id:en(`p`,this.places),source:typeof e==`string`?e:this.bring(e),x:t,y:n,z:r,turn:(i%4+4)%4,...a&&{output:a},...o!==void 0&&{limit:o},...s!==void 0&&{clock:s}};return this.places.push(c),c}bring(e){let{name:t}=e,n=ot+t;if(!t)throw Error(`A factory needs a name to be in a plan.`);if(this.factories.get(n)===e)return n;if(this.factories.has(n)||this.data.files?.some(e=>e.name===t))throw Error(`The plan has another factory with the name ${t}.`);let{sbp:r,sbpcfg:i}=e.writeBlueprint();return(this.data.files??=[]).push({name:t,main:st(r),config:st(i)}),this.factories.set(n,e),n}factoryAt({source:e}){let t=this.factories.get(e);if(t)return t;let n=e.startsWith(ot)&&this.data.files?.find(t=>ot+t.name===e);if(!n)return;let r=F.readBlueprint(n.name,ct(n.main).buffer,n.config?ct(n.config).buffer:void 0);return this.factories.set(e,r),r}connect(e,t,n=this.between(e,t)){for(let{id:n}of[e,t])if(!this.places.some(e=>e.id===n))throw Error(`The plan has no place ${n}.`);let r={id:en(`l`,this.links),from:e.id,fromPort:``,to:t.id,toPort:``,item:n};return this.links.push(r),r}between(e,t){let[n,r]=[e,t].map(e=>this.knownAt(e)),i=r.analysis.net,a=[...n.analysis.net].flatMap(([e,t])=>t>0&&(i.get(e)??0)<0?[e]:[]);if(a.length!==1)throw Error(a.length?`Say which item goes there: ${a.map(e=>e.name).join(`, `)}.`:`${n.name} makes nothing that ${r.name} needs.`);return a[0]}knownAt(e){let t=this.factoryAt(e);if(!t)throw Error(`The plan has no factory for ${e.source}. Put it in factories.`);return t}get network(){return new ce({nodes:this.places.map(e=>({id:e.id,factory:this.knownAt(e)})),links:this.links})}write({files:e=!0}={}){let{files:t,...n}=this.data;return JSON.stringify({composer:1,name:this.name,...n,...e&&t&&{files:t}})}static read(t){let n;try{n=JSON.parse(t)}catch(e){throw new T(`This is not a plan.`,{cause:e})}if(!lt(n)||n.composer!==1||!Array.isArray(n.places)||!Array.isArray(n.links))throw new T(`This is not a plan.`);let{composer:r,name:i,...a}=n,o={...a,places:n.places.map((e=>t=>lt(t)&&e in t?{...t,[e]:dt(t[e])}:t)(`output`)),links:n.links.map(dt)};return new e({...typeof i==`string`&&i&&{name:i.slice(0,at)},data:o})}async linkTo(e,t){let n=await ut(new TextEncoder().encode(this.write(t)),new CompressionStream(`deflate-raw`));return e.split(`#`)[0]+rt+st(n).replaceAll(`+`,`-`).replaceAll(`/`,`_`).replace(/=+$/,``)}static isLink(e){return/#plan\d*=/.test(e)}static async fromLink(t){let[,n]=t.split(rt),r;if(n===void 0)throw new T(e.isLink(t)?`This link is from another version.`:`This link has no plan.`);try{r=new TextDecoder().decode(await ut(ct(n.replaceAll(`-`,`+`).replaceAll(`_`,`/`)),new DecompressionStream(`deflate-raw`)))}catch(e){throw e instanceof T?e:new T(`A part of this link is gone.`,{cause:e})}return e.read(r)}},nn=(e,t)=>`${e} ${t}${e===1?``:`s`}`,G=e=>`${+e.toFixed(1)} m`,rn=4,an=4,D=3,on=4,sn=2.5,cn=8,ln=4,un=.05,dn=(e,t,n)=>[[e,t],[t,-e],[-e,-t],[-t,e]][(n%4+4)%4],er=(e,t)=>({min:e.map((e,n)=>Math.min(e,t[n])),max:e.map((e,n)=>Math.max(e,t[n]))});function H({min:e,max:t},{at:n},r=!1){let i=r?e[0]+t[0]-n[0]:n[0],a=n[2],[,o]=[[i-e[0],[-1,0]],[t[0]-i,[1,0]],[a-e[2]+.5,[0,-1]],[t[2]-a+.5,[0,1]]].reduce((e,t)=>t[0]<e[0]?t:e);return{x:i,far:i>(e[0]+t[0])/2,out:o}}var tr=class e{factory;rows;columns;floors;lines;floorHeight;copies;at;turns;back;most;bare;known;one;slab;through;constructor(t,{copies:n,rows:r=1,floors:i=1,at:a=[0,0,0],turns:o=0,back:s=!1,floorHeight:c,most:l={},through:u}){this.factory=t;let{ports:d,space:f,floorBelow:N=0}=t;this.one=f,this.slab=N,this.through=u;let m=Math.max(1,n),P=(e,t)=>Math.max(1,Math.min(t,Math.round(e))),g=e.canHaveRows(t)?P(r,m):1,R=P(i,Math.ceil(m/g));this.copies=m,this.columns=Math.ceil(m/(g*R)),this.lines=Math.ceil(m/this.columns),this.rows=Math.min(g,this.lines),this.floors=Math.ceil(this.lines/g),this.floorHeight=c??Math.ceil((f.max[1]-f.min[1]+N)/ln-.01)*ln,this.at=a,this.turns=o,this.back=s,this.most=l;let S=e=>H(f,e,this.isBack(e)).out.join(),ee=new Set(d.filter(e=>this.isOutside(e)).map(S));this.bare=new Set(d.filter(e=>!ee.has(S(e))).map(e=>e.id))}static canHaveRows({ports:e,space:t}){return e.every(e=>!H(t,e).out[1])}isBack({id:e}){return typeof this.back==`boolean`?this.back:this.back.includes(e)}spot(e){let t=Math.floor(e/this.columns);return[e%this.columns,t%this.rows,Math.floor(t/this.rows)]}end(e){return Math.min(this.copies,(e+1)*this.columns)-1}count(e){return this.end(e)-e*this.columns+1}carries(e,t){let n=Math.floor(t/this.columns),r=t%this.columns;return H(this.one,e,this.isBack(e)).far?r+1:this.count(n)-r}joins(e){let t=this.one.max[0]-this.one.min[0];return e.flatMap(({port:e,at:n,next:r})=>{if(!r||[1,2].some(e=>Math.abs(n[e]-r[e])>un))return[];let[i,a]=n[0]<r[0]?[n,r]:[r,n];if(i[0]+t-a[0]<un)return[];let{far:o}=H(this.one,e,this.isBack(e));return Array.from({length:this.copies},(e,t)=>t).flatMap(t=>{if(t===this.end(Math.floor(t/this.columns)))return[];let n=[this.toWorld(a,this.spot(t)),this.toWorld(i,this.spot(t+1))];return o!==e.out&&n.reverse(),[{port:e,path:n,copy:t,copies:this.carries(e,o?t:t+1)}]})})}blocks({id:e}){let{rows:t,floors:n}=this,r=Math.max(1,Math.floor((this.most[e]??1/0)/this.columns+1e-9)),i={along:t,up:n};for(let e=Math.min(t,r);e>0;e--){let a=Math.ceil(t/e),o=Math.ceil(n/Math.min(n,Math.floor(r/e)));a*o<i.along*i.up&&(i={along:a,up:o})}let[a,o]=[Math.ceil(t/i.along),Math.ceil(n/i.up)],s=[];for(let e=0;e<n;e+=o)for(let n=0;n<t;n+=a)n+e*t<this.lines&&s.push({row:n,floor:e,rows:a,floors:o});return s}linesOf({row:e,floor:t,rows:n,floors:r}){return Array.from({length:this.lines},(e,t)=>t).filter(i=>{let[a,o]=[i%this.rows-e,Math.floor(i/this.rows)-t];return a>=0&&a<n&&o>=0&&o<r})}throughOf(e){return!(this.copies%this.columns>0&&H(this.one,e,this.isBack(e)).far)&&this.through?.get(e.id)||{}}steps(e,t){let{row:n,floor:r}=this.throughOf(e),i=this.linesOf(t),{min:a,max:o}=this.one,s=e=>Math.floor(e/this.rows),c=n&&e.at[2]>(a[2]+o[2])/2,l=e=>i.filter(t=>s(t)===e).sort((e,t)=>c?t-e:e-t);if(!n&&!r){let e=Array.from({length:t.floors},(e,n)=>n%2?l(t.floor+n).reverse():l(t.floor+n)).flat();return e.map((t,n)=>({line:t,from:e[n-1],up:n>0&&s(t)!==s(e[n-1]),inside:!1}))}return Array.from({length:t.floors},(e,n)=>l(t.floor+n)).flatMap((e,t)=>e.map((i,a)=>{if(!t&&!a)return{line:i,up:!1,inside:!1};let o=t>0&&(!a||!!r&&!n);return{line:i,from:o?i-this.rows:e[a-1],up:o,inside:!!(o?r:n)}}))}isOutside(e){return this.blocks(e).some(t=>this.steps(e,t).some(e=>e.from!==void 0&&!e.inside))}toWorld([e,t,n],[r,i,a]=[0,0,0]){let{min:o,max:s}=this.one,[c,l]=dn(e-(o[0]+s[0])/2+r*(s[0]-o[0]),n-(o[2]+s[2])/2+i*(s[2]-o[2]),this.turns);return[this.at[0]+c,this.at[1]+this.slab+t-o[1]+a*this.floorHeight,this.at[2]+l]}get solid(){let{min:e,max:t}=this.one,[n,r,i]=e;return er(this.toWorld([n,r-this.slab,i]),this.toWorld(t,[this.columns-1,this.rows-1,this.floors-1]))}get built(){if(this.lines>1||!this.factory.built)return this.space;let{min:e,max:t}=this.factory.built;return er(this.toWorld([e[0],e[1]-this.slab,e[2]]),this.toWorld(t,[this.columns-1,this.rows-1,this.floors-1]))}get space(){let{min:e,max:t}=this.solid;if(this.lines<2)return{min:e,max:t};let{room:n}=this.layout,r=this.factory.ports.filter(e=>!this.bare.has(e.id)).map(e=>dn(...H(this.one,e,this.isBack(e)).out,this.turns));for(let[i,a]of[0,2].entries())r.some(e=>e[i]<0)&&(e[a]-=n),r.some(e=>e[i]>0)&&(t[a]+=n);return{min:e,max:t}}get layout(){return this.known??=this.plan()}lineOf(e){return this.layout.lines.get(e.id)??{raise:0,aside:0,lifts:[0,0]}}plan(){let{min:e,max:t}=this.one,{ports:n}=this.factory,r=new Map,i=new Map;for(let e of n){if(this.bare.has(e.id))continue;let{out:t}=H(this.one,e,this.isBack(e)),n=t.join();r.set(n,[...r.get(n)??[],{port:e,out:t}])}for(let n of r.values()){let[r,a]=[!0,!1].map(e=>n.filter(({port:t})=>this.isOutside(t)===e));r.sort((e,t)=>+t.port.pipe-e.port.pipe||e.port.at[1]-t.port.at[1]);let o=r[0].out[0]?2:0,s=(e[o]+t[o])/2,c=a.map(({port:e})=>e.at[o]),l=a.map(({port:e})=>e.at[1]).sort((e,t)=>e-t),u=-1/0;for(let{port:e}of r){let t=e.at[1],n=e=>e>t+.01?t+Math.max(on,Math.ceil(e-t-.01)):t;u=n(u+an);for(let e of l)Math.abs(e-u)<3&&(u=n(e+an));i.set(e.id,{raise:u-t,aside:0,lifts:[0,0]})}let d=e=>e<s?1:-1,f=(n,r,i=D)=>Array.from({length:2*(t[o]-e[o])},(e,t)=>i+t/2).flatMap(e=>r.map(t=>e*t)).find(r=>n+r>e[o]+1&&n+r<t[o]-1&&!c.some(e=>Math.abs(e-n)>.1&&Math.abs(e-n-r)<2.1));for(let[e,{port:t}]of[...r.entries()].reverse()){let n=t.at[o],a=d(n),s=i.get(t.id),l=r.slice(0,e).map(e=>e.port.at[o]).filter(e=>Math.abs(e-n)>.1),u=[0,1,2,3,4,5].map(e=>e*sn*a).find(e=>![...c,...l].some(t=>Math.abs(t-n-e)<2.4))??0,N=t.pipe?[]:r.filter(({port:e})=>!e.pipe&&Math.abs(e.at[o]-n)<2.4),m=N.length>1&&N.some(({port:e})=>this.blocks(e).some(e=>e.floor>0)),P=(m&&N.some(({port:e})=>e!==t&&this.blocks(e).some(e=>e.floor>0))||u&&!s.raise)&&f(n,[a]),g=P&&m&&!this.blocks(t).some(e=>e.floors>2)?P:P&&f(n,[a],Math.abs(P)+D);P&&g&&(!u||!s.raise)?s.lifts=[P,g]:s.aside=u,c.push(...[0,...s.lifts].map(e=>n+s.aside+e))}for(let{port:e}of r){let{aside:t,lifts:n}=i.get(e.id),r=e.at[o]+t,a=d(r);n[0]||(n[1]=f(r,[a,-a])??D*a,c.push(r+n[1]))}}return{lines:i,room:r.size?cn:0}}gateOf(e,t=0,n=0){let{x:r,far:i,out:a}=H(this.one,e,this.isBack(e)),[,o,s]=e.at;return{at:this.toWorld([r+(a[0]?0:n),o,s+(a[0]?n:0)],this.spot(i?this.end(t):t*this.columns)),out:dn(...a,this.turns)}}gateAt(e,t){let n=this.linesOf(t),[{line:r}]=this.steps(e,t),i=n.reduce((e,t)=>e+this.count(t),0);if(this.lines<2||this.bare.has(e.id))return{...this.gateOf(e,r),copies:i};let{min:a,max:o}=this.space,{raise:s,aside:c}=this.lineOf(e),{at:l,out:u}=this.gateOf(e,r,c),d=(e,t)=>u[e]?u[e]>0?o[t]:a[t]:l[t];return{at:[d(0,0),l[1]+s,d(1,2)],out:u,copies:i}}gates(e){return this.blocks(e).map(t=>this.gateAt(e,t))}gate(e){return this.gateAt(e,this.blocks(e)[0])}taps(e,t){let n=Math.floor(t/this.columns),{far:r}=H(this.one,e,this.isBack(e)),i=this.blocks(e).find(e=>this.linesOf(e).includes(n));if(this.lines<2||!i||t!==(r?this.end(n):n*this.columns))return[];let{row:a,floor:o}=this.throughOf(e),s=this.steps(e,i),{from:c,up:l,inside:u}=s.find(e=>e.line===n),d=e=>s.filter(t=>t.from===e&&t.inside).reduce((e,t)=>e+d(t.line),this.count(e)),f=(e,t)=>t?o.at:e>n?a.from:a.to;return[{...c!==void 0&&u&&{at:f(c,l)},copies:-d(n)},...s.filter(e=>e.from===n&&e.inside).map(e=>({at:f(e.line,e.up),copies:d(e.line)}))]}get feeds(){return this.lines<2?[]:this.factory.ports.flatMap(e=>this.blocks(e).map(t=>this.feedOf(e,t))).filter(e=>e.parts.length)}feedOf(e,t){let{copies:n,solid:r}=this,{row:i,floor:a}=this.throughOf(e),{raise:o,aside:s,lifts:c}=this.lineOf(e),l=[],u=[],d=[],f=this.steps(e,t),N=(e,t)=>f.filter(n=>n.from===e&&(t===void 0||n.inside===t)),m=(e,t)=>N(e,t).reduce((e,t)=>e+m(t.line),this.count(e)),P=(t,n=0,i=0)=>{let{at:a,out:c}=this.gateOf(e,t,s+i),l=(e,t)=>e?(e>0?r.max[t]:r.min[t])+e*(rn+n):a[t];return[l(c[0],0),a[1]+o,l(c[1],2)]},g=({from:e,up:t})=>{let n=f.find(t=>t.line===e);return!!n&&t&&(n.from===void 0||n.up&&!n.inside&&!g(n))},R=(e,t)=>e.up?c[+!!g(e)]:(e.from+e.line-2*t)*(1/0),S=e=>{let t=f.find(t=>t.line===e),[n,r]=N(e,!1),i=t.from===void 0||t.inside?0:R(t,e),a=n&&!r?R(n,e):0;return i*a>0?Math.sign(a)*Math.min(Math.abs(i),Math.abs(a)):0},ee=e=>{let[t,n]=[e.from,e.line],[r,i]=[P(t,0,S(t)),P(n,0,S(n))];if(!e.up)return[r,i];let a=c[+!!g(e)],o=P(t,D,a),s=e=>[e[0],i[1],e[2]];return[r,P(t,0,a),o,s(o),s(P(t,0,a)),s(P(t,0,S(n))),i]},U=(t,n)=>this.toWorld(t,this.spot(H(this.one,e,this.isBack(e)).far?this.end(n):n*this.columns)),V=(t,r)=>{let i=t.filter((e,n)=>!n||e.some((e,r)=>Math.abs(e-t[n-1][r])>.01));l.push({path:e.out?i.reverse():i,share:r/n})};for(let n of f){let{line:r,from:c,up:l,inside:f}=n,{at:g,out:R}=this.gateOf(e,r),W=N(r,!1).length>0,X=W||c===void 0&&this.layout.lines.has(e.id),C=[];if(c===void 0){let n=this.gateAt(e,t).at;X?C=[n,P(r)]:Math.hypot(...n.map((e,t)=>e-g[t]))>.01&&V([n,g],m(r))}else if(!f)C=ee(n);else if(l){let[e,t]=[U(a.at,c),U(a.at,r)];V([e,t],m(r)),u.push(e,t),d.push({at:[t[0],this.at[1]+this.spot(r*this.columns)[2]*this.floorHeight+a.thickness/2,t[2]],thickness:a.thickness})}else{let[e,t]=[Math.min(c,r),Math.max(c,r)],n=[U(i.from,e),U(i.to,t)];V(c<r?n:n.reverse(),m(r))}if(!X&&(c===void 0||f))continue;let Z=P(r),_=o||s?P(r,-3):Z,E=R[0]?[_[0],g[1],g[2]]:[g[0],g[1],_[2]],b=[..._===Z?[]:[_],...o?[[_[0],g[1],_[2]]]:[],...s?[E]:[],g];if(W||!C.length){C.length&&V(C,m(r));let e=P(r,0,S(r));V([e,Z,...b],m(r,!0)),W&&u.push(e)}else V([...C,...b],m(r))}let W=f.filter(e=>!e.inside),X=W.length>1&&{raise:o,aside:Math.abs(s),rows:W.length,up:W.filter(e=>e.up).length,...c[0]&&{beside:Math.abs(c[0])}};return{port:e,parts:l,joints:u,holes:[...new Map(d.map(e=>[e.at.join(),e])).values()],...X&&{line:X},wiring:X?function(e,t,n){let r=e.pipe?`junction`:e.out?`merger`:`splitter`,i=e.pipe?`pipe`:`lift`,{raise:a,aside:o,rows:s,up:c,beside:l}=t;return[nn(s-1,r),a?`${G(a)} above the openings, with a ${i} of ${G(a)} ${e.out?`up from`:`down to`} each row`:`level with the openings`,...o?[`${G(o)} to the side of them`]:[],...c?[`and ${nn(c,i)} of ${G(n)} from floor to floor${l?`, ${G(l)} to the side`:``}`]:[]].join(`, `)}(e,X,this.floorHeight):``}}get wiringSteps(){return function(e,t){let n=e.flatMap(e=>e.line?[{...e.line,pipe:e.port.pipe}]:[]);if(!n.length)return[];let r=n.some(e=>!e.pipe),i=n.some(e=>e.pipe),a=[r&&`a splitter for an input or a merger for an output`,i&&`a junction for a pipe`].filter(Boolean).join(`, and `),o=n.some(e=>e.up);return[`Make the floor 8 m longer in front of the openings.`,`Build one line at a time. Put ${a} in front of each ${t.rows>1?`row`:`floor`}, with its middle 4 m from the copies. The last one needs none, because the line ends there.`,...n.some(e=>e.raise&&!e.pipe)?[`If the line is above the openings, start with the lift at the opening, and put the splitter or the merger on its end.`]:[],...t.rows>1?[`Join them along the rows.`]:[],...o?[`${t.rows>1?`At the last row, go`:`Go`} up to the next floor on the side away from the copies${t.rows>1?`, and back along its rows`:``}.`+(t.floors>2?` The next way up is beside this one, so that no two are in one place.`:``)]:[]]}(this.feeds,this)}draw(e){if(!(this.factory instanceof F))throw Error(`Only a stack of a Factory can draw itself.`);let t=this.factory,{analysis:n}=t,{flows:r,lanes:i,net:a}=n,o=({port:e})=>e,s=new Map(i.flatMap(e=>[...e.lines].map(t=>[t,e]))),l=({id:e,items:[n],end:i,out:o})=>Math.abs(r.get(i[0])?.perMinute??(a.get(n)??0)/Math.max(1,t.ports.filter(t=>t.id===e||t.out===o&&t.items[0]===n).length)),u=new Map(t.ports.map(e=>[e.id,l(e)])),d=({id:e,pipe:t},n,r=1)=>{let i=u.get(e)*n,a=t?k:y;return{mark:Math.max(r,a.markFor(i)||a.speeds.length),moving:i>1e-6}},f=({port:t,parts:n,joints:r,holes:i},a)=>e.branches(e.root,{parts:n,joints:r,holes:i,pipe:t.pipe,merges:t.out,arrows:!0,style:e=>d(t,a*e)});for(let a=0;a<this.copies;a++){let l=new Map;for(let e of i){let t=e.port.pipe?this.taps(o(e),a):[];if(t.length)for(let[r,i]of n.pipeRuns(e,t)??[])l.set(r,i)}t.drawCopy(e,{group:c(e.root,{at:this.toWorld([0,0,0],this.spot(a)),turns:this.turns}),style:e=>{let t=s.get(e.id),n=e instanceof y||e instanceof oe||e instanceof k?e.mark:1;return t?d(t.port,this.carries(o(t),a),n):{mark:n,moving:!!r.get(e.id)?.perMinute}},runs:e=>l.get(e.id)})}for(let{port:e,path:t,copies:n}of this.joins(i.map(e=>({...e,port:o(e)}))))f({port:e,parts:[{path:t,share:1}],joints:[],holes:[]},n);for(let{port:e,...t}of this.feeds)f({port:e,...t},this.copies);if(!this.slab)return;let{min:N,max:m}=this.solid;for(let t=0;t<this.floors;t++)j(e.root,{size:[m[0]-N[0],this.slab,m[2]-N[2]],at:[(N[0]+m[0])/2,N[1]+t*this.floorHeight+this.slab/2,(N[2]+m[2])/2],material:B.slab})}},nr=[{name:`Distribution Platform`,needs:[[`Desc_SpaceElevatorPart_1`,50]]},{name:`Construction Dock`,needs:[[`Desc_SpaceElevatorPart_1`,1e3],[`Desc_SpaceElevatorPart_2`,1e3],[`Desc_SpaceElevatorPart_3`,100]]},{name:`Main Body`,needs:[[`Desc_SpaceElevatorPart_2`,2500],[`Desc_SpaceElevatorPart_4`,500],[`Desc_SpaceElevatorPart_5`,100]]},{name:`Propulsion`,needs:[[`Desc_SpaceElevatorPart_7`,500],[`Desc_SpaceElevatorPart_6`,500],[`Desc_SpaceElevatorPart_8`,250],[`Desc_SpaceElevatorPart_9`,100]]},{name:`Assembly`,needs:[[`Desc_SpaceElevatorPart_9`,1e3],[`Desc_SpaceElevatorPart_10`,1e3],[`Desc_SpaceElevatorPart_12`,256],[`Desc_SpaceElevatorPart_11`,200]]}],rr=class e{number;name;needs;static all=nr.map(({name:t,needs:n},r)=>new e(r+1,t,n.map(([e,t])=>[x.of(e),t])));constructor(e,t,n){this.number=e,this.name=t,this.needs=n}minutesFor(e){return Math.max(...this.needs.map(([t,n])=>(e.get(t)??0)>0?n/e.get(t):1/0))}},t=[{module:`factory`,name:`Analysis`,kind:`class`,text:`What a factory does: its flows, its efficiency, its power, and what is wrong. The ids are those of the buildings of factory.flat.`,code:`class Analysis {
+import{$ as u,A,B,C as li,D as i,E as a,F as o,H as s,I as c,J as l,K as e,L as d,M as f,N,O as m,P,Q as g,R,S,T as ee,U,V,W,X,Y as C,Z,_,a as E,b,c as te,d as ne,et as O,f as k,g as re,h as ie,i as y,j,k as ae,l as oe,m as se,n as ce,o as M,p,r as le,s as h,t as F,tt,u as I,v as de,w as et,x,y as ue,z}from"./factory-BIUcw5lY.js";var nt=class extends Z{instanceMatrix;count;isInstancedMesh=!0;instanceColor=null;morphTexture=null;constructor(e,t,n,r){super(e,t),this.instanceMatrix=n,this.count=r}dispose(){this.dispatchEvent({type:`dispose`})}},T=class extends Error{name=`PlanError`},rt=`#plan2=`,it=5e7,at=60,ot=`file:`,st=e=>{let t=``;for(let n of e)t+=String.fromCharCode(n);return btoa(t)},ct=e=>Uint8Array.from(atob(e),e=>e.charCodeAt(0)),lt=e=>typeof e==`object`&&!!e&&!Array.isArray(e);async function ut(e,t){let n=new Blob([e]).stream().pipeThrough(t).getReader(),r=[],i=0;for(let e;!(e=await n.read()).done;)if(r.push(e.value),(i+=e.value.length)>it)throw new T(`The plan is too large.`);return new Uint8Array(await new Blob(r).arrayBuffer())}var dt=e=>lt(e)&&typeof e.item==`string`&&e.item?{...e,item:x.of(e.item)}:e,en=(e,t)=>{let n=t.length+1;for(;t.some(t=>t.id===e+n);)n++;return e+n},tn=class e{name;data;factories=new Map;constructor({name:e=`Plan`,data:t={places:[],links:[]}}={}){this.name=e,this.data=t}get places(){return this.data.places}get links(){return this.data.links}add(e,{at:[t,n,r]=[0,0,0],turns:i=0,output:a,limit:o,clock:s}={}){let c={id:en(`p`,this.places),source:typeof e==`string`?e:this.bring(e),x:t,y:n,z:r,turn:(i%4+4)%4,...a&&{output:a},...o!==void 0&&{limit:o},...s!==void 0&&{clock:s}};return this.places.push(c),c}bring(e){let{name:t}=e,n=ot+t;if(!t)throw Error(`A factory needs a name to be in a plan.`);if(this.factories.get(n)===e)return n;if(this.factories.has(n)||this.data.files?.some(e=>e.name===t))throw Error(`The plan has another factory with the name ${t}.`);let{sbp:r,sbpcfg:i}=e.writeBlueprint();return(this.data.files??=[]).push({name:t,main:st(r),config:st(i)}),this.factories.set(n,e),n}factoryAt({source:e}){let t=this.factories.get(e);if(t)return t;let n=e.startsWith(ot)&&this.data.files?.find(t=>ot+t.name===e);if(!n)return;let r=F.readBlueprint(n.name,ct(n.main).buffer,n.config?ct(n.config).buffer:void 0);return this.factories.set(e,r),r}connect(e,t,n=this.between(e,t)){for(let{id:n}of[e,t])if(!this.places.some(e=>e.id===n))throw Error(`The plan has no place ${n}.`);let r={id:en(`l`,this.links),from:e.id,fromPort:``,to:t.id,toPort:``,item:n};return this.links.push(r),r}between(e,t){let[n,r]=[e,t].map(e=>this.knownAt(e)),i=r.analysis.net,a=[...n.analysis.net].flatMap(([e,t])=>t>0&&(i.get(e)??0)<0?[e]:[]);if(a.length!==1)throw Error(a.length?`Say which item goes there: ${a.map(e=>e.name).join(`, `)}.`:`${n.name} makes nothing that ${r.name} needs.`);return a[0]}knownAt(e){let t=this.factoryAt(e);if(!t)throw Error(`The plan has no factory for ${e.source}. Put it in factories.`);return t}get network(){return new ce({nodes:this.places.map(e=>({id:e.id,factory:this.knownAt(e)})),links:this.links})}write({files:e=!0}={}){let{files:t,...n}=this.data;return JSON.stringify({composer:1,name:this.name,...n,...e&&t&&{files:t}})}static read(t){let n;try{n=JSON.parse(t)}catch(e){throw new T(`This is not a plan.`,{cause:e})}if(!lt(n)||n.composer!==1||!Array.isArray(n.places)||!Array.isArray(n.links))throw new T(`This is not a plan.`);let{composer:r,name:i,...a}=n,o={...a,places:n.places.map((e=>t=>lt(t)&&e in t?{...t,[e]:dt(t[e])}:t)(`output`)),links:n.links.map(dt)};return new e({...typeof i==`string`&&i&&{name:i.slice(0,at)},data:o})}async linkTo(e,t){let n=await ut(new TextEncoder().encode(this.write(t)),new CompressionStream(`deflate-raw`));return e.split(`#`)[0]+rt+st(n).replaceAll(`+`,`-`).replaceAll(`/`,`_`).replace(/=+$/,``)}static isLink(e){return/#plan\d*=/.test(e)}static async fromLink(t){let[,n]=t.split(rt),r;if(n===void 0)throw new T(e.isLink(t)?`This link is from another version.`:`This link has no plan.`);try{r=new TextDecoder().decode(await ut(ct(n.replaceAll(`-`,`+`).replaceAll(`_`,`/`)),new DecompressionStream(`deflate-raw`)))}catch(e){throw e instanceof T?e:new T(`A part of this link is gone.`,{cause:e})}return e.read(r)}},nn=[{name:`Distribution Platform`,needs:[[`Desc_SpaceElevatorPart_1`,50]]},{name:`Construction Dock`,needs:[[`Desc_SpaceElevatorPart_1`,1e3],[`Desc_SpaceElevatorPart_2`,1e3],[`Desc_SpaceElevatorPart_3`,100]]},{name:`Main Body`,needs:[[`Desc_SpaceElevatorPart_2`,2500],[`Desc_SpaceElevatorPart_4`,500],[`Desc_SpaceElevatorPart_5`,100]]},{name:`Propulsion`,needs:[[`Desc_SpaceElevatorPart_7`,500],[`Desc_SpaceElevatorPart_6`,500],[`Desc_SpaceElevatorPart_8`,250],[`Desc_SpaceElevatorPart_9`,100]]},{name:`Assembly`,needs:[[`Desc_SpaceElevatorPart_9`,1e3],[`Desc_SpaceElevatorPart_10`,1e3],[`Desc_SpaceElevatorPart_12`,256],[`Desc_SpaceElevatorPart_11`,200]]}],rn=class e{number;name;needs;static all=nn.map(({name:t,needs:n},r)=>new e(r+1,t,n.map(([e,t])=>[x.of(e),t])));constructor(e,t,n){this.number=e,this.name=t,this.needs=n}minutesFor(e){return Math.max(...this.needs.map(([t,n])=>(e.get(t)??0)>0?n/e.get(t):1/0))}},an=(e,t)=>`${e} ${t}${e===1?``:`s`}`,G=e=>`${+e.toFixed(1)} m`,on=4,sn=4,D=3,cn=4,ln=2.5,un=8,dn=4,er=.05,tr=(e,t,n)=>[[e,t],[t,-e],[-e,-t],[-t,e]][(n%4+4)%4],nr=(e,t)=>({min:e.map((e,n)=>Math.min(e,t[n])),max:e.map((e,n)=>Math.max(e,t[n]))});function H({min:e,max:t},{at:n},r=!1){let i=r?e[0]+t[0]-n[0]:n[0],a=n[2],[,o]=[[i-e[0],[-1,0]],[t[0]-i,[1,0]],[a-e[2]+.5,[0,-1]],[t[2]-a+.5,[0,1]]].reduce((e,t)=>t[0]<e[0]?t:e);return{x:i,far:i>(e[0]+t[0])/2,out:o}}var rr=class e{factory;rows;columns;floors;lines;floorHeight;copies;at;turns;back;most;bare;known;one;slab;through;constructor(t,{copies:n,rows:r=1,floors:i=1,at:a=[0,0,0],turns:o=0,back:s=!1,floorHeight:c,most:l={},through:u}){this.factory=t;let{ports:d,space:f,floorBelow:N=0}=t;this.one=f,this.slab=N,this.through=u;let m=Math.max(1,n),P=(e,t)=>Math.max(1,Math.min(t,Math.round(e))),g=e.canHaveRows(t)?P(r,m):1,R=P(i,Math.ceil(m/g));this.copies=m,this.columns=Math.ceil(m/(g*R)),this.lines=Math.ceil(m/this.columns),this.rows=Math.min(g,this.lines),this.floors=Math.ceil(this.lines/g),this.floorHeight=c??Math.ceil((f.max[1]-f.min[1]+N)/dn-.01)*dn,this.at=a,this.turns=o,this.back=s,this.most=l;let S=e=>H(f,e,this.isBack(e)).out.join(),ee=new Set(d.filter(e=>this.isOutside(e)).map(S));this.bare=new Set(d.filter(e=>!ee.has(S(e))).map(e=>e.id))}static canHaveRows({ports:e,space:t}){return e.every(e=>!H(t,e).out[1])}isBack({id:e}){return typeof this.back==`boolean`?this.back:this.back.includes(e)}spot(e){let t=Math.floor(e/this.columns);return[e%this.columns,t%this.rows,Math.floor(t/this.rows)]}end(e){return Math.min(this.copies,(e+1)*this.columns)-1}count(e){return this.end(e)-e*this.columns+1}carries(e,t){let n=Math.floor(t/this.columns),r=t%this.columns;return H(this.one,e,this.isBack(e)).far?r+1:this.count(n)-r}joins(e){let t=this.one.max[0]-this.one.min[0];return e.flatMap(({port:e,at:n,next:r})=>{if(!r||[1,2].some(e=>Math.abs(n[e]-r[e])>er))return[];let[i,a]=n[0]<r[0]?[n,r]:[r,n];if(i[0]+t-a[0]<er)return[];let{far:o}=H(this.one,e,this.isBack(e));return Array.from({length:this.copies},(e,t)=>t).flatMap(t=>{if(t===this.end(Math.floor(t/this.columns)))return[];let n=[this.toWorld(a,this.spot(t)),this.toWorld(i,this.spot(t+1))];return o!==e.out&&n.reverse(),[{port:e,path:n,copy:t,copies:this.carries(e,o?t:t+1)}]})})}blocks({id:e}){let{rows:t,floors:n}=this,r=Math.max(1,Math.floor((this.most[e]??1/0)/this.columns+1e-9)),i={along:t,up:n};for(let e=Math.min(t,r);e>0;e--){let a=Math.ceil(t/e),o=Math.ceil(n/Math.min(n,Math.floor(r/e)));a*o<i.along*i.up&&(i={along:a,up:o})}let[a,o]=[Math.ceil(t/i.along),Math.ceil(n/i.up)],s=[];for(let e=0;e<n;e+=o)for(let n=0;n<t;n+=a)n+e*t<this.lines&&s.push({row:n,floor:e,rows:a,floors:o});return s}linesOf({row:e,floor:t,rows:n,floors:r}){return Array.from({length:this.lines},(e,t)=>t).filter(i=>{let[a,o]=[i%this.rows-e,Math.floor(i/this.rows)-t];return a>=0&&a<n&&o>=0&&o<r})}throughOf(e){return!(this.copies%this.columns>0&&H(this.one,e,this.isBack(e)).far)&&this.through?.get(e.id)||{}}steps(e,t){let{row:n,floor:r}=this.throughOf(e),i=this.linesOf(t),{min:a,max:o}=this.one,s=e=>Math.floor(e/this.rows),c=n&&e.at[2]>(a[2]+o[2])/2,l=e=>i.filter(t=>s(t)===e).sort((e,t)=>c?t-e:e-t);if(!n&&!r){let e=Array.from({length:t.floors},(e,n)=>n%2?l(t.floor+n).reverse():l(t.floor+n)).flat();return e.map((t,n)=>({line:t,from:e[n-1],up:n>0&&s(t)!==s(e[n-1]),inside:!1}))}return Array.from({length:t.floors},(e,n)=>l(t.floor+n)).flatMap((e,t)=>e.map((i,a)=>{if(!t&&!a)return{line:i,up:!1,inside:!1};let o=t>0&&(!a||!!r&&!n);return{line:i,from:o?i-this.rows:e[a-1],up:o,inside:!!(o?r:n)}}))}isOutside(e){return this.blocks(e).some(t=>this.steps(e,t).some(e=>e.from!==void 0&&!e.inside))}toWorld([e,t,n],[r,i,a]=[0,0,0]){let{min:o,max:s}=this.one,[c,l]=tr(e-(o[0]+s[0])/2+r*(s[0]-o[0]),n-(o[2]+s[2])/2+i*(s[2]-o[2]),this.turns);return[this.at[0]+c,this.at[1]+this.slab+t-o[1]+a*this.floorHeight,this.at[2]+l]}get solid(){let{min:e,max:t}=this.one,[n,r,i]=e;return nr(this.toWorld([n,r-this.slab,i]),this.toWorld(t,[this.columns-1,this.rows-1,this.floors-1]))}get built(){if(this.lines>1||!this.factory.built)return this.space;let{min:e,max:t}=this.factory.built;return nr(this.toWorld([e[0],e[1]-this.slab,e[2]]),this.toWorld(t,[this.columns-1,this.rows-1,this.floors-1]))}get space(){let{min:e,max:t}=this.solid;if(this.lines<2)return{min:e,max:t};let{room:n}=this.layout,r=this.factory.ports.filter(e=>!this.bare.has(e.id)).map(e=>tr(...H(this.one,e,this.isBack(e)).out,this.turns));for(let[i,a]of[0,2].entries())r.some(e=>e[i]<0)&&(e[a]-=n),r.some(e=>e[i]>0)&&(t[a]+=n);return{min:e,max:t}}get layout(){return this.known??=this.plan()}lineOf(e){return this.layout.lines.get(e.id)??{raise:0,aside:0,lifts:[0,0]}}plan(){let{min:e,max:t}=this.one,{ports:n}=this.factory,r=new Map,i=new Map;for(let e of n){if(this.bare.has(e.id))continue;let{out:t}=H(this.one,e,this.isBack(e)),n=t.join();r.set(n,[...r.get(n)??[],{port:e,out:t}])}for(let n of r.values()){let[r,a]=[!0,!1].map(e=>n.filter(({port:t})=>this.isOutside(t)===e));r.sort((e,t)=>+t.port.pipe-e.port.pipe||e.port.at[1]-t.port.at[1]);let o=r[0].out[0]?2:0,s=(e[o]+t[o])/2,c=a.map(({port:e})=>e.at[o]),l=a.map(({port:e})=>e.at[1]).sort((e,t)=>e-t),u=-1/0;for(let{port:e}of r){let t=e.at[1],n=e=>e>t+.01?t+Math.max(cn,Math.ceil(e-t-.01)):t;u=n(u+sn);for(let e of l)Math.abs(e-u)<3&&(u=n(e+sn));i.set(e.id,{raise:u-t,aside:0,lifts:[0,0]})}let d=e=>e<s?1:-1,f=(n,r,i=D)=>Array.from({length:2*(t[o]-e[o])},(e,t)=>i+t/2).flatMap(e=>r.map(t=>e*t)).find(r=>n+r>e[o]+1&&n+r<t[o]-1&&!c.some(e=>Math.abs(e-n)>.1&&Math.abs(e-n-r)<2.1));for(let[e,{port:t}]of[...r.entries()].reverse()){let n=t.at[o],a=d(n),s=i.get(t.id),l=r.slice(0,e).map(e=>e.port.at[o]).filter(e=>Math.abs(e-n)>.1),u=[0,1,2,3,4,5].map(e=>e*ln*a).find(e=>![...c,...l].some(t=>Math.abs(t-n-e)<2.4))??0,N=t.pipe?[]:r.filter(({port:e})=>!e.pipe&&Math.abs(e.at[o]-n)<2.4),m=N.length>1&&N.some(({port:e})=>this.blocks(e).some(e=>e.floor>0)),P=(m&&N.some(({port:e})=>e!==t&&this.blocks(e).some(e=>e.floor>0))||u&&!s.raise)&&f(n,[a]),g=P&&m&&!this.blocks(t).some(e=>e.floors>2)?P:P&&f(n,[a],Math.abs(P)+D);P&&g&&(!u||!s.raise)?s.lifts=[P,g]:s.aside=u,c.push(...[0,...s.lifts].map(e=>n+s.aside+e))}for(let{port:e}of r){let{aside:t,lifts:n}=i.get(e.id),r=e.at[o]+t,a=d(r);n[0]||(n[1]=f(r,[a,-a])??D*a,c.push(r+n[1]))}}return{lines:i,room:r.size?un:0}}gateOf(e,t=0,n=0){let{x:r,far:i,out:a}=H(this.one,e,this.isBack(e)),[,o,s]=e.at;return{at:this.toWorld([r+(a[0]?0:n),o,s+(a[0]?n:0)],this.spot(i?this.end(t):t*this.columns)),out:tr(...a,this.turns)}}gateAt(e,t){let n=this.linesOf(t),[{line:r}]=this.steps(e,t),i=n.reduce((e,t)=>e+this.count(t),0);if(this.lines<2||this.bare.has(e.id))return{...this.gateOf(e,r),copies:i};let{min:a,max:o}=this.space,{raise:s,aside:c}=this.lineOf(e),{at:l,out:u}=this.gateOf(e,r,c),d=(e,t)=>u[e]?u[e]>0?o[t]:a[t]:l[t];return{at:[d(0,0),l[1]+s,d(1,2)],out:u,copies:i}}gates(e){return this.blocks(e).map(t=>this.gateAt(e,t))}gate(e){return this.gateAt(e,this.blocks(e)[0])}taps(e,t){let n=Math.floor(t/this.columns),{far:r}=H(this.one,e,this.isBack(e)),i=this.blocks(e).find(e=>this.linesOf(e).includes(n));if(this.lines<2||!i||t!==(r?this.end(n):n*this.columns))return[];let{row:a,floor:o}=this.throughOf(e),s=this.steps(e,i),{from:c,up:l,inside:u}=s.find(e=>e.line===n),d=e=>s.filter(t=>t.from===e&&t.inside).reduce((e,t)=>e+d(t.line),this.count(e)),f=(e,t)=>t?o.at:e>n?a.from:a.to;return[{...c!==void 0&&u&&{at:f(c,l)},copies:-d(n)},...s.filter(e=>e.from===n&&e.inside).map(e=>({at:f(e.line,e.up),copies:d(e.line)}))]}get feeds(){return this.lines<2?[]:this.factory.ports.flatMap(e=>this.blocks(e).map(t=>this.feedOf(e,t))).filter(e=>e.parts.length)}feedOf(e,t){let{copies:n,solid:r}=this,{row:i,floor:a}=this.throughOf(e),{raise:o,aside:s,lifts:c}=this.lineOf(e),l=[],u=[],d=[],f=this.steps(e,t),N=(e,t)=>f.filter(n=>n.from===e&&(t===void 0||n.inside===t)),m=(e,t)=>N(e,t).reduce((e,t)=>e+m(t.line),this.count(e)),P=(t,n=0,i=0)=>{let{at:a,out:c}=this.gateOf(e,t,s+i),l=(e,t)=>e?(e>0?r.max[t]:r.min[t])+e*(on+n):a[t];return[l(c[0],0),a[1]+o,l(c[1],2)]},g=({from:e,up:t})=>{let n=f.find(t=>t.line===e);return!!n&&t&&(n.from===void 0||n.up&&!n.inside&&!g(n))},R=(e,t)=>e.up?c[+!!g(e)]:(e.from+e.line-2*t)*(1/0),S=e=>{let t=f.find(t=>t.line===e),[n,r]=N(e,!1),i=t.from===void 0||t.inside?0:R(t,e),a=n&&!r?R(n,e):0;return i*a>0?Math.sign(a)*Math.min(Math.abs(i),Math.abs(a)):0},ee=e=>{let[t,n]=[e.from,e.line],[r,i]=[P(t,0,S(t)),P(n,0,S(n))];if(!e.up)return[r,i];let a=c[+!!g(e)],o=P(t,D,a),s=e=>[e[0],i[1],e[2]];return[r,P(t,0,a),o,s(o),s(P(t,0,a)),s(P(t,0,S(n))),i]},U=(t,n)=>this.toWorld(t,this.spot(H(this.one,e,this.isBack(e)).far?this.end(n):n*this.columns)),V=(t,r)=>{let i=t.filter((e,n)=>!n||e.some((e,r)=>Math.abs(e-t[n-1][r])>.01));l.push({path:e.out?i.reverse():i,share:r/n})};for(let n of f){let{line:r,from:c,up:l,inside:f}=n,{at:g,out:R}=this.gateOf(e,r),W=N(r,!1).length>0,X=W||c===void 0&&this.layout.lines.has(e.id),C=[];if(c===void 0){let n=this.gateAt(e,t).at;X?C=[n,P(r)]:Math.hypot(...n.map((e,t)=>e-g[t]))>.01&&V([n,g],m(r))}else if(!f)C=ee(n);else if(l){let[e,t]=[U(a.at,c),U(a.at,r)];V([e,t],m(r)),u.push(e,t),d.push({at:[t[0],this.at[1]+this.spot(r*this.columns)[2]*this.floorHeight+a.thickness/2,t[2]],thickness:a.thickness})}else{let[e,t]=[Math.min(c,r),Math.max(c,r)],n=[U(i.from,e),U(i.to,t)];V(c<r?n:n.reverse(),m(r))}if(!X&&(c===void 0||f))continue;let Z=P(r),_=o||s?P(r,-3):Z,E=R[0]?[_[0],g[1],g[2]]:[g[0],g[1],_[2]],b=[..._===Z?[]:[_],...o?[[_[0],g[1],_[2]]]:[],...s?[E]:[],g];if(W||!C.length){C.length&&V(C,m(r));let e=P(r,0,S(r));V([e,Z,...b],m(r,!0)),W&&u.push(e)}else V([...C,...b],m(r))}let W=f.filter(e=>!e.inside),X=W.length>1&&{raise:o,aside:Math.abs(s),rows:W.length,up:W.filter(e=>e.up).length,...c[0]&&{beside:Math.abs(c[0])}};return{port:e,parts:l,joints:u,holes:[...new Map(d.map(e=>[e.at.join(),e])).values()],...X&&{line:X},wiring:X?function(e,t,n){let r=e.pipe?`junction`:e.out?`merger`:`splitter`,i=e.pipe?`pipe`:`lift`,{raise:a,aside:o,rows:s,up:c,beside:l}=t;return[an(s-1,r),a?`${G(a)} above the openings, with a ${i} of ${G(a)} ${e.out?`up from`:`down to`} each row`:`level with the openings`,...o?[`${G(o)} to the side of them`]:[],...c?[`and ${an(c,i)} of ${G(n)} from floor to floor${l?`, ${G(l)} to the side`:``}`]:[]].join(`, `)}(e,X,this.floorHeight):``}}get wiringSteps(){return function(e,t){let n=e.flatMap(e=>e.line?[{...e.line,pipe:e.port.pipe}]:[]);if(!n.length)return[];let r=n.some(e=>!e.pipe),i=n.some(e=>e.pipe),a=[r&&`a splitter for an input or a merger for an output`,i&&`a junction for a pipe`].filter(Boolean).join(`, and `),o=n.some(e=>e.up);return[`Make the floor 8 m longer in front of the openings.`,`Build one line at a time. Put ${a} in front of each ${t.rows>1?`row`:`floor`}, with its middle 4 m from the copies. The last one needs none, because the line ends there.`,...n.some(e=>e.raise&&!e.pipe)?[`If the line is above the openings, start with the lift at the opening, and put the splitter or the merger on its end.`]:[],...t.rows>1?[`Join them along the rows.`]:[],...o?[`${t.rows>1?`At the last row, go`:`Go`} up to the next floor on the side away from the copies${t.rows>1?`, and back along its rows`:``}.`+(t.floors>2?` The next way up is beside this one, so that no two are in one place.`:``)]:[]]}(this.feeds,this)}draw(e){if(!(this.factory instanceof F))throw Error(`Only a stack of a Factory can draw itself.`);let t=this.factory,{analysis:n}=t,{flows:r,lanes:i,net:a}=n,o=({port:e})=>e,s=new Map(i.flatMap(e=>[...e.lines].map(t=>[t,e]))),l=({id:e,items:[n],end:i,out:o})=>Math.abs(r.get(i[0])?.perMinute??(a.get(n)??0)/Math.max(1,t.ports.filter(t=>t.id===e||t.out===o&&t.items[0]===n).length)),u=new Map(t.ports.map(e=>[e.id,l(e)])),d=({id:e,pipe:t},n,r=1)=>{let i=u.get(e)*n,a=t?k:y;return{mark:Math.max(r,a.markFor(i)||a.speeds.length),moving:i>1e-6}},f=({port:t,parts:n,joints:r,holes:i},a)=>e.branches(e.root,{parts:n,joints:r,holes:i,pipe:t.pipe,merges:t.out,arrows:!0,style:e=>d(t,a*e)});for(let a=0;a<this.copies;a++){let l=new Map;for(let e of i){let t=e.port.pipe?this.taps(o(e),a):[];if(t.length)for(let[r,i]of n.pipeRuns(e,t)??[])l.set(r,i)}t.drawCopy(e,{group:c(e.root,{at:this.toWorld([0,0,0],this.spot(a)),turns:this.turns}),style:e=>{let t=s.get(e.id),n=e instanceof y||e instanceof oe||e instanceof k?e.mark:1;return t?d(t.port,this.carries(o(t),a),n):{mark:n,moving:!!r.get(e.id)?.perMinute}},runs:e=>l.get(e.id)})}for(let{port:e,path:t,copies:n}of this.joins(i.map(e=>({...e,port:o(e)}))))f({port:e,parts:[{path:t,share:1}],joints:[],holes:[]},n);for(let{port:e,...t}of this.feeds)f({port:e,...t},this.copies);if(!this.slab)return;let{min:N,max:m}=this.solid;for(let t=0;t<this.floors;t++)j(e.root,{size:[m[0]-N[0],this.slab,m[2]-N[2]],at:[(N[0]+m[0])/2,N[1]+t*this.floorHeight+this.slab/2,(N[2]+m[2])/2],material:B.slab})}},t=[{module:`factory`,name:`Analysis`,kind:`class`,text:"Calculates the flows, the efficiency, the power and the problems of a factory. All ids refer to the buildings of `factory.flat`.",code:`class Analysis {
     readonly factory: Factory;
     constructor(factory: Factory);
     /** Items or m³ in a minute: above 0 is what it makes, and below 0 is what it needs. What it uses itself does not count. */
@@ -43,7 +43,7 @@ import{$ as u,A,B,C as li,D as i,E as a,F as o,H as s,I as c,J as l,K as e,L as 
     get idle(): Set<string>;
     /** The numbers as plates for a model. */
     get plates(): Plate[];
-    /** Where its belts, lifts, pipes, splitters and junctions are. Put lines of your own beside them, and \`clashes\` of \`satisfactory-engine/plan\` finds if they fit. */
+    /** Where its belts, lifts, pipes, splitters and junctions are. Put lines of your own beside them, and \`clashes\` finds if they fit. */
     get lines(): Lines;
     /** Belts, lifts and pipes that stand in each other, so that nobody can build them. */
     get clashes(): Clash[];
@@ -53,18 +53,18 @@ import{$ as u,A,B,C as li,D as i,E as a,F as o,H as s,I as c,J as l,K as e,L as 
     get grids(): Grid[];
     /** What the game says about a building, and what it does here. */
     describe(building: BuildingData): About;
-}`},{module:`factory`,name:`Grid`,kind:`interface`,text:`The buildings that power lines join with each other, and their power in MW, on average.`,code:`interface Grid {
+}`},{module:`factory`,name:`Grid`,kind:`interface`,text:`A group of buildings that power lines connect, with their average power in MW.`,code:`interface Grid {
     /** The ids of the buildings. */
     buildings: string[];
     consumption: number;
     production: number;
-}`},{module:`factory`,name:`MachineGroup`,kind:`interface`,text:`The machines that do the same.`,code:`interface MachineGroup {
+}`},{module:`factory`,name:`MachineGroup`,kind:`interface`,text:`A group of machines with the same recipe, settings and efficiency.`,code:`interface MachineGroup {
     /** One of them. It has the recipe, the fuel or the item, the clock speed and the Somersloops of all. */
     machine: Machine;
     count: number;
     /** The part of the time that they work. It is below 1 if they wait for parts, or if their product has no place to go. */
     efficiency: number;
-}`},{module:`factory`,name:`Power`,kind:`interface`,text:`In MW, at one speed.`,code:`interface Power {
+}`},{module:`factory`,name:`Power`,kind:`interface`,text:`The power that a factory consumes and produces, in MW.`,code:`interface Power {
     /** What it needs on average. A machine that waits needs less. */
     consumption: number;
     /** The most that it needs at once. */
@@ -75,9 +75,9 @@ import{$ as u,A,B,C as li,D as i,E as a,F as o,H as s,I as c,J as l,K as e,L as 
     constructor(from: Vec3, to: Vec3, { type, ...options }?: BeamOptions);
     /** Its length is from one end to the other. */
     get size(): Size;
-}`},{module:`factory`,name:`Belt`,kind:`class`,text:`A Conveyor Belt from one end to another, such as \`new Belt(smelter.outputs[0], constructor.inputs[0])\`. Each end is an opening, a building or a place. It
-finds its way as in the game, with turns of 90°. Or give a list of points that it goes through, from where the items come in to where they go out. The first
-and the last one can be openings too. A place is where a belt joins, 1 m above its floor.`,code:`class Belt extends Line {
+}`},{module:`factory`,name:`Belt`,kind:`class`,text:`A Conveyor Belt from one end to another, such as \`new Belt(smelter.outputs[0], constructor.inputs[0])\`. Each end is an opening, a building or a place. The
+belt finds its own path, with turns of 90° as in the game. To control the path, pass a list of points in the direction of the items. The first and the last
+point can also be openings. A place is the point where a belt connects, 1 m above its floor.`,code:`class Belt extends Line {
     /** The most items that each mark carries in a minute, from Mk.1. */
     static readonly speeds: readonly number[];
     /** The lowest mark that carries this much in a minute, or 0 if none does. */
@@ -92,9 +92,7 @@ and the last one can be openings too. A place is where a belt joins, 1 m above i
     set mark(mark: number);
     /** The most items that it carries in a minute. */
     get speed(): number;
-}`},{module:`factory`,name:`Building`,kind:`class`,text:`Anything that a player builds in the game. The other classes, such as Machine and Belt, extend it, and what needs no class of its own is a Building itself:
-a power pole, a container, a wall or a railing. type is its class in the game, without Build_ and _C.
-Its values are those of the file (BuildingData), and the rest comes from what the game says about its type.`,code:`class Building implements BuildingData {
+}`},{module:`factory`,name:`Building`,kind:`class`,text:"Anything that a player builds in the game. Classes such as `Machine` and `Belt` extend `Building`. Use `Building` itself for everything without a class of\nits own, such as a power pole, a container, a wall or a railing. `type` is the class name in the game, without `Build_` and `_C`.\nThe values come from the blueprint file (`BuildingData`). All other information comes from the data of the game for that type.",code:`class Building implements BuildingData {
     id: string;
     type: string;
     classPath?: string;
@@ -155,7 +153,7 @@ Its values are those of the file (BuildingData), and the rest comes from what th
         group?: THREE.Object3D;
         moving?: boolean;
     }): THREE.Group;
-}`},{module:`factory`,name:`Extractor`,kind:`class`,text:`What takes something from the ground: a miner, an Oil Extractor, a Water Extractor or a Resource Well Extractor.`,code:`class Extractor extends Machine {
+}`},{module:`factory`,name:`Extractor`,kind:`class`,text:`A machine that extracts a resource: a miner, an Oil Extractor, a Water Extractor or a Resource Well Extractor.`,code:`class Extractor extends Machine {
     /** All types of them. */
     static readonly types: readonly ExtractorType[];
     /** How much more or less than a normal node each purity gives. */
@@ -170,7 +168,7 @@ Its values are those of the file (BuildingData), and the rest comes from what th
     constructor(type: ExtractorType, { item, purity, clock, ...options }?: ExtractorOptions);
     /** What it can take from a node, by name. */
     get items(): Item[];
-}`},{module:`factory`,name:`Generator`,kind:`class`,text:`A generator that makes power from a fuel, such as a Coal-Powered Generator. Set the fuel with new or after it.`,code:`class Generator extends Machine {
+}`},{module:`factory`,name:`Generator`,kind:`class`,text:`A generator that makes power from a fuel, such as a Coal-Powered Generator. Set the fuel in the constructor or later.`,code:`class Generator extends Machine {
     /** All types of them. */
     static readonly types: readonly GeneratorType[];
     type: GeneratorType;
@@ -185,7 +183,7 @@ Its values are those of the file (BuildingData), and the rest comes from what th
     get production(): number;
 }`},{module:`factory`,name:`Hypertube`,kind:`class`,text:"A Hypertube through a list of points. Its entrances and branches are buildings of their own, such as `PipeHyperStart`.",code:`class Hypertube extends Line {
     constructor(points: Vec3[], options?: LineOptions);
-}`},{module:`factory`,name:`Lift`,kind:`class`,text:`A Conveyor Lift. at is the place where the items come in. Without a turn, it opens to +x.`,code:`class Lift extends Building {
+}`},{module:`factory`,name:`Lift`,kind:`class`,text:"A Conveyor Lift. `at` is the place where the items come in. If you do not turn the lift, it opens toward +x.",code:`class Lift extends Building {
     /** The most items that each mark carries in a minute, from Mk.1. */
     static readonly speeds: readonly number[];
     /** The lowest mark that carries this much in a minute, or 0 if none does. */
@@ -205,7 +203,7 @@ Its values are those of the file (BuildingData), and the rest comes from what th
     set mark(mark: number);
     /** The most items that it carries in a minute. */
     get speed(): number;
-}`},{module:`factory`,name:`Line`,kind:`class`,text:`What a player builds along a line. It goes through the points, with a round corner at each point between its ends, and has the curve that the game would give it.`,code:`abstract class Line extends Building {
+}`},{module:`factory`,name:`Line`,kind:`class`,text:`A building that follows a list of points, such as a belt. It has a round corner at each point between its ends, and the same curve as in the game.`,code:`abstract class Line extends Building {
     /** The points of the curve, relative to its start. */
     path: Vec3[];
     /** The same with only the points that the game saves. */
@@ -216,8 +214,7 @@ Its values are those of the file (BuildingData), and the rest comes from what th
         at: Vec3;
         way: Vec3;
     }[];
-}`},{module:`factory`,name:`Machine`,kind:`class`,text:`A machine with a recipe and a clock speed. Set them with new or after it, as in the game. In a factory, use withSettings. A Generator and an Extractor are
-machines too, but they have no recipe.`,code:`class Machine extends Building {
+}`},{module:`factory`,name:`Machine`,kind:`class`,text:"A machine with a recipe and a clock speed. Set both in the constructor or later. To change a machine that is already in a factory, call `withSettings` of\nthe factory. `Generator` and `Extractor` are also machines, but they have no recipe.",code:`class Machine extends Building {
     type: MachineType | GeneratorType | ExtractorType;
     /** Its recipe, one of \`recipes\`. A new machine has none. */
     recipe?: Recipe;
@@ -249,14 +246,14 @@ machines too, but they have no recipe.`,code:`class Machine extends Building {
     /** How many Somersloops fit in it. */
     get somersloopSlots(): number;
     /** What it does. */
-    protected get made(): import("../plan/recipes.js").RecipeData;
+    protected get made(): import("../items/recipes.js").RecipeData;
     protected get handled(): {
         needs: Item[];
         makes: Item[];
     };
 }`},{module:`factory`,name:`Merger`,kind:`class`,text:`A Conveyor Merger: three inputs and one output.`,code:`class Merger extends Building {
     constructor(options?: SplitterOptions);
-}`},{module:`factory`,name:`Pipe`,kind:`class`,text:"A Pipeline from one end to another, or through a list of points. It finds its way as a Belt does, but it can also go straight up. To part it, or to\nturn it at a right angle, put a `PipelineJunction_Cross` between two of them.",code:`class Pipe extends Line {
+}`},{module:`factory`,name:`Pipe`,kind:`class`,text:"A Pipeline from one end to another, or through a list of points. It finds its path as a `Belt` does, but it can also go straight up. To split a pipeline or\nto turn it at a right angle, place a `PipelineJunction_Cross` between two pipes.",code:`class Pipe extends Line {
     /** The most m³ that each mark carries in a minute, from Mk.1. */
     static readonly speeds: readonly number[];
     /** The lowest mark that carries this much in a minute, or 0 if none does. */
@@ -271,8 +268,7 @@ machines too, but they have no recipe.`,code:`class Machine extends Building {
     set mark(mark: number);
     /** The most m³ that go through it in a minute. */
     get speed(): number;
-}`},{module:`factory`,name:`PowerLine`,kind:`class`,text:`A Power Line between two buildings, or between two buildings of a Factory by their ids. Of buildings, it takes the two connectors that are nearest to each
-other. It can also hang between two places, but such a line is only for a model: in a factory, it has to join buildings.`,code:`class PowerLine extends Building {
+}`},{module:`factory`,name:`PowerLine`,kind:`class`,text:"A Power Line between two buildings. Pass the buildings, or their ids in a `Factory`. If you pass buildings, the line uses the two connectors that are\nnearest to each other. A line can also hang between two places, but only in a model. In a factory, a power line must connect buildings.",code:`class PowerLine extends Building {
     /** The ids of the two buildings that it joins. */
     wire?: BuildingData["wire"];
     /** Its two ends. */
@@ -282,7 +278,7 @@ other. It can also hang between two places, but such a line is only for a model:
     });
     /** The curve that it hangs in, if its two places are known. */
     get curve(): THREE.QuadraticBezierCurve3 | undefined;
-}`},{module:`factory`,name:`PriorityMerger`,kind:`class`,text:`A Priority Merger, with a priority for each input. In a new one, all are low.`,code:`class PriorityMerger extends Building {
+}`},{module:`factory`,name:`PriorityMerger`,kind:`class`,text:`A Priority Merger, with a priority for each input. By default, each input has a low priority.`,code:`class PriorityMerger extends Building {
     constructor({ center, left, right, ...options }?: SplitterOptions & Sides<MergerPriority>);
     /** The priority of its center. */
     get center(): MergerPriority;
@@ -290,7 +286,7 @@ other. It can also hang between two places, but such a line is only for a model:
     get left(): MergerPriority;
     /** The priority of its right input. */
     get right(): MergerPriority;
-}`},{module:`factory`,name:`ProgrammableSplitter`,kind:`class`,text:`A Programmable Splitter, where each output can have more than one setting. A new one lets all through its center, and nothing to its sides.`,code:`class ProgrammableSplitter extends Building {
+}`},{module:`factory`,name:`ProgrammableSplitter`,kind:`class`,text:`A Programmable Splitter, with one or more settings for each output. By default, all items go through the center output, and none go to the sides.`,code:`class ProgrammableSplitter extends Building {
     constructor({ center, left, right, ...options }?: SplitterOptions & Sides<SplitterFilter[]>);
     /** The settings of its center. */
     get center(): SplitterFilter[];
@@ -300,10 +296,10 @@ other. It can also hang between two places, but such a line is only for a model:
     get right(): SplitterFilter[];
 }`},{module:`factory`,name:`Railway`,kind:`class`,text:`A Railway through a list of points.`,code:`class Railway extends Line {
     constructor(points: Vec3[], options?: LineOptions);
-}`},{module:`factory`,name:`Sign`,kind:`class`,text:`A sign. Its place is its middle, and without a turn its front is toward +z.`,code:`class Sign extends Building {
+}`},{module:`factory`,name:`Sign`,kind:`class`,text:`A sign. Its place is its middle. If you do not turn the sign, its front points toward +z.`,code:`class Sign extends Building {
     text?: string;
     constructor({ size, text, ...options }?: SignOptions);
-}`},{module:`factory`,name:`SmartSplitter`,kind:`class`,text:`A Smart Splitter, with one setting for each output. A new one lets all through its center, and nothing to its sides.`,code:`class SmartSplitter extends Building {
+}`},{module:`factory`,name:`SmartSplitter`,kind:`class`,text:`A Smart Splitter, with one setting for each output. By default, all items go through the center output, and none go to the sides.`,code:`class SmartSplitter extends Building {
     constructor({ center, left, right, ...options }?: SplitterOptions & Sides<SplitterFilter>);
     /** The setting of its center. */
     get center(): SplitterFilter;
@@ -342,18 +338,18 @@ other. It can also hang between two places, but such a line is only for a model:
     endTurns?: number;
     /** The Mk. of it. */
     mark?: number;
-}`},{module:`factory`,name:`LineEnd`,kind:`type`,text:"An end of a new belt or pipe: a building, one of its openings (`inputs`, `outputs` or `ports`), or only a place. Of a building, it takes the opening with the\nshortest way.",code:`type LineEnd = Building | BuildingPort | Vec3;`},{module:`factory`,name:`LineOptions`,kind:`interface`,text:`What is special about something that a player builds along a line.`,code:`interface LineOptions extends Pick<PlaceOptions, "id" | "paint" | "ends"> {
+}`},{module:`factory`,name:`LineEnd`,kind:`type`,text:"An end of a new belt or pipe: a building, one of its openings (`inputs`, `outputs` or `ports`), or a place. If the end is a building, the line uses the\nopening with the shortest path.",code:`type LineEnd = Building | BuildingPort | Vec3;`},{module:`factory`,name:`LineOptions`,kind:`interface`,text:`The options that all buildings along a line share.`,code:`interface LineOptions extends Pick<PlaceOptions, "id" | "paint" | "ends"> {
     /** The radius of the round corners in meters. In the game, the smallest one is 2 m. */
     radius?: number;
 }`},{module:`factory`,name:`MachineOptions`,kind:`interface`,text:``,code:`interface MachineOptions extends PlaceOptions, Pick<Setting, "recipe" | "clock" | "somersloops"> {
 }`},{module:`factory`,name:`MarkedLineOptions`,kind:`interface`,text:``,code:`interface MarkedLineOptions extends LineOptions {
     /** The Mk. of it. */
     mark?: number;
-}`},{module:`factory`,name:`MergerPriority`,kind:`type`,text:``,code:`type MergerPriority = "low" | "medium" | "high";`},{module:`factory`,name:`Sides`,kind:`interface`,text:`The three sides of a splitter where items go out, or of a merger where they come in, as a person sees them who looks the way that the items go.`,code:`interface Sides<T> {
+}`},{module:`factory`,name:`MergerPriority`,kind:`type`,text:``,code:`type MergerPriority = "low" | "medium" | "high";`},{module:`factory`,name:`Sides`,kind:`interface`,text:`The three outputs of a splitter, or the three inputs of a merger. Left and right are as you see them when you look in the direction of the items.`,code:`interface Sides<T> {
     center?: T;
     left?: T;
     right?: T;
-}`},{module:`factory`,name:`PlaceOptions`,kind:`interface`,text:`Where something stands, and its paint. All that a player builds takes these.`,code:`interface PlaceOptions extends Pick<BuildingData, "paint" | "ends"> {
+}`},{module:`factory`,name:`PlaceOptions`,kind:`interface`,text:`The place, the turn and the paint of a building. The constructor of each building that has a place accepts these options.`,code:`interface PlaceOptions extends Pick<BuildingData, "paint" | "ends"> {
     /** Without it, it gets one of its own. */
     id?: string;
     /** The middle of its bottom. The origin of a small part, such as a splitter, is its middle. */
@@ -366,13 +362,13 @@ other. It can also hang between two places, but such a line is only for a model:
     size?: SignSize;
     /** What it says in a model. A blueprint file does not get it yet. */
     text?: string;
-}`},{module:`factory`,name:`Size`,kind:`interface`,text:`Its size in meters before it is turned.`,code:`interface Size {
+}`},{module:`factory`,name:`Size`,kind:`interface`,text:`The size of a building in meters, before you turn it.`,code:`interface Size {
     /** Along x. */
     width: number;
     /** Along z. */
     length: number;
     height: number;
-}`},{module:`factory`,name:`SplitterFilter`,kind:`type`,text:"The setting of an output: one of the game, or an Item, which then goes only there. `undefined` is Any Undefined: all that no other output has a rule for.",code:`type SplitterFilter = "any" | "none" | "undefined" | "overflow" | Item;`},{module:`factory`,name:`SplitterOptions`,kind:`type`,text:`What a splitter or a merger takes. Its place is its middle, where the belts join. Without a turn, the items go along +x.`,code:`type SplitterOptions = PlaceOptions;`},{module:`factory`,name:`BuildingData`,kind:`interface`,text:`One building of a factory, as plain data. The sizes are in meters, y is up, and the ground is x and z.`,code:`interface BuildingData {
+}`},{module:`factory`,name:`SplitterFilter`,kind:`type`,text:"The setting of a splitter output: a setting of the game, or an `Item` to let through. `undefined` is Any Undefined: all items without a rule on another output.",code:`type SplitterFilter = "any" | "none" | "undefined" | "overflow" | Item;`},{module:`factory`,name:`SplitterOptions`,kind:`type`,text:`The options of a splitter or a merger. Its place is its middle, where the belts meet. If you do not turn it, items move toward +x.`,code:`type SplitterOptions = PlaceOptions;`},{module:`factory`,name:`BuildingData`,kind:`interface`,text:`One building of a factory, as plain data. Sizes are in meters. The y axis points up, and x and z span the ground.`,code:`interface BuildingData {
     id: string;
     /** The class of the building without Build_ and _C, such as ConstructorMk1. */
     type: string;
@@ -462,7 +458,7 @@ other. It can also hang between two places, but such a line is only for a model:
     buildings: BuildingData[];
     /** The build number of the game that saved it. */
     gameBuild: number;
-}`},{module:`factory`,name:`OutputRule`,kind:`interface`,text:`What one output of a splitter lets through. An output can have more than one rule.`,code:`interface OutputRule {
+}`},{module:`factory`,name:`OutputRule`,kind:`interface`,text:`A rule for the items that one output of a splitter lets through. An output can have more than one rule.`,code:`interface OutputRule {
     output: "Output1" | "Output2" | "Output3";
     rule: SplitterRule;
     /** The class of the item without _C, such as Desc_IronPlate, if the rule is for one item. */
@@ -471,7 +467,7 @@ other. It can also hang between two places, but such a line is only for a model:
     at: Vec3;
     arrive: Vec3;
     leave: Vec3;
-}`},{module:`factory`,name:`LAYERS`,kind:`const`,text:`The layers of a drawn factory, with their names for a page.`,code:`const LAYERS: {
+}`},{module:`factory`,name:`LAYERS`,kind:`const`,text:`The layers of a drawn factory, with the names to show on a page.`,code:`const LAYERS: {
     readonly machines: "Machines";
     readonly belts: "Belts";
     readonly pipes: "Pipes and tubes";
@@ -479,7 +475,7 @@ other. It can also hang between two places, but such a line is only for a model:
     readonly floors: "Floors";
     readonly walls: "Walls and roofs";
     readonly other: "Other";
-};`},{module:`factory`,name:`kindOf`,kind:`function`,text:`Everything about a building, from its class without Build_ and _C.`,code:`function kindOf(type: string): Kind;`},{module:`factory`,name:`BuildingType`,kind:`type`,text:`The buildings whose shape this library knows by their own name, by their class without Build_ and _C.`,code:`type BuildingType = keyof typeof KNOWN;`},{module:`factory`,name:`Kind`,kind:`interface`,text:``,code:`interface Kind {
+};`},{module:`factory`,name:`kindOf`,kind:`function`,text:"Look up the shape and the other catalog data of a building. Pass its class name in the game, without `Build_` and `_C`.",code:`function kindOf(type: string): Kind;`},{module:`factory`,name:`BuildingType`,kind:`type`,text:"The class names of the buildings that have their own entry in the catalog of shapes, without `Build_` and `_C`.",code:`type BuildingType = keyof typeof KNOWN;`},{module:`factory`,name:`Kind`,kind:`interface`,text:``,code:`interface Kind {
     name: string;
     layer: Layer;
     shape: Shape;
@@ -494,7 +490,16 @@ The origin is the middle of its bottom, or its middle if the shape says so.`,cod
     w: number;
     l: number;
     h: number;
-}`},{module:`factory`,name:`Side`,kind:`type`,text:``,code:`type Side = "-x" | "+x" | "-z" | "+z";`},{module:`factory`,name:`SignSize`,kind:`type`,text:`The size of a sign, as in its class in the game.`,code:`type SignSize = keyof typeof SIGNS;`},{module:`factory`,name:`CopyOptions`,kind:`interface`,text:``,code:`interface CopyOptions {
+}`},{module:`factory`,name:`Side`,kind:`type`,text:``,code:`type Side = "-x" | "+x" | "-z" | "+z";`},{module:`factory`,name:`SignSize`,kind:`type`,text:`The size of a sign, as in its class in the game.`,code:`type SignSize = keyof typeof SIGNS;`},{module:`factory`,name:`clashes`,kind:`function`,text:`Find lines that overlap, which nobody can build in the game. Lines that continue each other, or that meet in a splitter, a merger or a junction, do not clash.`,code:`function clashes({ belts, pipes, splitters, junctions }: Lines): Clash[];`},{module:`factory`,name:`Clash`,kind:`interface`,text:``,code:`interface Clash {
+    what: "lifts" | "lift at a splitter" | "splitters" | "belt through a lift" | "belts" | "pipes" | "belt and pipe";
+    at: Vec3;
+}`},{module:`factory`,name:`Lines`,kind:`interface`,text:`Lines in world coordinates. The points of a belt are on its top, and those of a pipe are in its middle. The place of a splitter or a merger is 1 m above its foot.`,code:`interface Lines {
+    belts?: Vec3[][];
+    pipes?: Vec3[][];
+    splitters?: Vec3[];
+    /** Where pipes meet. Without these, they can meet where one ends. */
+    junctions?: Vec3[];
+}`},{module:`factory`,name:`CopyOptions`,kind:`interface`,text:``,code:`interface CopyOptions {
     /** The group that it goes in. Without one, it goes in the model itself. */
     group?: Group;
     /** The place of its middle on the ground. */
@@ -510,12 +515,12 @@ The origin is the middle of its bottom, or its middle if the shape says so.`,cod
     }[] | undefined;
     /** The name of a building for the legend. The belts and the pipes have theirs from the model. */
     nameOf?(building: BuildingData): string | undefined;
-}`},{module:`factory`,name:`DrawnCopy`,kind:`interface`,text:`The parts of a copy. Without an upper floor, all is in lower.`,code:`interface DrawnCopy {
+}`},{module:`factory`,name:`DrawnCopy`,kind:`interface`,text:"The parts of a drawn copy. If the factory has no upper floor, `lower` contains all parts.",code:`interface DrawnCopy {
     /** What does not move: the parts between the floors. */
     whole: Group;
     lower: Group;
     upper: Group;
-}`},{module:`factory`,name:`Cost`,kind:`type`,text:`What buildings cost: the class of each item, such as Desc_IronPlate, and how many.`,code:`type Cost = [item: string, count: number][];`},{module:`factory`,name:`About`,kind:`interface`,text:``,code:`interface About {
+}`},{module:`factory`,name:`Cost`,kind:`type`,text:"The cost of buildings: the class name of each item, such as `Desc_IronPlate`, and its amount.",code:`type Cost = [item: string, count: number][];`},{module:`factory`,name:`About`,kind:`interface`,text:``,code:`interface About {
     name: string;
     /** The name of its layer, such as Machines. */
     group: string;
@@ -553,7 +558,7 @@ The origin is the middle of its bottom, or its middle if the shape says so.`,cod
     guess: boolean;
     /** How many the factory has, with this one. */
     count: number;
-}`},{module:`factory`,name:`Rate`,kind:`interface`,text:`How much of an item goes through a machine in a minute.`,code:`interface Rate {
+}`},{module:`factory`,name:`Rate`,kind:`interface`,text:`The amount of an item that a machine takes or makes in a minute.`,code:`interface Rate {
     item: Item;
     /** Items, or m³ of a fluid. */
     perMinute: number;
@@ -573,9 +578,7 @@ The origin is the middle of its bottom, or its middle if the shape says so.`,cod
         wire: B;
         building: B;
     }[];
-}`},{module:`factory`,name:`Factory`,kind:`class`,text:`Buildings and other factories, at any size. It never changes: with, add and the others give a new factory.
-
-Where an open belt or pipe of one part ends at the same place as one of another part, the two are joined.`,code:`class Factory {
+}`},{module:`factory`,name:`Factory`,kind:`class`,text:"A factory of any size, which contains buildings and other factories. A factory never changes. Methods such as `with` and `add` return a new factory.\n\nIf an open belt or pipe of one part ends at the same place as one of another part, the factory joins the two.",code:`class Factory {
     /** How large a blueprint can be in each Blueprint Designer, in foundations of 8 m: along x, along z, and up. */
     static readonly blueprintSizes: Readonly<Record<DesignerName, Vec3>>;
     readonly name: string;
@@ -674,7 +677,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
      * one, the factory can have any size. original is the .sbp file that the factory is from: what this library does not know stays as it is there.
      */
     writeBlueprint({ designer, original }?: WriteOptions): BlueprintFiles;
-}`},{module:`factory`,name:`FitError`,kind:`class`,text:`The factory does not fit in the designer. The message is for the person.`,code:`class FitError extends BlueprintError {
+}`},{module:`factory`,name:`FitError`,kind:`class`,text:`The error for a factory that does not fit in its Blueprint Designer. You can show the message to the person.`,code:`class FitError extends BlueprintError {
     /** The buildings that stick out. */
     readonly outside: Building[];
     constructor(message: string, 
@@ -695,7 +698,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
     /** What its own buildings cost as its file says, without the parts. Without it, the factory adds up what they cost. */
     cost?: Cost;
     gameBuild?: number;
-}`},{module:`factory`,name:`FactoryPart`,kind:`interface`,text:`A factory in another one.`,code:`interface FactoryPart {
+}`},{module:`factory`,name:`FactoryPart`,kind:`interface`,text:`A factory that is a part of another factory, with its place.`,code:`interface FactoryPart {
     /** Each part has another one, without a slash. The buildings in it get the id of the part and a slash before their own. */
     id: string;
     factory: Factory;
@@ -708,7 +711,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
     designer?: DesignerName | Vec3;
     /** The content of the .sbp file that the factory is from. */
     original?: ArrayBuffer;
-}`},{module:`factory`,name:`Network`,kind:`class`,text:`Nodes and the connections between them. Belts, pipes and power lines each have one of their own.`,code:`class Network {
+}`},{module:`factory`,name:`Network`,kind:`class`,text:`Nodes and the connections between them. A factory has separate networks for belts, pipes and power lines.`,code:`class Network {
     readonly nodes: ReadonlyMap<string, NetworkNode>;
     readonly links: readonly Link[];
     readonly inputs: readonly {
@@ -745,7 +748,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
         copies: number;
         speed: number;
     };
-}`},{module:`factory`,name:`NetworkSolution`,kind:`class`,text:`The answer of Network.solve: how much of each node works, and what each connection carries.`,code:`class NetworkSolution {
+}`},{module:`factory`,name:`NetworkSolution`,kind:`class`,text:"The result of `Network.solve`: how much of each node the network needs, and what each connection carries.",code:`class NetworkSolution {
     /** How much of each node works, by its id: 1.5 is one and a half copies. */
     readonly runs: Record<string, number>;
     /** What each connection carries in a minute, by its id. */
@@ -772,13 +775,13 @@ Where an open belt or pipe of one part ends at the same place as one of another 
     };
     /** How much goes through a cap in a minute. */
     throughCap(cap: Cap): number;
-}`},{module:`factory`,name:`Cap`,kind:`interface`,text:`The most of an item that some connections carry together, such as all that comes into a part of the factory.`,code:`interface Cap extends Pick<solver.Cap, "id" | "rate" | "least" | "links"> {
+}`},{module:`factory`,name:`Cap`,kind:`interface`,text:`The maximum amount of an item that a set of connections carries together, such as all connections into one part of a factory.`,code:`interface Cap extends Pick<solver.Cap, "id" | "rate" | "least" | "links"> {
     /** Also what these nodes take from outside the plan, or have left of the item. */
     rest?: {
         node: string;
         item: Item;
     }[];
-}`},{module:`factory`,name:`Output`,kind:`interface`,text:`What must be left of an item after the connections took their part.`,code:`interface Output {
+}`},{module:`factory`,name:`Output`,kind:`interface`,text:`The amount of an item that must remain after the connections take their share.`,code:`interface Output {
     item: Item;
     /** In a minute. */
     rate: number;
@@ -791,7 +794,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
     item: Item;
     /** What it brings goes in before the rest, such as water that comes back. */
     first?: boolean;
-}`},{module:`factory`,name:`Mix`,kind:`type`,text:``,code:`type Mix = solver.Mix;`},{module:`factory`,name:`NetworkNode`,kind:`interface`,text:`Something that takes or makes items or power.`,code:`interface NetworkNode {
+}`},{module:`factory`,name:`Mix`,kind:`type`,text:``,code:`type Mix = solver.Mix;`},{module:`factory`,name:`NetworkNode`,kind:`interface`,text:`A machine or a factory in a network, which takes or makes items or power.`,code:`interface NetworkNode {
     id: string;
     /** In a minute, or in MW for \`Item.power\`: above 0 is what it makes, and below 0 is what it needs. */
     net: ReadonlyMap<Item, number>;
@@ -817,7 +820,7 @@ Where an open belt or pipe of one part ends at the same place as one of another 
         from: string;
         item: Item;
     }>;
-}`},{module:`factory`,name:`NodeOptions`,kind:`interface`,text:`What a person asks of one node: its output, its limit, and more.`,code:`interface NodeOptions extends Pick<solver.SolverNode, "limit" | "least" | "size" | "full"> {
+}`},{module:`factory`,name:`NodeOptions`,kind:`interface`,text:`The requirements for one node, such as its output and its limit.`,code:`interface NodeOptions extends Pick<solver.SolverNode, "limit" | "least" | "size" | "full"> {
     output?: Output;
     /** Items that also come from outside if the connections do not bring enough, such as fresh water beside water that goes around. */
     open?: Item[];
@@ -826,14 +829,14 @@ Where an open belt or pipe of one part ends at the same place as one of another 
      * connections take: a refinery does not grow for its byproduct if another node can bring the rest of that.
      */
     stuck?: Item[];
-}`},{module:`factory`,name:`Shortfall`,kind:`type`,text:``,code:`type Shortfall = solver.Shortfall;`},{module:`factory`,name:`SolveOptions`,kind:`interface`,text:`What a person asks of a network.`,code:`interface SolveOptions {
+}`},{module:`factory`,name:`Shortfall`,kind:`type`,text:``,code:`type Shortfall = solver.Shortfall;`},{module:`factory`,name:`SolveOptions`,kind:`interface`,text:"The requirements that `Network.solve` must meet.",code:`interface SolveOptions {
     /** By the id of the node. */
     nodes?: Readonly<Record<string, NodeOptions>>;
     caps?: Cap[];
     mixes?: Mix[];
     /** Lists of connections, by their ids, that carry only what the others can't bring. The first list carries the least. */
     last?: string[][];
-}`},{module:`factory`,name:`Plan`,kind:`class`,text:"Factories at their places, the connections between them, and how much to make. A plan can be a file (`write`, `read`) or a link (`linkTo`, `fromLink`).",code:`class Plan<Data extends PlanData = PlanData> {
+}`},{module:`factory`,name:`Plan`,kind:`class`,text:"A design for what a person wants to build: factories at their places, the connections between them, and how much to make. Save a plan as a file with `write`\nand load it with `read`. To share a plan as a link, use `linkTo` and `fromLink`.",code:`class Plan<Data extends PlanData = PlanData> {
     name: string;
     /** All of it, as an app can change it. */
     readonly data: Data;
@@ -867,13 +870,12 @@ Where an open belt or pipe of one part ends at the same place as one of another 
     static isLink(url: string): boolean;
     /** The plan in a link. It throws a PlanError if a part of the link is gone. */
     static fromLink<Data extends PlanData = PlanData>(url: string): Promise<Plan<Data>>;
-}`},{module:`factory`,name:`PlanError`,kind:`class`,text:`Some text or a link is not a plan, or a part of it is gone.`,code:`class PlanError extends Error {
+}`},{module:`factory`,name:`PlanError`,kind:`class`,text:`The error for a text or a link that is not a plan, or that is not complete.`,code:`class PlanError extends Error {
     name: string;
 }`},{module:`factory`,name:`PlaceInPlan`,kind:`interface`,text:``,code:`interface PlaceInPlan extends Pick<PlanPlace, "output" | "limit" | "clock"> {
     at?: Vec3;
     turns?: number;
-}`},{module:`factory`,name:`PlanData`,kind:`interface`,text:`What a plan has. An app can have more in it, and in its places and connections. A Plan keeps all of that. In a file, an item is its key, such as
-Desc_IronPlate.`,code:`interface PlanData {
+}`},{module:`factory`,name:`PlanData`,kind:`interface`,text:"The contents of a plan, as plain data. An app can add its own fields to the plan, its places and its connections, and a `Plan` keeps them. In a file, the\nkey of an item represents it, such as `Desc_IronPlate`.",code:`interface PlanData {
     places: PlanPlace[];
     links: PlanLink[];
     /** The blueprints that are not part of the app. */
@@ -915,7 +917,187 @@ Desc_IronPlate.`,code:`interface PlanData {
     limit?: number;
     /** The highest clock speed: 1 is 100%. */
     clock?: number;
-}`},{module:`factory`,name:`Stack`,kind:`class`,text:`Copies of one factory in rows, columns and floors, and the lines that join them.`,code:`class Stack<P extends Opening = FactoryPort> {
+}`},{module:`factory`,name:`Item`,kind:`class`,text:"An item of the game: a part, a fluid or a gas. Each item has exactly one object, so you can compare items with `===`. Plain data, such as a file or the plan\nof an app, contains only the key of an item.",code:`class Item {
+    /** The class in the game without _C, such as Desc_IronPlate. */
+    readonly key: string;
+    /** The item with a key. One that this library does not know, such as from a mod, has its key as the name. */
+    static of(key: string): Item;
+    /** The power in a network of power lines, or of generators. Its rates are in MW. */
+    static readonly power: Item;
+    /** The name in the game. */
+    get name(): string;
+    /** If it is a fluid or a gas, so that it needs a pipe. */
+    get isFluid(): boolean;
+    /** The points for one in an AWESOME Sink. It is 0 if the sink does not take it: a fluid, or a few items such as Uranium Waste. */
+    get sinkPoints(): number;
+    /** The number of its icon in the game, for the \`icon\` of a Factory. */
+    get icon(): number | undefined;
+    /** The unit of its rates: /min for a part, m³/min for a fluid, and MW for power. */
+    get unit(): string;
+    /** A rate of it as text, such as 30/min or 30 m³/min. */
+    rateText(perMinute: number): string;
+    /** The key, as in plain data. */
+    toJSON(): string;
+    /** The key, so that an item can be a part of an id. */
+    toString(): string;
+}`},{module:`factory`,name:`ItemMap`,kind:`class`,text:"A map from items to values, such as the rate of each item in a minute. As plain data, it is an object with the keys of the items, which `from` reads.",code:`class ItemMap<Value = number> extends Map<Item, Value> {
+    static from<Value = number>(data: Readonly<Record<string, Value>>): ItemMap<Value>;
+    /** A copy with another value for an item, or without the item if there is none. */
+    with(item: Item, value?: Value): ItemMap<Value>;
+    toJSON(): Record<string, Value>;
+}`},{module:`factory`,name:`Phase`,kind:`class`,text:`A phase of Project Assembly: the Project Parts that the Space Elevator needs.`,code:`class Phase {
+    /** From 1 to 5. */
+    readonly number: number;
+    readonly name: string;
+    /** The Project Parts, and how many of each. */
+    readonly needs: Readonly<ItemList>;
+    /** The phases in their order. \`Phase.all[0]\` is Phase 1. */
+    static readonly all: readonly Phase[];
+    /** How many minutes it takes, if this many of each Project Part come in a minute. The slowest one decides. It is Infinity if one of them does not come. */
+    minutesFor(rates: ReadonlyMap<Item, number>): number;
+}`},{module:`factory`,name:`Recipe`,kind:`class`,text:"A recipe of the game: what a machine takes and makes. Each recipe has exactly one object, so you can compare recipes with `===`. To list the recipes that a\nmachine accepts, read `recipes` of a `Machine`.",code:`class Recipe {
+    /** The class in the game without _C, such as Recipe_IronPlate. */
+    readonly key: string;
+    /** The recipe with a key. One that this library does not know, such as from a mod, has only a name. */
+    static of(key: string): Recipe;
+    /** All recipes for machines. */
+    static get all(): Recipe[];
+    /** The name in the game. */
+    get name(): string;
+    /** The type of the machine for it. It is undefined if this library does not know the recipe. */
+    get machine(): MachineType | undefined;
+    /** The seconds for one round. */
+    get time(): number;
+    /** What one round takes: each item, and how many. */
+    get in(): ItemList;
+    /** What one round makes. */
+    get out(): ItemList;
+    /** What it takes and makes in a minute at 100%. \`rates\` of a Machine has it for its clock speed. */
+    get rates(): {
+        in: ItemList;
+        out: ItemList;
+    };
+    /** The power that its machine needs at 100%, in MW. */
+    get consumption(): number;
+    /** If it is an alternate recipe, which a player finds with a Hard Drive. */
+    get isAlternate(): boolean;
+    /** The key, as in plain data. */
+    toJSON(): string;
+    /** The key, as in a file. */
+    toString(): string;
+}`},{module:`factory`,name:`ItemList`,kind:`type`,text:`A list of items with a number for each, such as an amount or a rate in a minute.`,code:`type ItemList = [item: Item, amount: number][];`},{module:`factory`,name:`number`,kind:`const`,text:`Format a number as the apps show it. Small numbers have up to two digits after the point, and large numbers have none.`,code:`const number: (v: number) => string;`},{module:`factory`,name:`ExtractorType`,kind:`type`,text:`The miners, the pumps and the Resource Well Extractor, which extract a resource from a node.`,code:`type ExtractorType = "MinerMk1" | "MinerMk2" | "MinerMk3" | "WaterPump" | "OilPump" | "FrackingExtractor";`},{module:`factory`,name:`GeneratorType`,kind:`type`,text:`The buildings that make power from a fuel.`,code:`type GeneratorType = "GeneratorBiomass_Automated" | "GeneratorCoal" | "GeneratorFuel" | "GeneratorNuclear";`},{module:`factory`,name:`MachineType`,kind:`type`,text:`The machines that have a recipe, and the Resource Well Pressurizer.`,code:`type MachineType = "SmelterMk1" | "FoundryMk1" | "ConstructorMk1" | "AssemblerMk1" | "ManufacturerMk1" | "OilRefinery" | "Packager" | "Blender" | "HadronCollider" | "Converter" | "QuantumEncoder" | "FrackingSmasher";`},{module:`factory`,name:`Purity`,kind:`type`,text:``,code:`type Purity = keyof typeof PURITIES;`},{module:`factory`,name:`Limit`,kind:`interface`,text:``,code:`interface Limit {
+    /** The part of the time that the machine works, from 0 to 1. The game shows it in percent. */
+    efficiency: number;
+    /** The item that it waits for, or the one that has no place to go. */
+    item: string;
+    waits: boolean;
+}`},{module:`factory`,name:`Branch`,kind:`interface`,text:`The flow at one place where a belt or a pipe joins a building.`,code:`interface Branch {
+    /** The name of the end, as in the file. */
+    end: string;
+    out: boolean;
+    /** Items or m³ in a minute. It is not there if the machines do not tell. */
+    perMinute?: number;
+    pipe: boolean;
+    /** The items that can be there. */
+    items: Item[];
+    /** Where it is on a splitter or a merger, as a person sees it who looks the way that the belt goes. */
+    side?: "left" | "center" | "right";
+    /** The id of the building where the belts or the pipes come from or lead to. Without it, they leave the factory. */
+    to?: string;
+}`},{module:`factory`,name:`Lane`,kind:`interface`,text:``,code:`interface Lane {
+    port: FactoryPort;
+    /** The exact place of its opening. A port that is a splitter without a belt has only its middle. */
+    at: Vec3;
+    /** The ids of the belts, the lifts and the pipes in it. All of them need the same mark, because in a row they carry what the other copies use. */
+    lines: Set<string>;
+    /** The ids of its splitters, mergers and junctions. */
+    joints: Set<string>;
+    /** Where it can go on to the next copy of a row: the free end behind its last splitter, merger or junction. */
+    next?: Vec3;
+}`},{module:`factory`,name:`Flow`,kind:`interface`,text:`The flow through a belt, a lift or a pipe.`,code:`interface Flow {
+    /** Items or m³ in a minute. In a pipe, a number below 0 goes against its path. */
+    perMinute: number;
+    /** The items, if the machines tell. More than one can be on a belt. */
+    items: Item[];
+    /** The most that it can carry. */
+    most: number;
+}`},{module:`factory`,name:`Setting`,kind:`interface`,text:`The settings of a machine, a generator or an extractor. If you leave out a setting, the value from the file stays.`,code:`interface Setting {
+    /** One of the \`recipes\` of the machine. */
+    recipe?: Recipe;
+    /** What a generator burns, one of its \`fuels\`. */
+    fuel?: Item;
+    /** What an extractor takes from its node, one of its \`items\`. */
+    item?: Item;
+    /** The purity of the node of an extractor. */
+    purity?: Purity;
+    /** The clock speed: 1 is 100%. The game has 1% to 250%. */
+    clock?: number;
+    /** The number of Somersloops. */
+    somersloops?: number;
+}`},{module:`factory`,name:`FactoryPort`,kind:`interface`,text:`A place where a belt or a pipe comes into a factory or leaves it.`,code:`interface FactoryPort {
+    /** It is the same each time for the same factory. */
+    id: string;
+    out: boolean;
+    pipe: boolean;
+    /** The place in the factory. */
+    at: Vec3;
+    /** The building with this opening, and the name of its end. The ids change when the game saves the factory again. */
+    end: [id: string, name: string];
+    /** What can go through it. A belt takes everything, thus a port that feeds a machine with two parts has both. An empty list is anything. The first one is what its belts are made for. */
+    items: Item[];
+    /** The most that its belt or pipe can carry in a minute. */
+    most: number;
+    /** An input whose items can also come in at the other end of its lane, if a person turns its splitters (withTurnedLanes of a Factory). */
+    turns?: boolean;
+    /** It goes only to an AWESOME Sink, thus it takes everything that has points. */
+    sink?: boolean;
+    /** With sink: it takes all parts, also those without points, such as a container in a plan. */
+    stores?: boolean;
+    /** It is a machine or a splitter without a belt, thus the place is not exact. */
+    bare?: boolean;
+}`},{module:`factory`,name:`Plate`,kind:`interface`,text:``,code:`interface Plate {
+    /** The building that it is about. For a line of belts, it is the one in the middle. */
+    id: string;
+    layer: Layer;
+    lines: string[];
+    /** The place that it points to. */
+    at: Vec3;
+    /** How long or wide the thing is, in meters. */
+    size: number;
+    /** Which plates get their places first: 0 is a building, and 1 is a belt or a pipe. */
+    rank: number;
+    /** A belt is too slow, or a machine waits or stops at times. */
+    wrong: boolean;
+}`},{module:`factory`,name:`Route`,kind:`interface`,text:`The route of an item from one machine to another. Belts, splitters, junctions and containers only pass items on, so a route does not list them.`,code:`interface Route {
+    /** The id of the machine that makes it. Without one, it comes from outside the factory. */
+    from?: string;
+    /** The id of the machine or the AWESOME Sink that takes it. Without one, it leaves the factory. */
+    to?: string;
+    item: Item;
+}`},{module:`factory`,name:`Through`,kind:`interface`,text:`The ways of one pipe through its factory. All places are those of the factory.`,code:`interface Through {
+    /** To the next row, along z: from a junction of this copy to a junction of the next one, where both have a free arm. */
+    row?: {
+        from: Vec3;
+        to: Vec3;
+    };
+    /** To the next floor, straight up from a point of a pipe to the same point of the copy above. thickness is that of the floor, which needs a hole there. */
+    floor?: {
+        at: Vec3;
+        thickness: number;
+    };
+}`},{module:`factory`,name:`PipeRun`,kind:`interface`,text:"A straight part of a pipe, in the direction of the fluid. If nothing flows, `moving` is false.",code:`interface PipeRun {
+    path: [Vec3, Vec3];
+    moving: boolean;
+}`},{module:`factory`,name:`Work`,kind:`interface`,text:``,code:`interface Work {
+    /** What it takes and makes in a minute. A machine that waits moves less than at its full speed. */
+    in: [item: Item, perMinute: number][];
+    out: [item: Item, perMinute: number][];
+    /** The part of the time that it works, from 0 to 1. */
+    efficiency: number;
+    /** The power in MW, on average: what it needs, and what a generator makes. */
+    consumption: number;
+    production: number;
+}`},{module:`factory`,name:`Stack`,kind:`class`,text:`Arranges copies of one factory in rows, columns and floors, and finds the lines that connect them.`,code:`class Stack<P extends Opening = FactoryPort> {
     /** What it has copies of. An app that draws a factory in its own way can give only its places. */
     readonly factory: Stackable<P>;
     readonly rows: number;
@@ -979,7 +1161,7 @@ Desc_IronPlate.`,code:`interface PlanData {
      * copies behind it. It needs a Factory, and not only its places.
      */
     draw(model: Model): void;
-}`},{module:`factory`,name:`Feed`,kind:`interface`,text:`The lines of one opening in a stack, in the direction in which the items go. An opening has more than one feed if one line cannot carry everything.`,code:`interface Feed<P extends Opening = FactoryPort> {
+}`},{module:`factory`,name:`Feed`,kind:`interface`,text:`The lines that serve one opening in a stack, in the direction of the items. If one line cannot carry everything, an opening has more than one feed.`,code:`interface Feed<P extends Opening = FactoryPort> {
     port: P;
     /** share is how much of all goes through this part. */
     parts: {
@@ -1003,19 +1185,19 @@ Desc_IronPlate.`,code:`interface PlanData {
     };
     /** What the line in front of the stack needs, such as "3 splitters, 4 m above the openings, with a 4 m lift down to each row". It is empty if there is none. */
     wiring: string;
-}`},{module:`factory`,name:`Gate`,kind:`interface`,text:`An opening in the world. out is the direction away from the factory.`,code:`interface Gate {
+}`},{module:`factory`,name:`Gate`,kind:`interface`,text:"An opening of a stack, in world coordinates. `out` is the direction away from the factory.",code:`interface Gate {
     at: Vec3;
     out: Vec2;
     /** How many copies get their items through it. */
     copies: number;
-}`},{module:`factory`,name:`Join`,kind:`interface`,text:`A belt or a pipe from one copy of a row to the one beside it, in the direction of the items.`,code:`interface Join<P extends Opening = FactoryPort> {
+}`},{module:`factory`,name:`Join`,kind:`interface`,text:`A belt or a pipe from one copy in a row to the copy beside it, in the direction of the items.`,code:`interface Join<P extends Opening = FactoryPort> {
     port: P;
     path: [from: Vec3, to: Vec3];
     /** The number of the first of the two copies. The other one is the next. */
     copy: number;
     /** How many copies get their items through it, or send them. */
     copies: number;
-}`},{module:`factory`,name:`Opening`,kind:`type`,text:`What a stack needs to know about an opening of a factory.`,code:`type Opening = Pick<FactoryPort, "id" | "out" | "pipe" | "at">;`},{module:`factory`,name:`Spot`,kind:`type`,text:`Where a copy stands. The columns are along x of the factory, and the rows along z.`,code:`type Spot = [column: number, row: number, floor: number];`},{module:`factory`,name:`StackOptions`,kind:`interface`,text:``,code:`interface StackOptions {
+}`},{module:`factory`,name:`Opening`,kind:`type`,text:"The information that a `Stack` needs about an opening of a factory.",code:`type Opening = Pick<FactoryPort, "id" | "out" | "pipe" | "at">;`},{module:`factory`,name:`Spot`,kind:`type`,text:`The place of a copy in a stack. Columns follow the x axis of the factory, and rows follow the z axis.`,code:`type Spot = [column: number, row: number, floor: number];`},{module:`factory`,name:`StackOptions`,kind:`interface`,text:``,code:`interface StackOptions {
     copies: number;
     /** The most rows and floors. A stack has fewer if there are not enough copies. The columns follow from the copies. */
     rows?: number;
@@ -1032,7 +1214,7 @@ Desc_IronPlate.`,code:`interface PlanData {
     most?: Record<string, number>;
     /** The ways of its pipes through the factory (through of an Analysis), by the id of the opening. With these, the copies join inside, and not in front of the stack. */
     through?: ReadonlyMap<string, Through>;
-}`},{module:`factory`,name:`Stackable`,kind:`interface`,text:`What a stack needs to know about a factory. A Factory has all of it.`,code:`interface Stackable<P extends Opening = FactoryPort> {
+}`},{module:`factory`,name:`Stackable`,kind:`interface`,text:"The information that a `Stack` needs about a factory. A `Factory` provides all of it.",code:`interface Stackable<P extends Opening = FactoryPort> {
     ports: P[];
     /** The corners of the space that one copy takes. */
     space: {
@@ -1046,15 +1228,14 @@ Desc_IronPlate.`,code:`interface PlanData {
     };
     /** The thickness of the floor below each copy, if it is not in the factory. Then the copies stand that much higher. */
     floorBelow?: number;
-}`},{module:`factory`,name:`Tap`,kind:`interface`,text:`A place where the pipe of a copy joins others or the outside. copies is how many get their items through it from this copy. It is below 0
-where the items of this copy come in.`,code:`interface Tap {
+}`},{module:`factory`,name:`Tap`,kind:`interface`,text:"A place where the pipe of a copy connects to other copies or to the outside. `copies` is the number of copies that get their items from this copy through\nthat place. It is below 0 where the items of this copy come in.",code:`interface Tap {
     /** A place in the factory. Without one, it is the opening. */
     at?: Vec3;
     copies: number;
 }`},{module:`model`,name:`LINE`,kind:`const`,text:`The dark lines on the edges of the parts, and the thin light lines of a box around a factory.`,code:`const LINE: {
     edge: THREE.LineBasicMaterial;
     frame: THREE.LineBasicMaterial;
-};`},{module:`model`,name:`MARK`,kind:`const`,text:`What lies over a building that a person points at or chose.`,code:`const MARK: {
+};`},{module:`model`,name:`MARK`,kind:`const`,text:`The materials that highlight a building when a person points at it or selects it.`,code:`const MARK: {
     hover: THREE.MeshBasicMaterial;
     chosen: THREE.MeshBasicMaterial;
     /** The edges of the chosen building. They show through what is in front of it. */
@@ -1093,7 +1274,7 @@ where the items of this copy come in.`,code:`interface Tap {
     water: THREE.MeshLambertMaterial;
     platform: THREE.MeshLambertMaterial;
     steel: THREE.MeshLambertMaterial;
-};`},{module:`model`,name:`cssColor`,kind:`const`,text:`A color as the text that a page uses, such as #c04a30.`,code:`const cssColor: (color: number) => string;`},{module:`model`,name:`machineMaterial`,kind:`const`,text:`The material of each kind of machine, in its color.`,code:`const machineMaterial: Record<MachineKind, THREE.MeshLambertMaterial>;`},{module:`model`,name:`modColor`,kind:`function`,text:`The color of the buildings of a mod, from its name. It is between teal and pink, because the usual buildings are orange, yellow, green or gray.`,code:`function modColor(mod: string): number;`},{module:`model`,name:`modMaterial`,kind:`const`,text:"The material of the buildings of a mod, in the color of `modColor`.",code:`const modMaterial: (mod: string) => THREE.Material<THREE.MaterialEventMap>;`},{module:`model`,name:`signMaterial`,kind:`function`,text:`A material with a text on it, for a sign. aspect is the width of the sign for a height of 1.`,code:`function signMaterial(text: string, aspect?: number): THREE.Material;`},{module:`model`,name:`MachineKind`,kind:`type`,text:`The kinds of machines that have a shape and a color of their own.`,code:`type MachineKind = "smelter" | "foundry" | "constructor" | "assembler" | "manufacturer" | "refinery" | "blender";`},{module:`model`,name:`MaterialName`,kind:`type`,text:``,code:`type MaterialName = keyof typeof MATERIALS;`},{module:`model`,name:`Vec3`,kind:`type`,text:``,code:`type Vec3 = [x: number, y: number, z: number];`},{module:`model`,name:`Vec2`,kind:`type`,text:``,code:`type Vec2 = [x: number, z: number];`},{module:`model`,name:`Group`,kind:`type`,text:`What a function adds its shapes to.`,code:`type Group = THREE.Object3D;`},{module:`model`,name:`ORIGIN`,kind:`const`,text:`The place 0, 0, 0.`,code:`const ORIGIN: Vec3;`},{module:`model`,name:`Turned`,kind:`interface`,text:`A place, and a turn around the vertical axis.`,code:`interface Turned {
+};`},{module:`model`,name:`cssColor`,kind:`const`,text:"Convert a color to CSS text, such as `#c04a30`.",code:`const cssColor: (color: number) => string;`},{module:`model`,name:`machineMaterial`,kind:`const`,text:`The material of each kind of machine, in its color.`,code:`const machineMaterial: Record<MachineKind, THREE.MeshLambertMaterial>;`},{module:`model`,name:`modColor`,kind:`function`,text:`Choose a color for the buildings of a mod from its name. The color is between teal and pink, because the usual buildings are orange, yellow, green or gray.`,code:`function modColor(mod: string): number;`},{module:`model`,name:`modMaterial`,kind:`const`,text:"The material of the buildings of a mod, in the color of `modColor`.",code:`const modMaterial: (mod: string) => THREE.Material<THREE.MaterialEventMap>;`},{module:`model`,name:`signMaterial`,kind:`function`,text:"Create a material that shows a text, for a sign. `aspect` is the width of the sign divided by its height.",code:`function signMaterial(text: string, aspect?: number): THREE.Material;`},{module:`model`,name:`MachineKind`,kind:`type`,text:`The kinds of machines that have a shape and a color of their own.`,code:`type MachineKind = "smelter" | "foundry" | "constructor" | "assembler" | "manufacturer" | "refinery" | "blender";`},{module:`model`,name:`MaterialName`,kind:`type`,text:``,code:`type MaterialName = keyof typeof MATERIALS;`},{module:`model`,name:`Vec3`,kind:`type`,text:``,code:`type Vec3 = [x: number, y: number, z: number];`},{module:`model`,name:`Vec2`,kind:`type`,text:``,code:`type Vec2 = [x: number, z: number];`},{module:`model`,name:`Group`,kind:`type`,text:`The group that a drawing function adds its shapes to.`,code:`type Group = THREE.Object3D;`},{module:`model`,name:`ORIGIN`,kind:`const`,text:`The place 0, 0, 0.`,code:`const ORIGIN: Vec3;`},{module:`model`,name:`Turned`,kind:`interface`,text:`A place, and a turn around the vertical axis.`,code:`interface Turned {
     /** The origin, if there is none. */
     at?: Vec3;
     /** Quarter turns. */
@@ -1134,25 +1315,25 @@ where the items of this copy come in.`,code:`interface Tap {
     points: Vec3[];
     width?: number;
     thickness?: number;
-}`},{module:`model`,name:`box`,kind:`function`,text:`A box.`,code:`function box(group: Group, { size, at, material, edges }: Box): void;`},{module:`model`,name:`cylinder`,kind:`function`,text:`A cylinder that stands up.`,code:`function cylinder(group: Group, { radius, height, at, material }: Cylinder): void;`},{module:`model`,name:`drum`,kind:`function`,text:`A cylinder with flat sides, from one height to another.`,code:`function drum(group: Group, { radius, bottom, top, at: [x, z], material, sides }: Drum): void;`},{module:`model`,name:`bar`,kind:`function`,text:`A square bar between two points.`,code:`function bar(group: Group, { from, to, width, material }: Bar): void;`},{module:`model`,name:`ramp`,kind:`function`,text:`A prism that goes up along x.`,code:`function ramp(group: Group, { at, length, height, width, material, down }: Ramp): void;`},{module:`model`,name:`extrude`,kind:`function`,text:`A flat shape in x and y that is as wide along z as its width. The middle of the width is at 0.`,code:`function extrude(group: Group, { corners, width, material, edges }: Shape & {
+}`},{module:`model`,name:`box`,kind:`function`,text:`A box.`,code:`function box(group: Group, { size, at, material, edges }: Box): void;`},{module:`model`,name:`cylinder`,kind:`function`,text:`A cylinder that stands up.`,code:`function cylinder(group: Group, { radius, height, at, material }: Cylinder): void;`},{module:`model`,name:`drum`,kind:`function`,text:`A cylinder with flat sides, from one height to another.`,code:`function drum(group: Group, { radius, bottom, top, at: [x, z], material, sides }: Drum): void;`},{module:`model`,name:`bar`,kind:`function`,text:`A square bar between two points.`,code:`function bar(group: Group, { from, to, width, material }: Bar): void;`},{module:`model`,name:`ramp`,kind:`function`,text:`A prism that goes up along x.`,code:`function ramp(group: Group, { at, length, height, width, material, down }: Ramp): void;`},{module:`model`,name:`extrude`,kind:`function`,text:`Extend a flat shape in x and y along the z axis by a width. The middle of the width is at 0.`,code:`function extrude(group: Group, { corners, width, material, edges }: Shape & {
     corners: [x: number, y: number][];
     width: number;
     edges?: boolean;
-}): void;`},{module:`model`,name:`frame`,kind:`function`,text:`A thin box of lines around a space. at is its middle.`,code:`function frame(group: Group, { size, at }: Pick<Box, "size" | "at">): THREE.LineSegments<THREE.EdgesGeometry<THREE.BoxGeometry>, THREE.LineBasicMaterial, THREE.Object3DEventMap>;`},{module:`model`,name:`groupAt`,kind:`function`,text:`Make an empty group at a place, turned in quarter turns, for the shapes that you put in it. It draws nothing itself.`,code:`function groupAt(group: Group, { at, turns }?: Turned): THREE.Group<THREE.Object3DEventMap>;`},{module:`model`,name:`chain`,kind:`function`,text:`A path of straight lines through the points.`,code:`function chain(points: Vec3[]): THREE.CurvePath<THREE.Vector3>;`},{module:`model`,name:`smooth`,kind:`function`,text:`Make the corners of a path on the ground round, with a radius of 2 m at most.`,code:`function smooth(p: Vec2[]): Vec2[];`},{module:`model`,name:`ribbon`,kind:`function`,text:`The body of a belt: a flat bar along a path.`,code:`function ribbon(group: Group, { points, material, width, thickness }: Ribbon): void;`},{module:`model`,name:`arrow`,kind:`function`,text:`A Straight Arrow, a pattern in the middle of one foundation. y is the top of the foundation, and d is the direction: 0 = +x, 1 = +z, 2 = -x, 3 = -z.`,code:`function arrow(group: Group, { at: [x, y, z], direction }?: Place & {
+}): void;`},{module:`model`,name:`frame`,kind:`function`,text:"A box of thin lines around a space. `at` is its middle.",code:`function frame(group: Group, { size, at }: Pick<Box, "size" | "at">): THREE.LineSegments<THREE.EdgesGeometry<THREE.BoxGeometry>, THREE.LineBasicMaterial, THREE.Object3DEventMap>;`},{module:`model`,name:`groupAt`,kind:`function`,text:`Create an empty group at a place, rotated in quarter turns. The shapes that you add move and turn with the group.`,code:`function groupAt(group: Group, { at, turns }?: Turned): THREE.Group<THREE.Object3DEventMap>;`},{module:`model`,name:`chain`,kind:`function`,text:`A path of straight lines through the points.`,code:`function chain(points: Vec3[]): THREE.CurvePath<THREE.Vector3>;`},{module:`model`,name:`smooth`,kind:`function`,text:`Round the corners of a path on the ground, with a maximum radius of 2 m.`,code:`function smooth(p: Vec2[]): Vec2[];`},{module:`model`,name:`ribbon`,kind:`function`,text:`The body of a belt: a flat bar along a path.`,code:`function ribbon(group: Group, { points, material, width, thickness }: Ribbon): void;`},{module:`model`,name:`arrow`,kind:`function`,text:"A Straight Arrow, a pattern in the middle of one foundation. `at` is on the top of the foundation, and `direction` is where the arrow points.",code:`function arrow(group: Group, { at: [x, y, z], direction }?: Place & {
     direction?: Direction;
 }): void;`},{module:`model`,name:`block`,kind:`function`,text:`A box from one corner to the other.`,code:`function block(group: Group, { from, to, material }: {
     from: Vec3;
     to: Vec3;
     material: THREE.Material;
-}): void;`},{module:`model`,name:`hypertubeRegulator`,kind:`function`,text:`A Hypertube Regulator. ax is the axis of the tube.`,code:`function hypertubeRegulator(group: Group, { at: [x, y, z], axis }: Place & {
+}): void;`},{module:`model`,name:`hypertubeRegulator`,kind:`function`,text:"A Hypertube Regulator. `axis` is the axis of the tube.",code:`function hypertubeRegulator(group: Group, { at: [x, y, z], axis }: Place & {
     axis: "x" | "y";
-}): void;`},{module:`model`,name:`person`,kind:`function`,text:`A person, to show how large the rest is.`,code:`function person(group: Group, { at: [x, y, z] }?: Place): void;`},{module:`model`,name:`quad`,kind:`function`,text:`A flat surface between four corners, with thin lines on its edges.`,code:`function quad(group: Group, { corners, material }: {
+}): void;`},{module:`model`,name:`person`,kind:`function`,text:`A person, to show the scale of a model.`,code:`function person(group: Group, { at: [x, y, z] }?: Place): void;`},{module:`model`,name:`quad`,kind:`function`,text:`A flat surface between four corners, with thin lines on its edges.`,code:`function quad(group: Group, { corners, material }: {
     corners: [Vec3, Vec3, Vec3, Vec3];
     material: THREE.Material;
-}): void;`},{module:`model`,name:`ring`,kind:`function`,text:`way is 0 for a tube along x, 1 for a tube along z, and 2 for a tube that goes up.`,code:`function ring(group: Group, { at: [x, y, z], axis, material }: Place & {
+}): void;`},{module:`model`,name:`ring`,kind:`function`,text:'A ring around a tube. `axis` is the axis of the tube: `"x"`, `"z"`, or `"y"` for a tube that goes up.',code:`function ring(group: Group, { at: [x, y, z], axis, material }: Place & {
     axis?: "x" | "y" | "z";
     material: THREE.Material;
-}): void;`},{module:`model`,name:`ruler`,kind:`function`,text:`A ruler: a vertical line with a short bar at each height in ys.`,code:`function ruler(group: Group, { at: [x, z], heights }: {
+}): void;`},{module:`model`,name:`ruler`,kind:`function`,text:"A ruler: a vertical line with a short bar at each height in `heights`.",code:`function ruler(group: Group, { at: [x, z], heights }: {
     at: Vec2;
     heights: number[];
 }): void;`},{module:`model`,name:`Direction`,kind:`type`,text:`A direction on the ground: 0 is +x, 1 is +z, 2 is -x and 3 is -z.`,code:`type Direction = 0 | 1 | 2 | 3;`},{module:`model`,name:`BeltPort`,kind:`interface`,text:`A side of a splitter or a merger where a belt joins it, for beltJoint.`,code:`interface BeltPort {
@@ -1165,8 +1346,7 @@ where the items of this copy come in.`,code:`interface Tap {
     priority?: number;
 }`},{module:`model`,name:`PortLine`,kind:`interface`,text:`A belt that can go to a splitter, away from it or through it, in the direction of its items.`,code:`interface PortLine extends Pick<BeltPort, "rules" | "priority"> {
     path: Vec3[];
-}`},{module:`model`,name:`SplitterRule`,kind:`type`,text:`What an output of a Smart Splitter lets through. any is the usual one, and undefined is all that no other output has a rule for.`,code:`type SplitterRule = "any" | "none" | "undefined" | "overflow" | "item";`},{module:`model`,name:`Model`,kind:`class`,text:`One 3D model: its parts, its plates and what moves in it. A page gets an empty model from the viewer and draws in it.
-A model can have two floors. Then the lower and the upper parts go in groups of their own (floor), and the viewer can move them apart.`,code:`class Model {
+}`},{module:`model`,name:`SplitterRule`,kind:`type`,text:"The items that an output of a Smart Splitter lets through. `any` is the usual rule. `undefined` lets through all items without a rule on another output.",code:`type SplitterRule = "any" | "none" | "undefined" | "overflow" | "item";`},{module:`model`,name:`Model`,kind:`class`,text:"A 3D model, which holds the parts, the plates and everything that moves. The viewer passes an empty model to your page, and your page draws in it.\nA model can have two floors. In that case, the lower and the upper parts go in separate groups (`floor`), and the viewer can move the floors apart.",code:`class Model {
     readonly root: THREE.Group<THREE.Object3DEventMap>;
     readonly labels: Label[];
     /** The parts for a legend: [name, the group that it is in]. */
@@ -1261,7 +1441,7 @@ A model can have two floors. Then the lower and the upper parts go in groups of 
     to?: number;
     /** The items go down. */
     down: boolean;
-}`},{module:`model`,name:`Label`,kind:`interface`,text:`A plate with a text. It is a normal element on top of the picture, and the viewer puts it where it does not cover others.`,code:`interface Label {
+}`},{module:`model`,name:`Label`,kind:`interface`,text:`A plate with a text. The plate is an HTML element on top of the picture, and the viewer places it where it does not cover other plates.`,code:`interface Label {
     e: HTMLElement;
     text: string;
     /** The place that it points to. */
@@ -1318,7 +1498,7 @@ A model can have two floors. Then the lower and the upper parts go in groups of 
     mark?: number | ((pipe: number) => number);
     /** Small arrows on its top show the way of the fluid, from the first point to the last, because a pipe has no items on it. A function says it for each pipe of a list. */
     arrows?: boolean | ((pipe: number) => boolean);
-}`},{module:`model`,name:`Viewer`,kind:`class`,text:`A view in an element. The person turns the model with the mouse or a finger, and moves and zooms it with two.`,code:`class Viewer<S extends Scene = Scene> {
+}`},{module:`model`,name:`Viewer`,kind:`class`,text:`Shows a model in an element of your page. A person turns the model with the mouse or one finger, and moves and zooms it with two fingers.`,code:`class Viewer<S extends Scene = Scene> {
     constructor(element: HTMLElement, options?: ViewerOptions<S>);
     /** Show a model. It replaces the one before it. */
     show(scene: S): void;
@@ -1326,8 +1506,7 @@ A model can have two floors. Then the lower and the upper parts go in groups of 
     refresh(): void;
     /** The line from the camera through a point of the window, to find what is there. */
     ray(x: number, y: number): THREE.Ray;
-}`},{module:`model`,name:`along`,kind:`const`,text:`How far along its free space something is in a view, from 0 at the start to 1 at the end. at is where it starts, size is its length, and
-room is the length of the view. If it stays that far along when the view gets smaller, it stays in sight.`,code:`const along: (at: number, size: number, room: number) => number;`},{module:`model`,name:`Camera`,kind:`interface`,text:`The camera that a new scene starts with: its two angles, its distance, and the point on the ground that it looks at.`,code:`interface Camera {
+}`},{module:`model`,name:`along`,kind:`const`,text:"Calculate how far along its free space something is in a view, from 0 at the start to 1 at the end. `at` is where it starts, `size` is its length, and\n`room` is the length of the view. If you keep this value when the view gets smaller, the thing stays in sight.",code:`const along: (at: number, size: number, room: number) => number;`},{module:`model`,name:`Camera`,kind:`interface`,text:`The camera that a new scene starts with: its two angles, its distance, and the point on the ground that it looks at.`,code:`interface Camera {
     az: number;
     el: number;
     dist: number;
@@ -1395,7 +1574,7 @@ room is the length of the view. If it stays that far along when the view gets sm
     frame?(): string;
     /** Texts for when the model can't show. */
     noGraphics?: string;
-}`},{module:`model`,name:`beltParts`,kind:`function`,text:`The parts of a belt from all its points. Where it goes straight up or down, there is a lift.`,code:`function beltParts(points: Vec3[]): BeltParts;`},{module:`model`,name:`cornersOf`,kind:`function`,text:`Only the ends, the corners and the lifts of a path whose parts go along x, y or z.`,code:`function cornersOf(path: Vec3[]): Vec3[];`},{module:`model`,name:`BeltParts`,kind:`interface`,text:`The parts of a belt: those that are level, and the lifts between them.`,code:`interface BeltParts {
+}`},{module:`model`,name:`beltParts`,kind:`function`,text:`Split the points of a belt into level parts and lifts. Each part that goes straight up or down becomes a lift.`,code:`function beltParts(points: Vec3[]): BeltParts;`},{module:`model`,name:`cornersOf`,kind:`function`,text:`Reduce a path to its ends, its corners and its lifts. Each part of the path must follow the x, y or z axis.`,code:`function cornersOf(path: Vec3[]): Vec3[];`},{module:`model`,name:`BeltParts`,kind:`interface`,text:`The parts of a belt: those that are level, and the lifts between them.`,code:`interface BeltParts {
     level: Vec3[][];
     /** along is the direction of the belt that comes to the lift, or that leaves it. */
     lifts: {
@@ -1407,7 +1586,7 @@ room is the length of the view. If it stays that far along when the view gets sm
         /** The directions out of the two ends of the lift, to the belts there. If the line starts or ends with the lift, it goes straight on. */
         ways: [from: Vec2, to: Vec2];
     }[];
-}`},{module:`model`,name:`Branches`,kind:`interface`,text:`Lines that split or come together, as the feeds of a Stack do.`,code:`interface Branches extends Pick<PipeStyle, "arrows"> {
+}`},{module:`model`,name:`Branches`,kind:`interface`,text:"Lines that split or merge, such as the feeds of a `Stack`.",code:`interface Branches extends Pick<PipeStyle, "arrows"> {
     pipe: boolean;
     /** The lines come together, as those of an output do. Otherwise they split. */
     merges: boolean;
@@ -1423,9 +1602,9 @@ room is the length of the view. If it stays that far along when the view gets sm
     }[];
     /** The style of a belt or a pipe from its share of all that flows. */
     style?: (share: number) => BeltStyle;
-}`},{module:`model`,name:`merge`,kind:`function`,text:`Join all the parts of a group that have the same material into one part. A model with hundreds of buildings then draws fast.
-Use it only for a group in which nothing moves.`,code:`function merge(group: THREE.Object3D): void;`},{module:`model`,name:`repeat`,kind:`function`,text:`Draw a shape at many places, without a copy for each one. Hundreds of factories are then as fast to draw as one.
-Nothing in the shape may move. The new parts use the geometry of the shape.`,code:`function repeat(group: THREE.Object3D, shape: THREE.Object3D, places: Vec3[]): void;`},{module:`blueprint`,name:`Save`,kind:`class`,text:`A save file of the game (.sav). It has the session, and the categories of the blueprints in the build menu.`,code:`class Save {
+}`},{module:`model`,name:`merge`,kind:`function`,text:`Join all parts of a group that share a material into one part. This lets a model with hundreds of buildings draw fast.
+Use this function only for a group in which nothing moves.`,code:`function merge(group: THREE.Object3D): void;`},{module:`model`,name:`repeat`,kind:`function`,text:`Draw a shape at many places without a copy for each place. Hundreds of factories then draw as fast as one.
+The parts of the shape must not move. The new parts share the geometry of the shape.`,code:`function repeat(group: THREE.Object3D, shape: THREE.Object3D, places: Vec3[]): void;`},{module:`blueprint`,name:`Save`,kind:`class`,text:"A save file of the game (`.sav`). It contains the name of the session and the blueprint categories of the build menu.",code:`class Save {
     /** The name of the session. The game has a folder with this name for the blueprints. */
     readonly session: string;
     /** When the game saved it, in milliseconds since 1970. */
@@ -1447,13 +1626,13 @@ Nothing in the shape may move. The new parts use the geometry of the shape.`,cod
     group<T extends {
         name: string;
     }>(blueprints: T[]): Group<T>[];
-}`},{module:`blueprint`,name:`SaveError`,kind:`class`,text:`The file is not a save, or this version can't read it. The message is for the person.`,code:`class SaveError extends Error {
+}`},{module:`blueprint`,name:`SaveError`,kind:`class`,text:`The error for a file that is not a save, or that this version cannot read. You can show the message to the person.`,code:`class SaveError extends Error {
 }`},{module:`blueprint`,name:`Category`,kind:`interface`,text:``,code:`interface Category {
     name: string;
     /** The category of the game for each blueprint that the player did not put in one. */
     none: boolean;
     subcategories: Subcategory[];
-}`},{module:`blueprint`,name:`Group`,kind:`interface`,text:`Blueprints in a category of a save.`,code:`interface Group<T> extends Omit<Category, "subcategories"> {
+}`},{module:`blueprint`,name:`Group`,kind:`interface`,text:`A category of a save, with the blueprints that belong to it.`,code:`interface Group<T> extends Omit<Category, "subcategories"> {
     subcategories: {
         name: string;
         blueprints: T[];
@@ -1462,211 +1641,21 @@ Nothing in the shape may move. The new parts use the geometry of the shape.`,cod
     name: string;
     /** The names of the blueprints, in the order of the game. */
     blueprints: string[];
-}`},{module:`blueprint`,name:`BlueprintError`,kind:`class`,text:`The file is not a blueprint, or this version can't read it. The message is for the person.`,code:`class BlueprintError extends Error {
+}`},{module:`blueprint`,name:`BlueprintError`,kind:`class`,text:`The error for a file that is not a blueprint, or that this version cannot read. You can show the message to the person.`,code:`class BlueprintError extends Error {
 }`},{module:`blueprint`,name:`BlueprintFiles`,kind:`interface`,text:``,code:`interface BlueprintFiles {
     /** The content of the .sbp file: the buildings. */
     sbp: Uint8Array<ArrayBuffer>;
     /** The content of the .sbpcfg file: the description, the icon and its color. */
     sbpcfg: Uint8Array<ArrayBuffer>;
-}`},{module:`blueprint`,name:`fromDrop`,kind:`function`,text:`The files of a drop. Call it in the event itself, because the browser takes the list away after it.`,code:`function fromDrop(data: DataTransfer): Promise<Added[]>;`},{module:`blueprint`,name:`fromInput`,kind:`const`,text:`The files that a person chose in a file input, one by one or as a whole folder.`,code:`const fromInput: (list: FileList) => Added[];`},{module:`blueprint`,name:`Added`,kind:`interface`,text:``,code:`interface Added {
+}`},{module:`blueprint`,name:`fromDrop`,kind:`function`,text:"Collect the files that a person dropped on the page. Call this function inside the `drop` event, because the browser clears the list after the event.",code:`function fromDrop(data: DataTransfer): Promise<Added[]>;`},{module:`blueprint`,name:`fromInput`,kind:`const`,text:`Collect the files that a person chose in a file input, as single files or as a whole folder.`,code:`const fromInput: (list: FileList) => Added[];`},{module:`blueprint`,name:`Added`,kind:`interface`,text:``,code:`interface Added {
     /** The folders and the name, such as blueprints/My Factory/Smelter.sbp. */
     path: string;
     file: File;
-}`},{module:`plan`,name:`clashes`,kind:`function`,text:`What nobody can build. Lines that go on from each other, meet in a splitter or a merger, or join at a junction are right.`,code:`function clashes({ belts, pipes, splitters, junctions }: Lines): Clash[];`},{module:`plan`,name:`Clash`,kind:`interface`,text:``,code:`interface Clash {
-    what: "lifts" | "lift at a splitter" | "splitters" | "belt through a lift" | "belts" | "pipes" | "belt and pipe";
-    at: Vec3;
-}`},{module:`plan`,name:`Lines`,kind:`interface`,text:`Lines in the world. The points of a belt are on its top, those of a pipe in its middle, and a splitter or a merger has its place 1 m above its foot.`,code:`interface Lines {
-    belts?: Vec3[][];
-    pipes?: Vec3[][];
-    splitters?: Vec3[];
-    /** Where pipes meet. Without these, they can meet where one ends. */
-    junctions?: Vec3[];
-}`},{module:`plan`,name:`number`,kind:`const`,text:`A number as the apps write it: two digits after the point if it is small, and none if it is large.`,code:`const number: (v: number) => string;`},{module:`plan`,name:`ExtractorType`,kind:`type`,text:`The miners, the pumps and the Resource Well Extractor, which take something from a node.`,code:`type ExtractorType = "MinerMk1" | "MinerMk2" | "MinerMk3" | "WaterPump" | "OilPump" | "FrackingExtractor";`},{module:`plan`,name:`GeneratorType`,kind:`type`,text:`The buildings that make power from a fuel.`,code:`type GeneratorType = "GeneratorBiomass_Automated" | "GeneratorCoal" | "GeneratorFuel" | "GeneratorNuclear";`},{module:`plan`,name:`MachineType`,kind:`type`,text:`The machines that have a recipe, and the Resource Well Pressurizer.`,code:`type MachineType = "SmelterMk1" | "FoundryMk1" | "ConstructorMk1" | "AssemblerMk1" | "ManufacturerMk1" | "OilRefinery" | "Packager" | "Blender" | "HadronCollider" | "Converter" | "QuantumEncoder" | "FrackingSmasher";`},{module:`plan`,name:`Purity`,kind:`type`,text:``,code:`type Purity = keyof typeof PURITIES;`},{module:`plan`,name:`Item`,kind:`class`,text:`An item of the game: a part, a fluid or a gas. There is one object for each, thus two of them are the same item if they are ===. Plain data, such as
-RECIPES, a file and the plan of an app, has only the key.`,code:`class Item {
-    /** The class in the game without _C, such as Desc_IronPlate. */
-    readonly key: string;
-    /** The item with a key. One that this library does not know, such as from a mod, has its key as the name. */
-    static of(key: string): Item;
-    /** The power in a network of power lines, or of generators. Its rates are in MW. */
-    static readonly power: Item;
-    /** The name in the game. */
-    get name(): string;
-    /** If it is a fluid or a gas, so that it needs a pipe. */
-    get isFluid(): boolean;
-    /** The points for one in an AWESOME Sink. It is 0 if the sink does not take it: a fluid, or a few items such as Uranium Waste. */
-    get sinkPoints(): number;
-    /** The number of its icon in the game, for the \`icon\` of a Factory. */
-    get icon(): number | undefined;
-    /** The unit of its rates: /min for a part, m³/min for a fluid, and MW for power. */
-    get unit(): string;
-    /** A rate of it as text, such as 30/min or 30 m³/min. */
-    rateText(perMinute: number): string;
-    /** The key, as in plain data. */
-    toJSON(): string;
-    /** The key, so that an item can be a part of an id. */
-    toString(): string;
-}`},{module:`plan`,name:`ItemMap`,kind:`class`,text:"A number for each item, such as its rate in a minute, or something else. As plain data it is an object with the keys of the items, and `from` reads that.",code:`class ItemMap<Value = number> extends Map<Item, Value> {
-    static from<Value = number>(data: Readonly<Record<string, Value>>): ItemMap<Value>;
-    /** A copy with another value for an item, or without the item if there is none. */
-    with(item: Item, value?: Value): ItemMap<Value>;
-    toJSON(): Record<string, Value>;
-}`},{module:`plan`,name:`Recipe`,kind:`class`,text:"A recipe of the game: what a machine takes and makes. There is one object for each, thus two of them are the same recipe if they are ===. `recipes` of a\nMachine has all that it can be set to.",code:`class Recipe {
-    /** The class in the game without _C, such as Recipe_IronPlate. */
-    readonly key: string;
-    /** The recipe with a key. One that this library does not know, such as from a mod, has only a name. */
-    static of(key: string): Recipe;
-    /** All recipes for machines. */
-    static get all(): Recipe[];
-    /** The name in the game. */
-    get name(): string;
-    /** The type of the machine for it. It is undefined if this library does not know the recipe. */
-    get machine(): MachineType | undefined;
-    /** The seconds for one round. */
-    get time(): number;
-    /** What one round takes: each item, and how many. */
-    get in(): ItemList;
-    /** What one round makes. */
-    get out(): ItemList;
-    /** What it takes and makes in a minute at 100%. \`rates\` of a Machine has it for its clock speed. */
-    get rates(): {
-        in: ItemList;
-        out: ItemList;
-    };
-    /** The power that its machine needs at 100%, in MW. */
-    get consumption(): number;
-    /** If it is an alternate recipe, which a player finds with a Hard Drive. */
-    get isAlternate(): boolean;
-    /** The key, as in plain data. */
-    toJSON(): string;
-    /** The key, as in a file. */
-    toString(): string;
-}`},{module:`plan`,name:`ItemList`,kind:`type`,text:`Items with a number for each, such as how many, or a rate in a minute.`,code:`type ItemList = [item: Item, amount: number][];`},{module:`plan`,name:`Phase`,kind:`class`,text:`A phase of Project Assembly: the Project Parts that the Space Elevator needs.`,code:`class Phase {
-    /** From 1 to 5. */
-    readonly number: number;
-    readonly name: string;
-    /** The Project Parts, and how many of each. */
-    readonly needs: Readonly<ItemList>;
-    /** The phases in their order. \`Phase.all[0]\` is Phase 1. */
-    static readonly all: readonly Phase[];
-    /** How many minutes it takes, if this many of each Project Part come in a minute. The slowest one decides. It is Infinity if one of them does not come. */
-    minutesFor(rates: ReadonlyMap<Item, number>): number;
-}`},{module:`plan`,name:`Limit`,kind:`interface`,text:``,code:`interface Limit {
-    /** The part of the time that the machine works, from 0 to 1. The game shows it in percent. */
-    efficiency: number;
-    /** The item that it waits for, or the one that has no place to go. */
-    item: string;
-    waits: boolean;
-}`},{module:`plan`,name:`Branch`,kind:`interface`,text:`The flow at one place where a belt or a pipe joins a building.`,code:`interface Branch {
-    /** The name of the end, as in the file. */
-    end: string;
-    out: boolean;
-    /** Items or m³ in a minute. It is not there if the machines do not tell. */
-    perMinute?: number;
-    pipe: boolean;
-    /** The items that can be there. */
-    items: Item[];
-    /** Where it is on a splitter or a merger, as a person sees it who looks the way that the belt goes. */
-    side?: "left" | "center" | "right";
-    /** The id of the building where the belts or the pipes come from or lead to. Without it, they leave the factory. */
-    to?: string;
-}`},{module:`plan`,name:`Lane`,kind:`interface`,text:``,code:`interface Lane {
-    port: FactoryPort;
-    /** The exact place of its opening. A port that is a splitter without a belt has only its middle. */
-    at: Vec3;
-    /** The ids of the belts, the lifts and the pipes in it. All of them need the same mark, because in a row they carry what the other copies use. */
-    lines: Set<string>;
-    /** The ids of its splitters, mergers and junctions. */
-    joints: Set<string>;
-    /** Where it can go on to the next copy of a row: the free end behind its last splitter, merger or junction. */
-    next?: Vec3;
-}`},{module:`plan`,name:`Flow`,kind:`interface`,text:`What goes through a belt, a lift or a pipe.`,code:`interface Flow {
-    /** Items or m³ in a minute. In a pipe, a number below 0 goes against its path. */
-    perMinute: number;
-    /** The items, if the machines tell. More than one can be on a belt. */
-    items: Item[];
-    /** The most that it can carry. */
-    most: number;
-}`},{module:`plan`,name:`Setting`,kind:`interface`,text:`What a person can set on a machine, a generator or an extractor. What is not here stays as it is in the file.`,code:`interface Setting {
-    /** One of the \`recipes\` of the machine. */
-    recipe?: Recipe;
-    /** What a generator burns, one of its \`fuels\`. */
-    fuel?: Item;
-    /** What an extractor takes from its node, one of its \`items\`. */
-    item?: Item;
-    /** The purity of the node of an extractor. */
-    purity?: Purity;
-    /** The clock speed: 1 is 100%. The game has 1% to 250%. */
-    clock?: number;
-    /** The number of Somersloops. */
-    somersloops?: number;
-}`},{module:`plan`,name:`FactoryPort`,kind:`interface`,text:`A place where a belt or a pipe comes into a factory or leaves it.`,code:`interface FactoryPort {
-    /** It is the same each time for the same factory. */
-    id: string;
-    out: boolean;
-    pipe: boolean;
-    /** The place in the factory. */
-    at: Vec3;
-    /** The building with this opening, and the name of its end. The ids change when the game saves the factory again. */
-    end: [id: string, name: string];
-    /** What can go through it. A belt takes everything, thus a port that feeds a machine with two parts has both. An empty list is anything. The first one is what its belts are made for. */
-    items: Item[];
-    /** The most that its belt or pipe can carry in a minute. */
-    most: number;
-    /** An input whose items can also come in at the other end of its lane, if a person turns its splitters (withTurnedLanes of a Factory). */
-    turns?: boolean;
-    /** It goes only to an AWESOME Sink, thus it takes everything that has points. */
-    sink?: boolean;
-    /** With sink: it takes all parts, also those without points, such as a container in a plan. */
-    stores?: boolean;
-    /** It is a machine or a splitter without a belt, thus the place is not exact. */
-    bare?: boolean;
-}`},{module:`plan`,name:`Through`,kind:`interface`,text:`The ways of one pipe through its factory. All places are those of the factory.`,code:`interface Through {
-    /** To the next row, along z: from a junction of this copy to a junction of the next one, where both have a free arm. */
-    row?: {
-        from: Vec3;
-        to: Vec3;
-    };
-    /** To the next floor, straight up from a point of a pipe to the same point of the copy above. thickness is that of the floor, which needs a hole there. */
-    floor?: {
-        at: Vec3;
-        thickness: number;
-    };
-}`},{module:`plan`,name:`Route`,kind:`interface`,text:`The way of an item from one machine to another. Belts, splitters, junctions and containers only pass it on, so they are not in it.`,code:`interface Route {
-    /** The id of the machine that makes it. Without one, it comes from outside the factory. */
-    from?: string;
-    /** The id of the machine or the AWESOME Sink that takes it. Without one, it leaves the factory. */
-    to?: string;
-    item: Item;
-}`},{module:`plan`,name:`Plate`,kind:`interface`,text:``,code:`interface Plate {
-    /** The building that it is about. For a line of belts, it is the one in the middle. */
-    id: string;
-    layer: Layer;
-    lines: string[];
-    /** The place that it points to. */
-    at: Vec3;
-    /** How long or wide the thing is, in meters. */
-    size: number;
-    /** Which plates get their places first: 0 is a building, and 1 is a belt or a pipe. */
-    rank: number;
-    /** A belt is too slow, or a machine waits or stops at times. */
-    wrong: boolean;
-}`},{module:`plan`,name:`Work`,kind:`interface`,text:``,code:`interface Work {
-    /** What it takes and makes in a minute. A machine that waits moves less than at its full speed. */
-    in: [item: Item, perMinute: number][];
-    out: [item: Item, perMinute: number][];
-    /** The part of the time that it works, from 0 to 1. */
-    efficiency: number;
-    /** The power in MW, on average: what it needs, and what a generator makes. */
-    consumption: number;
-    production: number;
-}`},{module:`plan`,name:`PipeRun`,kind:`interface`,text:`A straight part of a pipe, in the direction of the fluid. Without flow, moving is false.`,code:`interface PipeRun {
-    path: [Vec3, Vec3];
-    moving: boolean;
 }`}],ir=/(?<comment>\/\*[\s\S]*?\*\/|\/\/.*)|(?<string>"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)|(?<word>[A-Za-z_$][\w$]*)|(?<number>\b\d[\d.]*)/g,ar=new Set(`abstract as async await boolean break class const continue declare default else export extends false for from function get if import in interface keyof let new null number object of private readonly return string true type typeof undefined unknown void while`.split(` `));function or(e,t){let n=[],r=0,i=(e,t,r)=>{let i=document.createElement(e);i.textContent=t;for(let[e,t]of Object.entries(r))i.setAttribute(e,t);n.push(i)};for(let{0:a,index:o,groups:s}of e.matchAll(ir)){n.push(e.slice(r,o)),r=o+a.length;let{comment:c,string:l,word:u}=s,d=u&&e[o-1]!==`.`&&!/^\??:/.test(e.slice(r))?t(u):void 0;c?i(`span`,a,{class:`t-comment`}):l?i(`span`,a,{class:`t-string`}):d?i(`a`,a,{href:d}):u&&ar.has(u)?i(`span`,a,{class:`t-keyword`}):n.push(a)}return n.push(e.slice(r)),n}function L(e,t=``){if(typeof e==`number`)return String(+e.toFixed(2));if(typeof e==`string`)return JSON.stringify(e);if(e instanceof Map)return`Map ${L(Object.fromEntries(e),t)}`;if(typeof e!=`object`||!e)return String(e);let n=Array.isArray(e),r=n?e.map(e=>L(e,t+`  `)):Object.entries(e).filter(([,e])=>e!==void 0).map(([e,n])=>`${/^[\w$]+$/.test(e)?e:JSON.stringify(e)}: ${L(n,t+`  `)}`),[i,a]=n?`[]`:`{}`;if(!r.length)return i+a;let o=r.join(`, `);return t.length+o.length<70&&!o.includes(`
 `)?n?`[${o}]`:`{ ${o} }`:`${i}
 ${r.map(e=>`${t}  ${e},
 `).join(``)}${t}${a}`}function sr(e,t,{chained:n}){let r=n?t.withChainedPower():t,i=r.draw(e);return{power:r.countBuildings().filter(e=>e.layer===`power`).map(e=>`${e.count} × ${e.name}`),"lines through a building":i.crossings().length}}function cr(e,t,{copies:n,designer:r}){let{space:i,size:a}=t,o=new F({name:`Many Iron Rods`});for(let e=0;e<n;e++)o=o.add({id:`copy ${e+1}`,factory:t,at:[(e-n/2)*a.width-i.min[0],0,0]});o.draw(e);let s=o.outside(r);for(let{position:t}of s)j(e.root,{size:[2.6,2.6,2.6],at:t,material:z.chosen});return{net:Object.fromEntries([...o.analysis.net].map(([e,t])=>[e.name,t])),openings:o.ports.length,"does not fit":s.length}}function lr(e,{fuel:t,purity:n}){let r=new h(`GeneratorCoal`);r.fuel=x.of(t);let i=new M(`MinerMk1`,{at:[24,0,0]});i.item=x.of(`Desc_OreIron`),i.purity=n;for(let t of[r,i])t.draw(e);for(let{at:t,items:n}of r.inputs){let[i,a]=r.rates.in.find(([e])=>n.includes(e));e.label(i.name,t,{sub:i.rateText(a),lane:!0})}let[[a,o]]=i.rates.out,s=`${a.name} ${a.rateText(o)}`;return e.label(i.name,i.tip,{sub:s}),e.label(r.name,r.tip,{sub:`${r.production} MW`}),{fuels:r.fuels.map(e=>e.name)}}function ur(e,t,{recipe:n}){let r=t.withSettings(()=>({recipe:b.of(n)}));r.draw(e);let{idle:i}=r.analysis;for(let{id:t,position:n}of r.buildings)i.has(t)&&j(e.root,{size:[2.6,2.6,2.6],at:n,material:z.chosen});return{idle:i.size}}function dr(e,{x:t,y:n,turns:r,to:i}){let a=new I(`SmelterMk1`),o=new I(`ConstructorMk1`,{at:[t,n,24],turns:r}),[s]=a.outputs,[c]=o.inputs,l=new y(s,i===`input`?c:[t,n+1,12]);for(let t of[a,o,l])t.draw(e);for(let{name:t,tip:n}of[a,o])e.label(t,n);return e.label(`outputs[0]`,s.at,{lane:!0,out:!0}),e.label(`inputs[0]`,c.at,{lane:!0,out:!1}),{cost:l.cost?.map(([e,t])=>`${t} ${e.name}`).join(`, `)}}function ei(e,t,{turned:n}){let r=t.analysis.lanes.filter(({port:e})=>!e.out&&e.turns),i=n?t.withTurnedLanes(r):t;i.draw(e);let{lanes:a}=i.analysis;for(let{port:t,at:n,next:r}of a)e.label(t.out?`Output`:`Input`,n,{lane:!0,out:t.out}),r&&(e.label(`next`,r),j(e.root,{size:n.map((e,t)=>Math.abs(e-r[t])+2.2),at:n.map((e,t)=>(e+r[t])/2),material:z.chosen}));return a.map(({port:e,lines:t,joints:n})=>({out:e.out,belts:t.size,joints:n.size}))}function ti(e,{type:t}){let n=new I(t);n.recipe=n.recipes[0],n.clock=1.5,n.draw(e);let{rates:r}=n,i=new Set;e.label(n.name,n.tip);for(let{at:t,way:a,out:o,pipe:s,items:c}of n.ports){let n=t.map((e,t)=>e+4*a[t]),l=s?k.materialFor(1):y.materialFor(1);A(e.root,{from:t,to:n,width:.5,material:l});let u=(o?r.out:r.in).find(e=>c.includes(e[0])&&!i.has(e));u&&i.add(u);let[d,f]=u??[];e.label(d?.name??`Not used`,n,{sub:d?.rateText(f),lane:!0,out:o})}let{size:a,consumption:o,powerShards:s,somersloopSlots:c,recipes:l,description:u}=n;return{description:u,size:a,consumption:o,powerShards:s,somersloopSlots:c,recipes:l.length}}function ni(e,t,{mark:n}){let r=t.withMarks(e=>!(e instanceof k)&&n);r.draw(e);let i=({buildings:e})=>e.find(e=>e instanceof y).mark;return{before:i(t),after:i(r)}}function ri(e,t,{kind:n}){let r=t[n],i=t.buildings.filter(e=>r.nodes.has(e.id));t.with({buildings:i}).draw(e);let a=e=>{let[t,n,i]=r.nodes.get(e).building.position;return[t,n+11,i]};for(let{from:t,to:n}of r.links)A(e.root,{from:a(t),to:a(n),width:.6,material:B.primary});return{nodes:r.nodes.size,links:r.links.length,groups:r.groups.map(e=>e.length)}}function ii(e,t,{clock:n}){let r=t.withSettings(e=>e.recipe?.name===`Iron Rod`&&{clock:n});r.draw(e);let{plates:i,net:a,power:o,notes:s}=r.analysis;for(let{lines:t,at:n,size:r,rank:a,wrong:o}of i)e.label(t[0],n,{sub:t.slice(1).join(`
-`),color:o?`#e0452f`:void 0,stamp:{size:r,n:1,rank:a},dark:a>0});return{net:a,power:o,notes:s}}function ai(e,t,{layer:n}){let r=F.readBlueprint(`Reinforced Iron Plates`,t),i=r.draw(e);if(n!==`all`)for(let[e,t]of Object.entries(i.layers))t.visible=e===n;return r.countBuildings().filter(e=>n===`all`||e.layer===n).map(e=>`${e.count} × ${e.name}`)}async function oi(e,t){let n=new tn({name:`Iron Rods`}),r=n.add(e,{clock:1.5}),i=n.add(t,{at:[0,0,40],output:{item:x.of(`Desc_IronRod`),rate:240}});n.connect(r,i);let a=await n.linkTo(`https://nixpulvis.com/satisfactory-composer/`),o=await tn.fromLink(a);return{link:`${a.slice(0,60)}… (${a.length} characters)`,name:o.name,places:o.places,links:o.links}}function si(e,{phase:t,rate:n}){let{name:r,needs:i}=rr.all[t-1],a=new Map(i.map(([e])=>[e,n])),o=rr.all[t-1].minutesFor(a);i.forEach(([t,r],i)=>{let a=20*r/n/o;j(e.root,{size:[5,a,5],at:[i*9,a/2,0],material:B.primary,edges:!0}),e.label(t.name,[i*9,a,0],{sub:String(r)})}),e.label(r,[0,24,0],{sub:`${(o/60).toFixed(1)} hours`})}var ci=[`Desc_IronIngot`,`Desc_IronPlate`,`Desc_IronPlateReinforced`,`Desc_ModularFrame`,`Desc_ModularFrameHeavy`],[n,r,ui,di]=[`Desc_IronIngot`,`Desc_IronRod`,`Desc_IronPlateReinforced`,`Desc_ModularFrame`].map(x.of),ea=[{id:`a`,from:`Iron Ingots`,to:`Iron Rods`,item:n},{id:`b`,from:`Iron Ingots`,to:`Reinforced Iron Plates`,item:n},{id:`c`,from:`Iron Rods`,to:`Modular Frames`,item:r},{id:`d`,from:`Reinforced Iron Plates`,to:`Modular Frames`,item:ui}];function ta(e,t,{rate:n,limit:r}){let i=t.map(e=>({id:e.name,factory:e})),a=new ce({nodes:i,links:ea}).solve({nodes:{"Modular Frames":{output:{item:di,rate:n}},...r&&{"Iron Ingots":{limit:r}}}}),o=0;for(let n of t){let{space:t,size:r}=n,{copies:i,speed:s}=a.copies(n.name);for(let a=0;a<i;a++)n.drawCopy(e,{at:[a*(r.width+4),0,o-t.min[2]]});e.label(`${i} × ${n.name}`,[0,r.height,o+r.length/2],{sub:`${Math.round(s*100)}%`,stamp:{size:20,n:1}}),o+=r.length+10}return{runs:a.runs,flows:a.flows,needs:a.needs[`Iron Ingots`],shortfalls:a.shortfalls}}function na(e,t,{floors:n,inside:r}){let{through:i}=t.analysis;return new tr(t,{copies:n,floors:n,through:r?i:void 0}).draw(e),Object.fromEntries(i)}var K=e=>e,q=e=>({controls:{},...e}),J=-2.85,ra=e=>`${Math.round(e*100)}%`,Y=(e,t,n,r,i={})=>({is:`range`,label:e,value:t,min:n,max:r,...i}),v=(e,t,n)=>({is:`choice`,label:e,value:t,options:n}),ia=(e,t=!1)=>({is:`check`,label:e,value:t}),aa=(...e)=>Object.fromEntries(e.map(e=>[e,b.of(e).name])),oa={factory:`Everything that you build in the game, and factories of any size: reads, draws, joins and works them out. It is the best place to start.`,model:`Draws machines, belts, pipes and other parts, and has the viewer.`,blueprint:"Only the files of the game. `Factory.readBlueprint` and `writeBlueprint` use it, so you need it only for the categories in a save, for errors, and for files that a person adds.",plan:`Does the math of a factory: rates, power, belts, and how many copies you need.`},sa=[{id:`view`,name:`View`,text:`Show a model, turn it, and find what a person clicks.`,examples:[{id:`viewer`,title:`Show a model`,text:"A `Viewer` is a view that a person can turn, move and zoom. In `build`, you add parts to an empty model.",controls:{},mount:function(e){let t=new li(e),n=new F({buildings:[new E(`Foundation_8x1_01`,{at:[-4,.5,0]}),new E(`Foundation_8x1_01`,{at:[4,.5,0]}),new I(`ConstructorMk1`,{at:[-4,1,0]}),new E(`PowerPoleMk1`,{at:[4,1,0]})]});t.show({key:`constructor`,label:`A Constructor beside a power pole`,build:e=>n.draw(e),camera:()=>({az:-2.45,el:.5,dist:40,cx:0,cz:0}),height:()=>5})}},{id:`pick`,title:`Tell what a building is`,text:"Click a building. `drawn.pick` finds what is below the mouse, and `describe` of its analysis tells what the game says about it and what it does.",files:[`Iron Rods`],controls:{},mount:(e,t,n)=>function(e,t,n){let r,i=new li(e,{onHover(e){r.mark(`hover`,e&&r.pick(e.ray)),i.refresh()},onClick(e){let a=r.pick(e.ray);r.mark(`chosen`,a),i.refresh(),a&&n(t.analysis.describe(a))}});i.show({key:t.name,label:t.name,build:e=>r=t.draw(e),camera:()=>({az:-2.45,el:.5,dist:48,cx:-4,cz:0}),height:()=>3});let a=t.buildings.find(e=>e.type===`ConstructorMk1`);n(t.analysis.describe(a))}(e,t.factory(`Iron Rods`),n)},{id:`floors`,title:`Look between two floors`,text:"`drawCopy` puts a factory in a larger model. If it has an upper floor, the viewer can move the floors apart.",files:[`Reinforced Iron Plates`],controls:{floors:v(`Floors`,`split`,{split:`Apart`,built:`As built`,lower:`Lower`,upper:`Upper`})},mount:(e,t)=>function(e,t){let n=new li(e);return({floors:e})=>(n.show({key:t.name,label:`${t.name}, ${e}`,floors:e,build:e=>t.drawCopy(e),camera:()=>({az:-2.45,el:.4,dist:100,cx:0,cz:0}),height:e=>12+e/2}),{upperFloor:t.upperFloor})}(e,t.factory(`Reinforced Iron Plates`))}]},{id:`shapes-and-buildings`,name:`Buildings and shapes`,text:"What you build in the game, you make with `new`. The other parts of a model are functions.",examples:[q({id:`shapes`,az:J,title:`Basic shapes`,text:`All other parts are made of these. Sizes are in meters, and y is up.`,draw:function(e){let t=(t,n,r)=>(e.label(t,[n*9,5,r*10]),c(e.root,{at:[n*9,0,r*10]}));j(t(`box`,0,0),{size:[4,4,4],at:[0,2,0],material:B.primary,edges:!0}),f(t(`cylinder`,1,0),{radius:2,height:4,at:[0,2,0],material:B.steel}),N(t(`drum`,2,0),{radius:2.4,bottom:0,top:4,at:[0,0],sides:8,material:B.generator}),A(t(`bar`,3,0),{from:[-2,0,-2],to:[2,4,2],width:.6,material:B.primary}),d(t(`ramp`,4,0),{at:[-3,0,-2],length:6,height:4,width:4,material:B.concrete}),P(t(`extrude`,0,1),{corners:[[-2,0],[2,0],[2,2],[0,4],[-2,2]],width:4,material:B.extractor,edges:!0}),R(t(`ribbon`,1,1),{points:[[-3,1,-2],[0,1,-2],[0,3,3]],material:B.secondary}),i(t(`quad`,2,1),{corners:[[-2,1,-2],[2,1,-2],[2,4,2],[-2,4,2]],material:B.glass}),o(t(`frame`,3,1),{size:[5,4,5],at:[0,2,0]})}}),q({id:`materials`,az:J,title:`Colors`,text:`The colors of machines, belts, pipes, other parts and mods.`,draw:function(e){let t=(t,n)=>n.forEach(([n,r],i)=>{j(e.root,{size:[6,2,5],at:[i*7,1,t],material:r,edges:!0}),e.label(n,[i*7,2,t])});return t(0,Object.keys(s).map(e=>[e,s[e]])),t(9,[1,2,3,4,5,6].map(e=>[`Belt Mk.${e}`,y.materialFor(e)])),t(18,[...[1,2].map(e=>[`Pipe Mk.${e}`,k.materialFor(e)]),[`MATERIALS.primary`,B.primary],[`MATERIALS.secondary`,B.secondary],[`MATERIALS.concrete`,B.concrete],[`MATERIALS.glass`,B.glass],[`FicsitWiremod`,W(`FicsitWiremod`)]]),{smelter:V(s.smelter.color.getHex()),FicsitWiremod:V(U(`FicsitWiremod`))}}}),K({id:`machines`,title:`Machines`,text:"A `Machine` knows its name, size, recipes, power, and where its belts and pipes join. Make one with its class in the game, and draw it or put it in a `Factory`.",controls:{type:v(`Machine`,`OilRefinery`,{SmelterMk1:`Smelter`,ConstructorMk1:`Constructor`,AssemblerMk1:`Assembler`,FoundryMk1:`Foundry`,ManufacturerMk1:`Manufacturer`,OilRefinery:`Refinery`,Blender:`Blender`})},draw:(e,{type:t})=>ti(e,{type:t})}),K({id:`fuel`,title:`Generators and miners`,text:"They are machines without a recipe. A `Generator` has a `fuel`, and an `Extractor`, such as a miner or a pump, has the `item` and the `purity` of its node.",controls:{fuel:v(`Fuel`,`Desc_Coal`,Object.fromEntries(new h(`GeneratorCoal`).fuels.map(({key:e,name:t})=>[e,t]))),purity:v(`Purity`,`normal`,Object.fromEntries(Object.keys(M.purities).map(e=>[e,e[0].toUpperCase()+e.slice(1)])))},draw:(e,t)=>lr(e,{...t,purity:t.purity})}),q({id:`power`,az:J,title:`Power lines`,text:"A `PowerLine` joins two buildings, at the connectors that they have in the game.",draw:function(e){let[t,n,r,i]=[new h(`GeneratorCoal`),new h(`GeneratorFuel`,{at:[22,0,0]}),new M(`WaterPump`,{at:[50,0,-4]}),new M(`MinerMk2`,{at:[70,0,0]})],[a,o,s]=[new E(`PowerPoleMk1`,{at:[8,0,18]}),new E(`PowerPoleMk2`,{at:[35,0,18]}),new E(`PowerPoleMk3`,{at:[62,0,18]})],c=[new p(a,o),new p(o,s),new p(t,a),new p(n,o),new p(r,s),new p(i,s)],l=[t,n,r,i,a,o,s];for(let t of[...l,...c])t.draw(e);for(let{name:t,tip:n}of l)e.label(t,n)}}),q({id:`storage`,az:J,title:`Storage and special buildings`,text:`Containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.`,draw:function(e){let t=[new E(`CentralStorage`),new E(`StorageContainerMk2`,{at:[9,0,0]}),new E(`IndustrialTank`,{at:[23,0,0]}),new E(`ResourceSink`,{at:[44,0,0],turns:2}),new E(`TradingPost`,{at:[64,0,0]}),new E(`SpaceElevator`,{at:[104,0,0]})];for(let n of t)n.draw(e),e.label(n.name,n.tip);return a(e.root,{at:[4.5,0,-8]}),t.map(({name:e,size:t,description:n})=>({name:e,size:t,description:n}))}}),q({id:`trains`,title:`Trains`,text:`Stations, platforms, tracks, cars and signals.`,draw:function(e){let t=[new E(`TrainStation`),new E(`TrainDockingStation`,{at:[-16,0,0]}),new E(`TrainDockingStationLiquid`,{at:[-32,0,0]}),new re([[8,0,0],[40,0,0],[64,0,24]],{radius:24}),new E(`Locomotive`,{at:[34,.4,0]}),new E(`FreightWagon`,{at:[18,.4,0]}),new E(`RailroadPathSignal`,{at:[44,0,0]})];for(let n of t)n.draw(e),e.label(n.name,n.tip)}}),q({id:`hypertubes`,az:J,title:`Hypertubes and elevators`,text:"`model.rider` sends a person through the tube.",draw:function(e){let t=new te([[0,2,.7],[0,2,18],[0,14,18],[21.5,14,18]],{radius:4}),n=[t,new E(`PipeHyperStart`,{at:[0,2,0]}),new E(`HypertubeTJunction`,{at:[24,14,18]}),new E(`Elevator`,{at:[22,0,4],height:16}),new E(`ElevatorFloorStop`,{at:[22,8,4]}),new E(`Ladder`,{at:[12,0,4],height:8})];for(let t of n)t.draw(e),e.label(t.name,t.tip);e.rider(e.root,t.path.map(e=>t.toWorld(e)))}}),q({id:`details`,az:J,title:`Lights, signs, beams and railings`,text:"All that you build is a `Building`. It knows its name, size, cost and power. The last parts are functions, because nobody builds them: they explain a model.",draw:function(e){let{root:t}=e;j(t,{size:[64,1,24],at:[24,-.5,4],material:B.slab,edges:!0});let n=[new E(`StreetLight`,{at:[-4,0,0]}),new E(`FloodlightWall`,{at:[6,9,0],turns:-1}),new E(`LargeFan`,{at:[14,2,0],turns:-1}),new _({size:`Large`,at:[24,3,0],turns:2,text:`Iron Rods`}),new E(`PillarBase`,{at:[36,2,0]}),new E(`FoundationPassthrough_Lift`,{at:[9,-.5,10],height:1}),new E(`FoundationPassthrough_Pipe`,{at:[14,-.5,10],height:1}),new E(`FoundationPassthrough_Hypertube`,{at:[19,-.5,10],height:1}),new E(`Railing_01`,{at:[27,0,10],turns:1}),new le([33,.5,10],[40,4,10],{type:`Beam_Painted`})];for(let t of n)t.draw(e),e.label(t.name,t.tip);let r=(t,n,r,i=0)=>e.label(t,[n,r,i]);return ae(t,{at:[46,0],heights:[0,4,8]}),r(`ruler`,46,8),a(t,{at:[50,0,0]}),r(`person`,50,1.8),m(t,{at:[46,2,10],axis:`z`,material:B.primary}),r(`ring`,46,3.5,10),ee(t,{at:[0,0,10],direction:0}),r(`arrow`,0,0,10),Object.fromEntries(n.map(({name:e,cost:t=[],consumption:n})=>[e,{cost:t.map(([e,t])=>`${t} ${e.name}`).join(`, `),consumption:n}]))}})]},{id:`groups-of-parts`,name:`Groups`,text:`A group draws nothing itself. It holds parts, so that you can place, turn and copy them together. Each draw adds to a group and gives a new one.`,examples:[K({id:`groups`,az:J,title:`Parts that belong together`,text:"`groupAt` makes an empty group at a place, turned in quarter turns. What you add to it moves and turns with it.",controls:{count:Y(`Groups`,4,1,8),turns:Y(`Turn of each next one`,.5,0,2,{step:.25})},draw:function(e,{count:t,turns:n}){for(let r=0;r<t;r++){let t=c(e.root,{at:[r*12,0,0],turns:n*r});j(t,{size:[4,1,4],at:[0,.5,0],material:B.slab,edges:!0}),f(t,{radius:.6,height:8,at:[0,5,0],material:B.steel});let i=c(t,{at:[0,9,0]});j(i,{size:[8,1,1],at:[3,0,0],material:B.primary,edges:!0}),j(i,{size:[1,3,1],at:[6.5,-2,0],material:B.dark})}}}),K({id:`repeat`,title:`Many copies`,text:"`merge` joins all parts of a group with the same material, and `repeat` draws one shape at many places. Hundreds of copies are then as fast to draw as one.",controls:{count:Y(`Copies`,100,1,400)},draw:function(e,{count:t}){let n=new I(`ConstructorMk1`).draw(e),r=0;n.traverse(()=>r++),et(n);let i=Math.ceil(Math.sqrt(t)),a=Array.from({length:t},(e,t)=>[t%i*10,0,Math.floor(t/i)*12]);return function(e,t,n){if(!n.length)return;t.updateMatrixWorld(!0);let r=t.matrixWorld.clone().invert(),i=n.map(e=>new g().makeTranslation(...e));t.traverseVisible(t=>{let n=t instanceof Z;if(!n&&!(t instanceof u))return;let a=r.clone().multiply(t.matrixWorld),o=t instanceof X?(e=>Array.from({length:e.count},(t,n)=>{let r=new g;return e.getMatrixAt(n,r),r}))(t).map(e=>e.premultiply(a)):[a],s=i.flatMap(e=>o.map(t=>new g().multiplyMatrices(e,t))),c=new C(new Float32Array(s.length*16),16),l;s.forEach((e,t)=>e.toArray(c.array,t*16)),n?l=new nt(t.geometry,t.material,c,s.length):(l=new X(t.geometry,t.material,0),l.instanceMatrix=c,l.count=s.length),l.frustumCulled=!1,l.renderOrder=t.renderOrder,e.add(l)})}(e.root,n,a.slice(1)),{"parts of one":r,"after merge":n.children.length,"after repeat":e.root.children.length-1}}})]},{id:`belts-and-pipes`,name:`Belts and pipes`,text:`Draw belts, lifts and pipes, choose their mark, and join them.`,examples:[K({id:`join`,title:`Join two machines`,text:"A `Belt` from an output to an input finds its own way, with turns of 90° as in the game. Each end can also be only a place, or a building, and then it takes the nearest opening. A way that the game does not have, such as one that is too steep, throws an error.",controls:{x:Y(`To the side`,12,-24,24,{text:e=>`${e} m`}),y:Y(`Up`,0,0,8,{text:e=>`${e} m`}),turns:Y(`Quarter turns`,0,0,3),to:v(`The belt ends at`,`input`,{input:`the input`,point:`a point`})},draw:(e,{to:t,...n})=>dr(e,{...n,to:t})}),K({id:`belt`,title:`Belts and lifts`,text:"A `Belt` can also go through a list of points. A `Lift` goes straight up or down. The items go from the first point to the last one.",controls:{mark:Y(`Mk.`,1,1,6),height:Y(`Lift`,8,4,16,{text:e=>`${e} m`})},draw:function(e,{mark:t,height:n}){let r=[new y([[0,1,0],[12,1,0],[12,1,10]],{mark:t}),new y([[12,1+n,10],[12,1+n,18],[28,1+n,18]],{mark:t})],i=new oe({at:[12,1,10],height:n,turns:1,endTurns:2,mark:t});for(let t of[...r,i])t.draw(e);e.label(i.name,i.tip,{sub:`${i.speed}/min`})}}),K({id:`pipes`,title:`Pipes`,text:"A `Pipe` finds its way between two buildings too, and it can go straight up. Where pipes meet, put a junction between them.",controls:{mark:Y(`Mk.`,1,1,2)},draw:function(e,{mark:t}){let n=new M(`WaterPump`,{turns:2}),r=[-1,1].map(e=>new h(`GeneratorCoal`,{at:[e*14,0,46],turns:2})),i=new E(`PipelineJunction_Cross`,{at:[0,2,22]}),a=[new k(n.outputs[0],i,{mark:t}),...r.map(e=>new k(i,e,{mark:t}))],o=[n,i,...r];for(let t of[...o,...a])t.draw(e);for(let{name:t,tip:n}of o)e.label(t,n);return{speed:`${a[0].speed} m³/min`}}}),K({id:`splitters`,az:.3,title:`Splitters and mergers`,text:`There is one class for each building of the game, with only the settings that it has there. An orange arrow is an input, and a white one is an output. The signs behind them are the settings.`,controls:{turns:Y(`Quarter turns`,0,0,3)},draw:function(e,{turns:t}){let n=[new ue({at:[0,1,0],turns:t}),new ne({at:[6,1,0],turns:t}),new de({at:[12,1,0],turns:t,left:x.of(`Desc_IronPlate`),right:`overflow`}),new ie({at:[18,1,0],turns:t,left:[x.of(`Desc_Wire`),x.of(`Desc_Cable`)],right:[`undefined`,`overflow`]}),new se({at:[24,1,0],turns:t,center:`high`,left:`medium`})];for(let t of n)t.draw(e),e.label(t.name,t.tip)}}),K({id:`speeds`,title:`Which belt is fast enough`,text:"`Belt.markFor` and `Pipe.markFor` give the lowest mark that carries a rate, and `speeds` has what each mark carries.",controls:{rate:Y(`Rate`,100,10,1300,{step:10,text:e=>`${e} per minute`})},draw:function(e,{rate:t}){let n=y.markFor(t),r=k.markFor(t);return n&&new y([[0,1,0],[30,1,0]],{mark:n}).draw(e),r&&new k([[0,1,6],[30,1,6]],{mark:r}).draw(e),e.label(n?`Belt Mk.${n}`:`No belt`,[15,1.7,0],{sub:`${S(t)}/min`}),e.label(r?`Pipe Mk.${r}`:`No pipe`,[15,1.7,6],{sub:`${S(t)} m³/min`}),{belts:y.speeds,pipes:k.speeds}}}),K({id:`marks`,title:`Faster belts`,text:"`withMarks` gives the factory with faster belts, lifts or pipes. The first one stays as it is.",files:[`Iron Rods`],controls:{mark:Y(`Mk.`,3,1,6)},draw:(e,t,n)=>ni(e,n.factory(`Iron Rods`),t)}),K({id:`clashes`,title:`What nobody can build`,text:"`clashes` finds belts, lifts, splitters and pipes that stand in each other. Move the upper belt until all is right.",controls:{height:Y(`Height of the belt`,3,2,8,{step:.5,text:e=>`${e} m`})},draw:function(e,{height:t}){let n=[new y([-12,2,0],[12,2,0]),new y([0,t,-12],[0,t,12]),new k([-12,2,6],[12,2,6])],r=new F({buildings:n});r.draw(e);let{clashes:i}=r.analysis;for(let{what:t,at:n}of i)j(e.root,{size:[3,3,3],at:n,material:z.chosen}),e.label(t,n,{color:`#e0452f`});return i}})]},{id:`files`,name:`Blueprint files`,text:`Read, write and change the files of the game.`,examples:[K({id:`read`,title:`Read and draw a file`,text:"`Factory.readBlueprint` reads a file of the game, and `draw` draws it. Each layer is a group that you can hide.",files:[`Reinforced Iron Plates`],controls:{layer:v(`Layer`,`all`,{all:`All`,...e})},draw:(e,{layer:t},n)=>ai(e,n.bytes(`Reinforced Iron Plates`),{layer:t})}),K({id:`write`,title:`Make a blueprint in code`,text:"`writeBlueprint` makes the two files that the game reads. Here, `Factory.readBlueprint` reads them again.",controls:{copies:Y(`Smelters`,3,1,4)},draw:function(e,{copies:t}){let n=Array.from({length:t},(e,n)=>{let r=8*n-4*(t-1);return[new E(`Foundation_8x1_01`,{at:[r,.5,0]}),new I(`SmelterMk1`,{at:[r,1,0],recipe:b.of(`Recipe_IngotCopper`),clock:1.5})]}).flat(),{sbp:r,sbpcfg:i}=new F({name:`Copper`,description:`Made in code`,buildings:n}).writeBlueprint({designer:`Mk.1`}),a=F.readBlueprint(`Copper`,r.buffer,i.buffer);return a.draw(e),{sbp:`${r.length} bytes`,sbpcfg:`${i.length} bytes`,cost:a.cost.map(([e,t])=>`${t} ${e.name}`)}}}),K({id:`chain`,title:`Power without poles`,text:"`withChainedPower` lets the power lines go from building to building. In the game, this needs the research Upgraded Power Connectors.",files:[`Iron Rods`],controls:{chained:ia(`Without poles`,!0)},draw:(e,t,n)=>sr(e,n.factory(`Iron Rods`),t)}),{id:`categories`,title:`Groups of the build menu`,text:"The game keeps the categories of the blueprints in the save file. A `Save` finds them, and `group` sorts your blueprints into them.",files:[`My Factory`],controls:{},give:e=>function(e){let t=tt.read(e),n=[`Floors`,`Logic`,`Storage`].map(e=>({name:e}));return{session:t.session,groups:t.group(n)}}(e.bytes(`My Factory`))}]},{id:`rates`,name:`Rates and power`,text:`The math of one machine or one factory.`,examples:[K({id:`recipes`,title:`Recipes, power and speed`,text:`What one machine takes and makes in a minute, at a clock speed and with Somersloops.`,controls:{recipe:v(`Recipe`,`Recipe_IronPlateReinforced`,aa(`Recipe_IronPlateReinforced`,`Recipe_ModularFrame`,`Recipe_Rotor`,`Recipe_Motor`)),clock:Y(`Clock speed`,1,.01,2.5,{step:.01,text:ra}),somersloops:Y(`Somersloops`,0,0,2)},draw:function(e,{recipe:t,clock:n,somersloops:r}){let i=new I(`AssemblerMk1`);i.recipe=b.of(t),i.clock=n,i.somersloops=r,i.draw(e);let{inputs:a,outputs:o,rates:s}=i,c=(t,n)=>n.forEach(([n,r],i)=>{let{at:a,way:o,out:s}=t[i],c=a.map((e,t)=>e+10*o[t]);new y(s?[t[i],c]:[c,t[i]]).draw(e);let l=n.rateText(r);e.label(n.name,c,{sub:l,lane:!0,out:s})});return c(a,s.in),c(o,s.out),{power:`${S(i.consumption)} MW`,powerShards:i.powerShards,somersloopSlots:i.somersloopSlots}}}),q({id:`piece`,title:`What goes in and out`,text:"The analysis of a factory follows the belts and the pipes. It finds what goes in and out (`net`), how much each belt carries (`flows`), and the power. `ports` of the factory has its free ends.",files:[`Iron Rods`],draw:(e,t,n)=>function(e,t){t.draw(e);for(let{at:n,out:r,items:i}of t.ports)e.label(r?`Output`:`Input`,n,{sub:i.map(e=>e.name).join(` or `),lane:!0,out:r});let{min:n,max:r}=t.space;o(e.root,{size:r.map((e,t)=>e-n[t]),at:r.map((e,t)=>(e+n[t])/2)});let{net:i}=t.analysis;return Object.fromEntries([...i].map(([e,t])=>[e.name,t]))}(e,n.factory(`Iron Rods`))}),K({id:`numbers`,title:`What each belt carries`,text:`The analysis works out all belts, machines and the power. Give the rods a slower constructor, and see which machines then wait.`,files:[`Reinforced Iron Plates`],controls:{clock:Y(`Clock speed of the rods`,1,.1,2.5,{step:.05,text:ra})},draw:(e,t,n)=>ii(e,n.factory(`Reinforced Iron Plates`),t)}),q({id:`routes`,title:`Which machine feeds which`,text:"`routes` follows each item from one machine to the next, through all belts and splitters between them.",files:[`Reinforced Iron Plates`],draw:(e,t,n)=>function(e,t){let n=t.machines;t.with({buildings:n}).draw(e);let r=e=>{let[n,r,i]=t.buildings.find(t=>t.id===e).position;return[n,r+13,i]},i=t.analysis.routes.filter(e=>e.from&&e.to);for(let{from:t,to:n,item:a}of i){let[i,o]=[r(t),r(n)];A(e.root,{from:i,to:o,width:.6,material:B.primary}),e.label(a.name,i.map((e,t)=>(e+o[t])/2))}return i.map(({item:e})=>e.name)}(e,n.factory(`Reinforced Iron Plates`))}),K({id:`idle`,az:.7,title:`Belts that carry nothing`,text:"A Refinery that makes only a fluid needs no belt behind it. `idle` finds such belts, and the model marks them.",files:[`Plastic`],controls:{recipe:v(`Recipe`,`Recipe_ResidualFuel`,aa(`Recipe_ResidualFuel`,`Recipe_Plastic`))},draw:(e,t,n)=>ur(e,n.factory(`Plastic`),t)}),q({id:`sink`,az:J,title:`Points in the AWESOME Sink`,text:"An `Item` knows its name, its unit and its points.",draw:function(e){ci.map(x.of).forEach(({name:t,sinkPoints:n},r)=>{let i=3*Math.log10(n+1);j(e.root,{size:[5,i,5],at:[r*7,i/2,0],material:B.primary,edges:!0}),e.label(t,[r*7,i,0],{sub:`${n} points`})})}}),K({id:`phases`,az:J,title:`Phases of the Space Elevator`,text:"`Phase.all` has the phases, and `needs` has the parts of one. `minutesFor` says how long they take.",controls:{phase:Y(`Phase`,2,1,5),rate:Y(`Rate of each part`,5,1,60,{text:e=>`${e} per minute`})},draw:(e,t)=>si(e,t)})]},{id:`factories`,name:`Factories`,text:`Put copies together, and find how many you need.`,examples:[K({id:`compose`,title:`Factories in factories`,text:"A `Factory` holds buildings and other factories. Where the belts of two parts meet, they join. Only a Blueprint Designer has a size, and the model marks what sticks out of it.",files:[`Iron Rods`],controls:{copies:Y(`Copies`,3,1,8),designer:v(`Designer`,`Mk.1`,{"Mk.1":`Mk.1`,"Mk.2":`Mk.2`,"Mk.3":`Mk.3`})},draw:(e,{copies:t,designer:n},r)=>cr(e,r.factory(`Iron Rods`),{copies:t,designer:n})}),K({id:`networks`,title:`What is connected to what`,text:"A factory has one `Network` each for belts, pipes and power. A node is a machine, or a whole factory in a larger one.",files:[`Reinforced Iron Plates`],controls:{kind:v(`Network`,`belts`,{belts:`Belts`,power:`Power`})},draw:(e,{kind:t},n)=>ri(e,n.factory(`Reinforced Iron Plates`),{kind:t})}),K({id:`lanes`,title:`Lanes to the next copy`,text:"`lanes` has the belts that go straight through a factory, so that copies side by side join. `withTurnedLanes` lets the items come in at the other end.",files:[`Iron Rods`],controls:{turned:ia(`Turn the input`)},draw:(e,t,n)=>ei(e,n.factory(`Iron Rods`),t)}),K({id:`stack`,title:`Rows and floors`,text:"`Stack` places the copies, and finds the belts that join them. `draw` draws all of it. `wiringSteps` says how to build those belts.",files:[`Iron Rods`],controls:{copies:Y(`Copies`,8,1,16),rows:Y(`Rows`,2,1,4),floors:Y(`Floors`,2,1,3)},draw:(e,t,n)=>function(e,t,n){let r=new tr(t,n);r.draw(e);for(let n of t.ports)for(let{at:t,copies:i}of r.gates(n)){let r=`for ${i} ${i===1?`copy`:`copies`}`;e.label(n.out?`Output`:`Input`,t,{sub:r,lane:!0,out:n.out})}return r.wiringSteps}(e,n.factory(`Iron Rods`),t)}),K({id:`through`,title:`Pipes through the floors`,text:"`through` tells where a pipe can go straight up to the next floor. Without it, the pipe goes around the copies.",files:[`Plastic`],controls:{floors:Y(`Floors`,2,1,3),inside:ia(`Through the copies`,!0)},draw:(e,t,n)=>na(e,n.factory(`Plastic`),t)}),K({id:`solve`,title:`A whole factory`,text:"`solve` of a `Network` finds how much of each factory an output needs, and `copies` how many copies that is. If a limit holds the output back, `shortfalls` says which one.",files:[`Iron Ingots`,`Iron Rods`,`Reinforced Iron Plates`,`Modular Frames`],controls:{rate:Y(`Modular Frames`,6,2,12,{text:e=>`${e}/min`}),limit:Y(`Most copies of Iron Ingots`,0,0,4,{text:e=>e?String(e):`No limit`})},draw:(e,t,n)=>ta(e,[`Iron Ingots`,`Iron Rods`,`Reinforced Iron Plates`,`Modular Frames`].map(n.factory),t)}),{id:`plan`,title:`A plan, as a file or a link`,text:"A `Plan` has what a person wants: factories at their places, what is connected, and how much to make. `linkTo` puts all of it in a link that opens in Composer.",files:[`Iron Ingots`,`Iron Rods`],controls:{},give:e=>oi(e.factory(`Iron Ingots`),e.factory(`Iron Rods`))}]}],ca=new URL(`Iron Ingots-hq_1VJK1.sbp`,import.meta.url).href,la=new URL(`Reinforced Iron Plates-DucVH9GE.sbp`,import.meta.url).href,ua=new URL(`Modular Frames-C7vsqD31.sbp`,import.meta.url).href,da=new URL(`Plastic-CAhiJ4Z4.sbp`,import.meta.url).href,eo={"Iron Ingots":ca,"Reinforced Iron Plates":la,"Iron Rods":new URL(`Iron Rods-Bgl3YEvh.sbp`,import.meta.url).href,"Modular Frames":ua,Plastic:da,"My Factory":`data:application/octet-stream;base64,DQAAADwAAACAGgYAEQAAAFBlcnNpc3RlbnRfTGV2ZWwAAAAAAAsAAABNeSBGYWN0b3J5ADwAAAAAwMkwLF7fCAAoAAAAAAAAAAAAAAAFAAAAdGVzdAABAAAAAAAAAAAAAADBgyqeIiIiIgAAAgAAAAAAA4EBAAAAAAAALgoAAAAAAACBAQAAAAAAAC4KAAAAAAAAeJztVV1Kw0AQnvoX8S+CPoi+6Al6BLHVSkFLsfioEJM1LDS7YbN5yFPFC/QGHkf0VDrTtGljLWZb0IoOzLDZ2Z35Zr5JYln/8tdkHwCCSjtmoeJCVx3NfKmSK+ZK5UWwhd4TpZykqWTIlE6ghDs2akur2NW57T3UCZF6/l3UcstVPNTlmuNq9J47AQOSxxU0i6ibqIO7DfJupMmyTCQEC9ZQr4XH7rlgHlj4VHelqJ/2btSFzt1YIvOGQvEvmYibikvF0Uuxam3pfHL+6bXT2aH08d1MjTkYbcxYsC9780KGDm3nsZi0x7RsexQyJZpU8sT85CRSL6TPXVjGVUMKNlwUIpr2YJWgpj0pRPNNCYzqBXg4ngOau3RgwYDmrDktjOP4zLDotI6pST6CPtyPCPrrw6oMkyHdRYuise3NzVkQ4pYpjzOVlDVmymnN3rtKzNseF35UaF5vjecVYA7m9ZmMyWdpnYyV1iVV9L3jag/QjgAYp/mn/8a/Sd4B5TDH9w==`},to=Object.assign({"./examples/belt.ts":`import { Belt, Lift } from "satisfactory-engine/factory";
+`),color:o?`#e0452f`:void 0,stamp:{size:r,n:1,rank:a},dark:a>0});return{net:a,power:o,notes:s}}function ai(e,t,{layer:n}){let r=F.readBlueprint(`Reinforced Iron Plates`,t),i=r.draw(e);if(n!==`all`)for(let[e,t]of Object.entries(i.layers))t.visible=e===n;return r.countBuildings().filter(e=>n===`all`||e.layer===n).map(e=>`${e.count} × ${e.name}`)}async function oi(e,t){let n=new tn({name:`Iron Rods`}),r=n.add(e,{clock:1.5}),i=n.add(t,{at:[0,0,40],output:{item:x.of(`Desc_IronRod`),rate:240}});n.connect(r,i);let a=await n.linkTo(`https://nixpulvis.com/satisfactory-composer/`),o=await tn.fromLink(a);return{link:`${a.slice(0,60)}… (${a.length} characters)`,name:o.name,places:o.places,links:o.links}}function si(e,{phase:t,rate:n}){let{name:r,needs:i}=rn.all[t-1],a=new Map(i.map(([e])=>[e,n])),o=rn.all[t-1].minutesFor(a);i.forEach(([t,r],i)=>{let a=20*r/n/o;j(e.root,{size:[5,a,5],at:[i*9,a/2,0],material:B.primary,edges:!0}),e.label(t.name,[i*9,a,0],{sub:String(r)})}),e.label(r,[0,24,0],{sub:`${(o/60).toFixed(1)} hours`})}var ci=[`Desc_IronIngot`,`Desc_IronPlate`,`Desc_IronPlateReinforced`,`Desc_ModularFrame`,`Desc_ModularFrameHeavy`],[n,r,ui,di]=[`Desc_IronIngot`,`Desc_IronRod`,`Desc_IronPlateReinforced`,`Desc_ModularFrame`].map(x.of),ea=[{id:`a`,from:`Iron Ingots`,to:`Iron Rods`,item:n},{id:`b`,from:`Iron Ingots`,to:`Reinforced Iron Plates`,item:n},{id:`c`,from:`Iron Rods`,to:`Modular Frames`,item:r},{id:`d`,from:`Reinforced Iron Plates`,to:`Modular Frames`,item:ui}];function ta(e,t,{rate:n,limit:r}){let i=t.map(e=>({id:e.name,factory:e})),a=new ce({nodes:i,links:ea}).solve({nodes:{"Modular Frames":{output:{item:di,rate:n}},...r&&{"Iron Ingots":{limit:r}}}}),o=0;for(let n of t){let{space:t,size:r}=n,{copies:i,speed:s}=a.copies(n.name);for(let a=0;a<i;a++)n.drawCopy(e,{at:[a*(r.width+4),0,o-t.min[2]]});e.label(`${i} × ${n.name}`,[0,r.height,o+r.length/2],{sub:`${Math.round(s*100)}%`,stamp:{size:20,n:1}}),o+=r.length+10}return{runs:a.runs,flows:a.flows,needs:a.needs[`Iron Ingots`],shortfalls:a.shortfalls}}function na(e,t,{floors:n,inside:r}){let{through:i}=t.analysis;return new rr(t,{copies:n,floors:n,through:r?i:void 0}).draw(e),Object.fromEntries(i)}var K=e=>e,q=e=>({controls:{},...e}),J=-2.85,ra=e=>`${Math.round(e*100)}%`,Y=(e,t,n,r,i={})=>({is:`range`,label:e,value:t,min:n,max:r,...i}),v=(e,t,n)=>({is:`choice`,label:e,value:t,options:n}),ia=(e,t=!1)=>({is:`check`,label:e,value:t}),aa=(...e)=>Object.fromEntries(e.map(e=>[e,b.of(e).name])),oa={factory:`Builds, reads, draws and analyzes factories of any size. It also provides the items, recipes and Space Elevator phases of the game. Start with this module.`,model:`Draws shapes, belts and pipes in 3D, and provides the viewer that shows them.`,blueprint:"Collects the files that a person adds, reads the blueprint categories from a save, and defines the errors for bad files. To read or write a blueprint, call `Factory.readBlueprint` or `writeBlueprint` in the `factory` module."},sa=[{id:`view`,name:`View`,text:`Show a model that a person can turn, and respond to clicks on it.`,examples:[{id:`viewer`,title:`Show a model`,text:"A `Viewer` shows a model that a person can turn, move and zoom. The viewer passes an empty model to your `build` function, and you add parts to it.",controls:{},mount:function(e){let t=new li(e),n=new F({buildings:[new E(`Foundation_8x1_01`,{at:[-4,.5,0]}),new E(`Foundation_8x1_01`,{at:[4,.5,0]}),new I(`ConstructorMk1`,{at:[-4,1,0]}),new E(`PowerPoleMk1`,{at:[4,1,0]})]});t.show({key:`constructor`,label:`A Constructor beside a power pole`,build:e=>n.draw(e),camera:()=>({az:-2.45,el:.5,dist:40,cx:0,cz:0}),height:()=>5})}},{id:`pick`,title:`Identify a building`,text:"Click a building to see its details. `drawn.pick` finds the building under the mouse. `factory.analysis.describe` returns the game's description of the building and what it does in this factory.",files:[`Iron Rods`],controls:{},mount:(e,t,n)=>function(e,t,n){let r,i=new li(e,{onHover(e){r.mark(`hover`,e&&r.pick(e.ray)),i.refresh()},onClick(e){let a=r.pick(e.ray);r.mark(`chosen`,a),i.refresh(),a&&n(t.analysis.describe(a))}});i.show({key:t.name,label:t.name,build:e=>r=t.draw(e),camera:()=>({az:-2.45,el:.5,dist:48,cx:-4,cz:0}),height:()=>3});let a=t.buildings.find(e=>e.type===`ConstructorMk1`);n(t.analysis.describe(a))}(e,t.factory(`Iron Rods`),n)},{id:`floors`,title:`Look between two floors`,text:"`drawCopy` adds a factory to a larger model. If the factory has an upper floor, the viewer can move the floors apart.",files:[`Reinforced Iron Plates`],controls:{floors:v(`Floors`,`split`,{split:`Apart`,built:`As built`,lower:`Lower`,upper:`Upper`})},mount:(e,t)=>function(e,t){let n=new li(e);return({floors:e})=>(n.show({key:t.name,label:`${t.name}, ${e}`,floors:e,build:e=>t.drawCopy(e),camera:()=>({az:-2.45,el:.4,dist:100,cx:0,cz:0}),height:e=>12+e/2}),{upperFloor:t.upperFloor})}(e,t.factory(`Reinforced Iron Plates`))}]},{id:`shapes-and-buildings`,name:`Buildings and shapes`,text:"Create anything that you can build in the game with `new`. Draw all other parts of a model with functions.",examples:[q({id:`shapes`,az:J,title:`Basic shapes`,text:`All other parts consist of these shapes. Sizes are in meters, and y points up.`,draw:function(e){let t=(t,n,r)=>(e.label(t,[n*9,5,r*10]),c(e.root,{at:[n*9,0,r*10]}));j(t(`box`,0,0),{size:[4,4,4],at:[0,2,0],material:B.primary,edges:!0}),f(t(`cylinder`,1,0),{radius:2,height:4,at:[0,2,0],material:B.steel}),N(t(`drum`,2,0),{radius:2.4,bottom:0,top:4,at:[0,0],sides:8,material:B.generator}),A(t(`bar`,3,0),{from:[-2,0,-2],to:[2,4,2],width:.6,material:B.primary}),d(t(`ramp`,4,0),{at:[-3,0,-2],length:6,height:4,width:4,material:B.concrete}),P(t(`extrude`,0,1),{corners:[[-2,0],[2,0],[2,2],[0,4],[-2,2]],width:4,material:B.extractor,edges:!0}),R(t(`ribbon`,1,1),{points:[[-3,1,-2],[0,1,-2],[0,3,3]],material:B.secondary}),i(t(`quad`,2,1),{corners:[[-2,1,-2],[2,1,-2],[2,4,2],[-2,4,2]],material:B.glass}),o(t(`frame`,3,1),{size:[5,4,5],at:[0,2,0]})}}),q({id:`materials`,az:J,title:`Colors`,text:`The library exports the colors of machines, belts, pipes, other parts and mods. Use them to match your own shapes to the rest of a model.`,draw:function(e){let t=(t,n)=>n.forEach(([n,r],i)=>{j(e.root,{size:[6,2,5],at:[i*7,1,t],material:r,edges:!0}),e.label(n,[i*7,2,t])});return t(0,Object.keys(s).map(e=>[e,s[e]])),t(9,[1,2,3,4,5,6].map(e=>[`Belt Mk.${e}`,y.materialFor(e)])),t(18,[...[1,2].map(e=>[`Pipe Mk.${e}`,k.materialFor(e)]),[`MATERIALS.primary`,B.primary],[`MATERIALS.secondary`,B.secondary],[`MATERIALS.concrete`,B.concrete],[`MATERIALS.glass`,B.glass],[`FicsitWiremod`,W(`FicsitWiremod`)]]),{smelter:V(s.smelter.color.getHex()),FicsitWiremod:V(U(`FicsitWiremod`))}}}),K({id:`machines`,title:`Machines`,text:"A `Machine` knows its name, size, recipes and power, and where belts and pipes connect to it. Create a machine from its class name in the game. Then draw the machine or add it to a `Factory`.",controls:{type:v(`Machine`,`OilRefinery`,{SmelterMk1:`Smelter`,ConstructorMk1:`Constructor`,AssemblerMk1:`Assembler`,FoundryMk1:`Foundry`,ManufacturerMk1:`Manufacturer`,OilRefinery:`Refinery`,Blender:`Blender`})},draw:(e,{type:t})=>ti(e,{type:t})}),K({id:`fuel`,title:`Generators and miners`,text:"Generators and extractors are machines without a recipe. A `Generator` has a `fuel`. An `Extractor`, such as a miner or a pump, has the `item` and the `purity` of its node.",controls:{fuel:v(`Fuel`,`Desc_Coal`,Object.fromEntries(new h(`GeneratorCoal`).fuels.map(({key:e,name:t})=>[e,t]))),purity:v(`Purity`,`normal`,Object.fromEntries(Object.keys(M.purities).map(e=>[e,e[0].toUpperCase()+e.slice(1)])))},draw:(e,t)=>lr(e,{...t,purity:t.purity})}),q({id:`power`,az:J,title:`Power lines`,text:"A `PowerLine` connects two buildings at the same connectors as in the game.",draw:function(e){let[t,n,r,i]=[new h(`GeneratorCoal`),new h(`GeneratorFuel`,{at:[22,0,0]}),new M(`WaterPump`,{at:[50,0,-4]}),new M(`MinerMk2`,{at:[70,0,0]})],[a,o,s]=[new E(`PowerPoleMk1`,{at:[8,0,18]}),new E(`PowerPoleMk2`,{at:[35,0,18]}),new E(`PowerPoleMk3`,{at:[62,0,18]})],c=[new p(a,o),new p(o,s),new p(t,a),new p(n,o),new p(r,s),new p(i,s)],l=[t,n,r,i,a,o,s];for(let t of[...l,...c])t.draw(e);for(let{name:t,tip:n}of l)e.label(t,n)}}),q({id:`storage`,az:J,title:`Storage and special buildings`,text:`This example draws containers, the AWESOME Sink, the Dimensional Depot Uploader, the HUB and the Space Elevator.`,draw:function(e){let t=[new E(`CentralStorage`),new E(`StorageContainerMk2`,{at:[9,0,0]}),new E(`IndustrialTank`,{at:[23,0,0]}),new E(`ResourceSink`,{at:[44,0,0],turns:2}),new E(`TradingPost`,{at:[64,0,0]}),new E(`SpaceElevator`,{at:[104,0,0]})];for(let n of t)n.draw(e),e.label(n.name,n.tip);return a(e.root,{at:[4.5,0,-8]}),t.map(({name:e,size:t,description:n})=>({name:e,size:t,description:n}))}}),q({id:`trains`,title:`Trains`,text:`This example draws stations, platforms, tracks, cars and signals.`,draw:function(e){let t=[new E(`TrainStation`),new E(`TrainDockingStation`,{at:[-16,0,0]}),new E(`TrainDockingStationLiquid`,{at:[-32,0,0]}),new re([[8,0,0],[40,0,0],[64,0,24]],{radius:24}),new E(`Locomotive`,{at:[34,.4,0]}),new E(`FreightWagon`,{at:[18,.4,0]}),new E(`RailroadPathSignal`,{at:[44,0,0]})];for(let n of t)n.draw(e),e.label(n.name,n.tip)}}),q({id:`hypertubes`,az:J,title:`Hypertubes and elevators`,text:"Draw a `Hypertube` through a list of points. Then call `model.rider` to send a person through it.",draw:function(e){let t=new te([[0,2,.7],[0,2,18],[0,14,18],[21.5,14,18]],{radius:4}),n=[t,new E(`PipeHyperStart`,{at:[0,2,0]}),new E(`HypertubeTJunction`,{at:[24,14,18]}),new E(`Elevator`,{at:[22,0,4],height:16}),new E(`ElevatorFloorStop`,{at:[22,8,4]}),new E(`Ladder`,{at:[12,0,4],height:8})];for(let t of n)t.draw(e),e.label(t.name,t.tip);e.rider(e.root,t.path.map(e=>t.toWorld(e)))}}),q({id:`details`,az:J,title:`Lights, signs, beams and railings`,text:"Everything that you build is a `Building`, which knows its name, size, cost and power. The last parts in this example are functions, because they explain a model and do not exist in the build menu.",draw:function(e){let{root:t}=e;j(t,{size:[64,1,24],at:[24,-.5,4],material:B.slab,edges:!0});let n=[new E(`StreetLight`,{at:[-4,0,0]}),new E(`FloodlightWall`,{at:[6,9,0],turns:-1}),new E(`LargeFan`,{at:[14,2,0],turns:-1}),new _({size:`Large`,at:[24,3,0],turns:2,text:`Iron Rods`}),new E(`PillarBase`,{at:[36,2,0]}),new E(`FoundationPassthrough_Lift`,{at:[9,-.5,10],height:1}),new E(`FoundationPassthrough_Pipe`,{at:[14,-.5,10],height:1}),new E(`FoundationPassthrough_Hypertube`,{at:[19,-.5,10],height:1}),new E(`Railing_01`,{at:[27,0,10],turns:1}),new le([33,.5,10],[40,4,10],{type:`Beam_Painted`})];for(let t of n)t.draw(e),e.label(t.name,t.tip);let r=(t,n,r,i=0)=>e.label(t,[n,r,i]);return ae(t,{at:[46,0],heights:[0,4,8]}),r(`ruler`,46,8),a(t,{at:[50,0,0]}),r(`person`,50,1.8),m(t,{at:[46,2,10],axis:`z`,material:B.primary}),r(`ring`,46,3.5,10),ee(t,{at:[0,0,10],direction:0}),r(`arrow`,0,0,10),Object.fromEntries(n.map(({name:e,cost:t=[],consumption:n})=>[e,{cost:t.map(([e,t])=>`${t} ${e.name}`).join(`, `),consumption:n}]))}})]},{id:`groups-of-parts`,name:`Groups`,text:`A group holds parts so that you can place, turn and copy them together. The group itself draws nothing. Pass the group to a drawing function, and the function adds its shape to that group.`,examples:[K({id:`groups`,az:J,title:`Parts that belong together`,text:"`groupAt` creates an empty group at a place and rotates it in quarter turns. All parts that you add to the group move and turn with it.",controls:{count:Y(`Groups`,4,1,8),turns:Y(`Turn of each next one`,.5,0,2,{step:.25})},draw:function(e,{count:t,turns:n}){for(let r=0;r<t;r++){let t=c(e.root,{at:[r*12,0,0],turns:n*r});j(t,{size:[4,1,4],at:[0,.5,0],material:B.slab,edges:!0}),f(t,{radius:.6,height:8,at:[0,5,0],material:B.steel});let i=c(t,{at:[0,9,0]});j(i,{size:[8,1,1],at:[3,0,0],material:B.primary,edges:!0}),j(i,{size:[1,3,1],at:[6.5,-2,0],material:B.dark})}}}),K({id:`repeat`,title:`Many copies`,text:"To draw hundreds of copies as fast as one, combine two functions. `merge` joins all parts of a group that share a material, and `repeat` draws one shape at many places.",controls:{count:Y(`Copies`,100,1,400)},draw:function(e,{count:t}){let n=new I(`ConstructorMk1`).draw(e),r=0;n.traverse(()=>r++),et(n);let i=Math.ceil(Math.sqrt(t)),a=Array.from({length:t},(e,t)=>[t%i*10,0,Math.floor(t/i)*12]);return function(e,t,n){if(!n.length)return;t.updateMatrixWorld(!0);let r=t.matrixWorld.clone().invert(),i=n.map(e=>new g().makeTranslation(...e));t.traverseVisible(t=>{let n=t instanceof Z;if(!n&&!(t instanceof u))return;let a=r.clone().multiply(t.matrixWorld),o=t instanceof X?(e=>Array.from({length:e.count},(t,n)=>{let r=new g;return e.getMatrixAt(n,r),r}))(t).map(e=>e.premultiply(a)):[a],s=i.flatMap(e=>o.map(t=>new g().multiplyMatrices(e,t))),c=new C(new Float32Array(s.length*16),16),l;s.forEach((e,t)=>e.toArray(c.array,t*16)),n?l=new nt(t.geometry,t.material,c,s.length):(l=new X(t.geometry,t.material,0),l.instanceMatrix=c,l.count=s.length),l.frustumCulled=!1,l.renderOrder=t.renderOrder,e.add(l)})}(e.root,n,a.slice(1)),{"parts of one":r,"after merge":n.children.length,"after repeat":e.root.children.length-1}}})]},{id:`belts-and-pipes`,name:`Belts and pipes`,text:`Draw belts, lifts and pipes, choose their mark, and connect them to machines.`,examples:[K({id:`join`,title:`Join two machines`,text:"A `Belt` from an output to an input finds its own path, with turns of 90° as in the game. Each end can also be a point or a building. If an end is a building, the belt uses the opening with the shortest path. If the game does not allow the path, for example because it is too steep, the constructor throws an error.",controls:{x:Y(`To the side`,12,-24,24,{text:e=>`${e} m`}),y:Y(`Up`,0,0,8,{text:e=>`${e} m`}),turns:Y(`Quarter turns`,0,0,3),to:v(`The belt ends at`,`input`,{input:`the input`,point:`a point`})},draw:(e,{to:t,...n})=>dr(e,{...n,to:t})}),K({id:`belt`,title:`Belts and lifts`,text:"To control the path of a `Belt`, pass a list of points. Items move from the first point to the last. A `Lift` carries items straight up or down.",controls:{mark:Y(`Mk.`,1,1,6),height:Y(`Lift`,8,4,16,{text:e=>`${e} m`})},draw:function(e,{mark:t,height:n}){let r=[new y([[0,1,0],[12,1,0],[12,1,10]],{mark:t}),new y([[12,1+n,10],[12,1+n,18],[28,1+n,18]],{mark:t})],i=new oe({at:[12,1,10],height:n,turns:1,endTurns:2,mark:t});for(let t of[...r,i])t.draw(e);e.label(i.name,i.tip,{sub:`${i.speed}/min`})}}),K({id:`pipes`,title:`Pipes`,text:"A `Pipe` also finds its own path between two buildings, and it can go straight up. Where pipes meet, place a junction between them.",controls:{mark:Y(`Mk.`,1,1,2)},draw:function(e,{mark:t}){let n=new M(`WaterPump`,{turns:2}),r=[-1,1].map(e=>new h(`GeneratorCoal`,{at:[e*14,0,46],turns:2})),i=new E(`PipelineJunction_Cross`,{at:[0,2,22]}),a=[new k(n.outputs[0],i,{mark:t}),...r.map(e=>new k(i,e,{mark:t}))],o=[n,i,...r];for(let t of[...o,...a])t.draw(e);for(let{name:t,tip:n}of o)e.label(t,n);return{speed:`${a[0].speed} m³/min`}}}),K({id:`splitters`,az:.3,title:`Splitters and mergers`,text:`Each splitter and merger in the game has its own class, which accepts only the settings that the game offers. Orange arrows mark inputs, and white arrows mark outputs. The signs behind the arrows show the settings.`,controls:{turns:Y(`Quarter turns`,0,0,3)},draw:function(e,{turns:t}){let n=[new ue({at:[0,1,0],turns:t}),new ne({at:[6,1,0],turns:t}),new de({at:[12,1,0],turns:t,left:x.of(`Desc_IronPlate`),right:`overflow`}),new ie({at:[18,1,0],turns:t,left:[x.of(`Desc_Wire`),x.of(`Desc_Cable`)],right:[`undefined`,`overflow`]}),new se({at:[24,1,0],turns:t,center:`high`,left:`medium`})];for(let t of n)t.draw(e),e.label(t.name,t.tip)}}),K({id:`speeds`,title:`Choose a belt that is fast enough`,text:"`Belt.markFor` and `Pipe.markFor` return the lowest mark that can carry a rate. `speeds` lists the rate that each mark carries.",controls:{rate:Y(`Rate`,100,10,1300,{step:10,text:e=>`${e} per minute`})},draw:function(e,{rate:t}){let n=y.markFor(t),r=k.markFor(t);return n&&new y([[0,1,0],[30,1,0]],{mark:n}).draw(e),r&&new k([[0,1,6],[30,1,6]],{mark:r}).draw(e),e.label(n?`Belt Mk.${n}`:`No belt`,[15,1.7,0],{sub:`${S(t)}/min`}),e.label(r?`Pipe Mk.${r}`:`No pipe`,[15,1.7,6],{sub:`${S(t)} m³/min`}),{belts:y.speeds,pipes:k.speeds}}}),K({id:`marks`,title:`Upgrade belts`,text:"`withMarks` returns a new factory with faster belts, lifts or pipes. The original factory does not change.",files:[`Iron Rods`],controls:{mark:Y(`Mk.`,3,1,6)},draw:(e,t,n)=>ni(e,n.factory(`Iron Rods`),t)}),K({id:`clashes`,title:`Find parts that overlap`,text:"`clashes` finds belts, lifts, splitters and pipes that overlap, which nobody can build in the game. Move the upper belt until the list is empty.",controls:{height:Y(`Height of the belt`,3,2,8,{step:.5,text:e=>`${e} m`})},draw:function(e,{height:t}){let n=[new y([-12,2,0],[12,2,0]),new y([0,t,-12],[0,t,12]),new k([-12,2,6],[12,2,6])],r=new F({buildings:n});r.draw(e);let{clashes:i}=r.analysis;for(let{what:t,at:n}of i)j(e.root,{size:[3,3,3],at:n,material:z.chosen}),e.label(t,n,{color:`#e0452f`});return i}})]},{id:`files`,name:`Blueprint files`,text:`Read, change and write the blueprint files of the game.`,examples:[K({id:`read`,title:`Read and draw a file`,text:"`Factory.readBlueprint` reads a blueprint file, and `draw` adds the factory to a model. Each layer is a group that you can hide.",files:[`Reinforced Iron Plates`],controls:{layer:v(`Layer`,`all`,{all:`All`,...e})},draw:(e,{layer:t},n)=>ai(e,n.bytes(`Reinforced Iron Plates`),{layer:t})}),K({id:`write`,title:`Create a blueprint in code`,text:"`writeBlueprint` creates the two files that the game reads. This example then reads those files again with `Factory.readBlueprint`.",controls:{copies:Y(`Smelters`,3,1,4)},draw:function(e,{copies:t}){let n=Array.from({length:t},(e,n)=>{let r=8*n-4*(t-1);return[new E(`Foundation_8x1_01`,{at:[r,.5,0]}),new I(`SmelterMk1`,{at:[r,1,0],recipe:b.of(`Recipe_IngotCopper`),clock:1.5})]}).flat(),{sbp:r,sbpcfg:i}=new F({name:`Copper`,description:`Made in code`,buildings:n}).writeBlueprint({designer:`Mk.1`}),a=F.readBlueprint(`Copper`,r.buffer,i.buffer);return a.draw(e),{sbp:`${r.length} bytes`,sbpcfg:`${i.length} bytes`,cost:a.cost.map(([e,t])=>`${t} ${e.name}`)}}}),K({id:`chain`,title:`Connect power without poles`,text:"`withChainedPower` removes the power poles and runs the power lines from building to building. In the game, you must first research Upgraded Power Connectors.",files:[`Iron Rods`],controls:{chained:ia(`Without poles`,!0)},draw:(e,t,n)=>sr(e,n.factory(`Iron Rods`),t)}),{id:`categories`,title:`Group blueprints as in the build menu`,text:"The game stores the blueprint categories in the save file. `Save.read` opens that file, and `group` sorts your blueprints into its categories.",files:[`My Factory`],controls:{},give:e=>function(e){let t=tt.read(e),n=[`Floors`,`Logic`,`Storage`].map(e=>({name:e}));return{session:t.session,groups:t.group(n)}}(e.bytes(`My Factory`))}]},{id:`rates`,name:`Rates and power`,text:`Calculate what one machine or one factory takes, makes and consumes.`,examples:[K({id:`recipes`,title:`Recipes, power and speed`,text:`Calculate what one machine takes and makes in a minute. Change the clock speed and the Somersloops to see how the rates and the power change.`,controls:{recipe:v(`Recipe`,`Recipe_IronPlateReinforced`,aa(`Recipe_IronPlateReinforced`,`Recipe_ModularFrame`,`Recipe_Rotor`,`Recipe_Motor`)),clock:Y(`Clock speed`,1,.01,2.5,{step:.01,text:ra}),somersloops:Y(`Somersloops`,0,0,2)},draw:function(e,{recipe:t,clock:n,somersloops:r}){let i=new I(`AssemblerMk1`);i.recipe=b.of(t),i.clock=n,i.somersloops=r,i.draw(e);let{inputs:a,outputs:o,rates:s}=i,c=(t,n)=>n.forEach(([n,r],i)=>{let{at:a,way:o,out:s}=t[i],c=a.map((e,t)=>e+10*o[t]);new y(s?[t[i],c]:[c,t[i]]).draw(e);let l=n.rateText(r);e.label(n.name,c,{sub:l,lane:!0,out:s})});return c(a,s.in),c(o,s.out),{power:`${S(i.consumption)} MW`,powerShards:i.powerShards,somersloopSlots:i.somersloopSlots}}}),q({id:`piece`,title:`Find what goes in and out`,text:"The `analysis` of a factory follows its belts and pipes. `net` contains what goes in and out of the factory, and `flows` contains what each belt carries. To find the open ends of the belts and pipes, read `ports` of the factory.",files:[`Iron Rods`],draw:(e,t,n)=>function(e,t){t.draw(e);for(let{at:n,out:r,items:i}of t.ports)e.label(r?`Output`:`Input`,n,{sub:i.map(e=>e.name).join(` or `),lane:!0,out:r});let{min:n,max:r}=t.space;o(e.root,{size:r.map((e,t)=>e-n[t]),at:r.map((e,t)=>(e+n[t])/2)});let{net:i}=t.analysis;return Object.fromEntries([...i].map(([e,t])=>[e.name,t]))}(e,n.factory(`Iron Rods`))}),K({id:`numbers`,title:`Find what holds a factory back`,text:"The `analysis` calculates the flow on each belt, the efficiency of each machine, and the power. Lower the clock speed of the Constructors that make rods, and see which machines then wait.",files:[`Reinforced Iron Plates`],controls:{clock:Y(`Clock speed of the rods`,1,.1,2.5,{step:.05,text:ra})},draw:(e,t,n)=>ii(e,n.factory(`Reinforced Iron Plates`),t)}),q({id:`routes`,title:`Find which machine feeds which`,text:"`routes` traces each item from one machine to the next, through all belts and splitters between them.",files:[`Reinforced Iron Plates`],draw:(e,t,n)=>function(e,t){let n=t.machines;t.with({buildings:n}).draw(e);let r=e=>{let[n,r,i]=t.buildings.find(t=>t.id===e).position;return[n,r+13,i]},i=t.analysis.routes.filter(e=>e.from&&e.to);for(let{from:t,to:n,item:a}of i){let[i,o]=[r(t),r(n)];A(e.root,{from:i,to:o,width:.6,material:B.primary}),e.label(a.name,i.map((e,t)=>(e+o[t])/2))}return i.map(({item:e})=>e.name)}(e,n.factory(`Reinforced Iron Plates`))}),K({id:`idle`,az:.7,title:`Find belts that carry nothing`,text:"A Refinery that makes only a fluid needs no belt at its output. `idle` finds such belts, and this example marks them in the model.",files:[`Plastic`],controls:{recipe:v(`Recipe`,`Recipe_ResidualFuel`,aa(`Recipe_ResidualFuel`,`Recipe_Plastic`))},draw:(e,t,n)=>ur(e,n.factory(`Plastic`),t)}),q({id:`sink`,az:J,title:`Points in the AWESOME Sink`,text:"An `Item` knows its name, its unit, and the points that it earns in the AWESOME Sink.",draw:function(e){ci.map(x.of).forEach(({name:t,sinkPoints:n},r)=>{let i=3*Math.log10(n+1);j(e.root,{size:[5,i,5],at:[r*7,i/2,0],material:B.primary,edges:!0}),e.label(t,[r*7,i,0],{sub:`${n} points`})})}}),K({id:`phases`,az:J,title:`Phases of the Space Elevator`,text:"`Phase.all` lists the phases in order. `needs` lists the parts of one phase, and `minutesFor` calculates how long those parts take at your rates.",controls:{phase:Y(`Phase`,2,1,5),rate:Y(`Rate of each part`,5,1,60,{text:e=>`${e} per minute`})},draw:(e,t)=>si(e,t)})]},{id:`factories`,name:`Factories`,text:`Combine factories, connect them, and calculate how many copies you need.`,examples:[K({id:`compose`,title:`Factories in factories`,text:"A `Factory` can contain buildings and other factories. Where the belts of two parts meet, the library joins them. A factory can have any size, but a Blueprint Designer cannot. This example marks the buildings that do not fit in the designer.",files:[`Iron Rods`],controls:{copies:Y(`Copies`,3,1,8),designer:v(`Designer`,`Mk.1`,{"Mk.1":`Mk.1`,"Mk.2":`Mk.2`,"Mk.3":`Mk.3`})},draw:(e,{copies:t,designer:n},r)=>cr(e,r.factory(`Iron Rods`),{copies:t,designer:n})}),K({id:`networks`,title:`Inspect the connections`,text:"A `Network` contains nodes and the connections between them. Each factory has one network for belts, one for pipes and one for power. A node is a machine, or a whole factory inside a larger one.",files:[`Reinforced Iron Plates`],controls:{kind:v(`Network`,`belts`,{belts:`Belts`,power:`Power`})},draw:(e,{kind:t},n)=>ri(e,n.factory(`Reinforced Iron Plates`),{kind:t})}),K({id:`lanes`,title:`Connect copies side by side`,text:"A lane is a belt that goes straight through a factory, so that copies side by side connect. `lanes` lists the lanes of a factory. To bring the items in at the other end, call `withTurnedLanes`.",files:[`Iron Rods`],controls:{turned:ia(`Turn the input`)},draw:(e,t,n)=>ei(e,n.factory(`Iron Rods`),t)}),K({id:`stack`,title:`Rows and floors`,text:"A `Stack` arranges copies of a factory in rows and floors, and finds the belts that connect them. `draw` adds the copies and the belts to a model. `wiringSteps` returns instructions for building those belts in the game.",files:[`Iron Rods`],controls:{copies:Y(`Copies`,8,1,16),rows:Y(`Rows`,2,1,4),floors:Y(`Floors`,2,1,3)},draw:(e,t,n)=>function(e,t,n){let r=new rr(t,n);r.draw(e);for(let n of t.ports)for(let{at:t,copies:i}of r.gates(n)){let r=`for ${i} ${i===1?`copy`:`copies`}`;e.label(n.out?`Output`:`Input`,t,{sub:r,lane:!0,out:n.out})}return r.wiringSteps}(e,n.factory(`Iron Rods`),t)}),K({id:`through`,title:`Run pipes through the floors`,text:"`through` finds where a pipe can go straight up to the next floor. If you do not pass it to the `Stack`, the pipe goes around the copies.",files:[`Plastic`],controls:{floors:Y(`Floors`,2,1,3),inside:ia(`Through the copies`,!0)},draw:(e,t,n)=>na(e,n.factory(`Plastic`),t)}),K({id:`solve`,title:`Calculate how many copies you need`,text:"Set the output that you want, and call `solve` on a `Network`. In the solution, `copies` returns how many copies of each factory you need. If a limit prevents that output, `shortfalls` reports which one.",files:[`Iron Ingots`,`Iron Rods`,`Reinforced Iron Plates`,`Modular Frames`],controls:{rate:Y(`Modular Frames`,6,2,12,{text:e=>`${e}/min`}),limit:Y(`Most copies of Iron Ingots`,0,0,4,{text:e=>e?String(e):`No limit`})},draw:(e,t,n)=>ta(e,[`Iron Ingots`,`Iron Rods`,`Reinforced Iron Plates`,`Modular Frames`].map(n.factory),t)}),{id:`plan`,title:`Share a plan as a link`,text:"A `Plan` describes what a person wants to build: the factories and their places, the connections, and how much to make. `linkTo` stores the whole plan in a link that opens in Satisfactory Composer. To save the plan as a file, call `write`.",files:[`Iron Ingots`,`Iron Rods`],controls:{},give:e=>oi(e.factory(`Iron Ingots`),e.factory(`Iron Rods`))}]}],ca=new URL(`Iron Ingots-hq_1VJK1.sbp`,import.meta.url).href,la=new URL(`Reinforced Iron Plates-DucVH9GE.sbp`,import.meta.url).href,ua=new URL(`Modular Frames-C7vsqD31.sbp`,import.meta.url).href,da=new URL(`Plastic-CAhiJ4Z4.sbp`,import.meta.url).href,eo={"Iron Ingots":ca,"Reinforced Iron Plates":la,"Iron Rods":new URL(`Iron Rods-Bgl3YEvh.sbp`,import.meta.url).href,"Modular Frames":ua,Plastic:da,"My Factory":`data:application/octet-stream;base64,DQAAADwAAACAGgYAEQAAAFBlcnNpc3RlbnRfTGV2ZWwAAAAAAAsAAABNeSBGYWN0b3J5ADwAAAAAwMkwLF7fCAAoAAAAAAAAAAAAAAAFAAAAdGVzdAABAAAAAAAAAAAAAADBgyqeIiIiIgAAAgAAAAAAA4EBAAAAAAAALgoAAAAAAACBAQAAAAAAAC4KAAAAAAAAeJztVV1Kw0AQnvoX8S+CPoi+6Al6BLHVSkFLsfioEJM1LDS7YbN5yFPFC/QGHkf0VDrTtGljLWZb0IoOzLDZ2Z35Zr5JYln/8tdkHwCCSjtmoeJCVx3NfKmSK+ZK5UWwhd4TpZykqWTIlE6ghDs2akur2NW57T3UCZF6/l3UcstVPNTlmuNq9J47AQOSxxU0i6ibqIO7DfJupMmyTCQEC9ZQr4XH7rlgHlj4VHelqJ/2btSFzt1YIvOGQvEvmYibikvF0Uuxam3pfHL+6bXT2aH08d1MjTkYbcxYsC9780KGDm3nsZi0x7RsexQyJZpU8sT85CRSL6TPXVjGVUMKNlwUIpr2YJWgpj0pRPNNCYzqBXg4ngOau3RgwYDmrDktjOP4zLDotI6pST6CPtyPCPrrw6oMkyHdRYuise3NzVkQ4pYpjzOVlDVmymnN3rtKzNseF35UaF5vjecVYA7m9ZmMyWdpnYyV1iVV9L3jag/QjgAYp/mn/8a/Sd4B5TDH9w==`},to=Object.assign({"./examples/belt.ts":`import { Belt, Lift } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
 
 export default function (
@@ -1831,9 +1820,8 @@ export default function (element: HTMLElement, factory: Factory) {
     return { upperFloor: factory.upperFloor };
   };
 }
-`,"./examples/fuel.ts":`import { Extractor, Generator } from "satisfactory-engine/factory";
+`,"./examples/fuel.ts":`import { Extractor, Generator, Item, type Purity } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { Item, type Purity } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,
@@ -1914,9 +1902,8 @@ export default function (model: Model) {
     tube.path.map((point) => tube.toWorld(point)),
   );
 }
-`,"./examples/idle.ts":`import type { Factory } from "satisfactory-engine/factory";
+`,"./examples/idle.ts":`import { Recipe, type Factory } from "satisfactory-engine/factory";
 import { MARK, box, type Model } from "satisfactory-engine/model";
-import { Recipe } from "satisfactory-engine/plan";
 
 export default function (model: Model, factory: Factory, { recipe }: { recipe: string }) {
   const changed = factory.withSettings(() => ({ recipe: Recipe.of(recipe) })); // all machines
@@ -1974,9 +1961,8 @@ export default function (
     joints: joints.size,
   }));
 }
-`,"./examples/machines.ts":`import { Belt, Machine, Pipe } from "satisfactory-engine/factory";
+`,"./examples/machines.ts":`import { Belt, Machine, Pipe, type MachineType } from "satisfactory-engine/factory";
 import { bar, type Model, type Vec3 } from "satisfactory-engine/model";
-import type { MachineType } from "satisfactory-engine/plan";
 
 export default function (model: Model, { type }: { type: MachineType }) {
   const machine = new Machine(type);
@@ -2121,7 +2107,7 @@ export default function (model: Model, factory: Factory, { clock }: { clock: num
   return { net, power, notes };
 }
 `,"./examples/phases.ts":`import { MATERIALS, box, type Model } from "satisfactory-engine/model";
-import { Phase } from "satisfactory-engine/plan";
+import { Phase } from "satisfactory-engine/factory";
 
 export default function (model: Model, { phase, rate }: { phase: number; rate: number }) {
   const { name, needs } = Phase.all[phase - 1];
@@ -2210,8 +2196,7 @@ export default function (model: Model, { mark }: { mark: number }) {
   for (const { name, tip } of buildings) model.label(name, tip);
   return { speed: \`\${pipes[0].speed} m³/min\` };
 }
-`,"./examples/plan.ts":`import { Plan, type Factory } from "satisfactory-engine/factory";
-import { Item } from "satisfactory-engine/plan";
+`,"./examples/plan.ts":`import { Plan, Item, type Factory } from "satisfactory-engine/factory";
 
 export default async function (ingots: Factory, rods: Factory) {
   const plan = new Plan({ name: "Iron Rods" });
@@ -2279,9 +2264,15 @@ export default function (
     .filter((kind) => layer === "all" || kind.layer === layer)
     .map((kind) => \`\${kind.count} × \${kind.name}\`);
 }
-`,"./examples/recipes.ts":`import { Belt, Machine, type BuildingPort } from "satisfactory-engine/factory";
+`,"./examples/recipes.ts":`import {
+  Belt,
+  Machine,
+  Recipe,
+  number,
+  type BuildingPort,
+  type ItemList,
+} from "satisfactory-engine/factory";
 import type { Model, Vec3 } from "satisfactory-engine/model";
-import { Recipe, number, type ItemList } from "satisfactory-engine/plan";
 
 export default function (
   model: Model,
@@ -2438,7 +2429,7 @@ export default function (model: Model) {
   frame(place("frame", 3, 1), { size: [5, 4, 5], at: [0, 2, 0] });
 }
 `,"./examples/sink.ts":`import { MATERIALS, box, type Model } from "satisfactory-engine/model";
-import { Item } from "satisfactory-engine/plan";
+import { Item } from "satisfactory-engine/factory";
 
 const ITEMS = [
   "Desc_IronIngot",
@@ -2462,8 +2453,7 @@ export default function (model: Model) {
   });
 }
 `,"./examples/solve.ts":`import type { Model } from "satisfactory-engine/model";
-import { Network, type Factory, type Link } from "satisfactory-engine/factory";
-import { Item } from "satisfactory-engine/plan";
+import { Network, Item, type Factory, type Link } from "satisfactory-engine/factory";
 
 const [ingot, rod, plate, frame] = [
   "Desc_IronIngot",
@@ -2514,9 +2504,8 @@ export default function (
     shortfalls: solution.shortfalls,
   };
 }
-`,"./examples/speeds.ts":`import { Belt, Pipe } from "satisfactory-engine/factory";
+`,"./examples/speeds.ts":`import { Belt, Pipe, number } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { number } from "satisfactory-engine/plan";
 
 export default function (model: Model, { rate }: { rate: number }) {
   const belt = Belt.markFor(rate), // 0 if no belt is fast enough
@@ -2539,9 +2528,9 @@ export default function (model: Model, { rate }: { rate: number }) {
   ProgrammableSplitter,
   SmartSplitter,
   Splitter,
+  Item,
 } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { Item } from "satisfactory-engine/plan";
 
 export default function (model: Model, { turns }: { turns: number }) {
   const buildings = [
@@ -2664,9 +2653,8 @@ export default function (element: HTMLElement) {
     height: () => 5,
   });
 }
-`,"./examples/write.ts":`import { Building, Factory, Machine } from "satisfactory-engine/factory";
+`,"./examples/write.ts":`import { Building, Factory, Machine, Recipe } from "satisfactory-engine/factory";
 import type { Model } from "satisfactory-engine/model";
-import { Recipe } from "satisfactory-engine/plan";
 
 export default function (model: Model, { copies }: { copies: number }) {
   // The middle of the row is the middle of the designer.
