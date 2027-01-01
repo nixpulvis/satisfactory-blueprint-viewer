@@ -50,7 +50,7 @@ The API still changes often. Your `package-lock.json` records the commit that yo
 
 ## Build your first factory
 
-The following example builds a factory that makes Iron Rods from Iron Ore. It prints the rates of the factory, and then draws the factory in an element of your page. Save this code as `main.ts`:
+The following example builds a factory that makes Iron Rods from Iron Ore. It prints the rates of the factory, and then draws the factory in an element of your page:
 
 ```ts
 import { Belt, Factory, Machine, Recipe } from "satisfactory-engine/factory";
@@ -77,14 +77,16 @@ viewer.show({
 
 Save this page as `index.html` in the same folder:
 
+### Try it locally
+
+The code works with any bundler that supports TypeScript and CSS imports. If you do not have a project yet, [Vite](https://vite.dev) is a quick way to run it. Save the code as `main.ts`, and save this page as `index.html` beside it:
+
 ```html
 <div id="view" style="height: 100vh"></div>
 <script type="module" src="/main.ts"></script>
 ```
 
-To see the factory, run `npx vite` and open the address that it prints.
-
-The viewer needs the styles in `satisfactory-engine/viewer.css`. The package also exports `satisfactory-engine/theme.css`, which has the colors and buttons that our own sites share. Your app does not need that file.
+Then run `npx vite`, and open the address that it prints.
 
 ### Read and write blueprint files
 
