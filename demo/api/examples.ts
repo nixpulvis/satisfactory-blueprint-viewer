@@ -20,6 +20,7 @@ import materials from "./examples/materials.js";
 import networks from "./examples/networks.js";
 import numbers from "./examples/numbers.js";
 import pick from "./examples/pick.js";
+import outline from "./examples/outline.js";
 import piece from "./examples/piece.js";
 import pipes from "./examples/pipes.js";
 import problems from "./examples/problems.js";
@@ -116,6 +117,13 @@ export const TOPICS: { id: string; name: string; text: string; examples: Example
         files: ["Iron Rods"],
         controls: {},
         mount: (element, files, tell) => pick(element, files.factory("Iron Rods"), tell),
+      },
+      {
+        id: "outline",
+        title: "Draw a line around parts",
+        text: "`viewer.outline` draws a line around parts of the model, such as all belts of one connection. The line follows turns, lifts and splitters, and it also shows through what is in front of it. Its width on the screen is the same at each zoom.",
+        controls: { color: choice("Line", "0x6fb1ff", { "0x6fb1ff": "Blue", "0xfa9549": "Orange", "0xffffff": "White", none: "None" }) },
+        mount: (element) => outline(element) as (values: { color: string }) => unknown,
       },
       {
         id: "floors",

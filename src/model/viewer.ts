@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Model, type Label } from "./model.js";
+import { Outlines, type Outline } from "./outline.js";
 import { place, takeOver, type LineLayer } from "./plates.js";
 import { paint, startRenderer } from "./renderer.js";
 import type { Vec3 } from "./shapes.js";
@@ -62,7 +63,7 @@ export interface ViewerOptions {
   onParts?(parts: Map<string, number>): void;
   /**
    * A press on the model, before the viewer uses it to turn the model. If this returns true, the page uses the press itself, such as to
-   * move a part. The page then listens to the pointer until the person lets go.
+   * move a part. The page then listens to the pointer until the person lets go. With Shift or Ctrl, a drag moves the model and only `onClick` is called.
    */
   onPress?(e: PointerEvent, ray: THREE.Ray): boolean;
   /**
@@ -70,8 +71,8 @@ export interface ViewerOptions {
    * finger points at nothing.
    */
   onHover?(at: PointerAt): void;
-  /** A click or a tap on the model, but not the end of a drag. */
-  onClick?(at: PointerAt): void;
+  /** A click or a tap on the model, but not the end of a drag. The event says if Shift or Ctrl was down, such as to choose more than one. */
+  onClick?(at: PointerAt, e: PointerEvent): void;
   /**
    * When the mouse wheel zooms. "always" is for a page where the model is the main thing. "pressed" is for a page that a person scrolls:
    * the wheel zooms after a press on the model, until the mouse leaves it. A pinch on a touchpad, or Ctrl and the wheel, always zooms.
@@ -113,7 +114,14 @@ export class Viewer {
   mark(how: "hover" | "chosen", building?: Building): void {
     this.view.mark(how, building);
   }
-  /** Look at the parts again after a group in the model was hidden or shown. */
+  /**
+   * Draw a line around parts of the model, such as the belts of one connection. It follows their shape, has the same width at each zoom, and shows
+   * through what is in front of it. Where two outlines meet, the later one is on top. These replace the ones before, and `show` removes them.
+   */
+  outline(outlines: readonly Outline[]): void {
+    this.view.outline(outlines);
+  }
+  /** Look at the parts again after a group in the model moved, or was hidden or shown. */
   refresh(): void {
     this.view.refresh();
   }
@@ -151,13 +159,13 @@ function distanceTo(size: THREE.Box3, { azimuth, elevation }: Pick<Camera, "azim
 function startView(
   box: HTMLElement,
   { controls, onParts, onHover, onClick, onPress, wheel = "pressed", frame, noGraphics }: ViewerOptions,
-): Pick<Viewer, "mark" | "refresh" | "ray"> & { show(what: Drawable, options: ShowOptions): void } {
+): Pick<Viewer, "mark" | "outline" | "refresh" | "ray"> & { show(what: Drawable, options: ShowOptions): void } {
   try {
     startRenderer();
   } catch {
     box.textContent = noGraphics ?? "This browser has no 3D graphics.";
     box.style.cssText = "height:auto;padding:16px;color:#fff";
-    return { show() {}, mark() {}, refresh() {}, ray: () => new THREE.Ray() };
+    return { show() {}, mark() {}, outline() {}, refresh() {}, ray: () => new THREE.Ray() };
   }
   const S = new THREE.Scene(),
     C = new THREE.PerspectiveCamera(LENS, 1, 1, 1600),
@@ -172,6 +180,8 @@ function startView(
   S.add(new THREE.HemisphereLight(0xffffff, 0x5a5a62, 0.85 * Math.PI));
   const sun = new THREE.DirectionalLight(0xffffff, 0.5 * Math.PI);
   S.add(sun);
+  const outlines = new Outlines();
+  S.add(outlines.root);
 
   let model: Model | null = null,
     scene: ShowOptions = {},
@@ -324,6 +334,7 @@ function startView(
       old = model.labels.splice(0);
       model.dispose();
     }
+    outlines.show([]);
     model = new Model(box);
     S.add(model.root);
     const made = what.draw(model),
@@ -382,7 +393,7 @@ function startView(
     aim();
     // The test reads this.
     c.dataset.cam = [azimuth, elevation, distance, cx, cz, lift].map((n) => n.toFixed(2)).join();
-    paint(S, C, c, w, h);
+    paint(S, C, c, w, h, outlines);
     const { floors, hideLower } = scene,
       tall = showHeights();
     const hidden = (l: Label) => l.tall !== tall || (floors === "lower" && !!l.floor) || (floors === "upper" && !l.floor) || (!!hideLower && !l.floor && !l.lane);
@@ -396,7 +407,8 @@ function startView(
   });
 
   type Point = [x: number, y: number];
-  let last = 0;
+  let last = 0,
+    floorsMove = false;
   const loop = (t: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (t - last) / 1000);
@@ -412,10 +424,12 @@ function startView(
     }
     if (Math.abs(goal - gap) > 0.01) {
       gap += (goal - gap) * Math.min(1, dt * 7);
-      dirty = true;
+      dirty = floorsMove = true;
     } else gap = goal;
     if (dirty || box.clientWidth !== W || box.clientHeight !== H) {
       model.pose(time, gap);
+      if (floorsMove) outlines.update();
+      floorsMove = false;
       dirty = draw();
       // A model that turns or zooms brings something else below the mouse.
       point();
@@ -573,7 +587,7 @@ function startView(
     c.classList.toggle("push", push);
     points.set(e.pointerId, [e.clientX, e.clientY]);
     c.setPointerCapture(e.pointerId);
-    press = !push && points.size === 1 ? [e.clientX, e.clientY] : undefined;
+    press = e.button === 0 && points.size === 1 ? [e.clientX, e.clientY] : undefined;
     mouse = undefined;
     point();
   };
@@ -611,7 +625,7 @@ function startView(
       (e) => {
         const at = press;
         press = undefined;
-        if (e.type === "pointerup" && at && points.has(e.pointerId)) onClick?.(placeAt(at));
+        if (e.type === "pointerup" && at && points.has(e.pointerId)) onClick?.(placeAt(at), e);
         points.delete(e.pointerId);
         if (!points.size) c.classList.remove("push");
       };
@@ -622,9 +636,14 @@ function startView(
       drawn?.mark?.(how, building);
       dirty = true;
     },
+    outline(list) {
+      outlines.show(list);
+      dirty = true;
+    },
     refresh() {
       if (!model) return;
       countParts();
+      outlines.update();
       dirty = true;
     },
     ray: (x, y) => rayAt([x, y]),

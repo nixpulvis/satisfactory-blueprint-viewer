@@ -309,8 +309,16 @@ await Promise.all([
     await page.locator("#pick").scrollIntoViewIfNeeded();
     const before = await result("pick").textContent(),
       q = await page.locator("#pick canvas").boundingBox();
+    await page.keyboard.down("Shift");
     for (let x = 0.1; x < 0.9 && before === (await result("pick").textContent()); x += 0.1) await page.mouse.click(q.x + x * q.width, q.y + q.height * 0.62);
-    check("API: a click tells what a building is", before !== (await result("pick").textContent()));
+    await page.keyboard.up("Shift");
+    check("API: a click tells what a building is, also with Shift", before !== (await result("pick").textContent()));
+    await page.locator("#outline").scrollIntoViewIfNeeded();
+    const look = () => page.locator("#outline canvas").evaluate((c) => c.toDataURL()),
+      outlined = await look();
+    await page.selectOption("#outline select", "none");
+    await page.waitForTimeout(200);
+    check("API: a line goes around parts", outlined !== (await look()));
 
     /** If a link of the contents brings its part to the top, also after the examples on the way have started. */
     const jumps = async (id) => {

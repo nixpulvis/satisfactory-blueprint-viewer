@@ -307,8 +307,8 @@ export class Model {
     this.note("box", f);
   }
 
-  /** A plate with a text that points to a place. `sub` is a second line in smaller letters. */
-  label(text: string, p: Vec3, { sub, floor = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}) {
+  /** A plate with a text that points to a place. `sub` is a second line in smaller letters. A page can change the look of the element that this returns. */
+  label(text: string, p: Vec3, { sub, floor = 0, lane = false, out = false, color, stamp, tall = false, dark = false }: LabelStyle = {}): HTMLElement {
     const e = document.createElement("div");
     // White is a factory, orange is what goes in or out, and dark is all the rest.
     e.className = "lb" + (stamp && !dark ? "" : lane ? " lane" : " part") + (color ? " mc" : "");
@@ -320,6 +320,7 @@ export class Model {
       ...{ e, text, p, floor, lane, out, stamp, tall },
       ...{ v: new THREE.Vector3(), w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, Y: 0, off: 0, on: false, lead: false },
     });
+    return e;
   }
 
   /** Take all plates away, so that a page can put others in their place. */

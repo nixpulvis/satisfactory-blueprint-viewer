@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Outlines } from "./outline.js";
 
 // One renderer draws all the models, and each viewer has a normal canvas with a copy of its picture.
 // A browser keeps only 16 renderers, and it empties the oldest one if a page makes more.
@@ -16,15 +17,17 @@ export function startRenderer() {
   shared.setScissorTest(true);
 }
 
-/** Draw a scene in the corner of the large canvas, and copy it to the canvas c. */
-export function paint(scene: THREE.Scene, camera: THREE.Camera, c: HTMLCanvasElement, w: number, h: number) {
+/** Draw a scene with its outlines in the corner of the large canvas, and copy it to the canvas c. */
+export function paint(scene: THREE.Scene, camera: THREE.Camera, c: HTMLCanvasElement, w: number, h: number, outlines: Outlines) {
   const R = shared!,
     k = R.getPixelRatio(),
     [W, H] = [w * k, h * k].map(Math.floor);
   if (w > width || h > height) R.setSize((width = Math.max(w, width)), (height = Math.max(h, height)), false);
   R.setViewport(0, 0, w, h);
   R.setScissor(0, 0, w, h);
+  outlines.prepare(R, camera, w, h, k);
   R.render(scene, camera);
+  outlines.finish(R, camera);
   if (c.width !== W || c.height !== H) [c.width, c.height] = [W, H];
   const g = c.getContext("2d")!;
   g.clearRect(0, 0, W, H);
