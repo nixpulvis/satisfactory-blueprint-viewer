@@ -87,25 +87,44 @@ const EPS = 1e-9;
 export function maximize(objectives: number[][], rows: number[][], limits: number[]): number[] {
   const n = objectives[0].length,
     m = rows.length,
-    T = rows.map((r, i) => [...r, ...rows.map((_, j) => +(i === j)), limits[i]]),
+    withSlack = (values: number[]) => {
+      const row = new Float64Array(n + m + 1);
+      row.set(values);
+      return row;
+    },
+    T = rows.map((values, i) => {
+      const row = withSlack(values);
+      row[n + i] = 1;
+      row[n + m] = limits[i];
+      return row;
+    }),
     base = rows.map((_, i) => n + i),
-    Z = objectives.map((o) => [...o, ...Array<number>(m + 1).fill(0)]),
+    Z = objectives.map(withSlack),
     fixed = new Set<number>();
   const pivot = (r: number, c: number) => {
-    const p = T[r][c];
-    T[r] = T[r].map((v) => v / p);
-    for (const row of [...T.filter((_, i) => i !== r), ...Z]) {
-      const f = row[c];
-      if (Math.abs(f) < EPS) continue;
-      for (let j = 0; j < row.length; j++) row[j] -= f * T[r][j];
-      row[c] = 0;
+    const own = T[r],
+      p = own[c],
+      /** Most of a row is 0, and that part changes nothing in the others. */
+      used: number[] = [];
+    for (let j = 0; j < own.length; j++) {
+      if (own[j] === 0) continue;
+      own[j] /= p;
+      used.push(j);
     }
+    for (const rows of [T, Z])
+      for (const row of rows) {
+        const f = row[c];
+        if (row === own || Math.abs(f) < EPS) continue;
+        for (const j of used) row[j] -= f * own[j];
+        row[c] = 0;
+      }
     base[r] = c;
   };
   for (const z of Z) {
     for (let turns = 0; turns < 20000; turns++) {
-      const c = z.findIndex((v, j) => j < n + m && v > 1e-7 && !fixed.has(j));
-      if (c < 0) break;
+      let c = 0;
+      while (c < n + m && !(z[c] > 1e-7 && !fixed.has(c))) c++;
+      if (c === n + m) break;
       let r = -1,
         best = Infinity;
       for (let i = 0; i < m; i++) {
@@ -300,7 +319,11 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
     for (const { links: ids, share } of parts)
       for (const sign of [1, -1]) row(0, ...good.flatMap((l, k): [number, number][] => (all.includes(l.id) ? [[S + k, sign * (+ids.includes(l.id) - share)]] : [])));
   }
-  const one = (...at: number[]) => Array.from({ length: n }, (_, i) => +at.includes(i)),
+  const one = (...at: number[]) => {
+      const v = Array<number>(n).fill(0);
+      for (const i of at) v[i] = 1;
+      return v;
+    },
     /** The most that there can be of each output. Without a limit, it is Infinity. */
     tops = outputs.map((s, g) => {
       // One alone shares with nobody.

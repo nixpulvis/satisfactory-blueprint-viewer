@@ -343,11 +343,14 @@ export class Model {
 
   /** Free the memory of the graphics card. The viewer calls this when it shows something else. */
   dispose() {
+    const copies: THREE.InstancedMesh[] = [];
     this.root.traverse((o) => {
-      const { geometry, isInstancedMesh, dispose } = o as THREE.InstancedMesh;
+      const { geometry, isInstancedMesh } = o as THREE.InstancedMesh;
       if (geometry && geometry !== itemShape) geometry.dispose();
-      if (isInstancedMesh) dispose.call(o);
+      if (isInstancedMesh) copies.push(o as THREE.InstancedMesh);
     });
+    // For each of these, three.js looks through all geometries that it still has. Thus they come last.
+    for (const o of copies) o.dispose();
     this.clearLabels();
   }
 
