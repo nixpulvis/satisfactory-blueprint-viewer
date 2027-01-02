@@ -1,4 +1,4 @@
-// Makes src/items/data/unlocks.json: what unlocks each recipe for a machine and each building. The two files are the ones of tools/recipes.mjs:
+// Makes src/factory/data/unlocks.json: what unlocks each recipe for a machine and each building. The two files are the ones of tools/recipes.mjs:
 //
 //   node tools/unlocks.mjs Recipes.json Buildings.json
 //
@@ -6,10 +6,10 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const DATA = path.join(import.meta.dirname, "../src/items/data"),
+const DATA = path.join(import.meta.dirname, "../src"),
   read = (f) => JSON.parse(fs.readFileSync(f, "utf8")),
   [recipes, buildings] = process.argv.slice(2, 4).map(read),
-  known = read(path.join(DATA, "recipes.json")).recipes,
+  known = read(path.join(DATA, "items/data/recipes.json")).recipes,
   HARD_DRIVE = "[[Hard Drive|Hard Drive scanning]]",
   // "[[Tier 3]] - Coal Power" or "[[Quartz Research|MAM Quartz Research]] - Silica"
   keyOf = (text) => {
@@ -48,7 +48,7 @@ for (const [c, versions] of Object.entries(buildings)) {
   if (b && !b.isVehicle && !/FICSMAS/.test(b.unlockedBy)) add(c.replace(/^(Desc|BP|Build)_|_C$/g, ""), b.unlockedBy);
 }
 fs.writeFileSync(
-  path.join(DATA, "unlocks.json"),
+  path.join(DATA, "factory/data/unlocks.json"),
   "{\n" +
     Object.keys(needs)
       .sort()

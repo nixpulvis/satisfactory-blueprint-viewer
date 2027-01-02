@@ -103,7 +103,7 @@ fs.writeFileSync(
 );
 console.log(`${made.length} recipes, ${used.size} items`);
 
-fs.writeFileSync(path.join(DATA, "items/data/game.json"), JSON.stringify({ version, checked: new Date().toISOString().slice(0, 10) }) + "\n");
+fs.writeFileSync(path.join(DATA, "factory/data/game.json"), JSON.stringify({ version, checked: new Date().toISOString().slice(0, 10) }) + "\n");
 
 // The names also have items that no machine makes, such as the equipment. A name that the files do not have stays as it is.
 const names = JSON.parse(fs.readFileSync(NAMES, "utf8"));

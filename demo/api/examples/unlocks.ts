@@ -1,20 +1,24 @@
 import { MATERIALS, box, type Model } from "satisfactory-engine/model";
-import { GAME_DATA, Recipe, Unlock, kindOf } from "satisfactory-engine/factory";
+import { GAME_DATA, Recipe, Unlock, Unlocks, kindOf } from "satisfactory-engine/factory";
 
 export default function (
   model: Model,
-  { tier, mam, alternates }: { tier: number; mam: boolean; alternates: boolean },
+  {
+    tier,
+    research,
+    alternates,
+  }: { tier: number; research: boolean; alternates: boolean },
 ) {
-  const unlocked = new Set(
-    Unlock.all.filter(({ kind, group }) =>
-      kind === "milestone"
-        ? Number(group.slice(5)) <= tier
-        : kind === "mam"
-          ? mam
-          : alternates,
-    ),
-  );
-  const recipes = Recipe.all.filter((recipe) => Unlock.has(unlocked, recipe));
+  const unlocks = new Unlocks();
+  for (const unlock of Unlock.all) {
+    const isUnlocked = {
+      milestone: (unlock.tier ?? 0) <= tier,
+      research,
+      alternate: alternates,
+    };
+    if (isUnlocked[unlock.kind]) unlocks.add(unlock);
+  }
+  const recipes = Recipe.all.filter((recipe) => unlocks.canUse(recipe));
   // The height of each block is the number of recipes that the player can use.
   const machines = [...new Set(recipes.map((recipe) => recipe.machine!))];
   machines.forEach((machine, i) => {
@@ -29,6 +33,9 @@ export default function (
   });
   return {
     recipes: `${recipes.length} of ${Recipe.all.length}`,
+    forPlastic: unlocks
+      .missingFor(Recipe.of("Recipe_Plastic"))
+      .map((unlock) => unlock.name),
     gameVersion: GAME_DATA.version,
   };
 }
