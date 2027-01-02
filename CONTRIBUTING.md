@@ -28,6 +28,7 @@ Do not edit these files by hand. Run the tools again after an update of the game
 | `src/factory/data/descriptions.json` | `tools/descriptions.mjs` | The texts of the game                                                                  |
 | `src/factory/data/icons.json`        | `tools/icons.mjs`        | The numbers of the icons in the game                                                   |
 | `src/factory/data/saved.json`        | `tools/saved.mjs`        | Blueprints and saves from the game                                                     |
+| `src/factory/data/costs.json`        | `tools/costs.mjs`        | What the buildings cost that saved.json does not have, from the game                   |
 
 The names and the sizes come from the documentation file of game Update 8. Newer buildings are in `catalog.ts`. Blueprint files are written in the form of game version 1.1, which later versions read too.
 
