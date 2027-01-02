@@ -6,7 +6,7 @@ import { readBlueprint } from "../src/blueprint/read.js";
 import { piecePower, pieceShards } from "../src/production/piece.js";
 import { RECIPES, extraction } from "../src/items/recipes.js";
 import { pieceOf } from "../src/production/openings.js";
-import { copiesOf, solve, shortfalls, throughCap } from "../src/production/solve.js";
+import { copiesOf, largest, maximize, solve, shortfalls, throughCap } from "../src/production/solve.js";
 
 const file = (name: string) => {
   const b = fs.readFileSync(path.join(import.meta.dirname, "fixtures", name));
@@ -554,5 +554,32 @@ describe("solve", () => {
       s = solve(S, S.slice(1).map((q, i) => link("s" + i, q.id, "i" + (i + 1)))); // prettier-ignore
     expect(s.runs.s0).toBeCloseTo(1 / 6);
     expect(performance.now() - t).toBeLessThan(1000);
+  });
+  it("finds the largest of each output as if it were alone", () => {
+    let seed = 1;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647,
+      COUNT = 8;
+    let endless = 0;
+    for (let n = 0; n < 300; n++) {
+      // Most limits are 0, as in a plan, and some variables have no limit.
+      const rows = Array.from({ length: 10 }, () => Array.from({ length: COUNT }, () => (random() < 0.4 ? Math.round(random() * 8 - 3) : 0))),
+        limits = rows.map(() => (random() < 0.5 ? 0 : Math.ceil(random() * 9))),
+        alone = (v: number) => {
+          try {
+            return maximize([Array.from({ length: COUNT }, (_, i) => +(i === v))], rows, limits)[v];
+          } catch {
+            return Infinity;
+          }
+        },
+        all = Array.from({ length: COUNT }, (_, v) => v);
+      for (const [v, most] of largest(all, rows, limits, COUNT).entries()) {
+        const want = alone(v);
+        if (want === Infinity) endless++;
+        if (want < Infinity) expect(most, `${v} in ${n}`).toBeCloseTo(want, 6);
+        else expect(most, `${v} in ${n}`).toBe(Infinity);
+      }
+    }
+    expect(endless).toBeGreaterThan(100);
+    expect(endless).toBeLessThan(2000);
   });
 });
