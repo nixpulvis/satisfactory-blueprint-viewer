@@ -51,6 +51,7 @@ export { Plan, PlanError, type PlaceInPlan, type PlanData, type PlanFile, type P
 export { Item, ItemMap } from "../items/item.js";
 export { Phase } from "../items/phases.js";
 export { Recipe, type ItemList } from "../items/recipe.js";
+export { GAME_DATA, Unlock, type UnlockKind } from "../items/unlock.js";
 export { numberFormat, type ExtractorType, type GeneratorType, type MachineType, type Purity } from "../items/recipes.js";
 export { type Lane } from "../production/lanes.js";
 export { type Flow, type Setting } from "../production/numbers.js";
