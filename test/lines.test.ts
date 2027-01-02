@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { Beam, Belt, Building, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Line, Railway, Sign, SmartSplitter, Splitter, Item } from "../src/factory/index.js";
+import { Beam, Belt, Building, Extractor, Factory, Hypertube, Lift, Machine, Pipe, PowerLine, Line, Railway, Sign, SmartSplitter, Splitter, Item } from "../src/factory/index.js";
 import { Model } from "../src/model/index.js";
 import { keys } from "./keys.js";
 
@@ -104,6 +104,13 @@ describe("what a player builds, and its cost", () => {
       fast = new Map(new Machine("ConstructorMk1", { clock: 2.5, somersloops: 1 }).cost);
     expect(keys([...fast].filter(([item]) => !plain.has(item)))).toEqual([["Desc_CrystalShard", 3], ["Desc_WAT1", 1]]); // prettier-ignore
     expect(new Building("ThingOfAMod").cost).toBeUndefined();
+  });
+
+  it("knows the cost of what no blueprint can have", () => {
+    const miner = new Extractor("MinerMk1", { clock: 1.5 });
+    expect(miner.cost!.map(([item, n]) => [item.name, n])).toEqual(expect.arrayContaining([["Portable Miner", 1], ["Iron Plate", 10], ["Concrete", 10], ["Power Shard", 1]])); // prettier-ignore
+    expect(new Map(new Machine("HadronCollider", { somersloops: 4 }).cost).get(Item.of("Desc_WAT1"))).toBe(4);
+    expect(new Map(new Building("SpaceElevator").cost).get(Item.of("Desc_Cement"))).toBe(500);
   });
 
   it("adds up the cost of a factory, the same as its file says", () => {

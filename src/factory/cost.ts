@@ -1,9 +1,10 @@
 // What buildings cost. The game gives the same back when the player deletes them.
 import { distance, length, pathLength } from "../model/vectors.js";
-import { shardsFor } from "../items/recipes.js";
+import { shardsFor, somersloopSlots } from "../items/recipes.js";
 import { placed, type BuildingData } from "./building-data.js";
 import { LADDER_STEP } from "./catalog.js";
 import { jointsOf } from "./power.js";
+import costs from "./data/costs.json" with { type: "json" };
 import { buildings, type Saved } from "./saved.js";
 import { curve } from "./spline.js";
 
@@ -54,8 +55,15 @@ export function sumCosts(costs: Cost[]): Cost {
 }
 /** The same, with the most of an item first, for a person. */
 export const sortedCost = (cost: Cost): Cost => cost.toSorted((a, b) => b[1] - a[1]);
-/** What one building costs, with what is in its slots. It is undefined if nobody measured this type. */
-export function costOf(b: BuildingData, saved: Saved | undefined = buildings[b.type]): Cost | undefined {
+/** What the buildings cost that nobody measured in a file, such as a miner, which no blueprint can have. Each machine has three slots for Power Shards. */
+const others = new Map(
+  Object.entries(costs as unknown as Record<string, Cost>).map(([type, cost]): [string, Pick<Saved, "cost" | "parts">] => [
+    type,
+    { cost, parts: { InventoryPotential: { class: "", flags: 0, slots: [1, 1, 1, somersloopSlots(type)] } } },
+  ]),
+);
+/** What one building costs, with what is in its slots. It is undefined if this library does not know this type. */
+export function costOf(b: BuildingData, saved: Pick<Saved, "cost" | "parts"> | undefined = buildings[b.type] ?? others.get(b.type)): Cost | undefined {
   if (!saved) return;
   const { cost = [], parts } = saved;
   return sumCosts([cost.map(([item, n]) => [item, n * units(b)]), boosters(b, parts?.InventoryPotential?.slots ?? []).filter(([, n]) => n)]);
