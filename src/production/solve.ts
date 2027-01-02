@@ -80,29 +80,70 @@ export interface Solution {
 
 const EPS = 1e-9;
 
-/**
- * Find x ≥ 0 with rows · x ≤ limits that makes the first objective as large as possible, then the second without a loss in the first, and so on.
- * All limits are 0 or more, thus x = 0 is a start. This is the simplex method, with the rule of Bland, so that it always ends.
- */
-export function maximize(objectives: number[][], rows: number[][], limits: number[]): number[] {
-  const n = objectives[0].length,
-    m = rows.length,
-    withSlack = (values: number[]) => {
-      const row = new Float64Array(n + m + 1);
-      row.set(values);
+/** The rows of a linear program with a slack variable for each, as the simplex method has them, with the rule of Bland, so that it always ends. */
+class Table {
+  private readonly rows: Float64Array[];
+  /** The variable that each row is for. All others are 0. */
+  private readonly base: number[];
+  /** The number of variables, also with the slack variables. The limit of each row comes after them. */
+  private readonly size: number;
+
+  constructor(
+    rows: number[][],
+    limits: number[],
+    private readonly count: number,
+  ) {
+    this.size = count + rows.length;
+    this.rows = rows.map((values, i) => {
+      const row = this.withSlack(values);
+      row[count + i] = 1;
+      row[this.size] = limits[i];
       return row;
-    },
-    T = rows.map((values, i) => {
-      const row = withSlack(values);
-      row[n + i] = 1;
-      row[n + m] = limits[i];
-      return row;
-    }),
-    base = rows.map((_, i) => n + i),
-    Z = objectives.map(withSlack),
-    fixed = new Set<number>();
-  const pivot = (r: number, c: number) => {
-    const own = T[r],
+    });
+    this.base = rows.map((_, i) => count + i);
+  }
+  withSlack(values: number[]): Float64Array {
+    const row = new Float64Array(this.size + 1);
+    row.set(values);
+    return row;
+  }
+  valueOf(variable: number): number {
+    const i = this.base.indexOf(variable);
+    return i < 0 ? 0 : Math.max(0, this.rows[i][this.size]);
+  }
+  values(): number[] {
+    const x = Array<number>(this.count).fill(0);
+    this.base.forEach((b, i) => b < this.count && (x[b] = Math.max(0, this.rows[i][this.size])));
+    return x;
+  }
+  /** An objective that is only this variable, as it is with the values of now. */
+  only(variable: number): Float64Array {
+    const i = this.base.indexOf(variable),
+      z = i < 0 ? this.withSlack([]) : this.rows[i].map((v) => -v);
+    z[variable] = i < 0 ? 1 : 0;
+    return z;
+  }
+  /** Make an objective as large as possible. It is one of all, and those keep up with the table. It is false if nothing limits it. */
+  climb(z: Float64Array, all: Float64Array[], fixed = new Set<number>()): boolean {
+    const { rows, base, size } = this;
+    for (let turns = 0; turns < 20000; turns++) {
+      let c = 0;
+      while (c < size && !(z[c] > 1e-7 && !fixed.has(c))) c++;
+      if (c === size) break;
+      let r = -1,
+        best = Infinity;
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i][c] < EPS) continue;
+        const q = rows[i][size] / rows[i][c];
+        if (q < best - EPS || (q < best + EPS && base[i] < base[r])) [best, r] = [Math.min(best, q), i];
+      }
+      if (r < 0) return false;
+      this.pivot(r, c, all);
+    }
+    return true;
+  }
+  private pivot(r: number, c: number, objectives: Float64Array[]) {
+    const own = this.rows[r],
       p = own[c],
       /** Most of a row is 0, and that part changes nothing in the others. */
       used: number[] = [];
@@ -111,36 +152,42 @@ export function maximize(objectives: number[][], rows: number[][], limits: numbe
       own[j] /= p;
       used.push(j);
     }
-    for (const rows of [T, Z])
+    for (const rows of [this.rows, objectives])
       for (const row of rows) {
         const f = row[c];
         if (row === own || Math.abs(f) < EPS) continue;
         for (const j of used) row[j] -= f * own[j];
         row[c] = 0;
       }
-    base[r] = c;
-  };
-  for (const z of Z) {
-    for (let turns = 0; turns < 20000; turns++) {
-      let c = 0;
-      while (c < n + m && !(z[c] > 1e-7 && !fixed.has(c))) c++;
-      if (c === n + m) break;
-      let r = -1,
-        best = Infinity;
-      for (let i = 0; i < m; i++) {
-        if (T[i][c] < EPS) continue;
-        const q = T[i][n + m] / T[i][c];
-        if (q < best - EPS || (q < best + EPS && base[i] < base[r])) [best, r] = [Math.min(best, q), i];
-      }
-      if (r < 0) throw new Error("The plan has no limit.");
-      pivot(r, c);
-    }
-    // A variable that would make this objective smaller stays at 0 for the next ones.
-    z.forEach((v, j) => j < n + m && v < -1e-7 && fixed.add(j));
+    this.base[r] = c;
   }
-  const x = Array<number>(n).fill(0);
-  base.forEach((b, i) => b < n && (x[b] = Math.max(0, T[i][n + m])));
-  return x;
+}
+
+/**
+ * Find x ≥ 0 with rows · x ≤ limits that makes the first objective as large as possible, then the second without a loss in the first, and so on.
+ * All limits are 0 or more, thus x = 0 is a start.
+ */
+export function maximize(objectives: number[][], rows: number[][], limits: number[]): number[] {
+  const table = new Table(rows, limits, objectives[0].length),
+    all = objectives.map((values) => table.withSlack(values)),
+    fixed = new Set<number>();
+  for (const z of all) {
+    if (!table.climb(z, all, fixed)) throw new Error("The plan has no limit.");
+    // A variable that would make this objective smaller stays at 0 for the next ones.
+    z.forEach((v, j) => j < z.length - 1 && v < -1e-7 && fixed.add(j));
+  }
+  return table.values();
+}
+/**
+ * How large each of these variables can be, if only that one counts. Without a limit, it is Infinity. Each one goes on from where the one before it
+ * ended, and that takes much less time than to start again from 0.
+ */
+export function largest(variables: number[], rows: number[][], limits: number[], count: number): number[] {
+  const table = new Table(rows, limits, count);
+  return variables.map((v) => {
+    const z = table.only(v);
+    return table.climb(z, [z]) ? table.valueOf(v) : Infinity;
+  });
 }
 
 /** All nodes that come after some, and themselves. */
@@ -325,15 +372,16 @@ function solveOnce(nodes: SolverNode[], links: Link[], caps: Cap[], mixes: Mix[]
       return v;
     },
     /** The most that there can be of each output. Without a limit, it is Infinity. */
-    tops = outputs.map((s, g) => {
+    tops =
       // One alone shares with nobody.
-      if (!s.output!.most && outputs.length < 2) return Infinity;
-      try {
-        return maximize([one(S + L + g)], rows, limits)[S + L + g];
-      } catch {
-        return Infinity;
-      }
-    }),
+      outputs.length < 2 && !outputs.some((s) => s.output!.most)
+        ? outputs.map(() => Infinity)
+        : largest(
+            outputs.map((_, g) => S + L + g),
+            rows,
+            limits,
+            n,
+          ),
     free = outputs.map((s, g) => !!s.output!.most && tops[g] < Infinity);
   outputs.forEach((_, g) => {
     if (!free[g]) row(1, [S + L + g, 1]);
